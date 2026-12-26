@@ -14941,15 +14941,16 @@ class GameRenderer {
     const atkLabel = canCounter ? '架开!' : chargeReady ? '重击' : isCharging ? '蓄力' : '斩';
     const atkBg = (canCounter || chargeReady) ? 'rgba(218, 165, 42, 0.96)' : isCharging ? 'rgba(212, 92, 38, 0.94)' : 'rgba(168, 42, 34, 0.90)';
     const atkBorder = (canCounter || chargeReady) ? '#FFF6BE' : '#F2C97D';
+    const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const actBtns = [
       { id: 'attack', cx: 1178, cy: 612, r: touchOnly ? 52 : 48, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady },
       { id: 's1', cx: 1044, cy: 622, r: touchOnly ? 38 : 35, label: s1.short, bg: 'rgba(42, 30, 22, 0.90)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd },
       { id: 's2', cx: 1072, cy: 548, r: touchOnly ? 35 : 33, label: s2.short, bg: 'rgba(42, 30, 22, 0.90)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd },
-      { id: 'ult', cx: 824, cy: 612, r: touchOnly ? 42 : 39, label: rageReady ? ult.short : '蓄', bg: rageReady ? 'rgba(204, 52, 36, 0.94)' : 'rgba(30, 22, 18, 0.78)', border: rageReady ? '#FFE68A' : 'rgba(212, 165, 68, 0.42)', pulse: rageReady },
+      { id: 'ult', cx: 824, cy: 612, r: touchOnly ? 42 : 39, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.96)' : 'rgba(10, 9, 9, 0.94)', border: rageReady ? '#FFE68A' : 'rgba(140, 120, 88, 0.45)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady },
     ];
     actBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
-      this._drawCircleControl(ctx, b.cx, b.cy, b.r, b.label, b.bg, b.border, b.cd || 0, b.maxCd || 1, b.pulse, game.globalTime, pressed);
+      this._drawCircleControl(ctx, b.cx, b.cy, b.r, b.label, b.bg, b.border, b.cd || 0, b.maxCd || 1, b.pulse, game.globalTime, pressed, b.fillProgress ?? null, !!b.dimText);
       if (b.id === 'attack' && isCharging) {
         const pct = Math.min(1, p1.chargeTime / p1.chargeMax);
         ctx.save();
@@ -15022,19 +15023,20 @@ class GameRenderer {
       this._drawShapeControl(ctx, b.cx, b.cy, b.r, b.label, b.sub, b.bg, b.border, b.shape, b.cd || 0, b.maxCd || 1, pressed);
       this._addScreenTouch(b.id, b.cx, b.cy, b.r + 12 * u, b.kind);
     });
+    const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const btns = [
       { id: 'attack', cx: rightX - 58 * u, cy: midY + 28 * u, r: 40 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
       { id: 's1', cx: rightX - 138 * u, cy: midY - 14 * u, r: 28 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(54, 38, 26, 0.94)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
       { id: 's2', cx: rightX - 64 * u, cy: midY - 66 * u, r: 28 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(54, 38, 26, 0.94)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
-      { id: 'ult', cx: centerX, cy: midY - 76 * u, r: 32 * u, label: rageReady ? (isEn() ? 'ULT' : ult.short) : t('btnCharge'), bg: rageReady ? 'rgba(208, 52, 36, 0.96)' : 'rgba(38, 28, 20, 0.88)', border: rageReady ? '#FFE68A' : 'rgba(224, 178, 86, 0.45)', pulse: rageReady, kind: 'action' },
+      { id: 'ult', cx: centerX, cy: midY - 76 * u, r: 32 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.96)' : 'rgba(10, 9, 9, 0.94)', border: rageReady ? '#FFE68A' : 'rgba(140, 120, 88, 0.45)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
     ];
     btns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
-      this._drawCircleControl(ctx, b.cx, b.cy, b.r, b.label, b.bg, b.border, b.cd || 0, b.maxCd || 1, b.pulse, game.globalTime, pressed);
+      this._drawCircleControl(ctx, b.cx, b.cy, b.r, b.label, b.bg, b.border, b.cd || 0, b.maxCd || 1, b.pulse, game.globalTime, pressed, b.fillProgress ?? null, !!b.dimText);
       this._addScreenTouch(b.id, b.cx, b.cy, b.r + 12 * u, b.kind);
     });
   }
-  _drawCircleControl(ctx, cx, cy, r, label, bg, border, cd, maxCd, pulse = false, time = 0, pressed = false) {
+  _drawCircleControl(ctx, cx, cy, r, label, bg, border, cd, maxCd, pulse = false, time = 0, pressed = false, fillProgress = null, dimText = false) {
     ctx.save();
     ctx.translate(cx, cy);
     if (pressed) ctx.scale(0.91, 0.91);
@@ -15054,6 +15056,36 @@ class GameRenderer {
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (fillProgress !== null && fillProgress >= 0 && fillProgress < 1) {
+      const p = Math.max(0, Math.min(1, fillProgress));
+      if (p > 0.005) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1, r - 1.5), 0, Math.PI * 2);
+        ctx.clip();
+        const fillH = r * 2 * p;
+        const fillTop = r - fillH;
+        const fg = ctx.createLinearGradient(0, r, 0, fillTop);
+        fg.addColorStop(0, 'rgba(186, 46, 28, 0.92)');
+        fg.addColorStop(1, 'rgba(224, 142, 42, 0.92)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(-r, fillTop, r * 2, fillH);
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.78)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r, fillTop);
+        ctx.lineTo(r, fillTop);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = '#E8AE4C';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * p);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (cd > 0) {
       const frac = Math.min(1, cd / maxCd);
       ctx.fillStyle = 'rgba(10, 8, 6, 0.62)';
@@ -15068,7 +15100,7 @@ class GameRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(cd.toFixed(1), 0, 1);
     } else {
-      ctx.fillStyle = '#FFF5DF';
+      ctx.fillStyle = dimText ? 'rgba(228, 218, 198, 0.55)' : '#FFF5DF';
       ctx.font = `bold ${Math.round(r * (label.length > 1 ? 0.42 : 0.52))}px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
