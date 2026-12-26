@@ -12359,10 +12359,11 @@ class GameRenderer {
       });
     }
     const mY = dailyY + dailyH + 14;
-    const mGap = 8;
-    const mW = (cardW - mGap * 2) / 3;
-    const mH = 48;
+    const mGap = 6;
+    const mW = (cardW - mGap * 3) / 4;
+    const mH = 50;
     const subModes = [
+      { id: 'gauntlet', label: isEn() ? 'Gauntlet' : '绝境爬塔', sub: isEn() ? '6-Win Ult' : '6胜终极皮' },
       { id: 'ai', label: t('modeAi'), sub: '自由演武' },
       { id: 'pvp', label: t('modePvp'), sub: '双人同屏' },
       { id: 'online', label: t('modeOnline'), sub: '微信约战' },
@@ -12370,37 +12371,48 @@ class GameRenderer {
     subModes.forEach((m, i) => {
       const mx = padX + i * (mW + mGap);
       const act = game.mode === m.id;
+      const isG = m.id === 'gauntlet';
       ctx.save();
-      ctx.fillStyle = act ? 'rgba(212, 165, 68, 0.94)' : 'rgba(30, 22, 17, 0.88)';
-      ctx.strokeStyle = act ? '#FFF4CE' : 'rgba(212, 165, 68, 0.45)';
+      ctx.fillStyle = act
+        ? (isG ? 'rgba(138, 62, 196, 0.94)' : 'rgba(212, 165, 68, 0.94)')
+        : (isG ? 'rgba(46, 24, 64, 0.90)' : 'rgba(30, 22, 17, 0.88)');
+      ctx.strokeStyle = act
+        ? (isG ? '#F2D6FF' : '#FFF4CE')
+        : (isG ? 'rgba(216, 156, 255, 0.55)' : 'rgba(212, 165, 68, 0.45)');
       ctx.lineWidth = act ? 2.2 : 1.5;
       this._drawRoundRect(ctx, mx, mY, mW, mH, 10);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = act ? '#1B130D' : '#F2E5C9';
-      ctx.font = `800 15px ${FONT_SANS}`;
+      ctx.fillStyle = act ? (isG ? '#FFF5FF' : '#1B130D') : (isG ? '#E6B8FF' : '#F2E5C9');
+      ctx.font = `800 13.5px ${FONT_SANS}`;
       ctx.fillText(m.label, mx + mW * 0.5, mY + 18);
-      ctx.fillStyle = act ? '#4A3418' : '#B8A68A';
-      ctx.font = `600 11px ${FONT_SANS}`;
-      ctx.fillText(m.sub, mx + mW * 0.5, mY + 36);
+      ctx.fillStyle = act ? (isG ? '#F4D8FF' : '#4A3418') : (isG ? '#C898E8' : '#B8A68A');
+      ctx.font = `600 10px ${FONT_SANS}`;
+      ctx.fillText(m.sub, mx + mW * 0.5, mY + 37);
       ctx.restore();
       this._addBtn(`mode_${m.id}`, mx, mY, mW, mH, () => {
         if (m.id === 'online') game.openLobby();
         else game.setMode(m.id);
       });
     });
-    const ctaY = mY + mH + 16;
+    const ctaY = mY + mH + 14;
     const ctaH = 60;
+    const isGauntletMode = game.mode === 'gauntlet';
     ctx.save();
     const btnG = ctx.createLinearGradient(padX, ctaY, padX, ctaY + ctaH);
-    btnG.addColorStop(0, '#D43E32');
-    btnG.addColorStop(1, '#8A1C16');
+    if (isGauntletMode) {
+      btnG.addColorStop(0, '#8A3EC4');
+      btnG.addColorStop(1, '#4B1D73');
+    } else {
+      btnG.addColorStop(0, '#D43E32');
+      btnG.addColorStop(1, '#8A1C16');
+    }
     ctx.fillStyle = btnG;
-    ctx.strokeStyle = '#FFE484';
+    ctx.strokeStyle = isGauntletMode ? '#E8B8FF' : '#FFE484';
     ctx.lineWidth = 2.6;
-    ctx.shadowColor = 'rgba(204, 56, 44, 0.5)';
+    ctx.shadowColor = isGauntletMode ? 'rgba(168, 84, 240, 0.5)' : 'rgba(204, 56, 44, 0.5)';
     ctx.shadowBlur = 16;
     this._drawRoundRect(ctx, padX, ctaY, cardW, ctaH, 14);
     ctx.fill();
@@ -12410,7 +12422,12 @@ class GameRenderer {
     ctx.font = `900 24px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(game.mode === 'tower' ? t('ctaDaily') : t('ctaSelect'), W * 0.5, ctaY + ctaH * 0.5 + 1);
+    const ctaLabel = game.mode === 'tower'
+      ? t('ctaDaily')
+      : isGauntletMode
+        ? (isEn() ? 'Enter 6-Win Gauntlet' : '🏔 开启绝境爬塔')
+        : t('ctaSelect');
+    ctx.fillText(ctaLabel, W * 0.5, ctaY + ctaH * 0.5 + 1);
     ctx.restore();
     this._addBtn('start_select', padX, ctaY, cardW, ctaH, () => game.openSelect());
     const sp = game.getTotalSkinProgress();
