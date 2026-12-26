@@ -1240,9 +1240,9 @@ export function getWeaponSkinInfo(generalId, weaponIdx = 0) {
 }
 
 export function applyGeneralSkin(general, skinIdx = 0) {
-  if (!general || !skinIdx) return general;
+  if (!general || !skinIdx) return general ? { ...general, skinIdx: 0, isUltimate: false } : general;
   const info = getSkinInfo(general.id, skinIdx);
-  return { ...general, skinIdx, skinName: info.name, palette: info.palette };
+  return { ...general, skinIdx, isUltimate: skinIdx === 3, skinTier: info.tier, skinName: info.name, palette: info.palette };
 }
 
 export function applyWeaponSkin(general, weaponIdx = 0) {

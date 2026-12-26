@@ -4307,13 +4307,24 @@ export class GameRenderer {
       const eq = isArmorTab ? equippedArmor === idx : equippedWeapon === idx;
       const sel = activeIdx === idx;
 
+      const isUltCard = isArmorTab && idx === 3;
       ctx.save();
-      ctx.fillStyle = sel ? 'rgba(214, 160, 52, 0.24)' : 'rgba(26, 19, 14, 0.90)';
-      ctx.strokeStyle = sel ? '#FFE68A' : u ? tier.color : 'rgba(120, 110, 96, 0.35)';
-      ctx.lineWidth = sel ? 2.4 : 1.4;
+      if (isUltCard) {
+        const ug = ctx.createLinearGradient(cx, cardY, cx, cardY + cardH);
+        ug.addColorStop(0, sel ? 'rgba(136, 56, 206, 0.45)' : 'rgba(62, 24, 96, 0.92)');
+        ug.addColorStop(1, sel ? 'rgba(80, 28, 124, 0.45)' : 'rgba(28, 14, 44, 0.95)');
+        ctx.fillStyle = ug;
+        ctx.shadowColor = '#E890FF';
+        ctx.shadowBlur = sel ? 14 : 6;
+      } else {
+        ctx.fillStyle = sel ? 'rgba(214, 160, 52, 0.24)' : 'rgba(26, 19, 14, 0.90)';
+      }
+      ctx.strokeStyle = sel ? (isUltCard ? '#F5C4FF' : '#FFE68A') : isUltCard ? '#D682FF' : u ? tier.color : 'rgba(120, 110, 96, 0.35)';
+      ctx.lineWidth = sel ? 2.4 : isUltCard ? 1.8 : 1.4;
       this._drawRoundRect(ctx, cx, cardY, cardW, cardH, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
       // Top tier accent stripe
       ctx.fillStyle = tier.color;

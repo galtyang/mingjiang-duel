@@ -631,7 +631,55 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   // 4. Head, headgear, face & hair/beard
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
 
-  // 5. Front arm + iconic historical weapon
+  // 4b. Left / Off-hand Arm & Open/Poised 5-Finger Hand (补全副手手臂与清晰手掌，确保全身清晰呈现双手)
+  const offWave = Math.sin(time * 2.6 + 1.1) * 0.08;
+  let offAng = 2.38 + offWave;
+  let offX = -16, offY = -36;
+  if (f.state === 'block') {
+    offAng = -0.75;
+    offX = -8;
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    offAng = 2.68;
+    offX = -18;
+  } else if (f.state === 'victory') {
+    offAng = -2.35 + offWave * 0.6;
+    offX = -16;
+  } else if (f.state === 'dash') {
+    offAng = 2.85;
+    offX = -18;
+  }
+  ctx.save();
+  ctx.translate(offX, offY);
+  ctx.rotate(offAng);
+  ctx.fillStyle = pal.secondary || pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(-6, -6.5, 32, 13, 6);
+  ctx.fill();
+  ctx.stroke();
+  // Gold bracer
+  ctx.fillStyle = pal.accent || '#E5BE6E';
+  ctx.fillRect(14, -7, 9, 14);
+  ctx.strokeRect(14, -7, 9, 14);
+  // 5-finger open martial hand (清晰手掌与指廓)
+  ctx.fillStyle = pal.skin || '#DDA982';
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(22, -6.5, 12, 13, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Thumb + fingers
+  ctx.beginPath();
+  ctx.moveTo(25, -6.5); ctx.lineTo(29, -10.5);
+  ctx.moveTo(33, -4); ctx.lineTo(38, -5);
+  ctx.moveTo(33, 0);  ctx.lineTo(39, 0);
+  ctx.moveTo(33, 4);  ctx.lineTo(38, 4.5);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Front arm + iconic historical weapon + gripping fingers
   ctx.save();
   const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
   ctx.translate(10 + weaponExtend * 0.28, -36);
@@ -648,7 +696,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   // Gold bracer
   ctx.fillStyle = pal.accent;
   ctx.fillRect(14, -7.5, 10, 15);
-  // Hand with thumb & knuckles
+  ctx.strokeRect(14, -7.5, 10, 15);
+  // Hand base
   ctx.fillStyle = pal.skin;
   ctx.beginPath();
   ctx.roundRect(22, -6.5, 12, 13, 4);
@@ -658,6 +707,21 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   // Weapon
   if (!isGhost) {
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
+  }
+
+  // Over-grip fingers wrapping the weapon handle so hand is clearly visible!
+  if (!isGhost) {
+    ctx.fillStyle = pal.skin;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(23, -4.5, 9.5, 9, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(26, -4.5); ctx.lineTo(26, 4.5);
+    ctx.moveTo(29.5, -4.5); ctx.lineTo(29.5, 4.5);
+    ctx.stroke();
   }
   ctx.restore();
 
@@ -3711,14 +3775,20 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   const isSwiftArcher = ['huoqubing', 'liguang', 'xuerengui', 'guanyu'].includes(id);
   // Otherwise scholar_general: hanxin, xinqiji, qijiguang, zhaokuangyin, yuefei, baiqi
 
+  const isUltimate = !!(general.isUltimate || general.skinIdx === 3);
+
   ctx.save();
   ctx.translate(cx, cy + breath);
   ctx.scale(facing * scale, scale);
 
+  if (isUltimate) {
+    drawUltimateAura(ctx, pal, time, 1.15, -2, -14);
+  }
+
   // 0. Ancient Ink-Wash Moon Disc & Rotating Seal Ring behind character
   ctx.save();
   const moonG = ctx.createRadialGradient(-4, -18, 6, -4, -18, 72);
-  moonG.addColorStop(0, 'rgba(255, 244, 212, 0.20)');
+  moonG.addColorStop(0, isUltimate ? 'rgba(255, 224, 255, 0.34)' : 'rgba(255, 244, 212, 0.20)');
   moonG.addColorStop(0.55, glow.startsWith('#') ? `${glow}24` : 'rgba(212, 165, 68, 0.14)');
   moonG.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = moonG;
@@ -3729,8 +3799,8 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   // Rotating subtle ancient ring
   ctx.translate(-4, -18);
   ctx.rotate(time * 0.28);
-  ctx.strokeStyle = 'rgba(232, 194, 112, 0.32)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = isUltimate ? 'rgba(232, 144, 255, 0.65)' : 'rgba(232, 194, 112, 0.32)';
+  ctx.lineWidth = isUltimate ? 1.8 : 1.2;
   ctx.setLineDash([10, 7, 3, 7]);
   ctx.beginPath();
   ctx.arc(0, 0, 56, 0, Math.PI * 2);

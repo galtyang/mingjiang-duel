@@ -20,12 +20,16 @@ export class DuelGame {
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
 
-    this.p1Id = 'guanyu';
-    this.p2Id = 'xiangyu';
-    this.stageId = 'hulao';
-    this.p1Random = false;
-    this.p2Random = false;
-    this.stageRandom = false;
+    const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)] || GENERALS[0];
+    const p2Pool = GENERALS.filter((g) => g.id !== randP1.id);
+    const randP2 = p2Pool[Math.floor(Math.random() * p2Pool.length)] || GENERALS[1];
+    const randStage = STAGES[Math.floor(Math.random() * STAGES.length)] || STAGES[0];
+    this.p1Id = randP1.id;
+    this.p2Id = randP2.id;
+    this.stageId = randStage.id;
+    this.p1Random = true;
+    this.p2Random = true;
+    this.stageRandom = true;
     this.stagePage = 0;
     this.weatherId = 'auto'; // 'auto' | 'sunny' | 'cloudy' | 'rainstorm' | 'snowstorm'
     this.weather = 'sunny';
