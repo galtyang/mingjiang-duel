@@ -3188,49 +3188,62 @@ export class GameRenderer {
     this._drawRoundRect(ctx, stX + 2, stY + 2, stW - 4, stH - 4, 14);
     ctx.clip();
 
-    // 12 rotating imperial sunburst rays behind centerpiece
+    // Ancient ink-wash mountain & drifting cloud-mist backdrop
     ctx.save();
-    ctx.translate(stCx, stY + 180);
-    ctx.rotate(now * 0.22);
-    for (let i = 0; i < 12; i++) {
-      const a0 = (i / 12) * Math.PI * 2;
-      const a1 = a0 + (Math.PI / 12) * 0.72;
-      ctx.fillStyle = stageGlowCol;
-      ctx.globalAlpha = activeIdx >= 2 ? 0.14 : activeIdx === 1 ? 0.10 : 0.06;
+    ctx.fillStyle = 'rgba(24, 17, 13, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(stX, stY + stH);
+    ctx.lineTo(stX, stY + 210);
+    ctx.quadraticCurveTo(stX + stW * 0.28, stY + 152, stX + stW * 0.55, stY + 198);
+    ctx.quadraticCurveTo(stX + stW * 0.80, stY + 142, stX + stW, stY + 188);
+    ctx.lineTo(stX + stW, stY + stH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle drifting calligraphy mist ribbons
+    ctx.strokeStyle = 'rgba(240, 212, 152, 0.14)';
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    for (let m = 0; m < 2; m++) {
+      const mx = Math.sin(now * 0.6 + m * 2.1) * 26;
+      const my = stY + 160 + m * 68;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 260, a0, a1);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(stX + 20 + mx, my);
+      ctx.quadraticCurveTo(stCx, my - 18, stX + stW - 20 + mx, my + 8);
+      ctx.stroke();
     }
     ctx.restore();
 
     // Radial halo glow
-    const aura = ctx.createRadialGradient(stCx, stY + 185, 16, stCx, stY + 185, 165);
+    const aura = ctx.createRadialGradient(stCx, stY + 165, 16, stCx, stY + 165, 165);
     aura.addColorStop(0, stageGlowCol);
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.globalAlpha = 0.26 + Math.sin(now * 3) * 0.05;
+    ctx.globalAlpha = 0.24 + Math.sin(now * 2.6) * 0.05;
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(stCx, stY + 185, 165, 0, Math.PI * 2);
+    ctx.arc(stCx, stY + 165, 165, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // 22 rising golden dust / elemental fireflies
+    // 22 floating ancient gold-leaf / blossom petals
     for (let i = 0; i < 22; i++) {
       const seed = i * 47.3;
-      const px = stX + 18 + ((seed * 11.3 + Math.sin(now * 1.2 + i) * 26) % (stW - 36));
-      const py = stY + stH - ((now * (26 + (i % 4) * 10) + seed * 3.1) % stH);
+      const px = stX + 18 + ((seed * 11.3 + Math.sin(now * 1.1 + i) * 28) % (stW - 36));
+      const py = stY + stH - ((now * (22 + (i % 4) * 9) + seed * 3.1) % stH);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(now * 1.6 + i);
       ctx.fillStyle = i % 2 === 0 ? '#FFE68A' : stageGlowCol;
-      ctx.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(now * 2.5 + i));
+      ctx.globalAlpha = 0.28 + 0.42 * Math.abs(Math.sin(now * 2.2 + i));
       ctx.beginPath();
-      ctx.arc(px, py, 1.4 + (i % 3) * 0.7, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 2.8 + (i % 2) * 1.4, 1.3 + (i % 2) * 0.5, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
 
     // Illuminated double bronze pedestal rings
-    const pedY = stY + 276;
+    const pedY = stY + 258;
     ctx.fillStyle = 'rgba(212, 165, 68, 0.16)';
     ctx.strokeStyle = stageGlowCol;
     ctx.lineWidth = 2.2;
