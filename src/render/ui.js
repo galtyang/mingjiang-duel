@@ -86,20 +86,26 @@ export class GameRenderer {
     ctx.fillStyle = 'rgba(18, 12, 8, 0.28)';
     ctx.fillRect(stageX, 0, stageW, viewH);
 
-    // Full-height dedicated portrait showcase for Royal Armory ('skins') — zero wasted top/bottom bars!
-    if (game.screen === 'skins') {
-      const SKIN_W = 420;
-      const SKIN_H = 820;
-      const skinScale = Math.min(stageW / SKIN_W, viewH / SKIN_H);
-      const skinOx = stageX + (stageW - SKIN_W * skinScale) * 0.5;
-      const skinOy = (viewH - SKIN_H * skinScale) * 0.5;
+    // Full-height dedicated portrait showcase for Royal Armory ('skins'), Title ('title'), and Select ('select')
+    if (this.isPortrait && (game.screen === 'skins' || game.screen === 'title' || game.screen === 'select')) {
+      const PORT_W = 420;
+      const PORT_H = Math.max(760, Math.round(PORT_W * (viewH / stageW)));
+      const portScale = stageW / PORT_W;
+      const portOx = stageX;
+      const portOy = (viewH - PORT_H * portScale) * 0.5;
       ctx.save();
       ctx.beginPath();
       ctx.rect(stageX, 0, stageW, viewH);
       ctx.clip();
-      ctx.translate(skinOx, skinOy);
-      ctx.scale(skinScale, skinScale);
-      this._renderSkins(ctx, game, SKIN_W, SKIN_H);
+      ctx.translate(portOx, portOy);
+      ctx.scale(portScale, portScale);
+      if (game.screen === 'skins') {
+        this._renderSkins(ctx, game, PORT_W, PORT_H);
+      } else if (game.screen === 'title') {
+        this._renderTitlePortrait(ctx, game, PORT_W, PORT_H);
+      } else {
+        this._renderSelectPortrait(ctx, game, PORT_W, PORT_H);
+      }
       ctx.restore();
 
       if (this.isPortrait && isWide) {
@@ -109,7 +115,7 @@ export class GameRenderer {
         ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
         ctx.restore();
       }
-      this.transform = { scale: skinScale, ox: skinOx, oy: skinOy };
+      this.transform = { scale: portScale, ox: portOx, oy: portOy };
       return;
     }
 
@@ -453,6 +459,724 @@ export class GameRenderer {
       : '';
     ctx.fillText(`${rec}${t('footerTag')}`, 640, 668);
     ctx.restore();
+  }
+
+  _renderTitlePortrait(ctx, game, W = 420, H = 824) {
+    const activeWeather = game.weather || getStageDefaultWeather(game.stage);
+    // 1. Full-bleed dark imperial background + live ancient battlefield panorama at top
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#22160F');
+    bg.addColorStop(0.42, '#17100C');
+    bg.addColorStop(1, '#0D0907');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Top live stage panorama (scaled to fill width cleanly)
+    const sceneH = Math.round(H * 0.36);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, sceneH);
+    ctx.clip();
+    const bgScale = sceneH / WORLD.height * 1.18;
+    const bgOx = (W - WORLD.width * bgScale) * 0.5;
+    ctx.translate(bgOx, 0);
+    ctx.scale(bgScale, bgScale);
+    drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
+    drawFighter(ctx, game.fighters[0], game.globalTime);
+    drawFighter(ctx, game.fighters[1], game.globalTime);
+    ctx.restore();
+
+    // Smooth dark gradient transition from live battlefield into title & controls
+    const scrim = ctx.createLinearGradient(0, 0, 0, sceneH + 30);
+    scrim.addColorStop(0, 'rgba(16, 11, 8, 0.25)');
+    scrim.addColorStop(0.65, 'rgba(18, 12, 9, 0.38)');
+    scrim.addColorStop(1, '#140E0B');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, W, sceneH + 30);
+
+    // Top-right Language & Mute controls (big touch-friendly buttons)
+    ctx.save();
+    ctx.fillStyle = 'rgba(26, 18, 13, 0.86)';
+    ctx.strokeStyle = 'rgba(229, 190, 110, 0.72)';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, W - 138, 14, 58, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE69A';
+    ctx.font = `700 14px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isEn() ? '中文' : 'EN', W - 109, 31);
+    ctx.restore();
+    this._addBtn('lang_toggle', W - 138, 14, 58, 34, () => {
+      toggleLang();
+      game.sfx.click();
+    });
+
+    // Mute button top right
+    ctx.save();
+    ctx.fillStyle = 'rgba(26, 18, 13, 0.86)';
+    ctx.strokeStyle = 'rgba(229, 190, 110, 0.72)';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, W - 72, 14, 58, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = game.sfx.muted ? '#B8A890' : '#FFE69A';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(game.sfx.muted ? t('muted') : t('sound'), W - 43, 31);
+    ctx.restore();
+    this._addBtn('mute_title', W - 72, 14, 58, 34, () => game.sfx.toggleMute());
+
+    // 2. Heroic Calligraphy Title & Seal (y = sceneH - 36 .. sceneH + 62)
+    const titleY = Math.max(220, sceneH - 12);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#FAF0D6';
+    ctx.font = `900 ${isEn() ? 42 : 58}px ${FONT_SERIF}`;
+    ctx.fillText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
+    ctx.shadowBlur = 0;
+    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 124, titleY - 14, 30, '武');
+
+    ctx.fillStyle = '#E5C67E';
+    ctx.font = `700 ${isEn() ? 14 : 16}px ${FONT_SANS}`;
+    ctx.fillText(t('titleSub'), W * 0.5, titleY + 46);
+    ctx.restore();
+
+    // 3. Featured Daily General Challenge Card (突出「每日名将」专属模式卡片!)
+    const padX = 18;
+    const cardW = W - padX * 2;
+    const dailyY = titleY + 76;
+    const dailyH = 104;
+    const towerDoneToday = game.isTowerClearedToday();
+    const dailyBoss = game.getDailyGeneral(game.p1Id);
+    const isTowerActive = game.mode === 'tower' && !towerDoneToday;
+
+    ctx.save();
+    const dGrad = ctx.createLinearGradient(padX, dailyY, padX + cardW, dailyY + dailyH);
+    if (towerDoneToday) {
+      dGrad.addColorStop(0, 'rgba(42, 36, 32, 0.90)');
+      dGrad.addColorStop(1, 'rgba(26, 22, 20, 0.94)');
+    } else if (isTowerActive) {
+      dGrad.addColorStop(0, 'rgba(178, 42, 28, 0.96)');
+      dGrad.addColorStop(1, 'rgba(104, 22, 16, 0.96)');
+    } else {
+      dGrad.addColorStop(0, 'rgba(72, 36, 22, 0.94)');
+      dGrad.addColorStop(1, 'rgba(38, 22, 16, 0.96)');
+    }
+    ctx.fillStyle = dGrad;
+    ctx.strokeStyle = towerDoneToday ? 'rgba(150, 140, 120, 0.4)' : isTowerActive ? '#FFE484' : '#D99B42';
+    ctx.lineWidth = isTowerActive ? 2.8 : 2.0;
+    if (!towerDoneToday) {
+      ctx.shadowColor = isTowerActive ? 'rgba(255, 180, 72, 0.45)' : 'rgba(212, 140, 52, 0.25)';
+      ctx.shadowBlur = 14;
+    }
+    this._drawRoundRect(ctx, padX, dailyY, cardW, dailyH, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Daily boss portrait on left inside featured card
+    drawGeneralPortrait(ctx, dailyBoss, padX + 48, dailyY + dailyH * 0.5, 32, 1, false);
+
+    // Featured badge + title + reward hint
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = towerDoneToday ? '#B5AC9A' : '#FFE68A';
+    ctx.font = `900 13px ${FONT_SANS}`;
+    ctx.fillText(towerDoneToday ? '✓ 今日挑战已完成' : '★ 今日焦点 · 每日名将挑战', padX + 92, dailyY + 12);
+
+    ctx.fillStyle = towerDoneToday ? '#D0C8B8' : '#FFF7E4';
+    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.fillText(`${dailyBoss.name} · ${dailyBoss.courtesy || '镇守名将'}`, padX + 92, dailyY + 34);
+
+    ctx.fillStyle = towerDoneToday ? '#9E9484' : '#FADCA0';
+    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.fillText(towerDoneToday ? '明日零点刷新，可继续体验人机/双人' : '连破2关 · 必得绝世战甲 / 神兵皮肤！', padX + 92, dailyY + 66);
+
+    // Right action pill inside card
+    if (!towerDoneToday) {
+      ctx.fillStyle = isTowerActive ? '#FFE484' : 'rgba(255, 228, 132, 0.18)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, padX + cardW - 76, dailyY + 34, 64, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isTowerActive ? '#22140C' : '#FFE89E';
+      ctx.font = `800 13px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isTowerActive ? '已选定' : '去挑战', padX + cardW - 44, dailyY + 51);
+    }
+    ctx.restore();
+    if (!towerDoneToday) {
+      this._addBtn('mode_tower_card', padX, dailyY, cardW, dailyH, () => {
+        game.setMode('tower');
+        game.openSelect();
+      });
+    }
+
+    // 4. Other 3 Game Modes Row (人机演武 / 同屏双人 / 好友联机)
+    const mY = dailyY + dailyH + 14;
+    const mGap = 8;
+    const mW = (cardW - mGap * 2) / 3;
+    const mH = 48;
+    const subModes = [
+      { id: 'ai', label: t('modeAi'), sub: '自由演武' },
+      { id: 'pvp', label: t('modePvp'), sub: '双人同屏' },
+      { id: 'online', label: t('modeOnline'), sub: '微信约战' },
+    ];
+    subModes.forEach((m, i) => {
+      const mx = padX + i * (mW + mGap);
+      const act = game.mode === m.id;
+      ctx.save();
+      ctx.fillStyle = act ? 'rgba(212, 165, 68, 0.94)' : 'rgba(30, 22, 17, 0.88)';
+      ctx.strokeStyle = act ? '#FFF4CE' : 'rgba(212, 165, 68, 0.45)';
+      ctx.lineWidth = act ? 2.2 : 1.5;
+      this._drawRoundRect(ctx, mx, mY, mW, mH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = act ? '#1B130D' : '#F2E5C9';
+      ctx.font = `800 15px ${FONT_SANS}`;
+      ctx.fillText(m.label, mx + mW * 0.5, mY + 18);
+      ctx.fillStyle = act ? '#4A3418' : '#B8A68A';
+      ctx.font = `600 11px ${FONT_SANS}`;
+      ctx.fillText(m.sub, mx + mW * 0.5, mY + 36);
+      ctx.restore();
+      this._addBtn(`mode_${m.id}`, mx, mY, mW, mH, () => {
+        if (m.id === 'online') game.openLobby();
+        else game.setMode(m.id);
+      });
+    });
+
+    // 5. Primary Start CTA Button
+    const ctaY = mY + mH + 16;
+    const ctaH = 60;
+    ctx.save();
+    const btnG = ctx.createLinearGradient(padX, ctaY, padX, ctaY + ctaH);
+    btnG.addColorStop(0, '#D43E32');
+    btnG.addColorStop(1, '#8A1C16');
+    ctx.fillStyle = btnG;
+    ctx.strokeStyle = '#FFE484';
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = 'rgba(204, 56, 44, 0.5)';
+    ctx.shadowBlur = 16;
+    this._drawRoundRect(ctx, padX, ctaY, cardW, ctaH, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#FFF6DF';
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(game.mode === 'tower' ? t('ctaDaily') : t('ctaSelect'), W * 0.5, ctaY + ctaH * 0.5 + 1);
+    ctx.restore();
+    this._addBtn('start_select', padX, ctaY, cardW, ctaH, () => game.openSelect());
+
+    // 6. Royal Armory (名将宝阁) Full-Width Button
+    const sp = game.getTotalSkinProgress();
+    const armY = ctaY + ctaH + 12;
+    const armH = 48;
+    ctx.save();
+    ctx.fillStyle = 'rgba(34, 24, 17, 0.92)';
+    ctx.strokeStyle = '#E5BE6E';
+    ctx.lineWidth = 1.8;
+    this._drawRoundRect(ctx, padX, armY, cardW, armH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE69A';
+    ctx.font = `800 17px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`✦ ${t('skinWardrobeBtn')} · ${sp.unlocked} / ${sp.total} 收藏`, W * 0.5, armY + armH * 0.5 + 1);
+    ctx.restore();
+    this._addBtn('open_skins_title', padX, armY, cardW, armH, () => game.openSkins(game.p1Id));
+
+    // 7. Bottom Record Footer
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(220, 206, 178, 0.78)';
+    ctx.font = `500 13px ${FONT_SANS}`;
+    const rec = game.stats.matches > 0
+      ? (isEn() ? `Record: ${game.stats.wins}W / ${game.stats.matches}M` : `累计战绩：${game.stats.wins} 胜 / ${game.stats.matches} 战`)
+      : '18位历代名将 · 19大古战场 · 四维动态天象';
+    ctx.fillText(rec, W * 0.5, Math.min(H - 18, armY + armH + 26));
+    ctx.restore();
+  }
+
+  _renderSelectPortrait(ctx, game, W = 420, H = 824) {
+    const activeWeather = game.weather || getStageDefaultWeather(game.stage);
+    // 1. Full-bleed dark wood & ink backdrop with subtle top stage sky wash
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#22160F');
+    bg.addColorStop(0.5, '#150F0B');
+    bg.addColorStop(1, '#0D0907');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle live stage background strip at top behind hero card
+    ctx.save();
+    ctx.globalAlpha = 0.30;
+    ctx.beginPath();
+    ctx.rect(0, 0, W, 300);
+    ctx.clip();
+    const bgS = 300 / WORLD.height * 1.25;
+    ctx.translate((W - WORLD.width * bgS) * 0.5, 0);
+    ctx.scale(bgS, bgS);
+    drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
+    ctx.restore();
+
+    const pad = 12;
+    const innerW = W - pad * 2;
+
+    // 2. Top Header Bar (y = 10 .. 48)
+    ctx.save();
+    ctx.fillStyle = 'rgba(34, 24, 17, 0.92)';
+    ctx.strokeStyle = 'rgba(212, 165, 68, 0.58)';
+    ctx.lineWidth = 1.5;
+    this._drawRoundRect(ctx, pad, 10, 66, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F5E7C8';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('← 返回', pad + 33, 27);
+    this._addBtn('back_title', pad, 10, 66, 34, () => {
+      game.screen = 'title';
+      game.sfx.click();
+    });
+
+    ctx.fillStyle = '#FFE69A';
+    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.fillText('点将台', W * 0.5 - 24, 27);
+    this._drawSeal(ctx, W * 0.5 + 22, 14, 24, '兵');
+
+    // Armory button top-right
+    ctx.fillStyle = 'rgba(46, 32, 18, 0.92)';
+    ctx.strokeStyle = '#E5BE6E';
+    this._drawRoundRect(ctx, W - pad - 96, 10, 96, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE69A';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.fillText(`✦ ${t('skinPreviewBtn')}`, W - pad - 48, 27);
+    this._addBtn('select_open_skins', W - pad - 96, 10, 96, 34, () => game.openSkins(game.selectTarget === 0 || game.mode === 'tower' ? game.p1Id : game.p2Id));
+    ctx.restore();
+
+    // 3. P1 / P2 Picker Tabs + Random Toggles + Daily Mode Toggle (y = 52 .. 90)
+    const p1Label = game.p1Random ? '🎲随机' : GENERAL_MAP[game.p1Id].name;
+    const p2Label = game.p2Random ? '🎲随机' : GENERAL_MAP[game.p2Id].name;
+    const tabH = 34;
+    const tabY = 52;
+    if (game.mode === 'tower') {
+      ctx.save();
+      ctx.fillStyle = '#D4A544';
+      ctx.strokeStyle = '#FFF2CC';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, pad, tabY, 178, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1A120C';
+      ctx.font = `800 14px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`出战：${p1Label}`, pad + 89, tabY + 17);
+
+      ctx.fillStyle = game.p1Random ? '#FFE484' : 'rgba(34, 26, 20, 0.9)';
+      ctx.strokeStyle = '#E5BE6E';
+      this._drawRoundRect(ctx, pad + 184, tabY, 64, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = game.p1Random ? '#1A120C' : '#FFE484';
+      ctx.font = `700 13px ${FONT_SANS}`;
+      ctx.fillText('🎲随机', pad + 216, tabY + 17);
+      ctx.restore();
+      this._addBtn('rand_p1', pad + 184, tabY, 64, tabH, () => game.toggleRandomP1());
+    } else {
+      const tabs = [
+        { idx: 0, label: `我方:${p1Label}`, x: pad, col: '#D4A544', isRand: game.p1Random, onRand: () => game.toggleRandomP1() },
+        { idx: 1, label: `对手:${p2Label}`, x: pad + 144, col: '#C9443C', isRand: game.p2Random, onRand: () => game.toggleRandomP2() },
+      ];
+      tabs.forEach((tb) => {
+        const act = game.selectTarget === tb.idx;
+        ctx.save();
+        ctx.fillStyle = act ? tb.col : 'rgba(34, 26, 20, 0.90)';
+        ctx.strokeStyle = act ? '#FFF2CC' : 'rgba(212, 165, 68, 0.42)';
+        ctx.lineWidth = 1.6;
+        this._drawRoundRect(ctx, tb.x, tabY, 96, tabH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = act ? '#1A120C' : '#E8DCC6';
+        ctx.font = `800 12.5px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tb.label, tb.x + 48, tabY + 17);
+
+        ctx.fillStyle = tb.isRand ? '#FFE484' : 'rgba(34, 26, 20, 0.90)';
+        ctx.strokeStyle = '#E5BE6E';
+        this._drawRoundRect(ctx, tb.x + 99, tabY, 40, tabH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = tb.isRand ? '#1A120C' : '#FFE484';
+        ctx.font = `700 13px ${FONT_SANS}`;
+        ctx.fillText('🎲', tb.x + 119, tabY + 17);
+        ctx.restore();
+        this._addBtn(`tab_${tb.idx}`, tb.x, tabY, 96, tabH, () => { game.selectTarget = tb.idx; game.sfx.click(); });
+        this._addBtn(`rand_p${tb.idx + 1}`, tb.x + 99, tabY, 40, tabH, tb.onRand);
+      });
+    }
+
+    // Tower mode quick toggle at right of tab row
+    const towerDoneToday = game.isTowerClearedToday();
+    const isTower = game.mode === 'tower' && !towerDoneToday;
+    ctx.save();
+    ctx.fillStyle = towerDoneToday ? 'rgba(38,34,30,0.75)' : isTower ? '#C93C28' : 'rgba(34, 26, 20, 0.9)';
+    ctx.strokeStyle = towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = towerDoneToday ? '#9E9484' : '#FFF4D4';
+    ctx.font = `700 12px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(towerDoneToday ? '今日已通' : (isTower ? '★ 每日名将' : '每日名将'), W - pad - 52, tabY + 17);
+    ctx.restore();
+    if (!towerDoneToday) {
+      this._addBtn('select_tower_toggle', W - pad - 104, tabY, 104, tabH, () => {
+        game.setMode(isTower ? 'ai' : 'tower');
+        game.selectTarget = 0;
+      });
+    }
+
+    // 4. Active Hero Dynamic Ancient Portrait Card (y = 94 .. 296)
+    const activeId = (game.mode === 'tower' || game.selectTarget === 0) ? game.p1Id : game.p2Id;
+    const activeGen = game.getGeneralWithSkin(activeId);
+    if (game.selectShowcaseId !== activeId) {
+      game.selectShowcaseId = activeId;
+      game.selectShowcaseTime = 0;
+    }
+    const showT = game.selectShowcaseTime || 0;
+    const enterEase = 1 - Math.pow(1 - Math.min(1, showT / 0.36), 3);
+
+    const cardY = 94, cardH = 196;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.92)';
+    ctx.strokeStyle = activeGen.palette.accent || '#D4A544';
+    ctx.lineWidth = 2;
+    this._drawRoundRect(ctx, pad, cardY, innerW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Left: Dynamic Ancient Hero Showcase Bust (clipped cleanly inside left box)
+    ctx.save();
+    this._drawRoundRect(ctx, pad + 6, cardY + 6, 144, cardH - 12, 10);
+    ctx.clip();
+    const bustBg = ctx.createRadialGradient(pad + 78, cardY + 95, 8, pad + 78, cardY + 95, 95);
+    bustBg.addColorStop(0, 'rgba(54, 34, 22, 0.92)');
+    bustBg.addColorStop(1, 'rgba(14, 10, 8, 0.96)');
+    ctx.fillStyle = bustBg;
+    ctx.fillRect(pad + 6, cardY + 6, 144, cardH - 12);
+    drawHeroShowcaseBust(ctx, activeGen, pad + 78, cardY + 116, 1.06 * (0.86 + 0.14 * enterEase), game.globalTime, 1);
+    ctx.restore();
+
+    // Right: Crisp Large Hero Info, Stage Affinity, & Quick Skin Pills
+    const rx = pad + 160;
+    const rw = innerW - 168;
+    const arch = activeGen.archetype && ARCHETYPES[activeGen.archetype];
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#FFF5DF';
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText(activeGen.name, rx, cardY + 12);
+
+    if (arch) {
+      ctx.save();
+      ctx.fillStyle = arch.color;
+      this._drawRoundRect(ctx, rx + 90, cardY + 14, 48, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = '#140E0A';
+      ctx.font = `800 12px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arch.name, rx + 114, cardY + 25);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = activeGen.palette.accent || '#E5C478';
+    ctx.font = `700 12.5px ${FONT_SANS}`;
+    ctx.fillText(`${activeGen.era || ''} · ${activeGen.weaponName}`, rx, cardY + 42);
+
+    // Home & Weak Stage Affinity
+    const homeSt = STAGE_MAP[activeGen.homeStage];
+    const weakSt = STAGE_MAP[activeGen.weakStage];
+    ctx.fillStyle = '#FFE078';
+    ctx.font = `700 11.5px ${FONT_SANS}`;
+    ctx.fillText(`★主: ${homeSt ? homeSt.name : ''}  |  ▼劣: ${weakSt ? weakSt.name : ''}`, rx, cardY + 62);
+
+    // Stats summary
+    const defPct = Math.round((1 - (activeGen.stats.defense ?? 1)) * 100);
+    ctx.fillStyle = '#D8C8A8';
+    ctx.font = `600 11.5px ${FONT_SANS}`;
+    ctx.fillText(`血 ${activeGen.stats.maxHp} · 攻速 ${(activeGen.stats.attackSpeed || 1).toFixed(2)}× · 减伤 ${defPct}%`, rx, cardY + 82);
+
+    // Short bio (wrapped cleanly)
+    ctx.fillStyle = '#B8A88E';
+    ctx.font = `500 11px ${FONT_SANS}`;
+    const bio = activeGen.bio || '';
+    ctx.fillText(bio.slice(0, 18), rx, cardY + 102);
+    if (bio.length > 18) ctx.fillText(bio.slice(18, 36), rx, cardY + 118);
+
+    // Quick 3-skin selector row inside right panel (y = cardY + 142 .. 184)
+    const unlockedSkins = game.getUnlockedSkins(activeId);
+    const selSkin = game.getSelectedSkin(activeId);
+    [0, 1, 2].forEach((si) => {
+      const sInfo = getSkinInfo(activeId, si);
+      const unl = unlockedSkins.includes(si);
+      const act = selSkin === si;
+      const sw = Math.floor((rw - 8) / 3);
+      const sx = rx + si * (sw + 4);
+      const sy = cardY + 144;
+      ctx.save();
+      ctx.fillStyle = act ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
+      ctx.strokeStyle = act ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
+      ctx.lineWidth = act ? 1.8 : 1.1;
+      this._drawRoundRect(ctx, sx, sy, sw, 36, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = act ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
+      ctx.font = `700 10.5px ${FONT_SANS}`;
+      const sn = sInfo.name.slice(0, 4);
+      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 18);
+      ctx.restore();
+      if (unl) {
+        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 36, () => game.setSelectedSkin(activeId, si));
+      } else {
+        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 36, () => {
+          game.openSkins(activeId);
+          game.setSkinPreviewSkin(si);
+        });
+      }
+    });
+    ctx.restore();
+
+    // 5. 18-Generals 6x3 Large Touch Grid (y = 298 .. 496)
+    const gridY = cardY + cardH + 8;
+    const cols = 6, rows = 3;
+    const gGapX = 6, gGapY = 6;
+    const gw = (innerW - gGapX * (cols - 1)) / cols;
+    const gh = 62;
+    GENERALS.forEach((g, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const gx = pad + col * (gw + gGapX);
+      const gy = gridY + row * (gh + gGapY);
+      const isP1 = game.p1Id === g.id;
+      const isP2 = game.p2Id === g.id;
+      ctx.save();
+      ctx.fillStyle = isP1 || isP2 ? 'rgba(66, 48, 32, 0.96)' : 'rgba(26, 20, 16, 0.90)';
+      ctx.strokeStyle = isP1 ? '#FFE484' : isP2 ? '#E05848' : 'rgba(212, 165, 68, 0.34)';
+      ctx.lineWidth = isP1 || isP2 ? 2.4 : 1.2;
+      this._drawRoundRect(ctx, gx, gy, gw, gh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      drawGeneralPortrait(ctx, g, gx + gw * 0.5, gy + 21, 17, 1, false);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isP1 || isP2 ? '#FFF7DC' : '#E2D4BA';
+      ctx.font = `700 11.5px ${FONT_SERIF}`;
+      ctx.fillText(g.name, gx + gw * 0.5, gy + 49);
+
+      if (isP1 || isP2) {
+        ctx.fillStyle = isP1 ? '#E5B842' : '#D94436';
+        this._drawRoundRect(ctx, gx + gw - 18, gy + 2, 16, 13, 3);
+        ctx.fill();
+        ctx.fillStyle = '#140E0A';
+        ctx.font = `900 9px ${FONT_SANS}`;
+        ctx.fillText(isP1 ? '我' : '敌', gx + gw - 10, gy + 8.5);
+      }
+      ctx.restore();
+      this._addBtn(`gen_${g.id}`, gx, gy, gw, gh, () => {
+        if (game.mode === 'tower' || game.selectTarget === 0) game.setP1(g.id);
+        else game.setP2(g.id);
+      });
+    });
+
+    // 6. Stage Selector Row + Weather + Difficulty (y = gridY + 3*62 + 2*6 + 10 .. H - 80)
+    let curY = gridY + rows * gh + (rows - 1) * gGapY + 10;
+    const pageSize = 3;
+    const totalPages = Math.ceil(STAGES.length / pageSize);
+    const curPage = ((game.stagePage || 0) % totalPages + totalPages) % totalPages;
+    const pageStages = STAGES.slice(curPage * pageSize, curPage * pageSize + pageSize);
+
+    // Stage row: ◀ | 3 Stage cards | ▶ | 🎲
+    const stH = 42;
+    const navW = 28;
+    const stRandW = 54;
+    const stCardW = (innerW - navW * 2 - stRandW - 16) / 3;
+    const drawMiniNav = (id, nx, lbl, fn) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(34, 26, 20, 0.90)';
+      ctx.strokeStyle = 'rgba(212, 165, 68, 0.45)';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, nx, curY, navW, stH, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE49A';
+      ctx.font = `700 13px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, nx + navW * 0.5, curY + stH * 0.5);
+      ctx.restore();
+      this._addBtn(id, nx, curY, navW, stH, fn);
+    };
+    drawMiniNav('stage_prev', pad, '◀', () => {
+      game.stagePage = (curPage - 1 + totalPages) % totalPages;
+      game.sfx.click();
+    });
+
+    pageStages.forEach((st, i) => {
+      const sx = pad + navW + 4 + i * (stCardW + 4);
+      const act = !game.stageRandom && game.stageId === st.id;
+      const aff = getStageAffinity(activeGen, st.id);
+      ctx.save();
+      ctx.fillStyle = act ? 'rgba(204, 156, 56, 0.94)' : 'rgba(30, 22, 17, 0.90)';
+      ctx.strokeStyle = act ? '#FFF4CE' : aff.status === 'home' ? '#FFE078' : aff.status === 'weak' ? '#F27A8A' : 'rgba(212, 165, 68, 0.36)';
+      ctx.lineWidth = act || aff.status !== 'neutral' ? 1.8 : 1.2;
+      this._drawRoundRect(ctx, sx, curY, stCardW, stH, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = act ? '#1A120C' : '#EFE2C6';
+      ctx.font = `700 13px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(st.name, sx + stCardW * 0.5, curY + stH * 0.5);
+      if (aff.status === 'home' || aff.status === 'weak') {
+        ctx.fillStyle = aff.status === 'home' ? '#E8B838' : '#C9384E';
+        this._drawRoundRect(ctx, sx + stCardW - 18, curY + 2, 16, 13, 3);
+        ctx.fill();
+        ctx.fillStyle = aff.status === 'home' ? '#1A120A' : '#FFF4F4';
+        ctx.font = `900 9px ${FONT_SANS}`;
+        ctx.fillText(aff.status === 'home' ? '主' : '劣', sx + stCardW - 10, curY + 8.5);
+      }
+      ctx.restore();
+      this._addBtn(`stage_${st.id}`, sx, curY, stCardW, stH, () => game.setStage(st.id));
+    });
+
+    const nextX = pad + navW + 4 + 3 * (stCardW + 4);
+    drawMiniNav('stage_next', nextX, '▶', () => {
+      game.stagePage = (curPage + 1) % totalPages;
+      game.sfx.click();
+    });
+
+    const rStageX = nextX + navW + 4;
+    ctx.save();
+    ctx.fillStyle = game.stageRandom ? 'rgba(232, 184, 72, 0.94)' : 'rgba(34, 26, 20, 0.90)';
+    ctx.strokeStyle = game.stageRandom ? '#FFF4CE' : '#E5BE6E';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, rStageX, curY, stRandW, stH, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = game.stageRandom ? '#1A120C' : '#FFE49A';
+    ctx.font = `700 12px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎲随机', rStageX + stRandW * 0.5, curY + stH * 0.5);
+    ctx.restore();
+    this._addBtn('stage_random', rStageX, curY, stRandW, stH, () => game.toggleRandomStage());
+
+    // Weather + Difficulty row (y = curY + 48)
+    curY += stH + 8;
+    const wBtnW = game.mode === 'ai' ? 168 : innerW;
+    const wt = game.weatherId === 'auto'
+      ? { icon: '🌤', name: `随战场(${(WEATHER_TYPES[getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny).short})`, color: '#E5CE9A' }
+      : (WEATHER_TYPES[game.weatherId] || WEATHER_TYPES.sunny);
+    ctx.save();
+    ctx.fillStyle = 'rgba(28, 22, 18, 0.92)';
+    ctx.strokeStyle = wt.color;
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, pad, curY, wBtnW, 38, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = wt.color;
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`天气：${wt.icon} ${wt.name}`, pad + wBtnW * 0.5, curY + 19);
+    ctx.restore();
+    this._addBtn('weather_cycle', pad, curY, wBtnW, 38, () => game.cycleWeather());
+
+    if (game.mode === 'ai') {
+      const diffs = ['初出', '老将', '无双'];
+      const dw = (innerW - wBtnW - 12) / 3;
+      diffs.forEach((lbl, i) => {
+        const dx = pad + wBtnW + 6 + i * (dw + 3);
+        const act = game.difficulty === i;
+        ctx.save();
+        ctx.fillStyle = act ? 'rgba(181, 43, 39, 0.94)' : 'rgba(30, 22, 17, 0.88)';
+        ctx.strokeStyle = act ? '#FFE484' : 'rgba(212, 165, 68, 0.35)';
+        ctx.lineWidth = 1.5;
+        this._drawRoundRect(ctx, dx, curY, dw, 38, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = act ? '#FFF6E6' : '#C9B99B';
+        ctx.font = `700 13px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, dx + dw * 0.5, curY + 19);
+        ctx.restore();
+        this._addBtn(`diff_${i}`, dx, curY, dw, 38, () => game.setDifficulty(i));
+      });
+    }
+
+    // 7. Big Bottom Start Battle CTA (anchored near bottom of screen!)
+    const startH = 62;
+    const startY = Math.max(curY + 48, H - startH - 14);
+    const towerLocked = game.mode === 'tower' && game.isTowerClearedToday();
+    ctx.save();
+    const sbg = ctx.createLinearGradient(pad, startY, pad, startY + startH);
+    if (towerLocked) {
+      sbg.addColorStop(0, '#4A433C');
+      sbg.addColorStop(1, '#2D2824');
+    } else {
+      sbg.addColorStop(0, '#D43E32');
+      sbg.addColorStop(1, '#8A1C16');
+    }
+    ctx.fillStyle = sbg;
+    ctx.strokeStyle = towerLocked ? 'rgba(160,150,136,0.4)' : '#FFE484';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, pad, startY, innerW, startH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = towerLocked ? '#B8AF9E' : '#FFF7E2';
+    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.fillText(towerLocked ? '今日名将已通关' : (game.mode === 'tower' ? '挑战今日名将' : '登坛开战'), W * 0.5, startY + 23);
+
+    ctx.fillStyle = towerLocked ? '#948B7B' : '#FADCA0';
+    ctx.font = `600 12.5px ${FONT_SANS}`;
+    const p1N = game.p1Random ? '🎲随机名将' : GENERAL_MAP[game.p1Id].name;
+    const p2N = game.mode === 'tower' ? game.getDailyGeneral(game.p1Id).name : (game.p2Random ? '🎲随机对手' : GENERAL_MAP[game.p2Id].name);
+    const stN = game.stageRandom ? '🎲随机战场' : game.stage.name;
+    ctx.fillText(`${p1N}  VS  ${p2N}  ·  ${stN}`, W * 0.5, startY + 46);
+    ctx.restore();
+    if (!towerLocked) {
+      this._addBtn('start_battle', pad, startY, innerW, startH, () => game.startMatch());
+    }
   }
 
   _renderSelect(ctx, game) {
@@ -3160,9 +3884,10 @@ export class GameRenderer {
     ctx.restore();
 
     // =========================================================================
-    // LAYER 2: Center Illuminated Imperial Pedestal Stage (y = 94 .. 438)
+    // LAYER 2: Center Illuminated Imperial Pedestal Stage
     // =========================================================================
-    const stX = 14, stY = 94, stW = W - 28, stH = 344;
+    const extraH = Math.max(0, H - 820);
+    const stX = 14, stY = 94, stW = W - 28, stH = 324 + Math.round(extraH * 0.52);
     const stCx = stX + stW * 0.5;
     const stageGlowCol = isArmorTab ? (pal.glow || activeTier.color) : (weaponInfo.edge || activeTier.color);
 
@@ -3543,8 +4268,8 @@ export class GameRenderer {
       });
     });
 
-    // Primary Action Button (y = 582 .. 630)
-    const ctaY = 582, ctaH = 48;
+    // Primary Action Button
+    const ctaY = cardY + cardH + 8, ctaH = 48;
     const dailyCleared = game.isTowerClearedToday();
     ctx.save();
     const ctaG = ctx.createLinearGradient(14, ctaY, 14, ctaY + ctaH);
@@ -3607,11 +4332,11 @@ export class GameRenderer {
     }
 
     // =========================================================================
-    // LAYER 4: Bottom 6x3 General Quick Switcher Strip (18 Generals, y = 638 .. 808)
+    // LAYER 4: Bottom 6x3 General Quick Switcher Strip (18 Generals, adaptive to full screen height)
     // =========================================================================
-    const gx0 = 14, gy0 = 638, gGapX = 6, gGapY = 4;
+    const gx0 = 14, gy0 = ctaY + ctaH + 8, gGapX = 6, gGapY = 5;
     const gw = (W - 28 - gGapX * 5) / 6;
-    const gh = 54;
+    const gh = Math.max(54, Math.min(68, Math.floor((H - gy0 - 14 - gGapY * 2) / 3)));
     GENERALS.forEach((g, i) => {
       const col = i % 6;
       const row = Math.floor(i / 6);
