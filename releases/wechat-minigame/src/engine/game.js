@@ -6,7 +6,7 @@ import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOve
 import { BotAI } from '../ai/bot.js';
 import { SoundEffects } from '../audio/sfx.js';
 import { FriendRoomClient } from '../net/wechatRoom.js';
-import { vibrate, saveLocal, loadLocal } from '../platform/adapter.js';
+import { vibrate, saveLocal, loadLocal, showRewardedAd } from '../platform/adapter.js';
 
 export class DuelGame {
   constructor() {
@@ -16,7 +16,7 @@ export class DuelGame {
 
     // Top-level screen: 'title' | 'select' | 'skins' | 'lobby' | 'battle' | 'result'
     this.screen = 'title';
-    this.mode = 'ai'; // 'ai' | 'pvp' | 'tower' | 'online'
+    this.mode = 'ai'; // 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
 
@@ -44,7 +44,9 @@ export class DuelGame {
     this.skinPreviewView = 'bust'; // 'bust' (HD close-up card) | 'full' (full-body pose)
     this.skinPreviewPose = 'idle'; // 'idle' | 'attack' | 'block' | 'victory'
     this.skinPreviewPoseTime = 0;
+    this.skinPreviewDir = 0; // 0: front-right, 1: back-right, 2: front-left, 3: back-left
     this.skinPreviewFacing = 1;
+    this.skinPreviewBack = false;
     this.skinReturnScreen = 'title';
     const towerSave = loadLocal('mingjiang_tower', { bestStreak: 0, lastClearDate: '' });
     this.towerBest = towerSave.bestStreak || 0;
@@ -53,6 +55,11 @@ export class DuelGame {
     this.towerFloor = 1;
     this.towerWins = 0;
     this.towerQueue = [];
+    this.gauntletFloor = 1;
+    this.gauntletQueue = [];
+    this.gauntletReviveUsed = false;
+    this.gauntletCleared = false;
+    this.adOverlay = null; // { active: true, timer: 5.0, maxTimer: 5.0, onComplete }
     this.lastUnlockedSkin = null;
 
     this.fighters = [
@@ -311,7 +318,7 @@ export class DuelGame {
   getTotalSkinProgress() {
     let armorUnlocked = 0;
     let weaponUnlocked = 0;
-    const armorTotal = GENERALS.length * 3;
+    const armorTotal = GENERALS.length * 4;
     const weaponTotal = GENERALS.length * 3;
     for (const g of GENERALS) {
       armorUnlocked += this.getUnlockedSkins(g.id).length;
@@ -319,12 +326,12 @@ export class DuelGame {
     }
     const unlocked = armorUnlocked + weaponUnlocked;
     const total = armorTotal + weaponTotal;
-    // Collection rank tiers (starts at 36/108 with default armors+weapons)
-    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 44;
+    // Collection rank tiers (starts at 36/126 with default armors+weapons)
+    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 52;
     if (unlocked >= total) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = total; }
-    else if (unlocked >= 82) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
-    else if (unlocked >= 62) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 82; }
-    else if (unlocked >= 44) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 62; }
+    else if (unlocked >= 104) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
+    else if (unlocked >= 78) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 104; }
+    else if (unlocked >= 52) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 78; }
     return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
   }
 
@@ -338,7 +345,9 @@ export class DuelGame {
     this.skinPreviewView = 'bust';
     this.skinPreviewPose = 'idle';
     this.skinPreviewPoseTime = 0;
+    this.skinPreviewDir = 0;
     this.skinPreviewFacing = 1;
+    this.skinPreviewBack = false;
     this.screen = 'skins';
     this.sfx.click();
   }
@@ -371,7 +380,7 @@ export class DuelGame {
   }
 
   setSkinPreviewSkin(idx) {
-    this.skinPreviewIdx = Math.max(0, Math.min(2, idx));
+    this.skinPreviewIdx = Math.max(0, Math.min(3, idx));
     this.skinPreviewPoseTime = 0;
     this.sfx.click();
   }
@@ -390,7 +399,9 @@ export class DuelGame {
   }
 
   flipSkinPreviewFacing() {
-    this.skinPreviewFacing = this.skinPreviewFacing > 0 ? -1 : 1;
+    this.skinPreviewDir = ((this.skinPreviewDir || 0) + 1) % 4;
+    this.skinPreviewFacing = (this.skinPreviewDir === 0 || this.skinPreviewDir === 1) ? 1 : -1;
+    this.skinPreviewBack = (this.skinPreviewDir === 1 || this.skinPreviewDir === 3);
     this.sfx.click();
   }
 
@@ -530,6 +541,57 @@ export class DuelGame {
     return { diff: 3, hpMult: 1.38, powerMult: 1.28, defMult: 0.88, label: '每日名将 · 极难', isSoldier: false };
   }
 
+  getGauntletProfile(floor = this.gauntletFloor) {
+    const table = [
+      { diff: 1, hpMult: 1.05, powerMult: 1.02, defMult: 0.96, roundsToWin: 1, skinIdx: 0, label: '第1关 · 一局定胜' },
+      { diff: 2, hpMult: 1.15, powerMult: 1.08, defMult: 0.92, roundsToWin: 1, skinIdx: 1, label: '第2关 · 一局定胜' },
+      { diff: 2, hpMult: 1.25, powerMult: 1.15, defMult: 0.88, roundsToWin: 1, skinIdx: 1, label: '第3关 · 一局定胜' },
+      { diff: 3, hpMult: 1.35, powerMult: 1.22, defMult: 0.85, roundsToWin: 1, skinIdx: 2, label: '第4关 · 一局定胜' },
+      { diff: 3, hpMult: 1.48, powerMult: 1.28, defMult: 0.82, roundsToWin: 2, skinIdx: 2, label: '第5关 · 三局两胜' },
+      { diff: 3, hpMult: 1.65, powerMult: 1.36, defMult: 0.78, roundsToWin: 2, skinIdx: 3, label: '终极关 · 三局两胜' },
+    ];
+    return table[Math.max(0, Math.min(5, floor - 1))];
+  }
+
+  startGauntlet() {
+    this.mode = 'gauntlet';
+    this.gauntletFloor = 1;
+    this.gauntletReviveUsed = false;
+    this.gauntletCleared = false;
+    this.lastUnlockedSkin = null;
+    const pool = GENERALS.filter((g) => g.id !== this.p1Id).map((g) => g.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.gauntletQueue = pool.slice(0, 6);
+    this.startMatch();
+  }
+
+  nextGauntletFloor() {
+    if (this.mode !== 'gauntlet') return;
+    this.gauntletFloor = Math.min(6, this.gauntletFloor + 1);
+    this.lastUnlockedSkin = null;
+    this.startMatch();
+  }
+
+  reviveGauntletWithAd() {
+    if (this.mode !== 'gauntlet' || this.gauntletReviveUsed) return;
+    const grantRevive = () => {
+      this.gauntletReviveUsed = true;
+      this.adOverlay = null;
+      this.startMatch();
+    };
+    showRewardedAd(grantRevive, () => {
+      this.adOverlay = {
+        active: true,
+        timer: 4.5,
+        maxTimer: 4.5,
+        onComplete: grantRevive,
+      };
+    });
+  }
+
   startMatch() {
     if (this.mode === 'tower' && this.isTowerClearedToday()) {
       this.mode = 'ai';
@@ -553,6 +615,17 @@ export class DuelGame {
       this.dailyBossId = boss.id;
       p2Id = boss.id;
       this.p2Id = p2Id;
+    } else if (this.mode === 'gauntlet') {
+      if (!this.gauntletQueue || this.gauntletQueue.length < 6) {
+        const pool = GENERALS.filter((g) => g.id !== g1.id).map((g) => g.id);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        this.gauntletQueue = pool.slice(0, 6);
+      }
+      p2Id = this.gauntletQueue[(this.gauntletFloor - 1) % this.gauntletQueue.length] || GENERALS[0].id;
+      this.p2Id = p2Id;
     } else if (this.p2Random) {
       const pool = GENERALS.filter((g) => g.id !== g1.id);
       const randP2 = pool[Math.floor(Math.random() * pool.length)] || GENERALS[0];
@@ -564,11 +637,14 @@ export class DuelGame {
       this.p2Id = p2Id;
     }
     const bossBase = GENERAL_MAP[p2Id] || GENERALS[0];
+    const gauntletProf = this.mode === 'gauntlet' ? this.getGauntletProfile(this.gauntletFloor) : null;
     let g2 = this.mode === 'tower'
       ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
-      : bossBase;
+      : gauntletProf
+        ? applyGeneralSkin(bossBase, gauntletProf.skinIdx)
+        : bossBase;
 
-    const towerProf = this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : null;
+    const towerProf = this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : gauntletProf;
     if (towerProf) {
       g2 = {
         ...g2,
@@ -716,6 +792,9 @@ export class DuelGame {
         this.bannerSub = this.towerFloor === 1
           ? `第 1 / 2 关 · ${boss.name}麾下先锋亲兵`
           : `第 2 / 2 关 · 今日名将 ${boss.name}（极难）`;
+      } else if (this.mode === 'gauntlet') {
+        const gp = this.getGauntletProfile(this.gauntletFloor);
+        this.bannerSub = `绝境爬塔 ${this.gauntletFloor}/6 关 · ${gp.label}`;
       } else {
         this.bannerSub = `${this.fighters[0].data.name}  VS  ${this.fighters[1].data.name}`;
       }
@@ -1076,7 +1155,11 @@ export class DuelGame {
     this.hitstop = 0.18;
     vibrate('heavy');
 
-    const roundsNeeded = this.mode === 'tower' ? 1 : WORLD.roundsToWin;
+    const roundsNeeded = this.mode === 'tower'
+      ? 1
+      : this.mode === 'gauntlet'
+        ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
+        : WORLD.roundsToWin;
     this.crowdExcite[winner.slot] = 1.0;
     this.roundEndElapsed = 0;
     if (winner.wins >= roundsNeeded) {
@@ -1131,7 +1214,7 @@ export class DuelGame {
         this.bannerSub = `${winner.data.name} 战胜强敌`;
         this.phaseTimer = 3.85;
       }
-      if (this.mode === 'ai' || this.mode === 'tower') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.stats.matches += 1;
         if (winner.slot === 0) this.stats.wins += 1;
         saveLocal('mingjiang_stats', this.stats);
@@ -1171,6 +1254,17 @@ export class DuelGame {
             }
           }
         }
+      } else if (this.mode === 'gauntlet' && winner.slot === 0 && this.gauntletFloor >= 6) {
+        this.gauntletCleared = true;
+        const unlocked = this.getUnlockedSkins(this.p1Id);
+        if (!unlocked.includes(3)) {
+          if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
+          this.skinData[this.p1Id].unlocked = [...unlocked, 3];
+        }
+        this.skinData[this.p1Id].selected = 3;
+        saveLocal('mingjiang_skins', this.skinData);
+        const info = getSkinInfo(this.p1Id, 3);
+        this.lastUnlockedSkin = { id: this.p1Id, idx: 3, name: info.name, kind: 'armor', ultimate: true };
       }
     }
   }
@@ -1178,6 +1272,16 @@ export class DuelGame {
   update(rawDt) {
     const dt = Math.min(rawDt, 0.05);
     this.globalTime += dt;
+
+    if (this.adOverlay && this.adOverlay.active) {
+      this.adOverlay.timer -= dt;
+      if (this.adOverlay.timer <= 0) {
+        const cb = this.adOverlay.onComplete;
+        this.adOverlay = null;
+        if (cb) cb();
+      }
+      return;
+    }
 
     // Update ambient ink dust / embers / snow even on title screen
     this._updateAmbient(dt);
@@ -1380,7 +1484,7 @@ export class DuelGame {
         this._shiftWeather(nextW, true);
         this.weatherShiftTimer = 18 + Math.random() * 8;
       }
-      if (this.mode === 'ai' || this.mode === 'tower') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.bot.update(p2, p1, dt);
       } else if (this.mode === 'online' && this.room.status === 'connected') {
         const remote = this.room.role === 'guest' ? p1 : p2;

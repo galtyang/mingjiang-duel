@@ -236,6 +236,26 @@ function loadLocal(key, fallback) {
     return fallback;
   }
 }
+function showRewardedAd(onReward, onFallbackUI) {
+  if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
+    try {
+      const ad = wx.createRewardedVideoAd({ adUnitId: 'adunit-mingjiang-gauntlet-revive' });
+      const handleClose = (res) => {
+        ad.offClose(handleClose);
+        if (!res || res.isEnded) onReward();
+      };
+      ad.onClose(handleClose);
+      ad.show().catch(() => {
+        ad.offClose(handleClose);
+        if (onFallbackUI) onFallbackUI();
+        else onReward();
+      });
+      return;
+    } catch (_) {}
+  }
+  if (onFallbackUI) onFallbackUI();
+  else onReward();
+}
 
 /* src/i18n/lang.js */
 function detectDefaultLang() {
@@ -1405,80 +1425,99 @@ const GENERAL_SKINS = {
   xiangyu: [
     { name: '江东墨霸', palette: { primary: '#141B24', secondary: '#244A68', accent: '#E8C563', trim: '#1C3044', glow: '#4AA8E8', plume: '#5AC4FF' } },
     { name: '赤焰破釜', palette: { primary: '#3A1412', secondary: '#D93B20', accent: '#FFE066', trim: '#6B1A12', glow: '#FF7032', plume: '#FF9E36' } },
+    { name: '焚天魔神', palette: { primary: '#14080E', secondary: '#8E1024', accent: '#FFE878', trim: '#FF3858', glow: '#FF2E62', plume: '#FF9448' } },
   ],
   guanyu: [
     { name: '白马义从', palette: { primary: '#D4DCE4', secondary: '#2E5B4C', accent: '#E6B84C', trim: '#D93B33', glow: '#64E6B8', plume: '#F2F6F8' } },
     { name: '丹心赤龙', palette: { primary: '#6E1E1A', secondary: '#2B1412', accent: '#F2C04B', trim: '#FF5C42', glow: '#FF5E42', plume: '#FFD060' } },
+    { name: '武圣帝君', palette: { primary: '#0C3A2C', secondary: '#C89218', accent: '#FFF4A8', trim: '#48FFD0', glow: '#44FFC0', plume: '#FFE878' } },
   ],
   yuefei: [
     { name: '霜雪忠魂', palette: { primary: '#E8F0F8', secondary: '#2A4E78', accent: '#8CC8FF', trim: '#4A89C4', glow: '#78D0FF', plume: '#FFFFFF' } },
     { name: '残阳江红', palette: { primary: '#3A1D1D', secondary: '#B8332E', accent: '#F2C45A', trim: '#FF6A48', glow: '#FF6848', plume: '#FFD480' } },
+    { name: '岳王忠烈', palette: { primary: '#122442', secondary: '#EAEFF6', accent: '#FFE888', trim: '#52D0FF', glow: '#58DAFF', plume: '#FFFFFF' } },
   ],
   mulan: [
     { name: '朔风雪刃', palette: { primary: '#2B3E52', secondary: '#1E2A38', accent: '#E8F0F8', trim: '#6AC4E8', glow: '#6CE0FF', plume: '#D8F2FF' } },
     { name: '霓裳金凰', palette: { primary: '#B87B22', secondary: '#382214', accent: '#FFF0A0', trim: '#FF7058', glow: '#FFB836', plume: '#FFE68A' } },
+    { name: '九天玄凰', palette: { primary: '#481238', secondary: '#F8E4C8', accent: '#FFE68A', trim: '#FF78C8', glow: '#FF86D0', plume: '#FFEAF6' } },
   ],
   lvbu: [
     { name: '虎牢鬼帝', palette: { primary: '#121218', secondary: '#3B2858', accent: '#B8A0FF', trim: '#7850E8', glow: '#9B6BFF', plume: '#D0B0FF' } },
     { name: '赤兔焚天', palette: { primary: '#4A1214', secondary: '#B8261E', accent: '#FFD04A', trim: '#FF7028', glow: '#FF5E28', plume: '#FFB84A' } },
+    { name: '九幽鬼神', palette: { primary: '#120A1E', secondary: '#5E1888', accent: '#FFE484', trim: '#D458FF', glow: '#D966FF', plume: '#F2B8FF' } },
   ],
   huoqubing: [
     { name: '瀚海玉狼', palette: { primary: '#1E3438', secondary: '#2A6B6E', accent: '#9AFCE0', trim: '#4EC4B8', glow: '#5CE6C8', plume: '#B8FFF0' } },
     { name: '烈日封禅', palette: { primary: '#4A2C12', secondary: '#C87624', accent: '#FFF2A6', trim: '#FF9E36', glow: '#FFC438', plume: '#FFE68A' } },
+    { name: '天狼冠军', palette: { primary: '#0E2434', secondary: '#D49A28', accent: '#FFF6BA', trim: '#52F0FF', glow: '#58F6FF', plume: '#E4FCFF' } },
   ],
   baiqi: [
     { name: '玄冥鬼斩', palette: { primary: '#141B24', secondary: '#1F3A56', accent: '#8CC4E8', trim: '#4A89C4', glow: '#5EA8F0', plume: '#9CD4FF' } },
     { name: '血玉秦皇', palette: { primary: '#3A1218', secondary: '#8E1E28', accent: '#FFE084', trim: '#FF4048', glow: '#FF3848', plume: '#FF7880' } },
+    { name: '修罗武安', palette: { primary: '#0D0910', secondary: '#6E0E1E', accent: '#F2D078', trim: '#FF2A48', glow: '#FF3256', plume: '#FF8A9A' } },
   ],
   muguiying: [
     { name: '月下桂影', palette: { primary: '#2B3054', secondary: '#E8E4F0', accent: '#FFE68A', trim: '#9B8CE8', glow: '#B89EFF', plume: '#E0D4FF' } },
     { name: '朱雀挂帅', palette: { primary: '#B8341E', secondary: '#FFE4C4', accent: '#FFD04A', trim: '#FF7836', glow: '#FF8444', plume: '#FFD480' } },
+    { name: '天波神将', palette: { primary: '#2A1844', secondary: '#F2D69A', accent: '#FFF4A8', trim: '#C878FF', glow: '#D48EFF', plume: '#FFF2C8' } },
   ],
   qinqiong: [
     { name: '玉面门神', palette: { primary: '#D8E0E8', secondary: '#2A5478', accent: '#FFD04A', trim: '#6CC4FF', glow: '#6CE0FF', plume: '#FFFFFF' } },
     { name: '紫电金锏', palette: { primary: '#2A1B38', secondary: '#8A2A58', accent: '#FFE68A', trim: '#D958FF', glow: '#D86AFF', plume: '#FFE084' } },
+    { name: '护国天尊', palette: { primary: '#2E1E0C', secondary: '#D49824', accent: '#FFF6AE', trim: '#FFE066', glow: '#FFD448', plume: '#FFF8D8' } },
   ],
   xinqiji: [
     { name: '醉月青莲', palette: { primary: '#1D2B42', secondary: '#D8E8F0', accent: '#88E0FF', trim: '#46C4D8', glow: '#66E6FF', plume: '#C8F4FF' } },
     { name: '烽火连营', palette: { primary: '#422018', secondary: '#D95820', accent: '#FFE07A', trim: '#FF9E36', glow: '#FF9436', plume: '#FFD47A' } },
+    { name: '稼轩剑仙', palette: { primary: '#0E2430', secondary: '#E8F6F8', accent: '#FFE888', trim: '#48F2D8', glow: '#52FFE0', plume: '#D8FFF8' } },
   ],
   hanxin: [
     { name: '玄谋星盘', palette: { primary: '#181E38', secondary: '#2A3468', accent: '#FFE07A', trim: '#7898FF', glow: '#78A8FF', plume: '#C4D4FF' } },
     { name: '汉王拜将', palette: { primary: '#581A1A', secondary: '#F0DEC0', accent: '#F2C04B', trim: '#D94A38', glow: '#F2A92E', plume: '#FFE68A' } },
+    { name: '太初星相', palette: { primary: '#0A1428', secondary: '#203C68', accent: '#FFF09A', trim: '#58E4FF', glow: '#62EEFF', plume: '#D2F8FF' } },
   ],
   qijiguang: [
     { name: '靖海玄浪', palette: { primary: '#122630', secondary: '#1D5868', accent: '#A8F0E8', trim: '#38C8C0', glow: '#48E0D4', plume: '#C8FFF8' } },
     { name: '炎虎镇倭', palette: { primary: '#3A1812', secondary: '#B83418', accent: '#FFE066', trim: '#FF8444', glow: '#FF7032', plume: '#FFC44A' } },
+    { name: '镇海龙王', palette: { primary: '#0A1E30', secondary: '#1C567A', accent: '#FFE878', trim: '#48F0D8', glow: '#44FFE0', plume: '#C4FFF8' } },
   ],
   licunxiao: [
     { name: '太保赤虎', palette: { primary: '#461412', secondary: '#C83222', accent: '#FFE074', trim: '#FF8438', glow: '#FF6A2E', plume: '#FFB84A' } },
     { name: '冥王破军', palette: { primary: '#14121E', secondary: '#3E2258', accent: '#D8B8FF', trim: '#9860FF', glow: '#A46BFF', plume: '#C8A0FF' } },
+    { name: '霸王无双', palette: { primary: '#1A0C10', secondary: '#B81C24', accent: '#FFF088', trim: '#FF5428', glow: '#FF4E2E', plume: '#FFD866' } },
   ],
   xuerengui: [
     { name: '安东金甲', palette: { primary: '#382B18', secondary: '#D49E32', accent: '#FFF2A8', trim: '#FFE066', glow: '#FFD048', plume: '#FFF6D0' } },
     { name: '天山玄龙', palette: { primary: '#142434', secondary: '#244A6E', accent: '#B8ECFF', trim: '#52C8FF', glow: '#5CE0FF', plume: '#E6F8FF' } },
+    { name: '白衣神王', palette: { primary: '#E8F2FC', secondary: '#245488', accent: '#FFE878', trim: '#78DCFF', glow: '#84E6FF', plume: '#FFFFFF' } },
   ],
   yangzaixing: [
     { name: '血染商桥', palette: { primary: '#4A0E12', secondary: '#B82228', accent: '#FFE48C', trim: '#FF4838', glow: '#FF4838', plume: '#FF8272' } },
     { name: '忠魂金枪', palette: { primary: '#243044', secondary: '#E8EEF2', accent: '#FFE074', trim: '#78C4FF', glow: '#7CD0FF', plume: '#FFFFFF' } },
+    { name: '战神不灭', palette: { primary: '#380C12', secondary: '#F2E6D2', accent: '#FFE878', trim: '#FF4848', glow: '#FF5248', plume: '#FFE898' } },
   ],
   changyuchun: [
     { name: '开平玄铠', palette: { primary: '#181E28', secondary: '#2C425E', accent: '#F0C454', trim: '#5CA8E8', glow: '#66B8FF', plume: '#B8E0FF' } },
     { name: '十万赤龙', palette: { primary: '#4E1410', secondary: '#D93B20', accent: '#FFF08A', trim: '#FF8A32', glow: '#FF7A2E', plume: '#FFD866' } },
+    { name: '鄂王神威', palette: { primary: '#22140C', secondary: '#D48A1C', accent: '#FFF4A8', trim: '#FF6A28', glow: '#FF8A32', plume: '#FFE688' } },
   ],
   liguang: [
     { name: '飞将银鳞', palette: { primary: '#C8D2DC', secondary: '#2E4458', accent: '#FFE488', trim: '#74C8FF', glow: '#7AD4FF', plume: '#FFFFFF' } },
     { name: '没羽金弓', palette: { primary: '#3E2612', secondary: '#C86E22', accent: '#FFF2A6', trim: '#FFA436', glow: '#FFC442', plume: '#FFE88A' } },
+    { name: '穿石天弓', palette: { primary: '#121E2A', secondary: '#D8A236', accent: '#FFF4B0', trim: '#66E0FF', glow: '#70E8FF', plume: '#E8F8FF' } },
   ],
   zhaokuangyin: [
     { name: '陈桥紫金', palette: { primary: '#321E48', secondary: '#B88424', accent: '#FFF0A0', trim: '#D988FF', glow: '#E6A0FF', plume: '#FFE898' } },
     { name: '太祖玄龙', palette: { primary: '#161A22', secondary: '#B88A20', accent: '#FFE878', trim: '#FFAE38', glow: '#FFD04A', plume: '#FFF2A8' } },
+    { name: '天命真龙', palette: { primary: '#26123C', secondary: '#E8B832', accent: '#FFF8C4', trim: '#FFD858', glow: '#FFE066', plume: '#FFF8DC' } },
   ],
 };
 const SKIN_TIERS = [
-  { id: 0, name: '传世', en: 'Classic', stars: 1, color: '#C8B89A', glow: 'rgba(212, 185, 130, 0.35)' },
-  { id: 1, name: '珍品', en: 'Rare',    stars: 2, color: '#F2C452', glow: 'rgba(242, 196, 82, 0.55)' },
-  { id: 2, name: '绝世', en: 'Mythic',  stars: 3, color: '#FF7048', glow: 'rgba(255, 112, 72, 0.68)' },
+  { id: 0, name: '传世', en: 'Classic',  stars: 1, color: '#C8B89A', glow: 'rgba(212, 185, 130, 0.35)' },
+  { id: 1, name: '珍品', en: 'Rare',     stars: 2, color: '#F2C452', glow: 'rgba(242, 196, 82, 0.55)' },
+  { id: 2, name: '绝世', en: 'Mythic',   stars: 3, color: '#FF7048', glow: 'rgba(255, 112, 72, 0.68)' },
+  { id: 3, name: '终极', en: 'Ultimate', stars: 4, color: '#E890FF', glow: 'rgba(220, 110, 255, 0.80)' },
 ];
 const WEAPON_SKINS = {
   xiangyu: [
@@ -4897,7 +4936,7 @@ class DuelGame {
     this.bot = new BotAI(1);
     this.room = new FriendRoomClient();
     this.screen = 'title';
-    this.mode = 'ai'; // 'ai' | 'pvp' | 'tower' | 'online'
+    this.mode = 'ai'; // 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
     this.p1Id = 'guanyu';
@@ -4922,7 +4961,9 @@ class DuelGame {
     this.skinPreviewView = 'bust'; // 'bust' (HD close-up card) | 'full' (full-body pose)
     this.skinPreviewPose = 'idle'; // 'idle' | 'attack' | 'block' | 'victory'
     this.skinPreviewPoseTime = 0;
+    this.skinPreviewDir = 0; // 0: front-right, 1: back-right, 2: front-left, 3: back-left
     this.skinPreviewFacing = 1;
+    this.skinPreviewBack = false;
     this.skinReturnScreen = 'title';
     const towerSave = loadLocal('mingjiang_tower', { bestStreak: 0, lastClearDate: '' });
     this.towerBest = towerSave.bestStreak || 0;
@@ -4931,6 +4972,11 @@ class DuelGame {
     this.towerFloor = 1;
     this.towerWins = 0;
     this.towerQueue = [];
+    this.gauntletFloor = 1;
+    this.gauntletQueue = [];
+    this.gauntletReviveUsed = false;
+    this.gauntletCleared = false;
+    this.adOverlay = null; // { active: true, timer: 5.0, maxTimer: 5.0, onComplete }
     this.lastUnlockedSkin = null;
     this.fighters = [
       createFighter(this.getGeneralWithSkin(this.p1Id), 0, 255, 1),
@@ -5157,7 +5203,7 @@ class DuelGame {
   getTotalSkinProgress() {
     let armorUnlocked = 0;
     let weaponUnlocked = 0;
-    const armorTotal = GENERALS.length * 3;
+    const armorTotal = GENERALS.length * 4;
     const weaponTotal = GENERALS.length * 3;
     for (const g of GENERALS) {
       armorUnlocked += this.getUnlockedSkins(g.id).length;
@@ -5165,11 +5211,11 @@ class DuelGame {
     }
     const unlocked = armorUnlocked + weaponUnlocked;
     const total = armorTotal + weaponTotal;
-    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 44;
+    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 52;
     if (unlocked >= total) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = total; }
-    else if (unlocked >= 82) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
-    else if (unlocked >= 62) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 82; }
-    else if (unlocked >= 44) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 62; }
+    else if (unlocked >= 104) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
+    else if (unlocked >= 78) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 104; }
+    else if (unlocked >= 52) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 78; }
     return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
   }
   openSkins(generalId = null, tab = 'armor') {
@@ -5182,7 +5228,9 @@ class DuelGame {
     this.skinPreviewView = 'bust';
     this.skinPreviewPose = 'idle';
     this.skinPreviewPoseTime = 0;
+    this.skinPreviewDir = 0;
     this.skinPreviewFacing = 1;
+    this.skinPreviewBack = false;
     this.screen = 'skins';
     this.sfx.click();
   }
@@ -5210,7 +5258,7 @@ class DuelGame {
     this.sfx.click();
   }
   setSkinPreviewSkin(idx) {
-    this.skinPreviewIdx = Math.max(0, Math.min(2, idx));
+    this.skinPreviewIdx = Math.max(0, Math.min(3, idx));
     this.skinPreviewPoseTime = 0;
     this.sfx.click();
   }
@@ -5226,7 +5274,9 @@ class DuelGame {
     else this.sfx.click();
   }
   flipSkinPreviewFacing() {
-    this.skinPreviewFacing = this.skinPreviewFacing > 0 ? -1 : 1;
+    this.skinPreviewDir = ((this.skinPreviewDir || 0) + 1) % 4;
+    this.skinPreviewFacing = (this.skinPreviewDir === 0 || this.skinPreviewDir === 1) ? 1 : -1;
+    this.skinPreviewBack = (this.skinPreviewDir === 1 || this.skinPreviewDir === 3);
     this.sfx.click();
   }
   _refillTowerQueue() {
@@ -5355,6 +5405,53 @@ class DuelGame {
     }
     return { diff: 3, hpMult: 1.38, powerMult: 1.28, defMult: 0.88, label: '每日名将 · 极难', isSoldier: false };
   }
+  getGauntletProfile(floor = this.gauntletFloor) {
+    const table = [
+      { diff: 1, hpMult: 1.05, powerMult: 1.02, defMult: 0.96, roundsToWin: 1, skinIdx: 0, label: '第1关 · 一局定胜' },
+      { diff: 2, hpMult: 1.15, powerMult: 1.08, defMult: 0.92, roundsToWin: 1, skinIdx: 1, label: '第2关 · 一局定胜' },
+      { diff: 2, hpMult: 1.25, powerMult: 1.15, defMult: 0.88, roundsToWin: 1, skinIdx: 1, label: '第3关 · 一局定胜' },
+      { diff: 3, hpMult: 1.35, powerMult: 1.22, defMult: 0.85, roundsToWin: 1, skinIdx: 2, label: '第4关 · 一局定胜' },
+      { diff: 3, hpMult: 1.48, powerMult: 1.28, defMult: 0.82, roundsToWin: 2, skinIdx: 2, label: '第5关 · 三局两胜' },
+      { diff: 3, hpMult: 1.65, powerMult: 1.36, defMult: 0.78, roundsToWin: 2, skinIdx: 3, label: '终极关 · 三局两胜' },
+    ];
+    return table[Math.max(0, Math.min(5, floor - 1))];
+  }
+  startGauntlet() {
+    this.mode = 'gauntlet';
+    this.gauntletFloor = 1;
+    this.gauntletReviveUsed = false;
+    this.gauntletCleared = false;
+    this.lastUnlockedSkin = null;
+    const pool = GENERALS.filter((g) => g.id !== this.p1Id).map((g) => g.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.gauntletQueue = pool.slice(0, 6);
+    this.startMatch();
+  }
+  nextGauntletFloor() {
+    if (this.mode !== 'gauntlet') return;
+    this.gauntletFloor = Math.min(6, this.gauntletFloor + 1);
+    this.lastUnlockedSkin = null;
+    this.startMatch();
+  }
+  reviveGauntletWithAd() {
+    if (this.mode !== 'gauntlet' || this.gauntletReviveUsed) return;
+    const grantRevive = () => {
+      this.gauntletReviveUsed = true;
+      this.adOverlay = null;
+      this.startMatch();
+    };
+    showRewardedAd(grantRevive, () => {
+      this.adOverlay = {
+        active: true,
+        timer: 4.5,
+        maxTimer: 4.5,
+        onComplete: grantRevive,
+      };
+    });
+  }
   startMatch() {
     if (this.mode === 'tower' && this.isTowerClearedToday()) {
       this.mode = 'ai';
@@ -5377,6 +5474,17 @@ class DuelGame {
       this.dailyBossId = boss.id;
       p2Id = boss.id;
       this.p2Id = p2Id;
+    } else if (this.mode === 'gauntlet') {
+      if (!this.gauntletQueue || this.gauntletQueue.length < 6) {
+        const pool = GENERALS.filter((g) => g.id !== g1.id).map((g) => g.id);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        this.gauntletQueue = pool.slice(0, 6);
+      }
+      p2Id = this.gauntletQueue[(this.gauntletFloor - 1) % this.gauntletQueue.length] || GENERALS[0].id;
+      this.p2Id = p2Id;
     } else if (this.p2Random) {
       const pool = GENERALS.filter((g) => g.id !== g1.id);
       const randP2 = pool[Math.floor(Math.random() * pool.length)] || GENERALS[0];
@@ -5388,10 +5496,13 @@ class DuelGame {
       this.p2Id = p2Id;
     }
     const bossBase = GENERAL_MAP[p2Id] || GENERALS[0];
+    const gauntletProf = this.mode === 'gauntlet' ? this.getGauntletProfile(this.gauntletFloor) : null;
     let g2 = this.mode === 'tower'
       ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
-      : bossBase;
-    const towerProf = this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : null;
+      : gauntletProf
+        ? applyGeneralSkin(bossBase, gauntletProf.skinIdx)
+        : bossBase;
+    const towerProf = this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : gauntletProf;
     if (towerProf) {
       g2 = {
         ...g2,
@@ -5522,6 +5633,9 @@ class DuelGame {
         this.bannerSub = this.towerFloor === 1
           ? `第 1 / 2 关 · ${boss.name}麾下先锋亲兵`
           : `第 2 / 2 关 · 今日名将 ${boss.name}（极难）`;
+      } else if (this.mode === 'gauntlet') {
+        const gp = this.getGauntletProfile(this.gauntletFloor);
+        this.bannerSub = `绝境爬塔 ${this.gauntletFloor}/6 关 · ${gp.label}`;
       } else {
         this.bannerSub = `${this.fighters[0].data.name}  VS  ${this.fighters[1].data.name}`;
       }
@@ -5844,7 +5958,11 @@ class DuelGame {
     this.flashAlpha = 0.32;
     this.hitstop = 0.18;
     vibrate('heavy');
-    const roundsNeeded = this.mode === 'tower' ? 1 : WORLD.roundsToWin;
+    const roundsNeeded = this.mode === 'tower'
+      ? 1
+      : this.mode === 'gauntlet'
+        ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
+        : WORLD.roundsToWin;
     this.crowdExcite[winner.slot] = 1.0;
     this.roundEndElapsed = 0;
     if (winner.wins >= roundsNeeded) {
@@ -5899,7 +6017,7 @@ class DuelGame {
         this.bannerSub = `${winner.data.name} 战胜强敌`;
         this.phaseTimer = 3.85;
       }
-      if (this.mode === 'ai' || this.mode === 'tower') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.stats.matches += 1;
         if (winner.slot === 0) this.stats.wins += 1;
         saveLocal('mingjiang_stats', this.stats);
@@ -5939,12 +6057,32 @@ class DuelGame {
             }
           }
         }
+      } else if (this.mode === 'gauntlet' && winner.slot === 0 && this.gauntletFloor >= 6) {
+        this.gauntletCleared = true;
+        const unlocked = this.getUnlockedSkins(this.p1Id);
+        if (!unlocked.includes(3)) {
+          if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
+          this.skinData[this.p1Id].unlocked = [...unlocked, 3];
+        }
+        this.skinData[this.p1Id].selected = 3;
+        saveLocal('mingjiang_skins', this.skinData);
+        const info = getSkinInfo(this.p1Id, 3);
+        this.lastUnlockedSkin = { id: this.p1Id, idx: 3, name: info.name, kind: 'armor', ultimate: true };
       }
     }
   }
   update(rawDt) {
     const dt = Math.min(rawDt, 0.05);
     this.globalTime += dt;
+    if (this.adOverlay && this.adOverlay.active) {
+      this.adOverlay.timer -= dt;
+      if (this.adOverlay.timer <= 0) {
+        const cb = this.adOverlay.onComplete;
+        this.adOverlay = null;
+        if (cb) cb();
+      }
+      return;
+    }
     this._updateAmbient(dt);
     if (this.screen === 'skins') {
       this.skinPreviewPoseTime += dt;
@@ -6121,7 +6259,7 @@ class DuelGame {
         this._shiftWeather(nextW, true);
         this.weatherShiftTimer = 18 + Math.random() * 8;
       }
-      if (this.mode === 'ai' || this.mode === 'tower') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.bot.update(p2, p1, dt);
       } else if (this.mode === 'online' && this.room.status === 'connected') {
         const remote = this.room.role === 'guest' ? p1 : p2;
@@ -8530,10 +8668,11 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   ctx.fillStyle = pal.accent;
   ctx.fillRect(-8, -11, 16, 10);
-  drawHead(ctx, id, pal, ink, sway, time, isGhost);
+  drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.save();
+  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
   ctx.translate(10 + weaponExtend * 0.28, -36);
-  ctx.rotate(weaponAngle);
+  ctx.rotate(weaponAngle + idleArmSway);
   ctx.fillStyle = pal.primary;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.4;
@@ -8545,13 +8684,43 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.fillRect(14, -7.5, 10, 15);
   ctx.fillStyle = pal.skin;
   ctx.beginPath();
-  ctx.arc(28, 0, 7, 0, Math.PI * 2);
+  ctx.roundRect(22, -6.5, 12, 13, 4);
   ctx.fill();
   ctx.stroke();
   if (!isGhost) {
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
+  if (f.backView && !isGhost) {
+    const waveB = Math.sin(time * 3.8) * 5;
+    ctx.save();
+    const bCloak = ctx.createLinearGradient(0, -52, 0, 22);
+    bCloak.addColorStop(0, pal.secondary || pal.primary);
+    bCloak.addColorStop(1, pal.primary);
+    ctx.fillStyle = bCloak;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-22, -48);
+    ctx.lineTo(22, -48);
+    ctx.quadraticCurveTo(32 + waveB * 0.5, -14, 30 + waveB, 22);
+    ctx.quadraticCurveTo(0, 15, -30 + waveB, 22);
+    ctx.quadraticCurveTo(-32 + waveB * 0.5, -14, -22, -48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 132, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(waveB * 0.3, -18, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 232, 148, 0.72)';
+    ctx.font = 'bold 13px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(f.data.titleSeal || '武', waveB * 0.3, -18);
+    ctx.restore();
+  }
   ctx.restore(); // torso
   ctx.restore(); // fighter root
 }
@@ -8743,7 +8912,7 @@ const HERO_FACE_TRAITS = {
   liguang:      { jaw: 'gaunt', eyeH: 2.3, eyeTilt: -0.12, iris: '#282018', doublePupil: false, brow: 'old',    browThick: 2.2, nose: 'hook',   mouth: 'stoic',   beard: 'grayGoatee', mark: 'wrinkle' },
   zhaokuangyin: { jaw: 'imperial', eyeH: 2.7, eyeTilt: -0.05, iris: '#241810', doublePupil: false, brow: 'calm', browThick: 2.3, nose: 'noble', mouth: 'royal',   beard: 'royal',    mark: 'none' },
 };
-function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
+function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
   ctx.save();
   ctx.translate(2, -66);
   const trait = HERO_FACE_TRAITS[id] || { jaw: 'sharp', eyeH: 2.6, eyeTilt: -0.06, iris: '#241812', brow: 'sword', browThick: 2.0, nose: 'noble', mouth: 'stoic', beard: 'none', mark: 'none' };
@@ -8773,7 +8942,7 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
   faceG.addColorStop(0, pal.skin);
   faceG.addColorStop(0.72, pal.skin);
   faceG.addColorStop(1, trait.mark === 'crimsonFace' ? '#8A3426' : trait.jaw === 'gaunt' ? 'rgba(116, 76, 56, 0.96)' : 'rgba(138, 92, 68, 0.96)');
-  ctx.fillStyle = isGhost ? pal.skin : faceG;
+  ctx.fillStyle = isBack ? '#1A1310' : isGhost ? pal.skin : faceG;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -8819,7 +8988,19 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  if (!isGhost) {
+  if (isBack && !isGhost) {
+    ctx.fillStyle = '#181210';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 13.5, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent || '#D4A544';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-8, 11);
+    ctx.quadraticCurveTo(0, 15, 8, 11);
+    ctx.stroke();
+  }
+  if (!isGhost && !isBack) {
     ctx.save();
     ctx.fillStyle = 'rgba(42, 18, 10, 0.14)';
     ctx.beginPath();
@@ -11213,7 +11394,7 @@ function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode
   ctx.restore();
   ctx.restore();
 }
-function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1) {
+function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
   const pal = general.palette;
   const ink = pal.ink || '#18110E';
@@ -11466,17 +11647,99 @@ function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1) {
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  ctx.save();
-  ctx.translate(16, 20);
-  ctx.rotate(-0.62 + Math.sin(time * 2.1) * 0.045);
-  ctx.scale(0.90, 0.90);
-  drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(0, 62);
-  ctx.scale(1.38, 1.38);
-  drawHead(ctx, id, pal, ink, sway, time, false);
-  ctx.restore();
+  const drawHeroArm = (sx, sy, ang, len, isHolding) => {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(ang);
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.roundRect(-6, -7, len, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent || '#E5BE6E';
+    ctx.fillRect(len - 16, -7.5, 10, 15);
+    ctx.strokeRect(len - 16, -7.5, 10, 15);
+    ctx.fillStyle = pal.skin || '#DDA982';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(len - 6, -6, 12, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    if (isHolding) {
+      ctx.beginPath();
+      ctx.moveTo(len - 2, -5); ctx.lineTo(len - 2, 5);
+      ctx.moveTo(len + 2, -5); ctx.lineTo(len + 2, 5);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(len + 4, -4); ctx.lineTo(len + 8, -5);
+      ctx.moveTo(len + 4, 0);  ctx.lineTo(len + 9, 0);
+      ctx.moveTo(len + 4, 4);  ctx.lineTo(len + 8, 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  if (backView) {
+    ctx.save();
+    ctx.translate(-6, 10);
+    ctx.rotate(-0.85 + Math.sin(time * 1.6) * 0.025);
+    ctx.scale(0.88, 0.88);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+    drawHeroArm(-24, 4, 1.85 + Math.sin(time * 2.2) * 0.05, 32, false);
+    drawHeroArm(24, 4, 1.25 - Math.sin(time * 2.2) * 0.05, 32, false);
+    ctx.save();
+    const bCape = ctx.createLinearGradient(-34, -14, 34, 68);
+    bCape.addColorStop(0, pal.secondary || pal.primary);
+    bCape.addColorStop(0.55, pal.primary);
+    bCape.addColorStop(1, '#140D09');
+    ctx.fillStyle = bCape;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-26, -12);
+    ctx.lineTo(26, -12);
+    ctx.quadraticCurveTo(40 + sway * 0.5, 24, 38 + sway * 0.8, 68);
+    ctx.quadraticCurveTo(0, 58 + sway2 * 0.3, -38 + sway * 0.9, 68);
+    ctx.quadraticCurveTo(-40 + sway * 0.5, 24, -26, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 136, 0.62)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(sway * 0.25, 24, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 232, 152, 0.80)';
+    ctx.font = 'bold 16px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(general.titleSeal || '武', sway * 0.25, 24);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, true);
+    ctx.restore();
+  } else {
+    const armWave = Math.sin(time * 2.1) * 0.06;
+    drawHeroArm(-24, 6, 2.35 + armWave, 30, false);
+    ctx.save();
+    ctx.translate(18, 22);
+    ctx.rotate(-0.62 + armWave * 0.8);
+    ctx.scale(0.90, 0.90);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+    drawHeroArm(22, 6, 1.72 + armWave * 0.7, 26, true);
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, false);
+    ctx.restore();
+  }
   ctx.restore();
 }
 function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
@@ -12582,16 +12845,30 @@ class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = towerLocked ? '#B8AF9E' : '#FFF7E2';
     ctx.font = `900 22px ${FONT_SERIF}`;
-    ctx.fillText(towerLocked ? '今日名将已通关' : (game.mode === 'tower' ? '挑战今日名将' : '登坛开战'), W * 0.5, startY + 23);
+    const startMainTxt = towerLocked
+      ? '今日名将已通关'
+      : game.mode === 'tower'
+        ? '挑战今日名将'
+        : game.mode === 'gauntlet'
+          ? '开启绝境爬塔 (6连战)'
+          : '登坛开战';
+    ctx.fillText(startMainTxt, W * 0.5, startY + 23);
     ctx.fillStyle = towerLocked ? '#948B7B' : '#FADCA0';
     ctx.font = `600 12.5px ${FONT_SANS}`;
     const p1N = game.p1Random ? '🎲随机名将' : GENERAL_MAP[game.p1Id].name;
-    const p2N = game.mode === 'tower' ? game.getDailyGeneral(game.p1Id).name : (game.p2Random ? '🎲随机对手' : GENERAL_MAP[game.p2Id].name);
+    const p2N = game.mode === 'tower'
+      ? game.getDailyGeneral(game.p1Id).name
+      : game.mode === 'gauntlet'
+        ? '6位随机名将(送终极皮肤)'
+        : (game.p2Random ? '🎲随机对手' : GENERAL_MAP[game.p2Id].name);
     const stN = game.stageRandom ? '🎲随机战场' : game.stage.name;
     ctx.fillText(`${p1N}  VS  ${p2N}  ·  ${stN}`, W * 0.5, startY + 46);
     ctx.restore();
     if (!towerLocked) {
-      this._addBtn('start_battle', pad, startY, innerW, startH, () => game.startMatch());
+      this._addBtn('start_battle', pad, startY, innerW, startH, () => {
+        if (game.mode === 'gauntlet') game.startGauntlet();
+        else game.startMatch();
+      });
     }
   }
   _renderSelect(ctx, game) {
@@ -14056,11 +14333,12 @@ class GameRenderer {
     const assists = game.spectatorAssists || [];
     drawSideStatus(p1, assists[0], true, 126);
     drawSideStatus(p2, assists[1], false, 1154);
+    const showSecondSeal = game.mode !== 'tower' && (game.mode !== 'gauntlet' || game.gauntletFloor >= 5);
     for (let i = 0; i < 2; i++) {
       ctx.fillStyle = p1.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
       ctx.strokeStyle = '#E0B556';
       ctx.lineWidth = 2;
-      if (game.mode !== 'tower' || i === 0) {
+      if (i === 0 || showSecondSeal) {
         ctx.beginPath();
         ctx.arc(544 - i * 26, 86, 8, 0, Math.PI * 2);
         ctx.fill();
@@ -14129,11 +14407,12 @@ class GameRenderer {
       this._addBtn(b.id, b.x, 108, 70, 28, b.fn);
     });
     ctx.restore();
-    if (game.mode === 'tower') {
-      const prof = game.getTowerProfile(game.towerFloor);
+    if (game.mode === 'tower' || game.mode === 'gauntlet') {
+      const isG = game.mode === 'gauntlet';
+      const prof = isG ? game.getGauntletProfile(game.gauntletFloor) : game.getTowerProfile(game.towerFloor);
       ctx.save();
-      ctx.fillStyle = 'rgba(128, 36, 26, 0.90)';
-      ctx.strokeStyle = '#FFE68A';
+      ctx.fillStyle = isG ? 'rgba(92, 26, 118, 0.90)' : 'rgba(128, 36, 26, 0.90)';
+      ctx.strokeStyle = isG ? '#E890FF' : '#FFE68A';
       ctx.lineWidth = 1.6;
       ctx.fillRect(488, 142, 304, 24);
       ctx.strokeRect(488, 142, 304, 24);
@@ -14141,12 +14420,16 @@ class GameRenderer {
       ctx.font = `700 12px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`每日名将第 ${game.towerFloor}/2 关 · ${prof.label} · 一局一胜`, 640, 154);
+      ctx.fillText(
+        isG ? `绝境爬塔第 ${game.gauntletFloor}/6 关 · ${prof.label}` : `每日名将第 ${game.towerFloor}/2 关 · ${prof.label} · 一局一胜`,
+        640,
+        154
+      );
       ctx.restore();
     }
     if (game.stage) {
       const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
-      const py = game.mode === 'tower' ? 172 : 142;
+      const py = (game.mode === 'tower' || game.mode === 'gauntlet') ? 172 : 142;
       const pw = 310, ph = 28, px = 640 - pw * 0.5;
       ctx.save();
       ctx.fillStyle = 'rgba(20, 14, 10, 0.86)';
@@ -14650,7 +14933,9 @@ class GameRenderer {
     const [p1, p2] = game.fighters;
     const isP1Win = w.slot === 0;
     const isTower = game.mode === 'tower';
-    const isTowerCleared = isTower && isP1Win && !!game.towerCleared;
+    const isGauntlet = game.mode === 'gauntlet';
+    const isTowerCleared = (isTower && isP1Win && !!game.towerCleared) || (isGauntlet && isP1Win && !!game.gauntletCleared);
+    const canAdRevive = isGauntlet && !isP1Win && !game.gauntletReviveUsed;
     const now = game.globalTime;
     ctx.fillStyle = isTowerCleared ? 'rgba(18, 10, 6, 0.84)' : 'rgba(14, 10, 8, 0.76)';
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
@@ -14663,7 +14948,9 @@ class GameRenderer {
       for (let i = 0; i < rays; i++) {
         const a0 = (i / rays) * Math.PI * 2;
         const a1 = a0 + (Math.PI / rays) * 0.85;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 210, 84, 0.16)' : 'rgba(224, 92, 48, 0.08)';
+        ctx.fillStyle = isGauntlet
+          ? (i % 2 === 0 ? 'rgba(232, 144, 255, 0.18)' : 'rgba(255, 210, 84, 0.10)')
+          : (i % 2 === 0 ? 'rgba(255, 210, 84, 0.16)' : 'rgba(224, 92, 48, 0.08)');
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.arc(0, 0, 720, a0, a1);
@@ -14678,7 +14965,7 @@ class GameRenderer {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(now * (2 + (i % 4)) + i);
-        ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : i % 3 === 1 ? '#FF6A48' : '#FFF8DC';
+        ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : i % 3 === 1 ? (isGauntlet ? '#E890FF' : '#FF6A48') : '#FFF8DC';
         ctx.globalAlpha = 0.88;
         ctx.fillRect(-6, -3, 12, 6);
         ctx.restore();
@@ -14686,7 +14973,7 @@ class GameRenderer {
       for (let r = 0; r < 2; r++) {
         const phase = (now * 0.75 + r * 0.5) % 1;
         ctx.save();
-        ctx.strokeStyle = '#FFE68A';
+        ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
         ctx.globalAlpha = (1 - phase) * 0.58;
         ctx.lineWidth = 4 * (1 - phase) + 1;
         ctx.beginPath();
@@ -14697,10 +14984,10 @@ class GameRenderer {
     }
     ctx.save();
     ctx.fillStyle = isTowerCleared ? 'rgba(38, 22, 12, 0.96)' : 'rgba(32, 24, 18, 0.96)';
-    ctx.strokeStyle = isTowerCleared ? '#FFE68A' : isP1Win ? '#E0B556' : '#C9443C';
+    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E0B556' : '#C9443C';
     ctx.lineWidth = isTowerCleared ? 4.5 : 3.5;
     if (isTowerCleared) {
-      ctx.shadowColor = 'rgba(255, 208, 74, 0.55)';
+      ctx.shadowColor = isGauntlet ? 'rgba(220, 120, 255, 0.55)' : 'rgba(255, 208, 74, 0.55)';
       ctx.shadowBlur = 28;
     }
     this._drawRoundRect(ctx, cx - 330, cy - 246, 660, 492, 18);
@@ -14708,23 +14995,25 @@ class GameRenderer {
     ctx.stroke();
     ctx.shadowBlur = 0;
     const vt = game.victoryTier;
-    const sealChar = isTowerCleared ? '冠' : isP1Win ? (vt ? vt.seal : '胜') : '败';
+    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt ? vt.seal : '胜') : '败';
     const sealColor = isTowerCleared
-      ? '#D99220'
+      ? (isGauntlet ? '#9E32C8' : '#D99220')
       : isP1Win
         ? (vt && vt.id === 'crush' ? '#D48A18' : vt && vt.id === 'narrow' ? '#1E7A6E' : '#C9382F')
         : '#4E433B';
     this._drawSeal(ctx, cx, cy - 172, 70, sealChar, sealColor);
     ctx.textAlign = 'center';
-    ctx.fillStyle = isTowerCleared ? '#FFE68A' : (vt && isP1Win ? vt.color : '#FAF0DA');
+    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE68A') : (vt && isP1Win ? vt.color : '#FAF0DA');
     ctx.font = `900 ${isTowerCleared ? 44 : 42}px ${FONT_SERIF}`;
     const bossName = game.getDailyGeneral(game.p1Id).name;
     const tierSuffix = vt ? vt.label : '凯旋';
     const heading = isTowerCleared
-      ? `威震天下 · ${tierSuffix}`
-      : isTower
-        ? (isP1Win ? `第 ${game.towerFloor}/2 关 · ${tierSuffix}` : `止步第 ${game.towerFloor}/2 关`)
-        : `${w.data.name} · ${tierSuffix}`;
+      ? (isGauntlet ? `登顶绝塔 · 终极飞升` : `威震天下 · ${tierSuffix}`)
+      : isGauntlet
+        ? (isP1Win ? `绝境爬塔 ${game.gauntletFloor}/6 关 · 胜` : `止步第 ${game.gauntletFloor}/6 关`)
+        : isTower
+          ? (isP1Win ? `第 ${game.towerFloor}/2 关 · ${tierSuffix}` : `止步第 ${game.towerFloor}/2 关`)
+          : `${w.data.name} · ${tierSuffix}`;
     ctx.fillText(heading, cx, cy - 92);
     const portraitData = isTowerCleared && game.lastUnlockedSkin
       ? game.getGeneralWithSkin(game.p1Id, game.lastUnlockedSkin.idx)
@@ -14732,7 +15021,7 @@ class GameRenderer {
     if (isTowerCleared) {
       const pulse = 1 + Math.sin(now * 6) * 0.05;
       ctx.save();
-      ctx.strokeStyle = '#FFE68A';
+      ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(cx, cy + 4, 62 * pulse, 0, Math.PI * 2);
@@ -14746,7 +15035,35 @@ class GameRenderer {
     const hpPctTxt = vt ? `   ·   余血 ${Math.max(1, Math.round(vt.hpPct * 100))}%` : '';
     ctx.fillStyle = '#D4AF62';
     ctx.font = `600 18px ${FONT_SANS}`;
-    if (isTower) {
+    if (isGauntlet) {
+      ctx.fillText(
+        isTowerCleared
+          ? `${p1.data.name} 连胜 6 关登顶 · 荣获终极皮肤`
+          : `比分 ${p1.wins} : ${p2.wins}   ·   进度 ${game.gauntletFloor} / 6 关${hpPctTxt}   ·   耗时 ${durText}`,
+        cx,
+        cy + 88
+      );
+      if (game.lastUnlockedSkin) {
+        ctx.fillStyle = 'rgba(180, 72, 230, 0.30)';
+        ctx.strokeStyle = '#E890FF';
+        ctx.lineWidth = 2.2;
+        this._drawRoundRect(ctx, cx - 252, cy + 104, 504, 36, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FCE6FF';
+        ctx.font = `700 17px ${FONT_SANS}`;
+        ctx.fillText(`👑 恭喜解锁【${p1.data.name}】终极皮肤：【${game.lastUnlockedSkin.name}】`, cx, cy + 122);
+      } else if (isP1Win) {
+        ctx.fillStyle = '#F2C8FF';
+        ctx.font = `600 15px ${FONT_SANS}`;
+        const nextRule = game.gauntletFloor + 1 >= 5 ? '三局两胜制' : '一局定胜负';
+        ctx.fillText(`第 ${game.gauntletFloor + 1} 关（${nextRule}）整装待发，6胜赢终极皮肤！`, cx, cy + 120);
+      } else if (canAdRevive) {
+        ctx.fillStyle = '#FFE484';
+        ctx.font = `600 15px ${FONT_SANS}`;
+        ctx.fillText(`可看激励广告恢复 1 次挑战机会，保留进度续战第 ${game.gauntletFloor} 关！`, cx, cy + 120);
+      }
+    } else if (isTower) {
       ctx.fillText(
         isTowerCleared
           ? `${p1.data.name} 连胜 2 关通关 · 今日挑战已完成（明日再来）`
@@ -14786,26 +15103,37 @@ class GameRenderer {
         ctx.fillText(`「${vt.respectQuote}」`, cx, cy + 122);
       }
     }
-    const btns = isTower
+    const btns = isGauntlet
       ? [
-          {
-            id: isTowerCleared ? 'tower_done_today' : 'tower_next',
-            label: isTowerCleared ? t('clearedToday') : isP1Win ? t('nextBoss') : t('retryDaily'),
-            x: cx - 226,
-            bg: isTowerCleared ? '#3A3530' : '#B52B27',
-            disabled: isTowerCleared,
-            fn: () => {
-              if (isTowerCleared) return;
-              if (isP1Win) game.nextTowerFloor();
-              else game.startTower();
-            },
-          },
+          isTowerCleared
+            ? { id: 'gauntlet_armory', label: '前往宝阁试穿', x: cx - 226, bg: '#8C28B0', fn: () => game.openSkins(game.p1Id) }
+            : isP1Win
+              ? { id: 'gauntlet_next', label: `战第 ${game.gauntletFloor + 1} 关 →`, x: cx - 226, bg: '#B52B27', fn: () => game.nextGauntletFloor() }
+              : canAdRevive
+                ? { id: 'gauntlet_ad_revive', label: '📺 广告复活(限1次)', x: cx - 226, bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
+                : { id: 'gauntlet_retry', label: '重新爬塔(第1关)', x: cx - 226, bg: '#B52B27', fn: () => game.startGauntlet() },
           { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
         ]
-      : [
-          { id: 'rematch', label: t('rematch'), x: cx - 226, bg: '#B52B27', fn: () => game.startMatch() },
-          { id: 'select', label: t('reselect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
-        ];
+      : isTower
+        ? [
+            {
+              id: isTowerCleared ? 'tower_done_today' : 'tower_next',
+              label: isTowerCleared ? t('clearedToday') : isP1Win ? t('nextBoss') : t('retryDaily'),
+              x: cx - 226,
+              bg: isTowerCleared ? '#3A3530' : '#B52B27',
+              disabled: isTowerCleared,
+              fn: () => {
+                if (isTowerCleared) return;
+                if (isP1Win) game.nextTowerFloor();
+                else game.startTower();
+              },
+            },
+            { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
+          ]
+        : [
+            { id: 'rematch', label: t('rematch'), x: cx - 226, bg: '#B52B27', fn: () => game.startMatch() },
+            { id: 'select', label: t('reselect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
+          ];
     btns.forEach((b) => {
       ctx.fillStyle = b.bg;
       ctx.strokeStyle = b.disabled ? 'rgba(160, 148, 128, 0.42)' : '#E5BE6E';
@@ -14814,13 +15142,33 @@ class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = b.disabled ? 'rgba(200, 190, 170, 0.68)' : '#FFF6E2';
-      ctx.font = `bold 22px ${FONT_SERIF}`;
+      ctx.font = `bold 20px ${FONT_SERIF}`;
       ctx.textBaseline = 'middle';
       ctx.fillText(b.label, b.x + 105, cy + 183);
       if (!b.disabled) {
         this._addBtn(`res_${b.id}`, b.x, cy + 154, 210, 56, b.fn);
       }
     });
+    if (game.adOverlay && game.adOverlay.active) {
+      const rem = Math.max(1, Math.ceil(game.adOverlay.timer));
+      ctx.fillStyle = 'rgba(8, 6, 4, 0.92)';
+      ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+      ctx.fillStyle = 'rgba(32, 22, 16, 0.98)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 3;
+      this._drawRoundRect(ctx, cx - 240, cy - 120, 480, 240, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE69A';
+      ctx.font = `900 28px ${FONT_SERIF}`;
+      ctx.fillText('📺 激励广告播放中…', cx, cy - 52);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 18px ${FONT_SANS}`;
+      ctx.fillText(`还剩 ${rem} 秒即可恢复挑战次数，续战第 ${game.gauntletFloor} 关`, cx, cy + 8);
+      ctx.fillStyle = '#8C7E6A';
+      ctx.font = `500 14px ${FONT_SANS}`;
+      ctx.fillText('（微信小游戏正式环境将自动调起原生激励视频广告）', cx, cy + 58);
+    }
     ctx.restore();
   }
   _renderSkins(ctx, game, W = 420, H = 820) {
@@ -14921,8 +15269,9 @@ class GameRenderer {
     );
     ctx.shadowBlur = 0;
     ctx.restore();
+    const scaleComp = Math.min(1, Math.max(0.74, (H - 260) / 550));
     const extraH = Math.max(0, H - 820);
-    const stX = 14, stY = 94, stW = W - 28, stH = 324 + Math.round(extraH * 0.52);
+    const stX = 14, stY = 94, stW = W - 28, stH = Math.round((320 + extraH * 0.52) * scaleComp);
     const stCx = stX + stW * 0.5;
     const stageGlowCol = isArmorTab ? (pal.glow || activeTier.color) : (weaponInfo.edge || activeTier.color);
     ctx.save();
@@ -15006,7 +15355,7 @@ class GameRenderer {
     const isBustView = isArmorTab && game.skinPreviewView !== 'full';
     if (isArmorTab) {
       if (isBustView) {
-        drawHeroShowcaseBust(ctx, previewGen, stCx, stY + 220, 2.02, now, game.skinPreviewFacing || 1);
+        drawHeroShowcaseBust(ctx, previewGen, stCx, stY + Math.round(stH * 0.66), 2.02 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
       } else {
         const previewFighter = {
           id: previewGen.id,
@@ -15017,6 +15366,7 @@ class GameRenderer {
           vx: 0,
           vy: 0,
           facing: game.skinPreviewFacing || 1,
+          backView: !!game.skinPreviewBack,
           state: game.skinPreviewPose || 'idle',
           stateTime: game.skinPreviewPoseTime || 0,
           stateDur: 0.65,
@@ -15169,9 +15519,9 @@ class GameRenderer {
       ctx.fillText(`「${weaponInfo.desc}」`, stCx, stY + stH - 27);
     }
     ctx.restore();
-    const tabY = 426, tabW = (W - 36) * 0.5, tabH = 32;
+    const tabY = stY + stH + 8, tabW = (W - 36) * 0.5, tabH = Math.round(30 * scaleComp);
     const tabs = [
-      { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/3)`, x: 14 },
+      { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/4)`, x: 14 },
       { id: 'weapon', label: `${t('skinTabWeapon')} (${unlockedWeapons.length}/3)`, x: 22 + tabW },
     ];
     tabs.forEach((tb) => {
@@ -15191,9 +15541,10 @@ class GameRenderer {
       ctx.restore();
       this._addBtn(`skin_tab_${tb.id}`, tb.x, tabY, tabW, tabH, () => game.setSkinPreviewTab(tb.id));
     });
-    const cardY = 466, cardH = 108, cardGap = 8;
-    const cardW = (W - 28 - cardGap * 2) / 3;
-    [0, 1, 2].forEach((idx) => {
+    const cardIds = isArmorTab ? [0, 1, 2, 3] : [0, 1, 2];
+    const cardY = tabY + tabH + 6, cardH = Math.round(102 * scaleComp), cardGap = isArmorTab ? 6 : 8;
+    const cardW = (W - 28 - cardGap * (cardIds.length - 1)) / cardIds.length;
+    cardIds.forEach((idx) => {
       const cx = 14 + idx * (cardW + cardGap);
       const info = isArmorTab ? getSkinInfo(gid, idx) : getWeaponSkinInfo(gid, idx);
       const tier = info.tier;
@@ -15208,51 +15559,53 @@ class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = tier.color;
-      this._drawRoundRect(ctx, cx + 10, cardY + 6, cardW - 20, 3.5, 2);
+      this._drawRoundRect(ctx, cx + 8, cardY + 5, cardW - 16, 3.5, 2);
       ctx.fill();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = tier.color;
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      ctx.fillText(`${'★'.repeat(tier.stars)} ${isEn() ? tier.en : tier.name}`, cx + cardW * 0.5, cardY + 20);
+      ctx.font = `700 ${isArmorTab ? 9.5 : 10.5}px ${FONT_SANS}`;
+      ctx.fillText(`${'★'.repeat(tier.stars)} ${isEn() ? tier.en : tier.name}`, cx + cardW * 0.5, cardY + Math.round(cardH * 0.17));
+      const swY = cardY + Math.round(cardH * 0.48);
       if (isArmorTab) {
         const cardGen = game.getGeneralWithSkin(gid, idx, equippedWeapon);
-        drawGeneralPortrait(ctx, cardGen, cx + cardW * 0.5, cardY + 52, 23, 1, false);
+        drawGeneralPortrait(ctx, cardGen, cx + cardW * 0.5, swY, Math.round(20 * scaleComp), 1, false);
       } else {
-        const swY = cardY + 52;
-        const swG = ctx.createRadialGradient(cx + cardW * 0.5, swY, 3, cx + cardW * 0.5, swY, 24);
+        const swG = ctx.createRadialGradient(cx + cardW * 0.5, swY, 3, cx + cardW * 0.5, swY, 22);
         swG.addColorStop(0, info.blade);
         swG.addColorStop(0.55, info.edge);
         swG.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = swG;
         ctx.beginPath();
-        ctx.arc(cx + cardW * 0.5, swY, 24, 0, Math.PI * 2);
+        ctx.arc(cx + cardW * 0.5, swY, 22, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#18100A';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(cx + cardW * 0.5 - 16, swY + 12);
-        ctx.lineTo(cx + cardW * 0.5 + 16, swY - 12);
+        ctx.moveTo(cx + cardW * 0.5 - 15, swY + 11);
+        ctx.lineTo(cx + cardW * 0.5 + 15, swY - 11);
         ctx.stroke();
         ctx.strokeStyle = info.blade;
         ctx.lineWidth = 2.4;
         ctx.stroke();
       }
       ctx.fillStyle = sel ? '#FFF8DF' : u ? '#EFE2C6' : '#9C9080';
-      ctx.font = `bold 12px ${FONT_SERIF}`;
+      ctx.font = `bold ${isArmorTab ? 11 : 12}px ${FONT_SERIF}`;
       const shortName = info.name.replace(/\s*·\s*原铸$/, '');
-      ctx.fillText(shortName.length > 7 ? shortName.slice(0, 7) : shortName, cx + cardW * 0.5, cardY + 86);
-      ctx.fillStyle = eq ? '#8FF0A4' : u ? '#FFE084' : '#E08876';
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      ctx.fillText(eq ? `✓ ${t('skinEquipped')}` : u ? (isEn() ? 'Owned' : '可装备') : `🔒 ${t('skinLocked')}`, cx + cardW * 0.5, cardY + 102);
+      const maxLen = isArmorTab ? 6 : 7;
+      ctx.fillText(shortName.length > maxLen ? shortName.slice(0, maxLen) : shortName, cx + cardW * 0.5, cardY + Math.round(cardH * 0.78));
+      ctx.fillStyle = eq ? '#8FF0A4' : u ? '#FFE084' : idx === 3 ? '#D89CFF' : '#E08876';
+      ctx.font = `700 10px ${FONT_SANS}`;
+      ctx.fillText(eq ? `✓ ${t('skinEquipped')}` : u ? (isEn() ? 'Owned' : '可装备') : (idx === 3 && !isEn() ? '🏔 爬塔解锁' : `🔒 ${t('skinLocked')}`), cx + cardW * 0.5, cardY + Math.round(cardH * 0.92));
       ctx.restore();
       this._addBtn(`skin_card_${tab}_${idx}`, cx, cardY, cardW, cardH, () => {
         if (isArmorTab) game.setSkinPreviewSkin(idx);
         else game.setWeaponPreviewSkin(idx);
       });
     });
-    const ctaY = cardY + cardH + 8, ctaH = 48;
+    const ctaY = cardY + cardH + 6, ctaH = Math.round(44 * scaleComp);
     const dailyCleared = game.isTowerClearedToday();
+    const isUltimateLocked = isArmorTab && activeIdx === 3 && !isUnlocked;
     ctx.save();
     const ctaG = ctx.createLinearGradient(14, ctaY, 14, ctaY + ctaH);
     if (isEquipped) {
@@ -15261,6 +15614,9 @@ class GameRenderer {
     } else if (isUnlocked) {
       ctaG.addColorStop(0, '#D43E32');
       ctaG.addColorStop(1, '#8A1C16');
+    } else if (isUltimateLocked) {
+      ctaG.addColorStop(0, '#7B3AA8');
+      ctaG.addColorStop(1, '#431D66');
     } else if (!dailyCleared) {
       ctaG.addColorStop(0, '#C47624');
       ctaG.addColorStop(1, '#7D4210');
@@ -15269,7 +15625,7 @@ class GameRenderer {
       ctaG.addColorStop(1, '#292521');
     }
     ctx.fillStyle = ctaG;
-    ctx.strokeStyle = isEquipped ? '#7CF096' : isUnlocked ? '#FFE68A' : !dailyCleared ? '#F0C872' : 'rgba(150, 140, 120, 0.4)';
+    ctx.strokeStyle = isEquipped ? '#7CF096' : isUnlocked ? '#FFE68A' : isUltimateLocked ? '#E2A8FF' : !dailyCleared ? '#F0C872' : 'rgba(150, 140, 120, 0.4)';
     ctx.lineWidth = 2.2;
     this._drawRoundRect(ctx, 14, ctaY, W - 28, ctaH, 12);
     ctx.fill();
@@ -15277,30 +15633,40 @@ class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isEquipped ? '#C4FFD2' : '#FFF7E4';
-    ctx.font = `900 18px ${FONT_SERIF}`;
+    ctx.font = `900 ${Math.round(17 * Math.max(0.88, scaleComp))}px ${FONT_SERIF}`;
     const ctaMain = isEquipped
       ? `✓ ${t('skinEquipped')}`
       : isUnlocked
         ? (isArmorTab ? t('skinEquipArmor') : t('skinEquipWeapon'))
-        : dailyCleared
-          ? t('clearedToday')
-          : t('skinGoDaily');
-    ctx.fillText(ctaMain, W * 0.5, ctaY + 18);
+        : isUltimateLocked
+          ? (isEn() ? 'Gauntlet 6-Win Unlock' : '挑战绝境爬塔 (6连胜解锁)')
+          : dailyCleared
+            ? t('clearedToday')
+            : t('skinGoDaily');
+    ctx.fillText(ctaMain, W * 0.5, ctaY + Math.round(ctaH * 0.38));
     ctx.fillStyle = 'rgba(248, 232, 198, 0.84)';
-    ctx.font = `500 11px ${FONT_SANS}`;
+    ctx.font = `500 10.5px ${FONT_SANS}`;
     const ctaSub = isEquipped
       ? `${generalDisplayName(previewGen)} · ${isArmorTab ? armorInfo.name : weaponInfo.name}`
       : isUnlocked
         ? (isEn() ? 'Tap to apply immediately in battle' : '点击立即装备，战斗与刀光同步生效')
-        : dailyCleared
-          ? t('comeTomorrow')
-          : t('skinUnlockHint');
-    ctx.fillText(ctaSub, W * 0.5, ctaY + 36);
+        : isUltimateLocked
+          ? (isEn() ? 'Clear 6 Gauntlet floors with this hero' : `使用${generalDisplayName(previewGen)}打通绝境爬塔第6关即可解锁`)
+          : dailyCleared
+            ? t('comeTomorrow')
+            : t('skinUnlockHint');
+    ctx.fillText(ctaSub, W * 0.5, ctaY + Math.round(ctaH * 0.76));
     ctx.restore();
     if (isUnlocked && !isEquipped) {
       this._addBtn('skin_equip_cta', 14, ctaY, W - 28, ctaH, () => {
         if (isArmorTab) game.setSelectedSkin(gid, sIdx);
         else game.setSelectedWeaponSkin(gid, wIdx);
+      });
+    } else if (isUltimateLocked) {
+      this._addBtn('skin_go_gauntlet_cta', 14, ctaY, W - 28, ctaH, () => {
+        game.setP1(gid);
+        game.setMode('gauntlet');
+        game.openSelect();
       });
     } else if (!isUnlocked && !dailyCleared) {
       this._addBtn('skin_go_daily_cta', 14, ctaY, W - 28, ctaH, () => {
@@ -15309,9 +15675,10 @@ class GameRenderer {
         game.openSelect();
       });
     }
-    const gx0 = 14, gy0 = ctaY + ctaH + 8, gGapX = 6, gGapY = 5;
+    const gx0 = 14, gy0 = ctaY + ctaH + 6, gGapX = 6, gGapY = 5;
     const gw = (W - 28 - gGapX * 5) / 6;
-    const gh = Math.max(54, Math.min(68, Math.floor((H - gy0 - 14 - gGapY * 2) / 3)));
+    const gh = Math.max(40, Math.min(68, Math.floor((H - gy0 - 10 - gGapY * 2) / 3)));
+    const gPortR = Math.max(11, Math.min(15, Math.round(gh * 0.27)));
     GENERALS.forEach((g, i) => {
       const col = i % 6;
       const row = Math.floor(i / 6);
@@ -15319,7 +15686,7 @@ class GameRenderer {
       const y = gy0 + row * (gh + gGapY);
       const active = g.id === gid;
       const gOwned = game.getUnlockedSkins(g.id).length + game.getUnlockedWeaponSkins(g.id).length;
-      const isMax = gOwned >= 6;
+      const isMax = gOwned >= 7;
       const gWithSkin = game.getGeneralWithSkin(g.id);
       ctx.save();
       ctx.fillStyle = active ? 'rgba(214, 160, 52, 0.28)' : 'rgba(24, 18, 14, 0.88)';
@@ -15328,16 +15695,16 @@ class GameRenderer {
       this._drawRoundRect(ctx, x, y, gw, gh, 8);
       ctx.fill();
       ctx.stroke();
-      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 18, 15, 1, false);
+      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + Math.round(gh * 0.33), gPortR, 1, false);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = active ? '#FFF6D8' : '#DDD0B6';
       ctx.font = `bold 10px ${FONT_SERIF}`;
       const nm = generalDisplayName(g);
-      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 38);
+      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + Math.round(gh * 0.68));
       ctx.fillStyle = isMax ? '#98F5AC' : gOwned > 2 ? '#FFE68A' : '#9E907C';
-      ctx.font = `700 9px ${FONT_SANS}`;
-      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 48);
+      ctx.font = `700 8.5px ${FONT_SANS}`;
+      ctx.fillText(`${gOwned}/7`, x + gw * 0.5, y + Math.round(gh * 0.87));
       ctx.restore();
       this._addBtn(`skin_gen_${g.id}`, x, y, gw, gh, () => game.setSkinPreviewGeneral(g.id));
     });

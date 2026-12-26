@@ -629,12 +629,13 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.fillRect(-8, -11, 16, 10);
 
   // 4. Head, headgear, face & hair/beard
-  drawHead(ctx, id, pal, ink, sway, time, isGhost);
+  drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
 
   // 5. Front arm + iconic historical weapon
   ctx.save();
+  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
   ctx.translate(10 + weaponExtend * 0.28, -36);
-  ctx.rotate(weaponAngle);
+  ctx.rotate(weaponAngle + idleArmSway);
 
   // Forearm sleeve/gauntlet
   ctx.fillStyle = pal.primary;
@@ -647,10 +648,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   // Gold bracer
   ctx.fillStyle = pal.accent;
   ctx.fillRect(14, -7.5, 10, 15);
-  // Hand
+  // Hand with thumb & knuckles
   ctx.fillStyle = pal.skin;
   ctx.beginPath();
-  ctx.arc(28, 0, 7, 0, Math.PI * 2);
+  ctx.roundRect(22, -6.5, 12, 13, 4);
   ctx.fill();
   ctx.stroke();
 
@@ -659,6 +660,40 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
+
+  // Back-view dorsal cloak & embroidered emblem when rotated behind in Royal Armory
+  if (f.backView && !isGhost) {
+    const waveB = Math.sin(time * 3.8) * 5;
+    ctx.save();
+    const bCloak = ctx.createLinearGradient(0, -52, 0, 22);
+    bCloak.addColorStop(0, pal.secondary || pal.primary);
+    bCloak.addColorStop(1, pal.primary);
+    ctx.fillStyle = bCloak;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-22, -48);
+    ctx.lineTo(22, -48);
+    ctx.quadraticCurveTo(32 + waveB * 0.5, -14, 30 + waveB, 22);
+    ctx.quadraticCurveTo(0, 15, -30 + waveB, 22);
+    ctx.quadraticCurveTo(-32 + waveB * 0.5, -14, -22, -48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Embroidered seal emblem on back of cloak
+    ctx.strokeStyle = 'rgba(255, 228, 132, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(waveB * 0.3, -18, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 232, 148, 0.72)';
+    ctx.font = 'bold 13px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(f.data.titleSeal || '武', waveB * 0.3, -18);
+    ctx.restore();
+  }
 
   ctx.restore(); // torso
   ctx.restore(); // fighter root
@@ -868,7 +903,7 @@ const HERO_FACE_TRAITS = {
   zhaokuangyin: { jaw: 'imperial', eyeH: 2.7, eyeTilt: -0.05, iris: '#241810', doublePupil: false, brow: 'calm', browThick: 2.3, nose: 'noble', mouth: 'royal',   beard: 'royal',    mark: 'none' },
 };
 
-function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
+function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
   ctx.save();
   ctx.translate(2, -66);
 
@@ -905,7 +940,7 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
   faceG.addColorStop(0, pal.skin);
   faceG.addColorStop(0.72, pal.skin);
   faceG.addColorStop(1, trait.mark === 'crimsonFace' ? '#8A3426' : trait.jaw === 'gaunt' ? 'rgba(116, 76, 56, 0.96)' : 'rgba(138, 92, 68, 0.96)');
-  ctx.fillStyle = isGhost ? pal.skin : faceG;
+  ctx.fillStyle = isBack ? '#1A1310' : isGhost ? pal.skin : faceG;
   ctx.strokeStyle = ink;
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -952,7 +987,21 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
   ctx.fill();
   ctx.stroke();
 
-  if (!isGhost) {
+  if (isBack && !isGhost) {
+    // Back of head: flowing hair / neck armor guard
+    ctx.fillStyle = '#181210';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 13.5, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent || '#D4A544';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-8, 11);
+    ctx.quadraticCurveTo(0, 15, 8, 11);
+    ctx.stroke();
+  }
+
+  if (!isGhost && !isBack) {
     ctx.save();
     ctx.fillStyle = 'rgba(42, 18, 10, 0.14)';
     ctx.beginPath();
@@ -3647,7 +3696,7 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
 }
 
 // High-Detail Dynamic Ancient Chinese Scroll Portrait for Select & Royal Armory
-export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1) {
+export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
   const pal = general.palette;
   const ink = pal.ink || '#18110E';
@@ -3943,20 +3992,123 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   ctx.stroke();
   ctx.restore();
 
-  // 3. Dynamic Ready-Stance Iconic Weapon Held Across Front/Side!
-  ctx.save();
-  ctx.translate(16, 20);
-  ctx.rotate(-0.62 + Math.sin(time * 2.1) * 0.045);
-  ctx.scale(0.90, 0.90);
-  drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
-  ctx.restore();
+  // Helper: sculpted arm + bracer + 5-finger hand
+  const drawHeroArm = (sx, sy, ang, len, isHolding) => {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(ang);
+    // Upper sleeve & forearm
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.roundRect(-6, -7, len, 14, 6);
+    ctx.fill();
+    ctx.stroke();
+    // Gold bracer cuff
+    ctx.fillStyle = pal.accent || '#E5BE6E';
+    ctx.fillRect(len - 16, -7.5, 10, 15);
+    ctx.strokeRect(len - 16, -7.5, 10, 15);
+    // Hand & fingers
+    ctx.fillStyle = pal.skin || '#DDA982';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(len - 6, -6, 12, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    if (isHolding) {
+      // Knuckle grip lines
+      ctx.beginPath();
+      ctx.moveTo(len - 2, -5); ctx.lineTo(len - 2, 5);
+      ctx.moveTo(len + 2, -5); ctx.lineTo(len + 2, 5);
+      ctx.stroke();
+    } else {
+      // Open heroic palm gesture
+      ctx.beginPath();
+      ctx.moveTo(len + 4, -4); ctx.lineTo(len + 8, -5);
+      ctx.moveTo(len + 4, 0);  ctx.lineTo(len + 9, 0);
+      ctx.moveTo(len + 4, 4);  ctx.lineTo(len + 8, 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
 
-  // 4. Enlarged High-Detail Head with 千人千面 & Natural Blinking (1.38x focal emphasis!)
-  ctx.save();
-  ctx.translate(0, 62);
-  ctx.scale(1.38, 1.38);
-  drawHead(ctx, id, pal, ink, sway, time, false);
-  ctx.restore();
+  if (backView) {
+    // 3. Back View: Weapon slung diagonally behind back, then ornate back cloak + embroidery + head back!
+    ctx.save();
+    ctx.translate(-6, 10);
+    ctx.rotate(-0.85 + Math.sin(time * 1.6) * 0.025);
+    ctx.scale(0.88, 0.88);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+
+    // Back-side arms resting at waist & poised
+    drawHeroArm(-24, 4, 1.85 + Math.sin(time * 2.2) * 0.05, 32, false);
+    drawHeroArm(24, 4, 1.25 - Math.sin(time * 2.2) * 0.05, 32, false);
+
+    // Full Back Cloak draping over torso with embroidered ancient crest
+    ctx.save();
+    const bCape = ctx.createLinearGradient(-34, -14, 34, 68);
+    bCape.addColorStop(0, pal.secondary || pal.primary);
+    bCape.addColorStop(0.55, pal.primary);
+    bCape.addColorStop(1, '#140D09');
+    ctx.fillStyle = bCape;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-26, -12);
+    ctx.lineTo(26, -12);
+    ctx.quadraticCurveTo(40 + sway * 0.5, 24, 38 + sway * 0.8, 68);
+    ctx.quadraticCurveTo(0, 58 + sway2 * 0.3, -38 + sway * 0.9, 68);
+    ctx.quadraticCurveTo(-40 + sway * 0.5, 24, -26, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold embroidered dorsal crest + title seal
+    ctx.strokeStyle = 'rgba(255, 228, 136, 0.62)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(sway * 0.25, 24, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 232, 152, 0.80)';
+    ctx.font = 'bold 16px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(general.titleSeal || '武', sway * 0.25, 24);
+    ctx.restore();
+
+    // Back of head & hair/helmet guard
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, true);
+    ctx.restore();
+  } else {
+    // 3. Front / 3-Quarter View: Back arm poised + Front arm gripping dynamic weapon + Head!
+    const armWave = Math.sin(time * 2.1) * 0.06;
+    // Left (back) arm in poised martial gesture
+    drawHeroArm(-24, 6, 2.35 + armWave, 30, false);
+
+    // Dynamic Ready-Stance Iconic Weapon Held Across Front/Side
+    ctx.save();
+    ctx.translate(18, 22);
+    ctx.rotate(-0.62 + armWave * 0.8);
+    ctx.scale(0.90, 0.90);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+
+    // Right (front) arm reaching forward to grip the weapon handle!
+    drawHeroArm(22, 6, 1.72 + armWave * 0.7, 26, true);
+
+    // 4. Enlarged High-Detail Head with 千人千面 & Natural Blinking
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, false);
+    ctx.restore();
+  }
 
   ctx.restore();
 }

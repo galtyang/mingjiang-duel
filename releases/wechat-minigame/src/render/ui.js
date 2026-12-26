@@ -1165,17 +1165,31 @@ export class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = towerLocked ? '#B8AF9E' : '#FFF7E2';
     ctx.font = `900 22px ${FONT_SERIF}`;
-    ctx.fillText(towerLocked ? '今日名将已通关' : (game.mode === 'tower' ? '挑战今日名将' : '登坛开战'), W * 0.5, startY + 23);
+    const startMainTxt = towerLocked
+      ? '今日名将已通关'
+      : game.mode === 'tower'
+        ? '挑战今日名将'
+        : game.mode === 'gauntlet'
+          ? '开启绝境爬塔 (6连战)'
+          : '登坛开战';
+    ctx.fillText(startMainTxt, W * 0.5, startY + 23);
 
     ctx.fillStyle = towerLocked ? '#948B7B' : '#FADCA0';
     ctx.font = `600 12.5px ${FONT_SANS}`;
     const p1N = game.p1Random ? '🎲随机名将' : GENERAL_MAP[game.p1Id].name;
-    const p2N = game.mode === 'tower' ? game.getDailyGeneral(game.p1Id).name : (game.p2Random ? '🎲随机对手' : GENERAL_MAP[game.p2Id].name);
+    const p2N = game.mode === 'tower'
+      ? game.getDailyGeneral(game.p1Id).name
+      : game.mode === 'gauntlet'
+        ? '6位随机名将(送终极皮肤)'
+        : (game.p2Random ? '🎲随机对手' : GENERAL_MAP[game.p2Id].name);
     const stN = game.stageRandom ? '🎲随机战场' : game.stage.name;
     ctx.fillText(`${p1N}  VS  ${p2N}  ·  ${stN}`, W * 0.5, startY + 46);
     ctx.restore();
     if (!towerLocked) {
-      this._addBtn('start_battle', pad, startY, innerW, startH, () => game.startMatch());
+      this._addBtn('start_battle', pad, startY, innerW, startH, () => {
+        if (game.mode === 'gauntlet') game.startGauntlet();
+        else game.startMatch();
+      });
     }
   }
 
@@ -2879,12 +2893,13 @@ export class GameRenderer {
     drawSideStatus(p1, assists[0], true, 126);
     drawSideStatus(p2, assists[1], false, 1154);
 
-    // BO3 win seals
+    // BO3 win seals (tower and gauntlet floors 1-4 are single-round; gauntlet floors 5-6 are BO3!)
+    const showSecondSeal = game.mode !== 'tower' && (game.mode !== 'gauntlet' || game.gauntletFloor >= 5);
     for (let i = 0; i < 2; i++) {
       ctx.fillStyle = p1.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
       ctx.strokeStyle = '#E0B556';
       ctx.lineWidth = 2;
-      if (game.mode !== 'tower' || i === 0) {
+      if (i === 0 || showSecondSeal) {
         ctx.beginPath();
         ctx.arc(544 - i * 26, 86, 8, 0, Math.PI * 2);
         ctx.fill();
@@ -2961,11 +2976,12 @@ export class GameRenderer {
     });
     ctx.restore();
 
-    if (game.mode === 'tower') {
-      const prof = game.getTowerProfile(game.towerFloor);
+    if (game.mode === 'tower' || game.mode === 'gauntlet') {
+      const isG = game.mode === 'gauntlet';
+      const prof = isG ? game.getGauntletProfile(game.gauntletFloor) : game.getTowerProfile(game.towerFloor);
       ctx.save();
-      ctx.fillStyle = 'rgba(128, 36, 26, 0.90)';
-      ctx.strokeStyle = '#FFE68A';
+      ctx.fillStyle = isG ? 'rgba(92, 26, 118, 0.90)' : 'rgba(128, 36, 26, 0.90)';
+      ctx.strokeStyle = isG ? '#E890FF' : '#FFE68A';
       ctx.lineWidth = 1.6;
       ctx.fillRect(488, 142, 304, 24);
       ctx.strokeRect(488, 142, 304, 24);
@@ -2973,14 +2989,18 @@ export class GameRenderer {
       ctx.font = `700 12px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`每日名将第 ${game.towerFloor}/2 关 · ${prof.label} · 一局一胜`, 640, 154);
+      ctx.fillText(
+        isG ? `绝境爬塔第 ${game.gauntletFloor}/6 关 · ${prof.label}` : `每日名将第 ${game.towerFloor}/2 关 · ${prof.label} · 一局一胜`,
+        640,
+        154
+      );
       ctx.restore();
     }
 
     // Persistent Current Battlefield & Live Weather Plaque in Battle HUD!
     if (game.stage) {
       const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
-      const py = game.mode === 'tower' ? 172 : 142;
+      const py = (game.mode === 'tower' || game.mode === 'gauntlet') ? 172 : 142;
       const pw = 310, ph = 28, px = 640 - pw * 0.5;
       ctx.save();
       ctx.fillStyle = 'rgba(20, 14, 10, 0.86)';
@@ -3571,7 +3591,9 @@ export class GameRenderer {
     const [p1, p2] = game.fighters;
     const isP1Win = w.slot === 0;
     const isTower = game.mode === 'tower';
-    const isTowerCleared = isTower && isP1Win && !!game.towerCleared;
+    const isGauntlet = game.mode === 'gauntlet';
+    const isTowerCleared = (isTower && isP1Win && !!game.towerCleared) || (isGauntlet && isP1Win && !!game.gauntletCleared);
+    const canAdRevive = isGauntlet && !isP1Win && !game.gauntletReviveUsed;
     const now = game.globalTime;
 
     ctx.fillStyle = isTowerCleared ? 'rgba(18, 10, 6, 0.84)' : 'rgba(14, 10, 8, 0.76)';
@@ -3579,17 +3601,18 @@ export class GameRenderer {
 
     const cx = 640, cy = 360;
 
-    // Spectacular Tower 3-Win Victory Animation (Sunburst rays + fireworks confetti + pulsing gold rings!)
+    // Spectacular Tower / Gauntlet Clear Victory Animation
     if (isTowerCleared) {
       ctx.save();
       ctx.translate(cx, cy);
-      // Rotating 16-ray golden imperial sunburst
       const rays = 16;
       ctx.rotate(now * 0.28);
       for (let i = 0; i < rays; i++) {
         const a0 = (i / rays) * Math.PI * 2;
         const a1 = a0 + (Math.PI / rays) * 0.85;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 210, 84, 0.16)' : 'rgba(224, 92, 48, 0.08)';
+        ctx.fillStyle = isGauntlet
+          ? (i % 2 === 0 ? 'rgba(232, 144, 255, 0.18)' : 'rgba(255, 210, 84, 0.10)')
+          : (i % 2 === 0 ? 'rgba(255, 210, 84, 0.16)' : 'rgba(224, 92, 48, 0.08)');
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.arc(0, 0, 720, a0, a1);
@@ -3598,7 +3621,6 @@ export class GameRenderer {
       }
       ctx.restore();
 
-      // Continuous falling & bursting golden/cinnabar confetti ribbons
       for (let i = 0; i < 36; i++) {
         const seed = i * 97.3;
         const px = ((seed * 13.7 + Math.sin(now * 1.4 + i) * 60) % 1160) + 60;
@@ -3606,17 +3628,16 @@ export class GameRenderer {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(now * (2 + (i % 4)) + i);
-        ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : i % 3 === 1 ? '#FF6A48' : '#FFF8DC';
+        ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : i % 3 === 1 ? (isGauntlet ? '#E890FF' : '#FF6A48') : '#FFF8DC';
         ctx.globalAlpha = 0.88;
         ctx.fillRect(-6, -3, 12, 6);
         ctx.restore();
       }
 
-      // Expanding golden triumph shockwave rings
       for (let r = 0; r < 2; r++) {
         const phase = (now * 0.75 + r * 0.5) % 1;
         ctx.save();
-        ctx.strokeStyle = '#FFE68A';
+        ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
         ctx.globalAlpha = (1 - phase) * 0.58;
         ctx.lineWidth = 4 * (1 - phase) + 1;
         ctx.beginPath();
@@ -3629,10 +3650,10 @@ export class GameRenderer {
     // Center scroll card
     ctx.save();
     ctx.fillStyle = isTowerCleared ? 'rgba(38, 22, 12, 0.96)' : 'rgba(32, 24, 18, 0.96)';
-    ctx.strokeStyle = isTowerCleared ? '#FFE68A' : isP1Win ? '#E0B556' : '#C9443C';
+    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E0B556' : '#C9443C';
     ctx.lineWidth = isTowerCleared ? 4.5 : 3.5;
     if (isTowerCleared) {
-      ctx.shadowColor = 'rgba(255, 208, 74, 0.55)';
+      ctx.shadowColor = isGauntlet ? 'rgba(220, 120, 255, 0.55)' : 'rgba(255, 208, 74, 0.55)';
       ctx.shadowBlur = 28;
     }
     this._drawRoundRect(ctx, cx - 330, cy - 246, 660, 492, 18);
@@ -3640,36 +3661,37 @@ export class GameRenderer {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Big seal (golden crown seal on Tower clear, or 3-tier victory seal: 碾压大胜/战胜/险胜!)
+    // Big seal
     const vt = game.victoryTier;
-    const sealChar = isTowerCleared ? '冠' : isP1Win ? (vt ? vt.seal : '胜') : '败';
+    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt ? vt.seal : '胜') : '败';
     const sealColor = isTowerCleared
-      ? '#D99220'
+      ? (isGauntlet ? '#9E32C8' : '#D99220')
       : isP1Win
         ? (vt && vt.id === 'crush' ? '#D48A18' : vt && vt.id === 'narrow' ? '#1E7A6E' : '#C9382F')
         : '#4E433B';
     this._drawSeal(ctx, cx, cy - 172, 70, sealChar, sealColor);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = isTowerCleared ? '#FFE68A' : (vt && isP1Win ? vt.color : '#FAF0DA');
+    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE68A') : (vt && isP1Win ? vt.color : '#FAF0DA');
     ctx.font = `900 ${isTowerCleared ? 44 : 42}px ${FONT_SERIF}`;
     const bossName = game.getDailyGeneral(game.p1Id).name;
     const tierSuffix = vt ? vt.label : '凯旋';
     const heading = isTowerCleared
-      ? `威震天下 · ${tierSuffix}`
-      : isTower
-        ? (isP1Win ? `第 ${game.towerFloor}/2 关 · ${tierSuffix}` : `止步第 ${game.towerFloor}/2 关`)
-        : `${w.data.name} · ${tierSuffix}`;
+      ? (isGauntlet ? `登顶绝塔 · 终极飞升` : `威震天下 · ${tierSuffix}`)
+      : isGauntlet
+        ? (isP1Win ? `绝境爬塔 ${game.gauntletFloor}/6 关 · 胜` : `止步第 ${game.gauntletFloor}/6 关`)
+        : isTower
+          ? (isP1Win ? `第 ${game.towerFloor}/2 关 · ${tierSuffix}` : `止步第 ${game.towerFloor}/2 关`)
+          : `${w.data.name} · ${tierSuffix}`;
     ctx.fillText(heading, cx, cy - 92);
 
-    // Show newly unlocked skin live on winner portrait when cleared!
     const portraitData = isTowerCleared && game.lastUnlockedSkin
       ? game.getGeneralWithSkin(game.p1Id, game.lastUnlockedSkin.idx)
       : w.data;
     if (isTowerCleared) {
       const pulse = 1 + Math.sin(now * 6) * 0.05;
       ctx.save();
-      ctx.strokeStyle = '#FFE68A';
+      ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(cx, cy + 4, 62 * pulse, 0, Math.PI * 2);
@@ -3684,7 +3706,35 @@ export class GameRenderer {
     const hpPctTxt = vt ? `   ·   余血 ${Math.max(1, Math.round(vt.hpPct * 100))}%` : '';
     ctx.fillStyle = '#D4AF62';
     ctx.font = `600 18px ${FONT_SANS}`;
-    if (isTower) {
+    if (isGauntlet) {
+      ctx.fillText(
+        isTowerCleared
+          ? `${p1.data.name} 连胜 6 关登顶 · 荣获终极皮肤`
+          : `比分 ${p1.wins} : ${p2.wins}   ·   进度 ${game.gauntletFloor} / 6 关${hpPctTxt}   ·   耗时 ${durText}`,
+        cx,
+        cy + 88
+      );
+      if (game.lastUnlockedSkin) {
+        ctx.fillStyle = 'rgba(180, 72, 230, 0.30)';
+        ctx.strokeStyle = '#E890FF';
+        ctx.lineWidth = 2.2;
+        this._drawRoundRect(ctx, cx - 252, cy + 104, 504, 36, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FCE6FF';
+        ctx.font = `700 17px ${FONT_SANS}`;
+        ctx.fillText(`👑 恭喜解锁【${p1.data.name}】终极皮肤：【${game.lastUnlockedSkin.name}】`, cx, cy + 122);
+      } else if (isP1Win) {
+        ctx.fillStyle = '#F2C8FF';
+        ctx.font = `600 15px ${FONT_SANS}`;
+        const nextRule = game.gauntletFloor + 1 >= 5 ? '三局两胜制' : '一局定胜负';
+        ctx.fillText(`第 ${game.gauntletFloor + 1} 关（${nextRule}）整装待发，6胜赢终极皮肤！`, cx, cy + 120);
+      } else if (canAdRevive) {
+        ctx.fillStyle = '#FFE484';
+        ctx.font = `600 15px ${FONT_SANS}`;
+        ctx.fillText(`可看激励广告恢复 1 次挑战机会，保留进度续战第 ${game.gauntletFloor} 关！`, cx, cy + 120);
+      }
+    } else if (isTower) {
       ctx.fillText(
         isTowerCleared
           ? `${p1.data.name} 连胜 2 关通关 · 今日挑战已完成（明日再来）`
@@ -3726,26 +3776,37 @@ export class GameRenderer {
     }
 
     // Buttons
-    const btns = isTower
+    const btns = isGauntlet
       ? [
-          {
-            id: isTowerCleared ? 'tower_done_today' : 'tower_next',
-            label: isTowerCleared ? t('clearedToday') : isP1Win ? t('nextBoss') : t('retryDaily'),
-            x: cx - 226,
-            bg: isTowerCleared ? '#3A3530' : '#B52B27',
-            disabled: isTowerCleared,
-            fn: () => {
-              if (isTowerCleared) return;
-              if (isP1Win) game.nextTowerFloor();
-              else game.startTower();
-            },
-          },
+          isTowerCleared
+            ? { id: 'gauntlet_armory', label: '前往宝阁试穿', x: cx - 226, bg: '#8C28B0', fn: () => game.openSkins(game.p1Id) }
+            : isP1Win
+              ? { id: 'gauntlet_next', label: `战第 ${game.gauntletFloor + 1} 关 →`, x: cx - 226, bg: '#B52B27', fn: () => game.nextGauntletFloor() }
+              : canAdRevive
+                ? { id: 'gauntlet_ad_revive', label: '📺 广告复活(限1次)', x: cx - 226, bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
+                : { id: 'gauntlet_retry', label: '重新爬塔(第1关)', x: cx - 226, bg: '#B52B27', fn: () => game.startGauntlet() },
           { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
         ]
-      : [
-          { id: 'rematch', label: t('rematch'), x: cx - 226, bg: '#B52B27', fn: () => game.startMatch() },
-          { id: 'select', label: t('reselect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
-        ];
+      : isTower
+        ? [
+            {
+              id: isTowerCleared ? 'tower_done_today' : 'tower_next',
+              label: isTowerCleared ? t('clearedToday') : isP1Win ? t('nextBoss') : t('retryDaily'),
+              x: cx - 226,
+              bg: isTowerCleared ? '#3A3530' : '#B52B27',
+              disabled: isTowerCleared,
+              fn: () => {
+                if (isTowerCleared) return;
+                if (isP1Win) game.nextTowerFloor();
+                else game.startTower();
+              },
+            },
+            { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
+          ]
+        : [
+            { id: 'rematch', label: t('rematch'), x: cx - 226, bg: '#B52B27', fn: () => game.startMatch() },
+            { id: 'select', label: t('reselect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
+          ];
     btns.forEach((b) => {
       ctx.fillStyle = b.bg;
       ctx.strokeStyle = b.disabled ? 'rgba(160, 148, 128, 0.42)' : '#E5BE6E';
@@ -3754,13 +3815,35 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = b.disabled ? 'rgba(200, 190, 170, 0.68)' : '#FFF6E2';
-      ctx.font = `bold 22px ${FONT_SERIF}`;
+      ctx.font = `bold 20px ${FONT_SERIF}`;
       ctx.textBaseline = 'middle';
       ctx.fillText(b.label, b.x + 105, cy + 183);
       if (!b.disabled) {
         this._addBtn(`res_${b.id}`, b.x, cy + 154, 210, 56, b.fn);
       }
     });
+
+    // Built-in Rewarded Ad Countdown Modal Overlay (H5 fallback)
+    if (game.adOverlay && game.adOverlay.active) {
+      const rem = Math.max(1, Math.ceil(game.adOverlay.timer));
+      ctx.fillStyle = 'rgba(8, 6, 4, 0.92)';
+      ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+      ctx.fillStyle = 'rgba(32, 22, 16, 0.98)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 3;
+      this._drawRoundRect(ctx, cx - 240, cy - 120, 480, 240, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE69A';
+      ctx.font = `900 28px ${FONT_SERIF}`;
+      ctx.fillText('📺 激励广告播放中…', cx, cy - 52);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 18px ${FONT_SANS}`;
+      ctx.fillText(`还剩 ${rem} 秒即可恢复挑战次数，续战第 ${game.gauntletFloor} 关`, cx, cy + 8);
+      ctx.fillStyle = '#8C7E6A';
+      ctx.font = `500 14px ${FONT_SANS}`;
+      ctx.fillText('（微信小游戏正式环境将自动调起原生激励视频广告）', cx, cy + 58);
+    }
     ctx.restore();
   }
 
@@ -3886,8 +3969,9 @@ export class GameRenderer {
     // =========================================================================
     // LAYER 2: Center Illuminated Imperial Pedestal Stage
     // =========================================================================
+    const scaleComp = Math.min(1, Math.max(0.74, (H - 260) / 550));
     const extraH = Math.max(0, H - 820);
-    const stX = 14, stY = 94, stW = W - 28, stH = 324 + Math.round(extraH * 0.52);
+    const stX = 14, stY = 94, stW = W - 28, stH = Math.round((320 + extraH * 0.52) * scaleComp);
     const stCx = stX + stW * 0.5;
     const stageGlowCol = isArmorTab ? (pal.glow || activeTier.color) : (weaponInfo.edge || activeTier.color);
 
@@ -3986,7 +4070,7 @@ export class GameRenderer {
     const isBustView = isArmorTab && game.skinPreviewView !== 'full';
     if (isArmorTab) {
       if (isBustView) {
-        drawHeroShowcaseBust(ctx, previewGen, stCx, stY + 220, 2.02, now, game.skinPreviewFacing || 1);
+        drawHeroShowcaseBust(ctx, previewGen, stCx, stY + Math.round(stH * 0.66), 2.02 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
       } else {
         const previewFighter = {
           id: previewGen.id,
@@ -3997,6 +4081,7 @@ export class GameRenderer {
           vx: 0,
           vy: 0,
           facing: game.skinPreviewFacing || 1,
+          backView: !!game.skinPreviewBack,
           state: game.skinPreviewPose || 'idle',
           stateTime: game.skinPreviewPoseTime || 0,
           stateDur: 0.65,
@@ -4168,11 +4253,11 @@ export class GameRenderer {
     ctx.restore();
 
     // =========================================================================
-    // LAYER 3: Armor / Weapon Dual Tabs + 3 Tiered Skin Cards + Action CTA
+    // LAYER 3: Armor / Weapon Dual Tabs + Tiered Skin Cards + Action CTA
     // =========================================================================
-    const tabY = 426, tabW = (W - 36) * 0.5, tabH = 32;
+    const tabY = stY + stH + 8, tabW = (W - 36) * 0.5, tabH = Math.round(30 * scaleComp);
     const tabs = [
-      { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/3)`, x: 14 },
+      { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/4)`, x: 14 },
       { id: 'weapon', label: `${t('skinTabWeapon')} (${unlockedWeapons.length}/3)`, x: 22 + tabW },
     ];
     tabs.forEach((tb) => {
@@ -4193,10 +4278,11 @@ export class GameRenderer {
       this._addBtn(`skin_tab_${tb.id}`, tb.x, tabY, tabW, tabH, () => game.setSkinPreviewTab(tb.id));
     });
 
-    // 3 Horizontal Tiered Cards (y = 466 .. 574)
-    const cardY = 466, cardH = 108, cardGap = 8;
-    const cardW = (W - 28 - cardGap * 2) / 3;
-    [0, 1, 2].forEach((idx) => {
+    // 4 Armor Tiered Cards or 3 Weapon Tiered Cards
+    const cardIds = isArmorTab ? [0, 1, 2, 3] : [0, 1, 2];
+    const cardY = tabY + tabH + 6, cardH = Math.round(102 * scaleComp), cardGap = isArmorTab ? 6 : 8;
+    const cardW = (W - 28 - cardGap * (cardIds.length - 1)) / cardIds.length;
+    cardIds.forEach((idx) => {
       const cx = 14 + idx * (cardW + cardGap);
       const info = isArmorTab ? getSkinInfo(gid, idx) : getWeaponSkinInfo(gid, idx);
       const tier = info.tier;
@@ -4214,36 +4300,35 @@ export class GameRenderer {
 
       // Top tier accent stripe
       ctx.fillStyle = tier.color;
-      this._drawRoundRect(ctx, cx + 10, cardY + 6, cardW - 20, 3.5, 2);
+      this._drawRoundRect(ctx, cx + 8, cardY + 5, cardW - 16, 3.5, 2);
       ctx.fill();
 
       // Tier label + stars
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = tier.color;
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      ctx.fillText(`${'★'.repeat(tier.stars)} ${isEn() ? tier.en : tier.name}`, cx + cardW * 0.5, cardY + 20);
+      ctx.font = `700 ${isArmorTab ? 9.5 : 10.5}px ${FONT_SANS}`;
+      ctx.fillText(`${'★'.repeat(tier.stars)} ${isEn() ? tier.en : tier.name}`, cx + cardW * 0.5, cardY + Math.round(cardH * 0.17));
 
       // Visual swatch: HD portrait for armor, glowing weapon colors for weapon
+      const swY = cardY + Math.round(cardH * 0.48);
       if (isArmorTab) {
         const cardGen = game.getGeneralWithSkin(gid, idx, equippedWeapon);
-        drawGeneralPortrait(ctx, cardGen, cx + cardW * 0.5, cardY + 52, 23, 1, false);
+        drawGeneralPortrait(ctx, cardGen, cx + cardW * 0.5, swY, Math.round(20 * scaleComp), 1, false);
       } else {
-        const swY = cardY + 52;
-        const swG = ctx.createRadialGradient(cx + cardW * 0.5, swY, 3, cx + cardW * 0.5, swY, 24);
+        const swG = ctx.createRadialGradient(cx + cardW * 0.5, swY, 3, cx + cardW * 0.5, swY, 22);
         swG.addColorStop(0, info.blade);
         swG.addColorStop(0.55, info.edge);
         swG.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = swG;
         ctx.beginPath();
-        ctx.arc(cx + cardW * 0.5, swY, 24, 0, Math.PI * 2);
+        ctx.arc(cx + cardW * 0.5, swY, 22, 0, Math.PI * 2);
         ctx.fill();
-        // Mini blade silhouette icon
         ctx.strokeStyle = '#18100A';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(cx + cardW * 0.5 - 16, swY + 12);
-        ctx.lineTo(cx + cardW * 0.5 + 16, swY - 12);
+        ctx.moveTo(cx + cardW * 0.5 - 15, swY + 11);
+        ctx.lineTo(cx + cardW * 0.5 + 15, swY - 11);
         ctx.stroke();
         ctx.strokeStyle = info.blade;
         ctx.lineWidth = 2.4;
@@ -4252,14 +4337,15 @@ export class GameRenderer {
 
       // Skin Name
       ctx.fillStyle = sel ? '#FFF8DF' : u ? '#EFE2C6' : '#9C9080';
-      ctx.font = `bold 12px ${FONT_SERIF}`;
+      ctx.font = `bold ${isArmorTab ? 11 : 12}px ${FONT_SERIF}`;
       const shortName = info.name.replace(/\s*·\s*原铸$/, '');
-      ctx.fillText(shortName.length > 7 ? shortName.slice(0, 7) : shortName, cx + cardW * 0.5, cardY + 86);
+      const maxLen = isArmorTab ? 6 : 7;
+      ctx.fillText(shortName.length > maxLen ? shortName.slice(0, maxLen) : shortName, cx + cardW * 0.5, cardY + Math.round(cardH * 0.78));
 
       // Status footer
-      ctx.fillStyle = eq ? '#8FF0A4' : u ? '#FFE084' : '#E08876';
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      ctx.fillText(eq ? `✓ ${t('skinEquipped')}` : u ? (isEn() ? 'Owned' : '可装备') : `🔒 ${t('skinLocked')}`, cx + cardW * 0.5, cardY + 102);
+      ctx.fillStyle = eq ? '#8FF0A4' : u ? '#FFE084' : idx === 3 ? '#D89CFF' : '#E08876';
+      ctx.font = `700 10px ${FONT_SANS}`;
+      ctx.fillText(eq ? `✓ ${t('skinEquipped')}` : u ? (isEn() ? 'Owned' : '可装备') : (idx === 3 && !isEn() ? '🏔 爬塔解锁' : `🔒 ${t('skinLocked')}`), cx + cardW * 0.5, cardY + Math.round(cardH * 0.92));
       ctx.restore();
 
       this._addBtn(`skin_card_${tab}_${idx}`, cx, cardY, cardW, cardH, () => {
@@ -4269,8 +4355,9 @@ export class GameRenderer {
     });
 
     // Primary Action Button
-    const ctaY = cardY + cardH + 8, ctaH = 48;
+    const ctaY = cardY + cardH + 6, ctaH = Math.round(44 * scaleComp);
     const dailyCleared = game.isTowerClearedToday();
+    const isUltimateLocked = isArmorTab && activeIdx === 3 && !isUnlocked;
     ctx.save();
     const ctaG = ctx.createLinearGradient(14, ctaY, 14, ctaY + ctaH);
     if (isEquipped) {
@@ -4279,6 +4366,9 @@ export class GameRenderer {
     } else if (isUnlocked) {
       ctaG.addColorStop(0, '#D43E32');
       ctaG.addColorStop(1, '#8A1C16');
+    } else if (isUltimateLocked) {
+      ctaG.addColorStop(0, '#7B3AA8');
+      ctaG.addColorStop(1, '#431D66');
     } else if (!dailyCleared) {
       ctaG.addColorStop(0, '#C47624');
       ctaG.addColorStop(1, '#7D4210');
@@ -4287,7 +4377,7 @@ export class GameRenderer {
       ctaG.addColorStop(1, '#292521');
     }
     ctx.fillStyle = ctaG;
-    ctx.strokeStyle = isEquipped ? '#7CF096' : isUnlocked ? '#FFE68A' : !dailyCleared ? '#F0C872' : 'rgba(150, 140, 120, 0.4)';
+    ctx.strokeStyle = isEquipped ? '#7CF096' : isUnlocked ? '#FFE68A' : isUltimateLocked ? '#E2A8FF' : !dailyCleared ? '#F0C872' : 'rgba(150, 140, 120, 0.4)';
     ctx.lineWidth = 2.2;
     this._drawRoundRect(ctx, 14, ctaY, W - 28, ctaH, 12);
     ctx.fill();
@@ -4296,32 +4386,42 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isEquipped ? '#C4FFD2' : '#FFF7E4';
-    ctx.font = `900 18px ${FONT_SERIF}`;
+    ctx.font = `900 ${Math.round(17 * Math.max(0.88, scaleComp))}px ${FONT_SERIF}`;
     const ctaMain = isEquipped
       ? `✓ ${t('skinEquipped')}`
       : isUnlocked
         ? (isArmorTab ? t('skinEquipArmor') : t('skinEquipWeapon'))
-        : dailyCleared
-          ? t('clearedToday')
-          : t('skinGoDaily');
-    ctx.fillText(ctaMain, W * 0.5, ctaY + 18);
+        : isUltimateLocked
+          ? (isEn() ? 'Gauntlet 6-Win Unlock' : '挑战绝境爬塔 (6连胜解锁)')
+          : dailyCleared
+            ? t('clearedToday')
+            : t('skinGoDaily');
+    ctx.fillText(ctaMain, W * 0.5, ctaY + Math.round(ctaH * 0.38));
 
     ctx.fillStyle = 'rgba(248, 232, 198, 0.84)';
-    ctx.font = `500 11px ${FONT_SANS}`;
+    ctx.font = `500 10.5px ${FONT_SANS}`;
     const ctaSub = isEquipped
       ? `${generalDisplayName(previewGen)} · ${isArmorTab ? armorInfo.name : weaponInfo.name}`
       : isUnlocked
         ? (isEn() ? 'Tap to apply immediately in battle' : '点击立即装备，战斗与刀光同步生效')
-        : dailyCleared
-          ? t('comeTomorrow')
-          : t('skinUnlockHint');
-    ctx.fillText(ctaSub, W * 0.5, ctaY + 36);
+        : isUltimateLocked
+          ? (isEn() ? 'Clear 6 Gauntlet floors with this hero' : `使用${generalDisplayName(previewGen)}打通绝境爬塔第6关即可解锁`)
+          : dailyCleared
+            ? t('comeTomorrow')
+            : t('skinUnlockHint');
+    ctx.fillText(ctaSub, W * 0.5, ctaY + Math.round(ctaH * 0.76));
     ctx.restore();
 
     if (isUnlocked && !isEquipped) {
       this._addBtn('skin_equip_cta', 14, ctaY, W - 28, ctaH, () => {
         if (isArmorTab) game.setSelectedSkin(gid, sIdx);
         else game.setSelectedWeaponSkin(gid, wIdx);
+      });
+    } else if (isUltimateLocked) {
+      this._addBtn('skin_go_gauntlet_cta', 14, ctaY, W - 28, ctaH, () => {
+        game.setP1(gid);
+        game.setMode('gauntlet');
+        game.openSelect();
       });
     } else if (!isUnlocked && !dailyCleared) {
       this._addBtn('skin_go_daily_cta', 14, ctaY, W - 28, ctaH, () => {
@@ -4334,9 +4434,10 @@ export class GameRenderer {
     // =========================================================================
     // LAYER 4: Bottom 6x3 General Quick Switcher Strip (18 Generals, adaptive to full screen height)
     // =========================================================================
-    const gx0 = 14, gy0 = ctaY + ctaH + 8, gGapX = 6, gGapY = 5;
+    const gx0 = 14, gy0 = ctaY + ctaH + 6, gGapX = 6, gGapY = 5;
     const gw = (W - 28 - gGapX * 5) / 6;
-    const gh = Math.max(54, Math.min(68, Math.floor((H - gy0 - 14 - gGapY * 2) / 3)));
+    const gh = Math.max(40, Math.min(68, Math.floor((H - gy0 - 10 - gGapY * 2) / 3)));
+    const gPortR = Math.max(11, Math.min(15, Math.round(gh * 0.27)));
     GENERALS.forEach((g, i) => {
       const col = i % 6;
       const row = Math.floor(i / 6);
@@ -4344,7 +4445,7 @@ export class GameRenderer {
       const y = gy0 + row * (gh + gGapY);
       const active = g.id === gid;
       const gOwned = game.getUnlockedSkins(g.id).length + game.getUnlockedWeaponSkins(g.id).length;
-      const isMax = gOwned >= 6;
+      const isMax = gOwned >= 7;
       const gWithSkin = game.getGeneralWithSkin(g.id);
 
       ctx.save();
@@ -4355,18 +4456,18 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
 
-      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 18, 15, 1, false);
+      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + Math.round(gh * 0.33), gPortR, 1, false);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = active ? '#FFF6D8' : '#DDD0B6';
       ctx.font = `bold 10px ${FONT_SERIF}`;
       const nm = generalDisplayName(g);
-      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 38);
+      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + Math.round(gh * 0.68));
 
       ctx.fillStyle = isMax ? '#98F5AC' : gOwned > 2 ? '#FFE68A' : '#9E907C';
-      ctx.font = `700 9px ${FONT_SANS}`;
-      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 48);
+      ctx.font = `700 8.5px ${FONT_SANS}`;
+      ctx.fillText(`${gOwned}/7`, x + gw * 0.5, y + Math.round(gh * 0.87));
       ctx.restore();
 
       this._addBtn(`skin_gen_${g.id}`, x, y, gw, gh, () => game.setSkinPreviewGeneral(g.id));

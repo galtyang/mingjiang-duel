@@ -220,3 +220,25 @@ export function loadLocal(key, fallback) {
     return fallback;
   }
 }
+
+export function showRewardedAd(onReward, onFallbackUI) {
+  if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
+    try {
+      // If an adUnitId is configured later, wx.createRewardedVideoAd handles native WeChat ads
+      const ad = wx.createRewardedVideoAd({ adUnitId: 'adunit-mingjiang-gauntlet-revive' });
+      const handleClose = (res) => {
+        ad.offClose(handleClose);
+        if (!res || res.isEnded) onReward();
+      };
+      ad.onClose(handleClose);
+      ad.show().catch(() => {
+        ad.offClose(handleClose);
+        if (onFallbackUI) onFallbackUI();
+        else onReward();
+      });
+      return;
+    } catch (_) {}
+  }
+  if (onFallbackUI) onFallbackUI();
+  else onReward();
+}
