@@ -374,6 +374,93 @@ function _drawSoldierBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.restore();
 }
 
+function drawUltimateAura(ctx, pal, time, scale = 1, cx = 0, cy = -44) {
+  const rawGlow = pal && pal.glow ? pal.glow : '#E890FF';
+  const rawAcc = pal && pal.accent ? pal.accent : '#FFE88A';
+  const glow = /^#[0-9a-fA-F]{6}$/.test(rawGlow) ? rawGlow : '#E890FF';
+  const accent = /^#[0-9a-fA-F]{6}$/.test(rawAcc) ? rawAcc : '#FFE88A';
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // 1. Radiant Imperial Halo Ring (双层反向旋转帝王神环)
+  const auraG = ctx.createRadialGradient(0, 0, 8, 0, 0, 72);
+  auraG.addColorStop(0, `${glow}44`);
+  auraG.addColorStop(0.55, 'rgba(180, 92, 255, 0.18)');
+  auraG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = auraG;
+  ctx.beginPath();
+  ctx.arc(0, 0, 72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.rotate(time * 0.55);
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 12;
+  ctx.setLineDash([14, 7, 4, 7]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.fillStyle = i % 2 === 0 ? accent : '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 52, Math.sin(a) * 52, i % 2 === 0 ? 3.2 : 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.rotate(-time * 0.85);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.75;
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 39, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 2. Ethereal Imperial Energy Wings (战甲紫金光翼)
+  const wingFlap = Math.sin(time * 3.4) * 4;
+  for (const dir of [-1, 1]) {
+    ctx.save();
+    ctx.scale(dir, 1);
+    const wg = ctx.createLinearGradient(12, -8, 62, -32);
+    wg.addColorStop(0, `${glow}AA`);
+    wg.addColorStop(0.6, `${accent}55`);
+    wg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = wg;
+    for (let f = 0; f < 3; f++) {
+      ctx.beginPath();
+      ctx.moveTo(14, -4 + f * 7);
+      ctx.quadraticCurveTo(38, -28 + f * 11 + wingFlap, 62 - f * 8, -32 + f * 16 + wingFlap * 1.2);
+      ctx.quadraticCurveTo(40, -10 + f * 10, 14, 3 + f * 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 3. Orbiting Starlight Embers & Lightning Sparks (周身升腾星芒粒子)
+  for (let i = 0; i < 10; i++) {
+    const phase = time * 1.7 + i * 0.63;
+    const ox = Math.sin(phase * 1.3 + i) * 44;
+    const oy = 38 - ((phase * 28) % 96);
+    const r = 1.6 + (i % 3) * 0.9;
+    ctx.globalAlpha = 0.45 + 0.45 * Math.sin(phase * 3);
+    ctx.fillStyle = i % 2 === 0 ? accent : glow;
+    ctx.beginPath();
+    ctx.arc(ox, oy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   if (f.data && f.data.isSoldier) {
     _drawSoldierBody(ctx, f, x, y, facing, time, isGhost);
@@ -381,6 +468,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   const id = f.id;
   const pal = f.data.palette;
+  const isUltimate = !!(f.data && (f.data.isUltimate || f.data.skinIdx === 3));
   const isHeavy = id === 'xiangyu';
   const isAgile = id === 'mulan';
   const scale = isHeavy ? 1.09 : isAgile ? 0.94 : 1.0;
@@ -388,6 +476,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing * scale, scale);
+
+  if (isUltimate && !isGhost) {
+    drawUltimateAura(ctx, pal, time, 1.08, -2, -54);
+  }
 
   // Compute dynamic pose angles
   const t = f.stateTime;
