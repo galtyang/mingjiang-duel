@@ -1,0 +1,17 @@
+{
+  "description": "名将破阵 — 中国古代历史名将1v1水墨国风横版格斗小游戏",
+  "miniprogramRoot": "./",
+  "compileType": "game",
+  "libVersion": "3.3.0",
+  "appid": "touristappid",
+  "projectname": "mingjiang-duel",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "urlCheck": false,
+    "checkSiteMap": false
+  },
+  "condition": {}
+}

@@ -1,0 +1,234 @@
+// Shared application bootstrap invoked by both index.html (Web) and game.js (WeChat Mini Game)
+
+import { DuelGame } from './engine/game.js';
+import { GameRenderer } from './render/ui.js';
+import {
+  createMainCanvas,
+  getViewport,
+  bindResize,
+  bindPointer,
+  bindKeyboard,
+  raf,
+  nowMs,
+} from './platform/adapter.js';
+
+export function bootGame() {
+  const canvas = createMainCanvas();
+  const ctx = canvas.getContext('2d');
+  const game = new DuelGame();
+  const renderer = new GameRenderer();
+
+  let viewW = 1280;
+  let viewH = 720;
+
+  function resize() {
+    const vp = getViewport();
+    viewW = vp.width;
+    viewH = vp.height;
+    canvas.width = Math.round(viewW * vp.dpr);
+    canvas.height = Math.round(viewH * vp.dpr);
+    if (canvas.style) {
+      canvas.style.width = `${viewW}px`;
+      canvas.style.height = `${viewH}px`;
+    }
+    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  }
+
+  resize();
+  bindResize(resize);
+
+  // Track active multi-touch pointers mapped to virtual controls
+  const activeTouches = new Map();
+  let sliderPointerId = null;
+
+  function updateSliderFromPoint(px, py, wx, wy) {
+    const s = renderer.moveSlider;
+    if (!s) return false;
+    const x = s.screenSpace ? px : wx;
+    const y = s.screenSpace ? py : wy;
+    const padX = s.screenSpace ? 28 : 42;
+    const padY = s.screenSpace ? 26 : 36;
+    if (sliderPointerId === null) {
+      if (x < s.x - padX || x > s.x + s.w + padX || y < s.y - padY || y > s.y + s.h + padY) {
+        return false;
+      }
+    }
+    const cx = s.x + s.w * 0.5;
+    const maxOffset = Math.max(16, s.w * 0.5 - s.knobR * 0.85);
+    const raw = Math.max(-1, Math.min(1, (x - cx) / maxOffset));
+    renderer.moveKnobX = raw;
+    return true;
+  }
+
+  function syncTouchToFighter() {
+    if (game.screen !== 'battle' || game.paused) return;
+    const inp = game.fighters[0].input;
+    let left = keys.has('KeyA') || (game.mode === 'ai' && keys.has('ArrowLeft'));
+    let right = keys.has('KeyD') || (game.mode === 'ai' && keys.has('ArrowRight'));
+    let jump = keys.has('KeyW') || (game.mode === 'ai' && keys.has('ArrowUp'));
+    let block = keys.has('KeyS') || (game.mode === 'ai' && keys.has('ArrowDown'));
+    let attackHeld = keys.has('KeyJ');
+
+    // Continuous horizontal slide joystick
+    if (sliderPointerId !== null) {
+      if (renderer.moveKnobX < -0.16) left = true;
+      else if (renderer.moveKnobX > 0.16) right = true;
+    }
+
+    for (const id of activeTouches.values()) {
+      if (id === 'left') left = true;
+      if (id === 'right') right = true;
+      if (id === 'jump') jump = true;
+      if (id === 'block') block = true;
+      if (id === 'attack') attackHeld = true;
+    }
+
+    inp.left = left;
+    inp.right = right;
+    inp.jump = jump;
+    inp.block = block;
+    inp.attackHeld = attackHeld;
+
+    if (game.mode === 'pvp') {
+      const i2 = game.fighters[1].input;
+      i2.left = keys.has('ArrowLeft');
+      i2.right = keys.has('ArrowRight');
+      i2.jump = keys.has('ArrowUp');
+      i2.block = keys.has('ArrowDown');
+      i2.attackHeld = keys.has('Digit1') || keys.has('Numpad1');
+    }
+  }
+
+  function findTouchControl(px, py, wx, wy) {
+    // Check dedicated portrait screen-space touch deck first
+    for (const r of renderer.screenTouchRegions) {
+      const dx = px - r.cx;
+      const dy = py - r.cy;
+      if (dx * dx + dy * dy <= r.r * r.r) return r.id;
+    }
+    for (const r of renderer.touchRegions) {
+      const dx = wx - r.cx;
+      const dy = wy - r.cy;
+      if (dx * dx + dy * dy <= r.r * r.r) return r.id;
+    }
+    return null;
+  }
+
+  function triggerAction(fighter, id) {
+    if (id === 'attack') fighter.input.attackPressed = true;
+    else if (id === 'dash') fighter.input.dashPressed = true;
+    else if (id === 's1') fighter.input.s1Pressed = true;
+    else if (id === 's2') fighter.input.s2Pressed = true;
+    else if (id === 'ult') fighter.input.ultPressed = true;
+  }
+
+  bindPointer(canvas, {
+    onDown(pts) {
+      game.sfx.unlock();
+      for (const p of pts) {
+        const w = renderer.screenToWorld(p.x, p.y);
+        // Check regular UI buttons first
+        let hitBtn = false;
+        for (let i = renderer.buttons.length - 1; i >= 0; i--) {
+          const b = renderer.buttons[i];
+          if (w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h) {
+            b.action();
+            hitBtn = true;
+            break;
+          }
+        }
+        if (hitBtn) continue;
+
+        if (game.screen === 'battle' && !game.paused) {
+          // Dedicated buttons take priority if touched directly; otherwise check move slider
+          const cid = findTouchControl(p.x, p.y, w.x, w.y);
+          if (cid && cid !== 'left' && cid !== 'right') {
+            activeTouches.set(p.id, cid);
+            triggerAction(game.fighters[0], cid);
+          } else if (sliderPointerId === null && updateSliderFromPoint(p.x, p.y, w.x, w.y)) {
+            sliderPointerId = p.id;
+          } else if (cid) {
+            activeTouches.set(p.id, cid);
+            triggerAction(game.fighters[0], cid);
+          }
+        }
+      }
+    },
+    onMove(pts) {
+      if (game.screen !== 'battle' || game.paused) return;
+      for (const p of pts) {
+        const w = renderer.screenToWorld(p.x, p.y);
+        if (p.id === sliderPointerId) {
+          updateSliderFromPoint(p.x, p.y, w.x, w.y);
+          continue;
+        }
+        if (!activeTouches.has(p.id)) continue;
+        const cid = findTouchControl(p.x, p.y, w.x, w.y);
+        const prev = activeTouches.get(p.id);
+        if (cid && cid !== prev) {
+          activeTouches.set(p.id, cid);
+          if (cid === 'dash' || cid === 'attack' || cid === 's1' || cid === 's2' || cid === 'ult') {
+            triggerAction(game.fighters[0], cid);
+          }
+        }
+      }
+    },
+    onUp(pts) {
+      for (const p of pts) {
+        if (p.id === sliderPointerId) {
+          sliderPointerId = null;
+          renderer.moveKnobX = 0;
+        }
+        activeTouches.delete(p.id);
+      }
+    },
+  });
+
+  const keys = new Set();
+  bindKeyboard((code, isDown) => {
+    if (isDown) {
+      game.sfx.unlock();
+      const firstPress = !keys.has(code);
+      keys.add(code);
+      if (firstPress && game.screen === 'battle' && !game.paused) {
+        const p1 = game.fighters[0];
+        if (code === 'KeyJ') p1.input.attackPressed = true;
+        else if (code === 'Space') p1.input.dashPressed = true;
+        else if (code === 'KeyU') p1.input.s1Pressed = true;
+        else if (code === 'KeyI') p1.input.s2Pressed = true;
+        else if (code === 'KeyO') p1.input.ultPressed = true;
+        else if (code === 'Escape' || code === 'KeyP') game.paused = !game.paused;
+
+        if (game.mode === 'pvp') {
+          const p2 = game.fighters[1];
+          if (code === 'Digit1' || code === 'Numpad1') p2.input.attackPressed = true;
+          else if (code === 'Slash' || code === 'Numpad0') p2.input.dashPressed = true;
+          else if (code === 'Digit4' || code === 'Numpad4') p2.input.s1Pressed = true;
+          else if (code === 'Digit5' || code === 'Numpad5') p2.input.s2Pressed = true;
+          else if (code === 'Digit6' || code === 'Numpad6') p2.input.ultPressed = true;
+        }
+      } else if (firstPress && game.screen === 'title' && code === 'Enter') {
+        game.openSelect();
+      }
+    } else {
+      keys.delete(code);
+    }
+  });
+
+  let last = nowMs();
+  function loop(ts) {
+    const dt = (ts - last) / 1000;
+    last = ts;
+    syncTouchToFighter();
+    if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
+      const localSlot = game.room.role === 'guest' ? 1 : 0;
+      game.room.sendInput(game.fighters[localSlot].input, ts);
+    }
+    game.update(dt);
+    renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
+    raf(loop);
+  }
+
+  raf(loop);
+  return { game, renderer };
+}

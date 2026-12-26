@@ -1,0 +1,1502 @@
+// Main game coordinator: handles screens, Best-of-3 round flow, particles, hitstop, cut-ins, projectiles
+
+import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
+import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather } from '../data/stages.js';
+import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
+import { BotAI } from '../ai/bot.js';
+import { SoundEffects } from '../audio/sfx.js';
+import { FriendRoomClient } from '../net/wechatRoom.js';
+import { vibrate, saveLocal, loadLocal } from '../platform/adapter.js';
+
+export class DuelGame {
+  constructor() {
+    this.sfx = new SoundEffects();
+    this.bot = new BotAI(1);
+    this.room = new FriendRoomClient();
+
+    // Top-level screen: 'title' | 'select' | 'skins' | 'lobby' | 'battle' | 'result'
+    this.screen = 'title';
+    this.mode = 'ai'; // 'ai' | 'pvp' | 'tower' | 'online'
+    this.difficulty = 1; // 0 | 1 | 2
+    this.roomInputCode = '';
+
+    this.p1Id = 'guanyu';
+    this.p2Id = 'xiangyu';
+    this.stageId = 'hulao';
+    this.p1Random = false;
+    this.p2Random = false;
+    this.stageRandom = false;
+    this.stagePage = 0;
+    this.weatherId = 'auto'; // 'auto' | 'sunny' | 'cloudy' | 'rainstorm' | 'snowstorm'
+    this.weather = 'sunny';
+    this.weatherShiftTimer = 18;
+    this.weatherBanner = null; // { weatherId, timer, maxTimer, text, sub }
+    this.lightningAlpha = 0;
+    this.selectTarget = 0; // 0 picking P1, 1 picking P2 (in pvp)
+
+    // Persistent skin unlocks & selections: { [generalId]: { unlocked: [0], selected: 0 } }
+    this.skinData = loadLocal('mingjiang_skins', {});
+    this.weaponSkinData = loadLocal('mingjiang_weapon_skins', {});
+    this.skinPreviewGeneralId = this.p1Id;
+    this.skinPreviewIdx = this.getSelectedSkin(this.p1Id);
+    this.weaponPreviewIdx = this.getSelectedWeaponSkin(this.p1Id);
+    this.skinPreviewTab = 'armor'; // 'armor' | 'weapon'
+    this.skinPreviewView = 'bust'; // 'bust' (HD close-up card) | 'full' (full-body pose)
+    this.skinPreviewPose = 'idle'; // 'idle' | 'attack' | 'block' | 'victory'
+    this.skinPreviewPoseTime = 0;
+    this.skinPreviewFacing = 1;
+    this.skinReturnScreen = 'title';
+    const towerSave = loadLocal('mingjiang_tower', { bestStreak: 0, lastClearDate: '' });
+    this.towerBest = towerSave.bestStreak || 0;
+    this.towerLastClearDate = towerSave.lastClearDate || '';
+    this.towerCleared = false;
+    this.towerFloor = 1;
+    this.towerWins = 0;
+    this.towerQueue = [];
+    this.lastUnlockedSkin = null;
+
+    this.fighters = [
+      createFighter(this.getGeneralWithSkin(this.p1Id), 0, 255, 1),
+      createFighter(GENERAL_MAP[this.p2Id], 1, 1025, -1),
+    ];
+
+    // Match/round state
+    this.phase = 'intro'; // 'intro' | 'fighting' | 'roundEnd' | 'matchEnd'
+    this.round = 1;
+    this.timer = WORLD.roundTime;
+    this.phaseTimer = 0;
+    this.matchElapsed = 0;
+    this.bannerText = '';
+    this.bannerSub = '';
+    this.bannerColor = '#C99B3B';
+    this.matchWinner = null;
+
+    // Juice effects
+    this.hitstop = 0;
+    this.shakeTime = 0;
+    this.shakeMag = 0;
+    this.zoom = 1;
+    this.zoomTarget = 1;
+    this.zoomTime = 0;
+    this.zoomX = WORLD.width * 0.5;
+    this.zoomY = WORLD.height * 0.5;
+    this.ultDomain = null; // { color, timer, maxTimer, ownerSlot }
+    this.cutIn = null; // { fighter, timer, maxTimer }
+    this.blockPrompt = null; // { slot, timer, maxTimer, perfect }
+    this.clashFlash = null; // { x, y, timer, maxTimer }
+    this.spectators = []; // 2 guest historical generals cheering from sidelines
+    this.spectatorAssists = [null, null]; // Same-dynasty sideline assist buffs
+    this.introDialogue = null; // [p1Line, p2Line]
+    this.introElapsed = 0;
+    this.crowdExcite = [0, 0]; // [leftExcite, rightExcite] 0..1
+    this.stageImpact = 0; // 0..1 shakes lanterns, stirs flames/waves/snow!
+    this.victoryTier = null; // { id: 'crush'|'win'|'narrow', label, seal, color, hpPct, respectQuote }
+    this.flashAlpha = 0;
+
+    // World entities
+    this.particles = [];
+    this.ambient = [];
+    this.projectiles = [];
+    this.shockwaves = [];
+    this.fissures = [];
+    this.callouts = [];
+    this.globalTime = 0;
+
+    // Persistent win record (saved locally or via wx.setStorageSync)
+    this.stats = loadLocal('mingjiang_stats', { wins: 0, matches: 0 });
+    this.paused = false;
+
+    this.room.onEvent = (msg) => {
+      if (msg.type === 'ready') {
+        if (msg.p1Id && GENERAL_MAP[msg.p1Id]) this.p1Id = msg.p1Id;
+        if (msg.p2Id && GENERAL_MAP[msg.p2Id]) this.p2Id = msg.p2Id;
+        if (msg.stageId && STAGE_MAP[msg.stageId]) this.stageId = msg.stageId;
+        this.mode = 'online';
+        this.startMatch();
+      } else if (msg.type === 'inviteQuery' && msg.query && msg.query.room) {
+        this.roomInputCode = String(msg.query.room);
+        this.screen = 'lobby';
+      }
+    };
+
+    const launch = this.room.getLaunchRoom();
+    if (launch && launch.room) {
+      this.roomInputCode = String(launch.room);
+      this.mode = 'online';
+      this.screen = 'lobby';
+    }
+
+    this._seedAmbient();
+  }
+
+  get stage() {
+    return STAGE_MAP[this.stageId] || STAGES[0];
+  }
+
+  _seedAmbient() {
+    this.ambient = [];
+    for (let i = 0; i < 110; i++) {
+      this.ambient.push({
+        x: Math.random() * WORLD.width,
+        y: Math.random() * WORLD.groundY,
+        vx: -25 - Math.random() * 65,
+        vy: Math.random() * 45 - 10,
+        size: 1.4 + Math.random() * 3.8,
+        alpha: 0.28 + Math.random() * 0.62,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  setP1(id) {
+    if (!GENERAL_MAP[id]) return;
+    this.p1Id = id;
+    this.p1Random = false;
+    this.selectShowcaseTime = 0;
+    this.selectShowcaseId = id;
+    this.sfx.click();
+  }
+
+  setP2(id) {
+    if (!GENERAL_MAP[id]) return;
+    this.p2Id = id;
+    this.p2Random = false;
+    this.selectShowcaseTime = 0;
+    this.selectShowcaseId = id;
+    this.sfx.click();
+  }
+
+  setStage(id) {
+    if (!STAGE_MAP[id]) return;
+    this.stageId = id;
+    this.stageRandom = false;
+    this._seedAmbient();
+    this.sfx.click();
+  }
+
+  toggleRandomP1() {
+    this.p1Random = !this.p1Random;
+    if (this.p1Random) {
+      const pick = GENERALS[Math.floor(Math.random() * GENERALS.length)];
+      this.p1Id = pick.id;
+      this.selectShowcaseTime = 0;
+      this.selectShowcaseId = pick.id;
+    }
+    this.sfx.click();
+  }
+
+  toggleRandomP2() {
+    this.p2Random = !this.p2Random;
+    if (this.p2Random) {
+      const pool = GENERALS.filter((g) => g.id !== this.p1Id);
+      const pick = pool[Math.floor(Math.random() * pool.length)] || GENERALS[0];
+      this.p2Id = pick.id;
+      this.selectShowcaseTime = 0;
+      this.selectShowcaseId = pick.id;
+    }
+    this.sfx.click();
+  }
+
+  toggleRandomStage() {
+    this.stageRandom = !this.stageRandom;
+    if (this.stageRandom) {
+      const pick = STAGES[Math.floor(Math.random() * STAGES.length)];
+      this.stageId = pick.id;
+      this._seedAmbient();
+    }
+    this.sfx.click();
+  }
+
+  cycleStagePage(delta) {
+    const pageSize = 4;
+    const totalPages = Math.ceil(STAGES.length / pageSize);
+    this.stagePage = (this.stagePage + delta + totalPages) % totalPages;
+    this.sfx.click();
+  }
+
+  cycleWeather() {
+    const order = ['auto', ...WEATHER_LIST];
+    const idx = order.indexOf(this.weatherId);
+    this.weatherId = order[(idx + 1) % order.length];
+    this.weather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
+    this._seedAmbient();
+    this.sfx.click();
+  }
+
+  _shiftWeather(nextWeather, announce = true) {
+    this.weather = nextWeather;
+    this._seedAmbient();
+    if (this.fighters && this.fighters.length >= 2) {
+      this.fighters.forEach((f) => {
+        f.weatherAffinity = getWeatherAffinity(f.data, nextWeather);
+      });
+    }
+    if (announce) {
+      const wt = WEATHER_TYPES[nextWeather] || WEATHER_TYPES.sunny;
+      const p1Aff = this.fighters[0]?.weatherAffinity;
+      const p2Aff = this.fighters[1]?.weatherAffinity;
+      const notes = [];
+      if (p1Aff && p1Aff.label) notes.push(`${this.fighters[0].data.name}:${p1Aff.label}`);
+      if (p2Aff && p2Aff.label) notes.push(`${this.fighters[1].data.name}:${p2Aff.label}`);
+      this.weatherBanner = {
+        weatherId: nextWeather,
+        timer: 3.6,
+        maxTimer: 3.6,
+        text: `${wt.icon} 天象骤变 · ${wt.name}！`,
+        sub: notes.length ? notes.join('  |  ') : wt.desc,
+      };
+      if (nextWeather === 'rainstorm') {
+        this.lightningAlpha = 0.65;
+        this.shake(6, 0.22);
+        this.sfx.fissureSlam();
+      } else {
+        this.sfx.whoosh(true);
+      }
+    }
+  }
+
+  setDifficulty(diff) {
+    this.difficulty = Math.max(0, Math.min(2, diff));
+    this.bot.difficulty = this.difficulty;
+    this.sfx.click();
+  }
+
+  getUnlockedSkins(id) {
+    const rec = this.skinData && this.skinData[id];
+    const unlocked = rec && Array.isArray(rec.unlocked) ? rec.unlocked : [0];
+    return unlocked.includes(0) ? unlocked : [0, ...unlocked];
+  }
+
+  getSelectedSkin(id) {
+    const rec = this.skinData && this.skinData[id];
+    const sel = rec && typeof rec.selected === 'number' ? rec.selected : 0;
+    return this.getUnlockedSkins(id).includes(sel) ? sel : 0;
+  }
+
+  setSelectedSkin(id, skinIdx) {
+    if (!this.getUnlockedSkins(id).includes(skinIdx)) return;
+    if (!this.skinData[id]) this.skinData[id] = { unlocked: [0], selected: 0 };
+    this.skinData[id].selected = skinIdx;
+    saveLocal('mingjiang_skins', this.skinData);
+    this.sfx.click();
+  }
+
+  getUnlockedWeaponSkins(id) {
+    const rec = this.weaponSkinData && this.weaponSkinData[id];
+    const unlocked = rec && Array.isArray(rec.unlocked) ? rec.unlocked : [0];
+    return unlocked.includes(0) ? unlocked : [0, ...unlocked];
+  }
+
+  getSelectedWeaponSkin(id) {
+    const rec = this.weaponSkinData && this.weaponSkinData[id];
+    const sel = rec && typeof rec.selected === 'number' ? rec.selected : 0;
+    return this.getUnlockedWeaponSkins(id).includes(sel) ? sel : 0;
+  }
+
+  setSelectedWeaponSkin(id, weaponIdx) {
+    if (!this.getUnlockedWeaponSkins(id).includes(weaponIdx)) return;
+    if (!this.weaponSkinData[id]) this.weaponSkinData[id] = { unlocked: [0], selected: 0 };
+    this.weaponSkinData[id].selected = weaponIdx;
+    saveLocal('mingjiang_weapon_skins', this.weaponSkinData);
+    this.sfx.click();
+  }
+
+  getGeneralWithSkin(id, overrideSkinIdx = null, overrideWeaponIdx = null) {
+    const base = GENERAL_MAP[id] || GENERALS[0];
+    const sIdx = overrideSkinIdx != null ? overrideSkinIdx : this.getSelectedSkin(id);
+    const wIdx = overrideWeaponIdx != null ? overrideWeaponIdx : this.getSelectedWeaponSkin(id);
+    return applyWeaponSkin(applyGeneralSkin(base, sIdx), wIdx);
+  }
+
+  getTotalSkinProgress() {
+    let armorUnlocked = 0;
+    let weaponUnlocked = 0;
+    const armorTotal = GENERALS.length * 3;
+    const weaponTotal = GENERALS.length * 3;
+    for (const g of GENERALS) {
+      armorUnlocked += this.getUnlockedSkins(g.id).length;
+      weaponUnlocked += this.getUnlockedWeaponSkins(g.id).length;
+    }
+    const unlocked = armorUnlocked + weaponUnlocked;
+    const total = armorTotal + weaponTotal;
+    // Collection rank tiers (starts at 24/72 with default armors+weapons)
+    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 28;
+    if (unlocked >= 72) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = 72; }
+    else if (unlocked >= 56) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = 72; }
+    else if (unlocked >= 40) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 56; }
+    else if (unlocked >= 28) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 40; }
+    return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
+  }
+
+  openSkins(generalId = null, tab = 'armor') {
+    this.skinReturnScreen = this.screen === 'select' ? 'select' : 'title';
+    const targetId = generalId && GENERAL_MAP[generalId] ? generalId : this.p1Id;
+    this.skinPreviewGeneralId = targetId;
+    this.skinPreviewIdx = this.getSelectedSkin(targetId);
+    this.weaponPreviewIdx = this.getSelectedWeaponSkin(targetId);
+    this.skinPreviewTab = tab === 'weapon' ? 'weapon' : 'armor';
+    this.skinPreviewView = 'bust';
+    this.skinPreviewPose = 'idle';
+    this.skinPreviewPoseTime = 0;
+    this.skinPreviewFacing = 1;
+    this.screen = 'skins';
+    this.sfx.click();
+  }
+
+  setSkinPreviewView(view) {
+    this.skinPreviewView = view === 'full' ? 'full' : 'bust';
+    this.skinPreviewPoseTime = 0;
+    this.sfx.click();
+  }
+
+  closeSkins() {
+    this.screen = this.skinReturnScreen === 'select' ? 'select' : 'title';
+    this.sfx.click();
+  }
+
+  setSkinPreviewGeneral(id) {
+    if (!GENERAL_MAP[id]) return;
+    this.skinPreviewGeneralId = id;
+    this.skinPreviewIdx = this.getSelectedSkin(id);
+    this.weaponPreviewIdx = this.getSelectedWeaponSkin(id);
+    this.skinPreviewPose = 'idle';
+    this.skinPreviewPoseTime = 0;
+    this.sfx.click();
+  }
+
+  setSkinPreviewTab(tab) {
+    this.skinPreviewTab = tab === 'weapon' ? 'weapon' : 'armor';
+    this.skinPreviewPoseTime = 0;
+    this.sfx.click();
+  }
+
+  setSkinPreviewSkin(idx) {
+    this.skinPreviewIdx = Math.max(0, Math.min(2, idx));
+    this.skinPreviewPoseTime = 0;
+    this.sfx.click();
+  }
+
+  setWeaponPreviewSkin(idx) {
+    this.weaponPreviewIdx = Math.max(0, Math.min(2, idx));
+    this.skinPreviewPoseTime = 0;
+    this.sfx.click();
+  }
+
+  setSkinPreviewPose(pose) {
+    this.skinPreviewPose = pose;
+    this.skinPreviewPoseTime = 0;
+    if (pose === 'attack') this.sfx.whoosh(false);
+    else this.sfx.click();
+  }
+
+  flipSkinPreviewFacing() {
+    this.skinPreviewFacing = this.skinPreviewFacing > 0 ? -1 : 1;
+    this.sfx.click();
+  }
+
+  _refillTowerQueue() {
+    const pool = GENERALS.filter((g) => g.id !== this.p1Id).map((g) => g.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    this.towerQueue = pool;
+  }
+
+  _getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  isTowerClearedToday() {
+    return !!this.towerLastClearDate && this.towerLastClearDate === this._getTodayKey();
+  }
+
+  getDailyGeneral(excludeId = this.p1Id) {
+    const key = this._getTodayKey();
+    const parts = key.split('-').map(Number);
+    const dayNum = Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+    let idx = ((dayNum % GENERALS.length) + GENERALS.length) % GENERALS.length;
+    if (GENERALS[idx].id === excludeId) {
+      idx = (idx + 1) % GENERALS.length;
+    }
+    return GENERALS[idx];
+  }
+
+  createSoldierForGeneral(leader) {
+    const base = leader || GENERALS[0];
+    const p = base.palette || {};
+    return {
+      id: 'soldier',
+      isSoldier: true,
+      leaderId: base.id,
+      leaderName: base.name,
+      name: `${base.name}亲兵`,
+      courtesy: `${base.name}部 · 先锋甲士`,
+      title: `${base.name}部 · 先锋甲士`,
+      titleSeal: '兵',
+      era: base.era,
+      weaponName: '铁枪圆盾',
+      weaponType: 'spear',
+      weapon: '铁枪圆盾',
+      quote: `奉${base.name}将军令，挡我者退！`,
+      stats: {
+        maxHp: 185,
+        speed: 275,
+        attackSpeed: 0.82,
+        jumpVel: 540,
+        power: 0.55,
+        defense: 1.15,
+        reach: 0.90,
+        weight: 0.90,
+      },
+      palette: {
+        primary: p.primary || '#55606A',
+        secondary: '#3A3E44',
+        accent: p.accent || p.glow || '#C8A862',
+        glow: p.glow || '#E6C272',
+        skin: '#DFB792',
+        ink: p.ink || '#1B1714',
+        weapon: '#CFD8DF',
+        cape: p.primary || '#6B5240',
+        armor: '#59626B',
+        trim: '#B8A88A',
+        plume: p.primary || '#6B5240',
+      },
+      skills: {
+        s1: { name: '扎枪', short: '扎枪', cd: 99, rageGain: 0, color: p.glow || '#C8A862' },
+        s2: { name: '盾击', short: '盾击', cd: 99, rageGain: 0, color: p.accent || '#B8A88A' },
+        ult: { name: '军阵', short: '军阵', quote: `奉${base.name}将军令！`, rageCost: 100, color: p.glow || '#C8A862' },
+      },
+      combos: [
+        { dmg: 38, startup: 0.14, active: 0.11, recovery: 0.24, range: 112, knockX: 115, knockY: 0, hitstun: 0.22, hitstop: 0.04, arc: 'thrust' },
+        { dmg: 44, startup: 0.16, active: 0.12, recovery: 0.28, range: 118, knockX: 145, knockY: 0, hitstun: 0.24, hitstop: 0.05, arc: 'high' },
+        { dmg: 58, startup: 0.20, active: 0.13, recovery: 0.34, range: 124, knockX: 240, knockY: -120, hitstun: 0.32, hitstop: 0.06, arc: 'thrust', heavy: true },
+      ],
+    };
+  }
+
+  startTower() {
+    if (this.isTowerClearedToday()) {
+      this.sfx.click();
+      return false;
+    }
+    this.mode = 'tower';
+    this.towerFloor = 1;
+    this.towerWins = 0;
+    this.towerCleared = false;
+    this.lastUnlockedSkin = null;
+    this.dailyBossId = this.getDailyGeneral(this.p1Id).id;
+    this.p2Id = this.dailyBossId;
+    this.startMatch();
+    return true;
+  }
+
+  nextTowerFloor() {
+    if (this.towerCleared || this.towerWins >= 2 || this.isTowerClearedToday()) return false;
+    this.mode = 'tower';
+    this.towerFloor = 2;
+    this.lastUnlockedSkin = null;
+    this.p2Id = this.dailyBossId || this.getDailyGeneral(this.p1Id).id;
+    this.startMatch();
+    return true;
+  }
+
+  setMode(mode) {
+    if (mode === 'tower' && this.isTowerClearedToday()) {
+      this.sfx.click();
+      return;
+    }
+    this.mode = (mode === 'pvp' || mode === 'tower') ? mode : 'ai';
+    this.sfx.click();
+  }
+
+  openSelect() {
+    if (this.mode === 'tower' && this.isTowerClearedToday()) {
+      this.mode = 'ai';
+    }
+    this.screen = 'select';
+    this.selectTarget = 0;
+    this.sfx.click();
+  }
+
+  getTowerProfile(floor = this.towerFloor) {
+    if (floor <= 1) {
+      return { diff: 0, hpMult: 1.0, powerMult: 1.0, defMult: 1.0, label: '先锋亲兵 · 简单', isSoldier: true };
+    }
+    return { diff: 3, hpMult: 1.38, powerMult: 1.28, defMult: 0.88, label: '每日名将 · 极难', isSoldier: false };
+  }
+
+  startMatch() {
+    if (this.mode === 'tower' && this.isTowerClearedToday()) {
+      this.mode = 'ai';
+      this.sfx.click();
+      return;
+    }
+    // Resolve random stage / P1 / P2 selections on match launch
+    if (this.stageRandom) {
+      const randStage = STAGES[Math.floor(Math.random() * STAGES.length)];
+      this.stageId = randStage.id;
+      this._seedAmbient();
+    }
+    if (this.p1Random) {
+      const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)];
+      this.p1Id = randP1.id;
+    }
+    let g1 = this.getGeneralWithSkin(this.p1Id);
+    let p2Id = this.p2Id;
+    if (this.mode === 'tower') {
+      const boss = this.getDailyGeneral(g1.id);
+      this.dailyBossId = boss.id;
+      p2Id = boss.id;
+      this.p2Id = p2Id;
+    } else if (this.p2Random) {
+      const pool = GENERALS.filter((g) => g.id !== g1.id);
+      const randP2 = pool[Math.floor(Math.random() * pool.length)] || GENERALS[0];
+      p2Id = randP2.id;
+      this.p2Id = p2Id;
+    } else if (this.mode === 'ai' && p2Id === g1.id) {
+      const alt = GENERALS.find((g) => g.id !== g1.id) || GENERALS[0];
+      p2Id = alt.id;
+      this.p2Id = p2Id;
+    }
+    const bossBase = GENERAL_MAP[p2Id] || GENERALS[0];
+    let g2 = this.mode === 'tower'
+      ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
+      : bossBase;
+
+    const towerProf = this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : null;
+    if (towerProf) {
+      g2 = {
+        ...g2,
+        stats: {
+          ...g2.stats,
+          maxHp: Math.round(g2.stats.maxHp * towerProf.hpMult),
+          power: +(g2.stats.power * towerProf.powerMult).toFixed(2),
+          defense: +(Math.max(0.62, (g2.stats.defense ?? 1) * towerProf.defMult)).toFixed(2),
+        },
+      };
+    }
+
+    // Apply historical home-stage bonus (+10% atk, +8% hp, +6% spd, +15 rage) & weak-stage debuff (-8% atk, +8% dmg taken, -6% spd, -10 rage)
+    g1 = applyStageAffinity(g1, this.stageId);
+    g2 = applyStageAffinity(g2, this.stageId);
+
+    // Pick 2 non-participating historical generals as cheering sideline spectators!
+    const guestPool = GENERALS.filter((g) => g.id !== g1.id && g.id !== p2Id);
+    for (let i = guestPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [guestPool[i], guestPool[j]] = [guestPool[j], guestPool[i]];
+    }
+    this.spectators = guestPool.slice(0, 2);
+
+    // Check same-dynasty sideline assist (同朝援阵: 攻+8%, 血+6%, 怒+15)
+    const applyDynastyAssist = (gen, guest) => {
+      const dyn = isSameDynasty(gen, guest);
+      if (!dyn) return { gen, assist: null };
+      const assist = {
+        dynastyKey: dyn.key,
+        dynastyLabel: dyn.label,
+        guestName: guest.name,
+        detail: '攻+8% 血+6% 怒+15',
+      };
+      return {
+        gen: {
+          ...gen,
+          dynastyAssist: assist,
+          stats: {
+            ...gen.stats,
+            maxHp: Math.round(gen.stats.maxHp * 1.06),
+            power: +(gen.stats.power * 1.08).toFixed(3),
+          },
+          startRageBonus: (gen.startRageBonus || 0) + 15,
+        },
+        assist,
+      };
+    };
+
+    const res1 = applyDynastyAssist(g1, this.spectators[0]);
+    const res2 = applyDynastyAssist(g2, this.spectators[1]);
+    g1 = res1.gen;
+    g2 = res2.gen;
+    this.spectatorAssists = [res1.assist, res2.assist];
+
+    this.fighters = [
+      createFighter(g1, 0, 360, 1),
+      createFighter(g2, 1, 920, -1),
+    ];
+    this.bot.difficulty = towerProf ? towerProf.diff : this.difficulty;
+    this.bot.reset();
+    this.round = 1;
+    this.matchElapsed = 0;
+    this.matchWinner = null;
+    this.paused = false;
+    this.victoryTier = null;
+    this.screen = 'battle';
+    this._startRound();
+  }
+
+  openLobby() {
+    this.mode = 'online';
+    this.screen = 'lobby';
+    this.sfx.click();
+  }
+
+  skipEntrance() {
+    if (this.phase !== 'entrance') return;
+    this.fighters[0].x = 360;
+    this.fighters[1].x = 920;
+    this.fighters[0].state = 'idle';
+    this.fighters[1].state = 'idle';
+    this.cineCam = null;
+    this.entranceAct = 'done';
+    this.phase = 'intro';
+    this.phaseTimer = 0.78;
+    this.bannerText = '开战!';
+    this.bannerSub = `${this.fighters[0].data.name}  对决  ${this.fighters[1].data.name}`;
+    this.bannerColor = '#D93B2B';
+    this.sfx.drumStart();
+  }
+
+  skipRoundEnd() {
+    if (this.phase !== 'roundEnd') return;
+    this.phaseTimer = 0;
+  }
+
+  _startRound() {
+    const isEntrance = this.round === 1;
+    resetFighterForRound(this.fighters[0], isEntrance ? 140 : 360, 1);
+    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : 920, -1);
+    const startWeather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
+    this.weather = startWeather;
+    this.weatherShiftTimer = 15 + Math.random() * 7;
+    this.weatherBanner = null;
+    this.lightningAlpha = 0;
+    this.fighters.forEach((f) => {
+      f.weatherAffinity = getWeatherAffinity(f.data, startWeather);
+    });
+    this._seedAmbient();
+    this.timer = WORLD.roundTime;
+    this.projectiles = [];
+    this.shockwaves = [];
+    this.fissures = [];
+    this.callouts = [];
+    this.particles = [];
+    this.cutIn = null;
+    this.ultDomain = null;
+    this.blockPrompt = null;
+    this.clashFlash = null;
+    this.zoom = 1;
+    this.zoomTarget = 1;
+    this.zoomTime = 0;
+    this.cineCam = null;
+    this.hitstop = 0;
+    this.stageImpact = 0.35;
+    this.crowdExcite = [0.9, 0.9];
+    this.roundEndElapsed = 0;
+
+    if (isEntrance) {
+      this.phase = 'entrance';
+      this.introElapsed = 0;
+      // 5-Act Live-World Cinematic Entrance (11.50s deliberate pacing):
+      // establishing(0~2.10) -> spectators(2.10~4.40) -> faceoff P1(4.40~6.20) & P2(6.20~8.00)
+      // -> vsSplash(8.00~9.40) -> banter(9.40~11.50)
+      this.entranceAct = 'establishing';
+      this.phaseTimer = 11.50;
+      this.introDialogue = getIntroDialogue(this.fighters[0].id, this.fighters[1].id);
+      this.fighters[0].state = 'idle';
+      this.fighters[1].state = 'idle';
+      // Keep bannerText empty during entrance so establishing shot & banter are unobstructed
+      this.bannerText = '';
+      if (this.mode === 'tower') {
+        const boss = this.getDailyGeneral(this.p1Id);
+        this.bannerSub = this.towerFloor === 1
+          ? `第 1 / 2 关 · ${boss.name}麾下先锋亲兵`
+          : `第 2 / 2 关 · 今日名将 ${boss.name}（极难）`;
+      } else {
+        this.bannerSub = `${this.fighters[0].data.name}  VS  ${this.fighters[1].data.name}`;
+      }
+    } else {
+      this.phase = 'intro';
+      this.phaseTimer = 1.65;
+      this.entranceAct = 'done';
+      this.introDialogue = null;
+      this.bannerText = `第 ${this.round === 1 ? '一' : this.round === 2 ? '二' : '三'} 回合`;
+      this.bannerSub = '严阵以待';
+    }
+    this.bannerColor = '#D4A544';
+    this.sfx.drumStart();
+    vibrate('medium');
+  }
+
+  shake(mag, dur) {
+    this.shakeMag = Math.max(this.shakeMag, mag);
+    this.shakeTime = Math.max(this.shakeTime, dur);
+    this.stageImpact = Math.min(1, Math.max(this.stageImpact, mag / 12));
+  }
+
+  zoomPulse(target = 1.08, dur = 0.25, x = WORLD.width * 0.5, y = WORLD.height * 0.5) {
+    this.zoomTarget = Math.max(this.zoomTarget, target);
+    this.zoomTime = Math.max(this.zoomTime, dur);
+    this.zoomX = x;
+    this.zoomY = y;
+  }
+
+  triggerCutIn(fighter) {
+    this.cutIn = { fighter, timer: 0.85, maxTimer: 0.85 };
+    this.ultDomain = { color: fighter.data.palette.glow, timer: 1.55, maxTimer: 1.55, ownerSlot: fighter.slot };
+    this.hitstop = Math.max(this.hitstop, 0.38);
+    this.flashAlpha = 0.52;
+    this.shake(15, 0.38);
+    this.crowdExcite[fighter.slot] = 1.0;
+    this.stageImpact = 1.0;
+    this.zoomPulse(1.12, 0.65, fighter.x, fighter.y - 80);
+    vibrate('heavy');
+  }
+
+  spawnInkBurst(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 340;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        size: 3 + Math.random() * 7,
+        color: i % 3 === 0 ? '#1A1715' : color,
+        life: 0.25 + Math.random() * 0.35,
+        maxLife: 0.6,
+        gravity: 560,
+      });
+    }
+  }
+
+  spawnPetals(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 90 + Math.random() * 260;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 40,
+        y: y + (Math.random() - 0.5) * 40,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 90,
+        size: 4 + Math.random() * 5,
+        color: i % 2 === 0 ? color : '#FFF2D6',
+        life: 0.45 + Math.random() * 0.45,
+        maxLife: 0.9,
+        gravity: 160,
+        petal: true,
+        rot: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  spawnFissure(x, width = 200, color = '#E07A3C') {
+    const segs = [];
+    const n = 7;
+    for (let i = 0; i <= n; i++) {
+      segs.push({
+        dx: -width * 0.5 + (width * i) / n,
+        dy: i === 0 || i === n ? 0 : (Math.random() - 0.3) * 26,
+      });
+    }
+    this.fissures.push({
+      x,
+      y: WORLD.groundY + 4,
+      segs,
+      color,
+      life: 1.8,
+      maxLife: 1.8,
+    });
+  }
+
+  spawnSparks(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 180 + Math.random() * 420;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        size: 2 + Math.random() * 3.5,
+        color,
+        life: 0.16 + Math.random() * 0.22,
+        maxLife: 0.38,
+        gravity: 160,
+      });
+    }
+  }
+
+  spawnDust(x, y, count = 6, dir = 0) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 32,
+        y: y - Math.random() * 8,
+        vx: dir * (40 + Math.random() * 90) + (Math.random() - 0.5) * 70,
+        vy: -30 - Math.random() * 65,
+        size: 6 + Math.random() * 10,
+        color: 'rgba(182, 160, 128, 0.55)',
+        life: 0.3 + Math.random() * 0.25,
+        maxLife: 0.55,
+        gravity: -40,
+      });
+    }
+  }
+
+  spawnShockwave(x, y, color, maxRadius = 150) {
+    this.shockwaves.push({
+      x,
+      y,
+      color,
+      radius: 18,
+      maxRadius,
+      life: 0.38,
+      maxLife: 0.38,
+    });
+  }
+
+  spawnProjectile(p) {
+    this.projectiles.push({
+      ...p,
+      hitSet: new Set(),
+      maxLife: p.life,
+    });
+  }
+
+  spawnCallout(x, y, text, color = '#E8C563', size = 22) {
+    let ox = x;
+    let oy = y;
+    for (const c of this.callouts) {
+      if (Math.abs(c.x - ox) < 64 && Math.abs(c.y - oy) < 36) {
+        ox += (this.callouts.length % 2 === 0 ? 38 : -38);
+        oy -= 30;
+      }
+    }
+    this.callouts.push({
+      x: ox,
+      y: oy,
+      text,
+      color,
+      size,
+      vy: -68,
+      life: 0.78,
+      maxLife: 0.78,
+    });
+  }
+
+  tryHit(attacker, defender, box, opts) {
+    if (this.phase !== 'fighting') return false;
+    if (defender.state === 'knockdown') return false;
+
+    const hurt = getHurtbox(defender);
+    if (!rectOverlap(box, hurt)) return false;
+
+    // Dash Evasion reward! Dashing right through an incoming strike gives instant feedback & rage
+    if (defender.invuln > 0) {
+      if ((defender.state === 'dash' || defender.state === 'skill1') && defender.evadeCooldown <= 0) {
+        defender.evadeCooldown = 0.45;
+        defender.rage = Math.min(defender.maxRage, defender.rage + 10);
+        this.sfx.evade();
+        this.spawnShockwave(defender.x, defender.y - 70, '#E8DCBC', 85);
+        this.spawnCallout(defender.x, defender.y - 160, '残影闪避 +10怒', '#EAF5FF', 22);
+      }
+      return false;
+    }
+
+    const hitX = (Math.max(box.x, hurt.x) + Math.min(box.x + box.w, hurt.x + hurt.w)) * 0.5;
+    const hitY = (Math.max(box.y, hurt.y) + Math.min(box.y + box.h, hurt.y + hurt.h)) * 0.5;
+    const pushDir = defender.x >= attacker.x ? 1 : -1;
+
+    // Check Guard / Perfect Parry -> unlocks Weapon Deflect Clash Break!
+    const isBlocking = defender.state === 'block' && !opts.breakGuard;
+    if (isBlocking && defender.parryWindow > 0) {
+      this.sfx.parry();
+      this.hitstop = Math.max(this.hitstop, 0.11);
+      this.shake(8, 0.18);
+      this.zoomPulse(1.07, 0.24, hitX, hitY);
+      defender.rage = Math.min(defender.maxRage, defender.rage + 20);
+      defender.counterReady = 1.25; // generous deflect window: press Attack to clash & push apart!
+      this.blockPrompt = { slot: defender.slot, timer: 1.25, maxTimer: 1.25, perfect: true };
+      defender.flashTimer = 0.18;
+      attacker.vx = -pushDir * 190;
+      this.spawnSparks(hitX, hitY, '#FFF2A6', 22);
+      this.spawnShockwave(hitX, hitY, '#FFE484', 120);
+      this.spawnCallout(hitX, hitY - 46, '完美格挡! 速按架开', '#FFE484', 28);
+      vibrate('medium');
+      return true;
+    }
+
+    // Historical armor defense mitigation + 3-way archetype counter + weather affinity + 1.45x Ultimate damage boost
+    const defMod = (defender.data.stats.defense ?? 1.0) * (defender.weatherAffinity ? defender.weatherAffinity.defMult : 1.0);
+    const atkWeatherMod = attacker.weatherAffinity ? attacker.weatherAffinity.atkMult : 1.0;
+    const counter = getCounterRelation(attacker.data, defender.data);
+    const ultMod = opts.isUlt ? 1.45 : 1.0;
+    const totalMod = defMod * counter.mult * ultMod * atkWeatherMod;
+
+    if (isBlocking) {
+      const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
+      defender.hp = Math.max(1, defender.hp - reduced);
+      defender.rage = Math.min(defender.maxRage, defender.rage + 10);
+      defender.counterReady = 0.95; // normal block also opens a quick deflect window!
+      this.blockPrompt = { slot: defender.slot, timer: 0.95, maxTimer: 0.95, perfect: false };
+      defender.vx = pushDir * (opts.knockX * 0.35);
+      attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 5) * 0.5);
+      this.sfx.block();
+      this.hitstop = Math.max(this.hitstop, 0.045);
+      this.spawnSparks(hitX, hitY, '#F2C97D', 10);
+      this.spawnShockwave(hitX, hitY, '#A7C5DC', 68);
+      this.spawnCallout(hitX, hitY - 30, `格挡成功! 速按架开`, '#FFE89A', 22);
+      return true;
+    }
+
+    // Clean hit (or Guard Break / Counter Hit)
+    const wasGuardBroken = defender.state === 'block' && !!opts.breakGuard;
+    const dmg = Math.max(1, Math.round(opts.dmg * totalMod));
+    defender.hp = Math.max(0, defender.hp - dmg);
+    defender.flashTimer = 0.14;
+    attacker.comboCounter += 1;
+    attacker.comboDecay = 2.2;
+
+    attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
+    defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
+
+    if (wasGuardBroken) {
+      this.sfx.guardBreak();
+      this.shake(13, 0.26);
+      this.zoomPulse(1.07, 0.24, hitX, hitY);
+      this.spawnShockwave(hitX, hitY, '#FF7058', 135);
+      this.spawnSparks(hitX, hitY, '#FF9B70', 20);
+      vibrate('heavy');
+    } else if (opts.isCounter) {
+      this.sfx.counterSlash();
+      this.shake(14, 0.28);
+      this.zoomPulse(1.09, 0.26, hitX, hitY);
+      this.spawnShockwave(hitX, hitY, '#FFE484', 165);
+      this.spawnInkBurst(hitX, hitY, '#FFE484', 22);
+      this.spawnSparks(hitX, hitY, '#FFFFFF', 18);
+      vibrate('heavy');
+    } else if (opts.heavy) {
+      this.sfx.hitHeavy();
+      this.shake(11, 0.20);
+      if (opts.isUlt) this.zoomPulse(1.06, 0.22, hitX, hitY);
+      this.spawnInkBurst(hitX, hitY, attacker.data.palette.glow, 18);
+      this.spawnSparks(hitX, hitY, '#FCE39C', 14);
+      vibrate('heavy');
+    } else {
+      this.sfx.hitLight();
+      this.shake(5, 0.10);
+      this.spawnInkBurst(hitX, hitY, attacker.data.palette.glow, 8);
+      this.spawnSparks(hitX, hitY, '#FCE39C', 7);
+      vibrate('light');
+    }
+
+    this.hitstop = Math.max(this.hitstop, opts.hitstop ?? 0.05);
+
+    const prefix = wasGuardBroken
+      ? '破防! '
+      : opts.isCounter
+        ? '反击! '
+        : counter.status === 'advantage' && (opts.heavy || opts.isUlt)
+          ? '克制! '
+          : '';
+    const color = opts.isCounter ? '#FFE484' : wasGuardBroken ? '#FF9060' : opts.heavy ? '#FF7058' : '#FFF1C9';
+    const size = opts.isCounter || wasGuardBroken ? 30 : opts.heavy ? 27 : 21;
+    this.spawnCallout(hitX, hitY - 34, `${prefix}-${dmg}`, color, size);
+
+    // Extra dazzling impact ring & directional streak burst on heavy/ult/counter hits
+    if (opts.heavy || opts.isCounter || opts.isUlt) {
+      this.spawnShockwave(hitX, hitY, opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
+    }
+
+    // Lifesteal sustain (e.g. 白起 杀神斩 以战养战)
+    if (opts.lifesteal && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
+      const heal = Math.max(1, Math.round(dmg * opts.lifesteal));
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
+      this.spawnCallout(attacker.x, attacker.y - 145, `+${heal}`, '#74F0A8', 20);
+      this.spawnPetals(attacker.x, attacker.y - 80, '#74F0A8', 6);
+    }
+
+    // Apply knockback unless defender has super armor
+    if (!defender.superArmor || defender.hp <= 0) {
+      const weightMod = 1 / Math.max(0.2, defender.data.stats.weight || 1.0);
+      const comboCount = attacker.comboCounter || 1;
+      const forceKnockdown = !opts.isUlt && comboCount >= 6;
+      defender.vx = pushDir * ((forceKnockdown ? Math.max(260, opts.knockX) : opts.knockX) * weightMod);
+      if (opts.knockY < 0 || forceKnockdown) {
+        defender.vy = (forceKnockdown ? Math.min(-250, opts.knockY || 0) : opts.knockY) * weightMod;
+        defender.y = Math.min(defender.y, WORLD.groundY - 2);
+      }
+      if (defender.hp <= 0 || opts.knockY < -240 || forceKnockdown) {
+        defender.state = 'knockdown';
+        defender.stateTime = 0;
+        defender.stateDur = defender.hp <= 0 ? 1.8 : 0.72;
+        defender.superArmor = false;
+        if (forceKnockdown && defender.hp > 0) {
+          this.spawnCallout(defender.x, defender.y - 150, '倒地保护!', '#D8EEFF', 20);
+        }
+      } else {
+        const stunScale = Math.max(0.55, 1 - Math.max(0, comboCount - 1) * 0.09);
+        defender.state = 'hit';
+        defender.stateTime = 0;
+        defender.stateDur = (opts.hitstun ?? 0.24) * stunScale;
+      }
+    }
+
+    if (defender.hp <= 0) {
+      this._finishRound(attacker, false);
+    }
+
+    return true;
+  }
+
+  _finishRound(winner, byTimeout) {
+    if (this.phase !== 'fighting') return;
+    const loser = winner === this.fighters[0] ? this.fighters[1] : this.fighters[0];
+    winner.wins += 1;
+    this.phase = 'roundEnd';
+    this.phaseTimer = 2.15;
+    winner.state = 'victory';
+    winner.stateTime = 0;
+    if (loser.state !== 'knockdown') {
+      loser.state = 'defeat';
+      loser.stateTime = 0;
+    }
+
+    this.bannerText = byTimeout ? '时辰已到' : '胜负已分';
+    this.bannerSub = `${winner.data.name} 胜`;
+    this.bannerColor = winner.slot === 0 ? '#D4A544' : '#C9443C';
+    this.sfx.koGong();
+    this.shake(12, 0.35);
+    this.flashAlpha = 0.32;
+    this.hitstop = 0.18;
+    vibrate('heavy');
+
+    const roundsNeeded = this.mode === 'tower' ? 1 : WORLD.roundsToWin;
+    this.crowdExcite[winner.slot] = 1.0;
+    this.roundEndElapsed = 0;
+    if (winner.wins >= roundsNeeded) {
+      this.matchWinner = winner;
+      const hpPct = winner.maxHp > 0 ? winner.hp / winner.maxHp : 0;
+      const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
+      const endDialogue = getEndDialogue(tierId, winner.id, loser.id);
+      if (tierId === 'crush') {
+        this.victoryTier = {
+          id: 'crush',
+          label: '碾压大胜',
+          seal: '压',
+          color: '#FFE178',
+          hpPct,
+          respectQuote: endDialogue[0],
+          endDialogue,
+          winnerSlot: winner.slot,
+          loserSlot: loser.slot,
+        };
+        this.bannerText = '碾压大胜';
+        this.bannerSub = `${winner.data.name} 势如破竹 · 气吞山河`;
+        this.phaseTimer = 3.85;
+      } else if (tierId === 'narrow') {
+        const respectQuote = endDialogue[0] || getNarrowWinQuote(winner.id);
+        this.victoryTier = {
+          id: 'narrow',
+          label: '险胜',
+          seal: '险',
+          color: '#7CE8D8',
+          hpPct,
+          respectQuote,
+          endDialogue,
+          winnerSlot: winner.slot,
+          loserSlot: loser.slot,
+        };
+        this.bannerText = '险 胜';
+        this.bannerSub = `${winner.data.name} 丝血翻盘 · 棋逢对手`;
+        this.phaseTimer = 4.0; // extra time to savor both winner & loser dialogues!
+      } else {
+        this.victoryTier = {
+          id: 'win',
+          label: '战胜',
+          seal: '胜',
+          color: '#E0B556',
+          hpPct,
+          respectQuote: endDialogue[0],
+          endDialogue,
+          winnerSlot: winner.slot,
+          loserSlot: loser.slot,
+        };
+        this.bannerText = '胜负已分';
+        this.bannerSub = `${winner.data.name} 战胜强敌`;
+        this.phaseTimer = 3.85;
+      }
+      if (this.mode === 'ai' || this.mode === 'tower') {
+        this.stats.matches += 1;
+        if (winner.slot === 0) this.stats.wins += 1;
+        saveLocal('mingjiang_stats', this.stats);
+      }
+      if (this.mode === 'tower' && winner.slot === 0) {
+        this.towerWins += 1;
+        if (this.towerWins > this.towerBest) {
+          this.towerBest = this.towerWins;
+          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate });
+        }
+        if (this.towerWins >= 2) {
+          this.towerCleared = true;
+          const wasClearedToday = this.isTowerClearedToday();
+          this.towerLastClearDate = this._getTodayKey();
+          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate });
+          if (!wasClearedToday) {
+            const unlocked = this.getUnlockedSkins(this.p1Id);
+            const nextLocked = [1, 2].find((idx) => !unlocked.includes(idx));
+            if (nextLocked != null) {
+              if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
+              this.skinData[this.p1Id].unlocked = [...unlocked, nextLocked];
+              this.skinData[this.p1Id].selected = nextLocked;
+              saveLocal('mingjiang_skins', this.skinData);
+              const info = getSkinInfo(this.p1Id, nextLocked);
+              this.lastUnlockedSkin = { id: this.p1Id, idx: nextLocked, name: info.name, kind: 'armor' };
+            } else {
+              const unlockedW = this.getUnlockedWeaponSkins(this.p1Id);
+              const nextLockedW = [1, 2].find((idx) => !unlockedW.includes(idx));
+              if (nextLockedW != null) {
+                if (!this.weaponSkinData[this.p1Id]) this.weaponSkinData[this.p1Id] = { unlocked: [0], selected: 0 };
+                this.weaponSkinData[this.p1Id].unlocked = [...unlockedW, nextLockedW];
+                this.weaponSkinData[this.p1Id].selected = nextLockedW;
+                saveLocal('mingjiang_weapon_skins', this.weaponSkinData);
+                const wInfo = getWeaponSkinInfo(this.p1Id, nextLockedW);
+                this.lastUnlockedSkin = { id: this.p1Id, idx: nextLockedW, name: wInfo.name, kind: 'weapon' };
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  update(rawDt) {
+    const dt = Math.min(rawDt, 0.05);
+    this.globalTime += dt;
+
+    // Update ambient ink dust / embers / snow even on title screen
+    this._updateAmbient(dt);
+
+    if (this.screen === 'skins') {
+      this.skinPreviewPoseTime += dt;
+      if (this.skinPreviewPose === 'attack' && this.skinPreviewPoseTime > 0.72) {
+        this.skinPreviewPose = 'idle';
+        this.skinPreviewPoseTime = 0;
+      }
+      return;
+    }
+
+    if (this.screen === 'select') {
+      this.selectShowcaseTime = (this.selectShowcaseTime || 0) + dt;
+      return;
+    }
+
+    if (this.screen !== 'battle' || this.paused) return;
+
+    if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.6);
+    if (this.lightningAlpha > 0) this.lightningAlpha = Math.max(0, this.lightningAlpha - dt * 2.8);
+    if (this.weather === 'rainstorm' && Math.random() < dt * 0.22) {
+      this.lightningAlpha = 0.45 + Math.random() * 0.3;
+    }
+    if (this.weatherBanner) {
+      this.weatherBanner.timer -= dt;
+      if (this.weatherBanner.timer <= 0) this.weatherBanner = null;
+    }
+    if (this.shakeTime > 0) {
+      this.shakeTime -= dt;
+      if (this.shakeTime <= 0) this.shakeMag = 0;
+    }
+
+    if (this.zoomTime > 0) {
+      this.zoomTime -= dt;
+      if (this.zoomTime <= 0) this.zoomTarget = 1;
+    }
+    this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 12);
+
+    if (this.ultDomain) {
+      this.ultDomain.timer -= dt;
+      if (this.ultDomain.timer <= 0) this.ultDomain = null;
+    }
+
+    if (this.cutIn) {
+      this.cutIn.timer -= dt;
+      if (this.cutIn.timer <= 0) this.cutIn = null;
+    }
+
+    if (this.blockPrompt) {
+      this.blockPrompt.timer -= dt;
+      if (this.blockPrompt.timer <= 0) this.blockPrompt = null;
+    }
+
+    if (this.clashFlash) {
+      this.clashFlash.timer -= dt;
+      if (this.clashFlash.timer <= 0) this.clashFlash = null;
+    }
+
+    this.stageImpact = Math.max(0, this.stageImpact - dt * 1.15);
+    this.crowdExcite[0] = Math.max(0.15, this.crowdExcite[0] - dt * 0.45);
+    this.crowdExcite[1] = Math.max(0.15, this.crowdExcite[1] - dt * 0.45);
+
+    if (this.hitstop > 0) {
+      this.hitstop -= dt;
+      this._updateParticles(dt * 0.2);
+      return;
+    }
+
+    const [p1, p2] = this.fighters;
+
+    if (this.phase === 'entrance') {
+      this.introElapsed += dt;
+      this.phaseTimer -= dt;
+      const el = this.introElapsed;
+
+      if (el < 2.10) {
+        // Act 1: Stage establishing architectural close-up
+        this.entranceAct = 'establishing';
+        this.cineCam = null;
+        p1.x = 140; p2.x = 1140;
+        p1.facing = 1; p2.facing = -1;
+        p1.state = 'idle'; p2.state = 'idle';
+        p1.animPhase += dt * 2.5; p2.animPhase += dt * 2.5;
+      } else if (el < 4.40) {
+        // Act 2: Live-arena camera zoomed onto sidelines, panning smoothly from left crowd/civilians to right!
+        this.entranceAct = 'spectators';
+        const prog = Math.min(1, (el - 2.10) / 2.30);
+        // Smooth S-curve pan across live battlefield sidelines (235 -> 1045)
+        const panEase = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
+        this.cineCam = {
+          zoom: 1.78,
+          x: 235 + (1045 - 235) * panEase,
+          y: 422,
+        };
+        this.crowdExcite = [0.95, 0.95];
+        p1.x = 140; p2.x = 1140;
+        p1.facing = 1; p2.facing = -1;
+        p1.state = 'idle'; p2.state = 'idle';
+        p1.animPhase += dt * 3; p2.animPhase += dt * 3;
+      } else if (el < 6.20) {
+        // Act 3a: Live-arena close-up tracking P1 striding into the real battlefield + P1 HD face close-up!
+        this.entranceAct = 'faceoff';
+        const p = Math.min(1, (el - 4.40) / 0.95);
+        const ease = 1 - Math.pow(1 - p, 3);
+        p1.x = 160 + (360 - 160) * ease;
+        p1.facing = 1;
+        if (p < 1) {
+          p1.state = 'walk';
+          p1.animPhase += dt * 10;
+          if (Math.random() < 0.35) this.spawnDust(p1.x, WORLD.groundY, 1, -1);
+        } else {
+          p1.state = 'idle';
+          p1.animPhase += dt * 4.0;
+        }
+        p2.x = 1120; p2.facing = -1; p2.state = 'idle';
+        this.cineCam = {
+          zoom: 2.02,
+          x: p1.x + 115,
+          y: 420,
+        };
+      } else if (el < 8.00) {
+        // Act 3b: Live-arena close-up tracking P2 striding into the real battlefield + P2 HD face close-up!
+        this.entranceAct = 'faceoff';
+        const p = Math.min(1, (el - 6.20) / 0.95);
+        const ease = 1 - Math.pow(1 - p, 3);
+        p1.x = 360; p1.facing = 1; p1.state = 'idle'; p1.animPhase += dt * 3.4;
+        p2.x = 1120 - (1120 - 920) * ease;
+        p2.facing = -1;
+        if (p < 1) {
+          p2.state = 'walk';
+          p2.animPhase += dt * 10;
+          if (Math.random() < 0.35) this.spawnDust(p2.x, WORLD.groundY, 1, 1);
+        } else {
+          p2.state = 'idle';
+          p2.animPhase += dt * 4.0;
+        }
+        this.cineCam = {
+          zoom: 2.02,
+          x: p2.x - 115,
+          y: 420,
+        };
+      } else if (el < 9.40) {
+        // Act 4: Pull back to live arena facing stance with giant zoomed "WHO VS WHO" slam over real battlefield!
+        if (this.entranceAct !== 'vsSplash') {
+          this.entranceAct = 'vsSplash';
+          this.shake(10, 0.25);
+          this.sfx.drumStart();
+          this.crowdExcite = [1.0, 1.0];
+        }
+        p1.x = 360; p2.x = 920;
+        p1.facing = 1; p2.facing = -1;
+        p1.state = 'idle'; p2.state = 'idle';
+        p1.animPhase += dt * 3.6; p2.animPhase += dt * 3.6;
+        this.cineCam = { zoom: 1.12, x: 640, y: 418 };
+      } else {
+        // Act 5: Full 1.0x live arena with clear pre-battle banter!
+        this.entranceAct = 'banter';
+        this.cineCam = null;
+        p1.x = 360; p2.x = 920;
+        p1.facing = 1; p2.facing = -1;
+        p1.state = 'idle'; p2.state = 'idle';
+        p1.animPhase += dt * 3.4; p2.animPhase += dt * 3.4;
+      }
+
+      if (this.phaseTimer <= 0) {
+        this.entranceAct = 'done';
+        this.cineCam = null;
+        this.phase = 'intro';
+        this.phaseTimer = 0.78;
+        this.bannerText = '开战!';
+        this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
+        this.bannerColor = '#D93B2B';
+        this.sfx.drumStart();
+      }
+      this._updateParticles(dt);
+      return;
+    }
+
+    if (this.phase === 'intro') {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0.65 && this.bannerText !== '开战!') {
+        this.bannerText = '开战!';
+        this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
+        this.bannerColor = '#D93B2B';
+      }
+      if (this.phaseTimer <= 0) {
+        this.phase = 'fighting';
+        this.bannerText = '';
+      }
+    } else if (this.phase === 'fighting') {
+      this.timer = Math.max(0, this.timer - dt);
+      this.matchElapsed += dt;
+      // Dynamic mid-battle weather shift!
+      this.weatherShiftTimer -= dt;
+      if (this.weatherShiftTimer <= 0) {
+        const candidates = WEATHER_LIST.filter((w) => w !== this.weather);
+        const nextW = candidates[Math.floor(Math.random() * candidates.length)] || 'sunny';
+        this._shiftWeather(nextW, true);
+        this.weatherShiftTimer = 18 + Math.random() * 8;
+      }
+      if (this.mode === 'ai' || this.mode === 'tower') {
+        this.bot.update(p2, p1, dt);
+      } else if (this.mode === 'online' && this.room.status === 'connected') {
+        const remote = this.room.role === 'guest' ? p1 : p2;
+        this.room.consumeRemoteInput(remote.input);
+      }
+      if (this.timer <= 0) {
+        const w = p1.hp >= p2.hp ? p1 : p2;
+        this._finishRound(w, true);
+      }
+    } else if (this.phase === 'roundEnd') {
+      this.roundEndElapsed = (this.roundEndElapsed || 0) + dt;
+      this.phaseTimer -= dt;
+      // Clear center KO banner once end-dialogue theater begins so characters & speech cards are unobstructed
+      if (this.matchWinner && this.victoryTier && this.roundEndElapsed >= 0.85 && this.bannerText) {
+        this.bannerText = '';
+      }
+      if (this.phaseTimer <= 0) {
+        if (this.matchWinner) {
+          this.screen = 'result';
+          this.phase = 'matchEnd';
+          this.sfx.victory();
+        } else {
+          this.round += 1;
+          this._startRound();
+        }
+      }
+    }
+
+    updateFighter(p1, p2, dt, this);
+    updateFighter(p2, p1, dt, this);
+    this._updateProjectiles(dt);
+    this._updateParticles(dt);
+  }
+
+  _updateProjectiles(dt) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.x += p.vx * dt;
+      p.life -= dt;
+      const opp = p.owner.slot === 0 ? this.fighters[1] : this.fighters[0];
+      if (!p.hitSet.has(opp.slot)) {
+        const box = { x: p.x - p.w * 0.5, y: p.y - p.h * 0.5, w: p.w, h: p.h };
+        if (this.tryHit(p.owner, opp, box, {
+          dmg: p.dmg,
+          knockX: 430,
+          knockY: -300,
+          hitstun: 0.50,
+          hitstop: 0.11,
+          heavy: true,
+          breakGuard: p.breakGuard,
+          isUlt: !!p.isUlt,
+          rageGain: 0,
+        })) {
+          p.hitSet.add(opp.slot);
+        }
+      }
+      if (p.life <= 0 || p.x < -180 || p.x > WORLD.width + 180) {
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  _updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.gravity * dt;
+      if (p.petal) p.rot += dt * 6;
+      p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const s = this.shockwaves[i];
+      s.life -= dt;
+      const t = 1 - s.life / s.maxLife;
+      s.radius = 18 + (s.maxRadius - 18) * (1 - Math.pow(1 - t, 3));
+      if (s.life <= 0) this.shockwaves.splice(i, 1);
+    }
+    for (let i = this.fissures.length - 1; i >= 0; i--) {
+      this.fissures[i].life -= dt;
+      if (this.fissures[i].life <= 0) this.fissures.splice(i, 1);
+    }
+    for (let i = this.callouts.length - 1; i >= 0; i--) {
+      const c = this.callouts[i];
+      c.y += c.vy * dt;
+      c.vy *= Math.pow(0.25, dt);
+      c.life -= dt;
+      if (c.life <= 0) this.callouts.splice(i, 1);
+    }
+  }
+
+  _updateAmbient(dt) {
+    const st = this.stage;
+    const w = this.screen === 'battle' || this.screen === 'select'
+      ? (this.weather || getStageDefaultWeather(st))
+      : getStageDefaultWeather(st);
+    for (const a of this.ambient) {
+      a.phase += dt * 1.8;
+      if (w === 'rainstorm') {
+        a.x += (a.vx * 2.8 - 140) * dt;
+        a.y += (580 + Math.abs(a.vy) * 4.5) * dt;
+      } else if (w === 'snowstorm') {
+        a.x += (a.vx * 1.6 + Math.sin(a.phase) * 38) * dt;
+        a.y += (88 + Math.abs(a.vy) * 1.8) * dt;
+      } else if (st.particleType === 'ember') {
+        a.x += (a.vx + Math.sin(a.phase) * 18) * dt;
+        a.y -= (24 + Math.abs(a.vy) * 0.6) * dt;
+      } else {
+        a.x += a.vx * dt;
+        a.y += (w === 'cloudy' ? 16 : 6) * dt + Math.sin(a.phase) * 14 * dt;
+      }
+      if (a.x < -30) a.x = WORLD.width + 30;
+      if (a.x > WORLD.width + 40) a.x = -20;
+      if (a.y < -20) a.y = WORLD.groundY + 20;
+      if (a.y > WORLD.groundY + 30) a.y = -10;
+    }
+  }
+}

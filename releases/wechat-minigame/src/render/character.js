@@ -1,0 +1,3776 @@
+// Articulated ancient Chinese historical general renderer + portraits + calligraphic slash arcs
+// Distinct silhouettes, armor, headgear, beards/ribbons, and authentic iconic weapons.
+import { WORLD } from '../engine/fighter.js';
+import { createOffscreenCanvas } from '../platform/adapter.js';
+
+let _portraitPixelCanvas = null;
+let _portraitPixelCtx = null;
+
+export function drawFighter(ctx, f, time) {
+  const pal = f.data.palette;
+
+  // Draw afterimages behind fighter
+  for (const img of f.afterimages) {
+    const a = (img.life / img.maxLife) * 0.32;
+    ctx.save();
+    ctx.globalAlpha = a;
+    _drawBody(ctx, f, img.x, img.y, img.facing, time, true);
+    ctx.restore();
+  }
+
+  // Ground contact shadow
+  const elev = Math.max(0, WORLD.groundY - f.y);
+  const shScale = Math.max(0.45, 1 - elev / 420);
+  ctx.save();
+  ctx.fillStyle = 'rgba(18, 12, 8, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(f.x, WORLD.groundY + 3, (f.id === 'xiangyu' ? 54 : 44) * shScale, 12 * shScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Ultimate rage ready aura on ground
+  if (f.rage >= f.maxRage) {
+    ctx.save();
+    const pulse = 0.5 + Math.sin(time * 7) * 0.25;
+    ctx.strokeStyle = pal.glow;
+    ctx.globalAlpha = pulse;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(f.x, WORLD.groundY + 2, 58 + Math.sin(time * 9) * 6, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Guard golden shield shimmer
+  if (f.state === 'block') {
+    ctx.save();
+    ctx.strokeStyle = f.parryWindow > 0 ? '#FFE68A' : 'rgba(218, 178, 92, 0.78)';
+    ctx.lineWidth = f.parryWindow > 0 ? 5 : 3;
+    ctx.beginPath();
+    ctx.arc(f.x + f.facing * 26, f.y - 78, 56, -1.15, 1.15, f.facing < 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Super armor crimson outline halo
+  if (f.superArmor) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235, 92, 48, 0.72)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, 52, 74, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Golden Counter-Riposte Ready aura after blocking or parrying!
+  if (f.counterReady > 0) {
+    ctx.save();
+    const p = 0.65 + Math.sin(time * 24) * 0.3;
+    ctx.strokeStyle = '#FFE484';
+    ctx.globalAlpha = p;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, 58 + Math.sin(time * 22) * 5, 80, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#FFE484';
+    ctx.font = 'bold 20px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('速按架开!', f.x, f.y - 168);
+    ctx.restore();
+  }
+
+  // Subtle icy-white silhouette shimmer during 0.1s backstep invulnerability!
+  if (f.state === 'dash' && f.isBackstep && f.invuln > 0) {
+    ctx.save();
+    ctx.strokeStyle = '#DCEEFF';
+    ctx.globalAlpha = 0.78;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, 46, 70, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Rising golden-crimson aura while long-pressing normal attack to charge heavy slash
+  if (f.state === 'charge') {
+    const pct = Math.min(1, f.chargeTime / f.chargeMax);
+    const ready = f.chargeTime >= 0.22;
+    ctx.save();
+    ctx.strokeStyle = ready ? '#FFE484' : '#FF9052';
+    ctx.lineWidth = ready ? 6 : 3.5;
+    ctx.globalAlpha = 0.55 + pct * 0.45;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y - 78, 42 + pct * 28, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+    ctx.stroke();
+    if (ready) {
+      ctx.fillStyle = '#FFE484';
+      ctx.font = 'bold 18px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('重击蓄势', f.x, f.y - 168);
+    }
+    ctx.restore();
+  }
+
+  // Main articulated body
+  ctx.save();
+  if (f.invuln > 0 && f.state !== 'dash' && f.state !== 'ult' && Math.floor(time * 24) % 2 === 0) {
+    ctx.globalAlpha = 0.55;
+  }
+  _drawBody(ctx, f, f.x, f.y, f.facing, time, false);
+  ctx.restore();
+
+  // Signature 12-General Victory Aura & Particle Flourish!
+  if (f.state === 'victory' && !(f.data && f.data.isSoldier)) {
+    ctx.save();
+    const id = f.id;
+    const pulse = 0.72 + Math.sin(time * 5) * 0.22;
+    if (id === 'mulan' || id === 'muguiying') {
+      // Swirling crimson & golden petals
+      for (let i = 0; i < 10; i++) {
+        const ang = time * 2.2 + i * 0.62;
+        const px = f.x + Math.cos(ang) * (54 + (i % 3) * 14);
+        const py = f.y - 72 + Math.sin(ang * 1.4) * 48;
+        ctx.fillStyle = i % 2 === 0 ? pal.glow : '#FFF0C2';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 6, 3, ang, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (id === 'hanxin' || id === 'qinqiong' || id === 'yuefei') {
+      // Sacred golden tactical / guardian halo ring behind winner
+      ctx.strokeStyle = pal.accent || '#FFE68A';
+      ctx.globalAlpha = pulse * 0.75;
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(f.x, f.y - 84, 68, time * 0.8, time * 0.8 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Rising heroic pillar glow (Xiang Yu / Guan Yu / Lu Bu / Bai Qi / Huo Qubing / Xin Qiji / Qi Jiguang)
+      const g = ctx.createLinearGradient(f.x, f.y, f.x, f.y - 210);
+      g.addColorStop(0, pal.glow || '#FFE484');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.28 * pulse;
+      ctx.fillStyle = g;
+      ctx.fillRect(f.x - 42, f.y - 210, 84, 210);
+    }
+    ctx.restore();
+  }
+
+  // Hit white flash overlay
+  if (f.flashTimer > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.45 * (f.flashTimer / 0.12);
+    ctx.fillStyle = '#FFF7E0';
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, 42, 68, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Calligraphic slash arcs
+  for (const arc of f.slashArcs) {
+    drawSlashArc(ctx, arc);
+  }
+}
+
+function _drawSoldierBody(ctx, f, x, y, facing, time, isGhost) {
+  const pal = f.data.palette;
+  const ink = pal.ink || '#1B1714';
+  const armor = pal.armor || '#59626B';
+  const trim = pal.trim || '#B8A88A';
+  const scale = 0.90;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing * scale, scale);
+
+  const t = f.stateTime;
+  const breath = Math.sin(f.animPhase) * 2.0;
+  let torsoLean = 0;
+  let bobY = breath;
+  let legSwing = 0;
+  let crouch = 0;
+  let shieldForward = 0;
+  let spearThrust = 0;
+  let spearAngle = -0.18;
+
+  if (f.state === 'walk') {
+    legSwing = Math.sin(f.animPhase * 1.15) * 0.44;
+    bobY = Math.abs(Math.cos(f.animPhase * 1.15)) * -3.5;
+    torsoLean = 0.12;
+  } else if (f.state === 'block') {
+    crouch = 8;
+    torsoLean = -0.06;
+    shieldForward = 16;
+    spearAngle = -0.55;
+  } else if (f.state === 'hit') {
+    torsoLean = -0.26;
+    spearAngle = -0.75;
+  } else if (f.state === 'knockdown') {
+    ctx.translate(0, -16);
+    ctx.rotate(-1.35);
+  } else if (f.state === 'attack') {
+    const p = Math.min(1, t / 0.24);
+    const jab = p < 0.35 ? p / 0.35 : Math.max(0, 1 - (p - 0.35) / 0.65);
+    torsoLean = 0.18 * jab;
+    spearThrust = 58 * jab;
+    spearAngle = -0.02;
+    shieldForward = -4 * jab;
+  } else if (f.state === 'victory') {
+    bobY = Math.sin(time * 4) * 3;
+    spearAngle = -1.25;
+  } else if (f.state === 'defeat') {
+    crouch = 18;
+    torsoLean = 0.22;
+    spearAngle = 0.85;
+  }
+
+  // Legs & cloth puttees (simple infantry boots)
+  const drawLeg = (ox, swing, shade) => {
+    ctx.save();
+    ctx.translate(ox, -48 + crouch);
+    ctx.rotate(swing);
+    ctx.fillStyle = shade;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-8, 0, 16, 30, 5);
+    ctx.fill();
+    ctx.stroke();
+    // Bound shin wrap
+    ctx.fillStyle = '#4A3F35';
+    ctx.fillRect(-7, 26, 14, 18);
+    ctx.strokeRect(-7, 26, 14, 18);
+    // Boot
+    ctx.fillStyle = '#2A231E';
+    ctx.beginPath();
+    ctx.roundRect(-8, 42, 21, 9, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawLeg(-9, -legSwing, '#3B4249');
+  drawLeg(9, legSwing, '#4D555E');
+
+  // Torso group
+  ctx.save();
+  ctx.translate(0, -48 + crouch + bobY);
+  ctx.rotate(torsoLean);
+
+  // Infantry waist skirt / tassets in leader's army color
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4);
+  ctx.lineTo(22, -4);
+  ctx.lineTo(26, 20);
+  ctx.lineTo(-26, 20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = trim;
+  ctx.fillRect(-21, -5, 42, 6);
+  ctx.strokeRect(-21, -5, 42, 6);
+
+  // Back arm & standard infantry spear (长矛/铁枪)
+  ctx.save();
+  ctx.translate(10 + spearThrust * 0.5, -28);
+  ctx.rotate(spearAngle);
+  // Shaft
+  ctx.fillStyle = '#6D4F34';
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.1;
+  ctx.fillRect(-38 + spearThrust * 0.35, -3, 128, 6);
+  ctx.strokeRect(-38 + spearThrust * 0.35, -3, 128, 6);
+  // Small army-colored tassel under spearhead
+  if (!isGhost) {
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(82 + spearThrust * 0.35, 2);
+    ctx.lineTo(74 + spearThrust * 0.35, 16 + Math.sin(time * 9) * 2);
+    ctx.lineTo(86 + spearThrust * 0.35, 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Iron spearhead
+  ctx.fillStyle = '#DCE4EA';
+  ctx.strokeStyle = ink;
+  ctx.beginPath();
+  ctx.moveTo(88 + spearThrust * 0.35, -6);
+  ctx.lineTo(116 + spearThrust * 0.35, 0);
+  ctx.lineTo(88 + spearThrust * 0.35, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Iron lamellar breastplate
+  ctx.fillStyle = armor;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-21, -50, 42, 46, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Simple lamellar plate lines
+  ctx.strokeStyle = 'rgba(20, 22, 26, 0.55)';
+  ctx.lineWidth = 1.6;
+  for (let row = -38; row <= -14; row += 10) {
+    ctx.beginPath();
+    ctx.moveTo(-18, row);
+    ctx.lineTo(18, row);
+    ctx.stroke();
+  }
+
+  // Army-colored shoulder cloth & sash strap
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.roundRect(-24, -50, 14, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-14, -48);
+  ctx.lineTo(16, -6);
+  ctx.lineTo(8, -2);
+  ctx.lineTo(-20, -44);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Soldier head (conical iron helm + chinstrap)
+  drawHead(ctx, 'soldier', pal, ink, 0, time, isGhost);
+
+  // Left-hand round infantry buckler shield (圆盾)
+  ctx.save();
+  ctx.translate(-2 + shieldForward, -26);
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = '#9BA4AC';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, f.state === 'block' ? 18 : 13, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, f.state === 'block' ? 19.5 : 14.5, 25.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Iron center boss
+  ctx.fillStyle = '#CFD6DC';
+  ctx.beginPath();
+  ctx.arc(2, 0, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function _drawBody(ctx, f, x, y, facing, time, isGhost) {
+  if (f.data && f.data.isSoldier) {
+    _drawSoldierBody(ctx, f, x, y, facing, time, isGhost);
+    return;
+  }
+  const id = f.id;
+  const pal = f.data.palette;
+  const isHeavy = id === 'xiangyu';
+  const isAgile = id === 'mulan';
+  const scale = isHeavy ? 1.09 : isAgile ? 0.94 : 1.0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing * scale, scale);
+
+  // Compute dynamic pose angles
+  const t = f.stateTime;
+  const breath = Math.sin(f.animPhase) * 2.5;
+  let torsoLean = 0;
+  let bobY = breath;
+  let legSwing = 0;
+  let weaponAngle = -0.35;
+  let weaponExtend = 0;
+  let crouch = 0;
+
+  if (f.state === 'walk') {
+    legSwing = Math.sin(f.animPhase * 1.1) * 0.42;
+    bobY = Math.abs(Math.cos(f.animPhase * 1.1)) * -4;
+    torsoLean = 0.11;
+    weaponAngle = -0.25 + Math.sin(f.animPhase) * 0.08;
+  } else if (f.state === 'jump') {
+    legSwing = 0.35;
+    torsoLean = 0.12;
+    weaponAngle = -0.7;
+  } else if (f.state === 'dash') {
+    torsoLean = 0.42;
+    crouch = 12;
+    legSwing = 0.65;
+    weaponAngle = 0.6;
+  } else if (f.state === 'block') {
+    crouch = 10;
+    torsoLean = -0.1;
+    weaponAngle = -1.25;
+  } else if (f.state === 'hit') {
+    torsoLean = -0.28;
+    weaponAngle = -1.0;
+  } else if (f.state === 'knockdown') {
+    ctx.translate(0, -18);
+    ctx.rotate(-1.38);
+  } else if (f.state === 'charge') {
+    const pct = Math.min(1, f.chargeTime / f.chargeMax);
+    crouch = 12 + pct * 8;
+    torsoLean = -0.22 - pct * 0.14;
+    weaponAngle = -1.95 - pct * 0.25;
+  } else if (f.state === 'heavy' || f.state === 'counter') {
+    const p = Math.min(1, t / Math.max(0.2, f.stateDur));
+    torsoLean = 0.36;
+    legSwing = 0.45;
+    weaponAngle = -1.95 + Math.min(1, p * 1.45) * 2.95;
+    weaponExtend = Math.sin(Math.min(1, p * 1.3) * Math.PI) * 52;
+  } else if (f.state === 'attack') {
+    const m = f.currentMove;
+    const p = m ? Math.min(1, t / (m.startup + m.active + 0.04)) : 0.5;
+    if (m && m.arc === 'thrust') {
+      torsoLean = 0.3;
+      weaponAngle = 0.02;
+      weaponExtend = Math.sin(p * Math.PI) * 58;
+    } else if (m && m.arc === 'low') {
+      torsoLean = 0.2;
+      weaponAngle = 0.85 - p * 1.75;
+      weaponExtend = Math.sin(p * Math.PI) * 28;
+    } else {
+      torsoLean = 0.24;
+      weaponAngle = -1.75 + p * 2.55;
+      weaponExtend = Math.sin(p * Math.PI) * 32;
+    }
+    legSwing = 0.34;
+  } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
+    const p = Math.min(1, t / Math.max(0.2, f.stateDur));
+    torsoLean = 0.32;
+    legSwing = 0.48;
+    weaponAngle = -1.9 + Math.sin(p * Math.PI * 3.5) * 1.6;
+    weaponExtend = f.id === 'yuefei' ? 54 : 36;
+    if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 8;
+  } else if (f.state === 'victory') {
+    // 12-General Signature Victory Poses!
+    if (id === 'xiangyu' || id === 'lvbu') {
+      // Tyrant / Demon-God skyward halberd salute + proud lean back
+      torsoLean = -0.14;
+      bobY = -4 + Math.sin(time * 3.5) * 3;
+      weaponAngle = -1.68 + Math.sin(time * 4) * 0.06;
+      weaponExtend = 18;
+    } else if (id === 'guanyu' || id === 'xinqiji' || id === 'hanxin') {
+      // Composed sage/strategist upright stance, blade held calm & dignified
+      torsoLean = -0.04;
+      bobY = Math.sin(time * 2.4) * 2;
+      weaponAngle = -1.18 + Math.sin(time * 2) * 0.03;
+      weaponExtend = 6;
+    } else if (id === 'mulan' || id === 'muguiying') {
+      // Agile flourish spin-settle with buoyant posture
+      torsoLean = 0.06;
+      bobY = -6 + Math.sin(time * 5.2) * 4;
+      legSwing = 0.22;
+      weaponAngle = -0.75 + Math.sin(time * 6) * 0.14;
+      weaponExtend = 14;
+    } else if (id === 'baiqi' || id === 'qijiguang') {
+      // Cold blade planted/sheathed stoically downward
+      torsoLean = 0.02;
+      weaponAngle = 0.72;
+      weaponExtend = 4;
+    } else {
+      // Yue Fei / Huo Qubing / Qin Qiong: heroic spear/mace thrust skyward
+      torsoLean = -0.08;
+      bobY = -3 + Math.sin(time * 4) * 3;
+      weaponAngle = -1.48 + Math.sin(time * 3.5) * 0.05;
+      weaponExtend = 16;
+    }
+  } else if (f.state === 'defeat') {
+    // Signature Defeat Stances (unyielding knee-prop vs graceful bow vs staggered slump)
+    if (id === 'xiangyu' || id === 'guanyu' || id === 'yuefei' || id === 'qinqiong') {
+      // Unyielding one-knee prop leaning on weapon!
+      crouch = 28;
+      torsoLean = 0.22;
+      legSwing = 0.45;
+      weaponAngle = 1.15;
+    } else if (id === 'mulan' || id === 'muguiying' || id === 'huoqubing' || id === 'xinqiji') {
+      // Respectful staggered salute, weapon lowered
+      crouch = 18;
+      torsoLean = 0.30;
+      weaponAngle = 0.78;
+    } else {
+      // Lu Bu / Bai Qi / Han Xin / Qi Jiguang: deep weary crouch
+      crouch = 32;
+      torsoLean = 0.42;
+      weaponAngle = 1.32;
+    }
+  }
+
+  const ink = isGhost ? pal.glow : pal.ink;
+  const sway = f.sway * 18;
+
+  // 1. Flowing back cape / cloak / sash behind character
+  if (!isGhost) {
+    drawBackCape(ctx, id, pal, crouch, bobY, sway, time);
+    if (id === 'mulan') {
+      drawMulanOffhandBlade(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
+    } else if (id === 'qinqiong') {
+      drawQinqiongOffhandMace(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
+    }
+  }
+
+  // 2. Back leg & front leg
+  const hipY = -48 + crouch + bobY * 0.3;
+  drawLeg(ctx, -10, hipY, -legSwing, pal.secondary, ink, isHeavy ? 15 : 12);
+  drawLeg(ctx, 10, hipY, legSwing, pal.primary, ink, isHeavy ? 15 : 12);
+
+  // 3. Torso group
+  ctx.save();
+  ctx.translate(0, hipY);
+  ctx.rotate(torsoLean);
+
+  // Layered lamellar skirt / tassets
+  ctx.fillStyle = id === 'guanyu' ? pal.primary : pal.secondary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-22, -4);
+  ctx.lineTo(22, -4);
+  ctx.lineTo(28 + sway * 0.22, 26);
+  ctx.lineTo(0, 22);
+  ctx.lineTo(-28 + sway * 0.28, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Armor skirt trim
+  ctx.strokeStyle = pal.accent;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-24, 18);
+  ctx.lineTo(24, 18);
+  ctx.stroke();
+
+  // Main chest armor
+  const chestW = isHeavy ? 28 : isAgile ? 20 : 23;
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-chestW, -48);
+  ctx.lineTo(chestW, -48);
+  ctx.lineTo(chestW - 5, -2);
+  ctx.lineTo(-chestW + 5, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Distinctive chest details per general
+  if (id === 'yuefei') {
+    // Silver bright-light mirror armor chest disc (护心镜)
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(4, -27, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFF7DE';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Indigo waist sash
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(-19, -9, 38, 9);
+  } else if (id === 'xiangyu') {
+    // Gold beast belt & X-straps
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-22, -44);
+    ctx.lineTo(18, -8);
+    ctx.moveTo(22, -44);
+    ctx.lineTo(-18, -8);
+    ctx.stroke();
+    // Crimson shoulder mantle
+    ctx.fillStyle = pal.secondary;
+    ctx.beginPath();
+    ctx.ellipse(-20, -45, 16, 11, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(20, -45, 16, 11, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  } else if (id === 'guanyu') {
+    // Overlapping green battle robe lapel + gold belt
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-12, -46);
+    ctx.lineTo(14, -8);
+    ctx.stroke();
+    ctx.fillStyle = pal.trim;
+    ctx.fillRect(-19, -10, 38, 8);
+  } else if (id === 'mulan') {
+    // Crimson & bronze agile cuirass + gold waist sash
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-17, -10, 34, 8);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -32, 7, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Belt buckle
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(-8, -11, 16, 10);
+
+  // 4. Head, headgear, face & hair/beard
+  drawHead(ctx, id, pal, ink, sway, time, isGhost);
+
+  // 5. Front arm + iconic historical weapon
+  ctx.save();
+  ctx.translate(10 + weaponExtend * 0.28, -36);
+  ctx.rotate(weaponAngle);
+
+  // Forearm sleeve/gauntlet
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-8, -7, 34, 14, 6);
+  ctx.fill();
+  ctx.stroke();
+  // Gold bracer
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(14, -7.5, 10, 15);
+  // Hand
+  ctx.fillStyle = pal.skin;
+  ctx.beginPath();
+  ctx.arc(28, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Weapon
+  if (!isGhost) {
+    drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
+  }
+  ctx.restore();
+
+  ctx.restore(); // torso
+  ctx.restore(); // fighter root
+}
+
+function drawLeg(ctx, ox, oy, swing, color, ink, w) {
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.rotate(swing);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.5, 0, w, 44, 5);
+  ctx.fill();
+  ctx.stroke();
+  // War boot
+  ctx.fillStyle = '#1D1815';
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.55, 36, w + 9, 13, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
+  const wave = Math.sin(time * 5.2) * 8 + sway * 1.4;
+  ctx.save();
+  if (id === 'xiangyu') {
+    // Huge sweeping crimson霸王 cloak
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -92 + crouch + bobY);
+    ctx.quadraticCurveTo(-56 + wave * 0.6, -54 + crouch, -64 + wave, -8);
+    ctx.lineTo(-22 + wave * 0.5, -14);
+    ctx.quadraticCurveTo(-24, -52, 6, -88 + crouch + bobY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'guanyu') {
+    // Jade-green battle robe tail
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -88 + crouch + bobY);
+    ctx.quadraticCurveTo(-48 + wave * 0.7, -50, -52 + wave, -12);
+    ctx.lineTo(-16, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'yuefei') {
+    // Dramatic crimson silk scarf
+    ctx.fillStyle = pal.trim;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-4, -92 + crouch + bobY);
+    ctx.quadraticCurveTo(-46 + wave * 0.8, -82, -74 + wave * 1.25, -56 + Math.sin(time * 7) * 6);
+    ctx.lineTo(-64 + wave * 1.1, -44);
+    ctx.quadraticCurveTo(-34 + wave * 0.5, -66, 0, -82 + crouch + bobY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'mulan') {
+    // Flowing twin scarlet ribbons
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-42 + wave * 0.9, -76, -68 + wave * 1.35, -54 + Math.sin(time * 8) * 8);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-8, -74 + crouch + bobY);
+    ctx.quadraticCurveTo(-36 + wave * 0.6, -54, -52 + wave, -32);
+    ctx.stroke();
+  } else if (id === 'lvbu') {
+    // Imperial crimson-violet sweeping battle cape
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -92 + crouch + bobY);
+    ctx.quadraticCurveTo(-60 + wave * 0.65, -52 + crouch, -72 + wave * 1.1, -6);
+    ctx.lineTo(-24 + wave * 0.4, -12);
+    ctx.quadraticCurveTo(-22, -52, 4, -86 + crouch + bobY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'huoqubing') {
+    // Sweeping Western Han scarlet cavalry cloak with gold trim
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-10, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-56 + wave * 0.85, -66, -74 + wave * 1.3, -20);
+    ctx.lineTo(-22 + wave * 0.5, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'baiqi') {
+    // Tattered obsidian-crimson Qin war cloak
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -92 + crouch + bobY);
+    ctx.quadraticCurveTo(-54 + wave * 0.55, -50, -64 + wave, -10);
+    ctx.lineTo(-42 + wave * 0.7, -20);
+    ctx.lineTo(-28 + wave * 0.5, -8);
+    ctx.lineTo(-14, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'muguiying') {
+    // Twin golden-trimmed pink silk battle streamers
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-44 + wave * 0.9, -78, -74 + wave * 1.35, -48 + Math.sin(time * 8) * 7);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-6, -74 + crouch + bobY);
+    ctx.quadraticCurveTo(-38 + wave * 0.7, -56, -58 + wave * 1.1, -28);
+    ctx.stroke();
+  } else if (id === 'qinqiong') {
+    // Imperial Tang door-god crimson-gold mantle
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -92 + crouch + bobY);
+    ctx.quadraticCurveTo(-56 + wave * 0.65, -52 + crouch, -68 + wave * 1.0, -8);
+    ctx.lineTo(-20 + wave * 0.4, -14);
+    ctx.quadraticCurveTo(-22, -52, 4, -88 + crouch + bobY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'xinqiji') {
+    // Graceful Southern Song teal-ivory warrior-poet cloak
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-10, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-56 + wave * 0.85, -56, -74 + wave * 1.25, -14);
+    ctx.lineTo(-22 + wave * 0.5, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'hanxin') {
+    // Flowing jade-cyan strategist cloak with Han gold border
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-10, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-54 + wave * 0.85, -62, -72 + wave * 1.25, -16);
+    ctx.lineTo(-18 + wave * 0.5, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'qijiguang') {
+    // Ming vermilion commander cloak fluttering sharply
+    ctx.fillStyle = pal.secondary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-12, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-52 + wave * 0.75, -56, -64 + wave * 1.15, -12);
+    ctx.lineTo(-20 + wave * 0.45, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHead(ctx, id, pal, ink, sway, time, isGhost) {
+  ctx.save();
+  ctx.translate(2, -66);
+
+  const isFemale = id === 'mulan' || id === 'muguiying';
+  const isBroad = id === 'xiangyu' || id === 'qinqiong' || id === 'yuefei' || id === 'qijiguang';
+  const isSlim = id === 'baiqi' || id === 'hanxin' || id === 'lvbu' || id === 'xinqiji';
+
+  // Neck shadow base
+  if (!isGhost) {
+    ctx.fillStyle = 'rgba(26, 16, 12, 0.35)';
+    ctx.beginPath();
+    ctx.roundRect(-6, 11, 12, 9, 3);
+    ctx.fill();
+  }
+
+  // Left ear (back side of 3/4 profile)
+  if (!isGhost && id !== 'soldier') {
+    ctx.fillStyle = pal.skin;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(-12.5, 1.5, 3.2, 5.2, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Sculpted 3/4 Heroic Face Contour (distinct jawlines per general!)
+  const faceG = ctx.createRadialGradient(5, -4, 2, -1, 2, 20);
+  faceG.addColorStop(0, pal.skin);
+  faceG.addColorStop(0.72, pal.skin);
+  faceG.addColorStop(1, id === 'guanyu' ? '#8E3E2E' : 'rgba(138, 92, 68, 0.96)');
+  ctx.fillStyle = isGhost ? pal.skin : faceG;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  if (isFemale) {
+    // Refined oval/jade jawline
+    ctx.moveTo(-12.5, -6);
+    ctx.quadraticCurveTo(-13, 6, -5, 14);
+    ctx.quadraticCurveTo(3, 17, 9.5, 12.5);
+    ctx.quadraticCurveTo(13.8, 5, 13, -6);
+    ctx.quadraticCurveTo(11, -16, 0, -16.5);
+    ctx.quadraticCurveTo(-11, -16, -12.5, -6);
+  } else if (isBroad) {
+    // Heroic square jaw (国字脸)
+    ctx.moveTo(-13.5, -6);
+    ctx.lineTo(-12.5, 7);
+    ctx.quadraticCurveTo(-8, 15.5, 2, 16);
+    ctx.quadraticCurveTo(11.5, 15.5, 13.5, 7.5);
+    ctx.lineTo(13.8, -5.5);
+    ctx.quadraticCurveTo(12, -16.5, 0, -16.8);
+    ctx.quadraticCurveTo(-12, -16.5, -13.5, -6);
+  } else {
+    // Sharp chiseled warrior jaw
+    ctx.moveTo(-13, -6);
+    ctx.quadraticCurveTo(-13, 6, -6, 13.5);
+    ctx.quadraticCurveTo(2.5, 17, 10.5, 13);
+    ctx.quadraticCurveTo(14, 6, 13.5, -5.5);
+    ctx.quadraticCurveTo(11.5, -16.5, 0, -16.5);
+    ctx.quadraticCurveTo(-11.5, -16.5, -13, -6);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (!isGhost) {
+    // Subtle cheek shadow & warm forehead highlight for 3D depth
+    ctx.save();
+    ctx.fillStyle = 'rgba(42, 18, 10, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(-7, 4, 5, 9, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 245, 228, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(5, -7.5, 4.5, 2.2, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Female subtle rosy cheek blush (花木兰 / 穆桂英)
+    if (isFemale) {
+      ctx.fillStyle = 'rgba(224, 92, 96, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(-1, 4.5, 3.8, 2.0, 0, 0, Math.PI * 2);
+      ctx.ellipse(9.5, 4.2, 2.4, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bai Qi iconic cold battle scar across cheek (白起战疤)
+    if (id === 'baiqi') {
+      ctx.strokeStyle = 'rgba(138, 34, 38, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 1);
+      ctx.lineTo(2.5, 9);
+      ctx.stroke();
+    }
+
+    // Expressive Piercing Eyes (炯炯有神双目: 眼白 + 专属虹膜 + 白色眼神高光!)
+    const drawEye = (ex, ey, ew, eh, tilt) => {
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(tilt);
+
+      // Sclera (bright eye white)
+      ctx.fillStyle = '#FCF9F2';
+      ctx.beginPath();
+      ctx.moveTo(-ew, 0.3);
+      ctx.quadraticCurveTo(0, -eh * 1.15, ew, -0.2);
+      ctx.quadraticCurveTo(0, eh * 0.95, -ew, 0.3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Iris color tailored to historical archetype
+      let irisCol = '#241812';
+      if (id === 'xiangyu') irisCol = '#D49A28';       // 项羽重瞳金辉
+      else if (id === 'lvbu') irisCol = '#C82B2B';     // 吕布赤煞魔瞳
+      else if (id === 'baiqi') irisCol = '#4888B8';    // 白起寒星冷瞳
+      else if (id === 'mulan' || id === 'muguiying') irisCol = '#3A2418';
+      else if (id === 'hanxin' || id === 'xinqiji') irisCol = '#1F2A36';
+
+      const irR = Math.min(ew * 0.58, eh * 0.85);
+      ctx.fillStyle = irisCol;
+      ctx.beginPath();
+      ctx.arc(ew * 0.12, 0, irR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Deep pupil (Xiang Yu has iconic double-pupil 重瞳 glint!)
+      ctx.fillStyle = '#0D0908';
+      ctx.beginPath();
+      ctx.arc(ew * 0.14, 0, irR * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      if (id === 'xiangyu') {
+        ctx.strokeStyle = '#FFE88A';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.arc(ew * 0.14, 0, irR * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Crisp bright white catchlight (炯炯有神眼神光!)
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(ew * 0.32, -irR * 0.36, Math.max(0.85, irR * 0.34), 0, Math.PI * 2);
+      ctx.fill();
+      if (isFemale) {
+        ctx.beginPath();
+        ctx.arc(-ew * 0.08, irR * 0.30, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Upper eyelid + sharp eyeliner / lashes
+      ctx.strokeStyle = '#140E0C';
+      ctx.lineWidth = isFemale ? 1.8 : 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-ew - 0.6, 0.4);
+      ctx.quadraticCurveTo(0, -eh * 1.25, ew + (isFemale ? 1.2 : 0.6), isFemale ? -0.9 : -0.3);
+      ctx.stroke();
+
+      // Subtle lower lash line
+      ctx.strokeStyle = 'rgba(26, 16, 12, 0.48)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-ew * 0.75, 0.5);
+      ctx.quadraticCurveTo(0, eh * 0.95, ew * 0.85, 0.1);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const eyeH = id === 'guanyu' ? 2.0 : isFemale ? 3.2 : id === 'qinqiong' ? 3.1 : 2.6;
+    const eyeTilt = id === 'guanyu' ? -0.22 : (id === 'lvbu' || id === 'huoqubing' || id === 'baiqi') ? -0.14 : isFemale ? -0.10 : -0.05;
+    // Near eye (left of nose) & Far eye (right of nose) in heroic 3/4 view
+    drawEye(1.5, -1.2, 3.6, eyeH, eyeTilt);
+    drawEye(9.6, -1.3, 2.7, eyeH * 0.94, eyeTilt * 0.7);
+
+    // Distinct Heroic Eyebrows (卧蚕眉 / 剑眉 / 虎眉 / 柳叶眉)
+    ctx.strokeStyle = '#18110E';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = isFemale ? 1.5 : (id === 'xiangyu' || id === 'qinqiong' || id === 'guanyu') ? 2.4 : 2.0;
+    // Near brow
+    ctx.beginPath();
+    ctx.moveTo(-2.8, -5.2);
+    ctx.quadraticCurveTo(1.5, isFemale ? -7.2 : -6.6, 5.2, id === 'guanyu' ? -7.4 : -5.4);
+    ctx.stroke();
+    // Far brow
+    ctx.beginPath();
+    ctx.moveTo(7.4, -5.3);
+    ctx.quadraticCurveTo(10.0, -6.8, 12.6, id === 'guanyu' ? -7.0 : -5.6);
+    ctx.stroke();
+
+    // Sculpted Nose Bridge & Tip Shadow
+    ctx.strokeStyle = 'rgba(62, 34, 22, 0.55)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(6.2, -2.5);
+    ctx.lineTo(7.3, 3.4);
+    ctx.lineTo(5.4, 4.2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 245, 230, 0.35)';
+    ctx.beginPath();
+    ctx.arc(6.6, 2.2, 1.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive Mouth / Lips (tailored per character!)
+    if (isFemale) {
+      // Graceful crimson lips
+      ctx.fillStyle = '#C84448';
+      ctx.beginPath();
+      ctx.moveTo(2.4, 8.6);
+      ctx.quadraticCurveTo(5.6, 7.6, 8.4, 8.5);
+      ctx.quadraticCurveTo(5.6, 10.6, 2.4, 8.6);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#3A1E16';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (id === 'huoqubing' || id === 'hanxin' || id === 'xinqiji') {
+        // Confident slight hero smirk
+        ctx.moveTo(2.2, 8.8);
+        ctx.quadraticCurveTo(5.8, 9.6, 9.2, 7.8);
+      } else if (id === 'xiangyu' || id === 'lvbu') {
+        // Fierce determined warrior line
+        ctx.moveTo(2.0, 9.2);
+        ctx.quadraticCurveTo(5.8, 8.2, 9.0, 9.0);
+      } else {
+        // Stoic resolute mouth
+        ctx.moveTo(2.4, 8.9);
+        ctx.lineTo(8.6, 8.7);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Unique historical headgear & hair/beard
+  if (id === 'soldier') {
+    // Plain conical iron infantry helm (铁兜鍪) with short army-colored tassel & leather chinstrap
+    ctx.fillStyle = pal.armor || '#59626B';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-18, -4);
+    ctx.quadraticCurveTo(-15, -26, 0, -32);
+    ctx.quadraticCurveTo(15, -26, 18, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Helm rim & iron brow band
+    ctx.fillStyle = '#3C434A';
+    ctx.fillRect(-19, -8, 38, 6);
+    ctx.strokeRect(-19, -8, 38, 6);
+    // Short army-tinted top tuft
+    ctx.fillStyle = pal.primary;
+    ctx.beginPath();
+    ctx.moveTo(-3, -31);
+    ctx.lineTo(0, -40);
+    ctx.lineTo(4, -31);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Neck guard flap behind ear
+    ctx.fillStyle = '#4B525A';
+    ctx.beginPath();
+    ctx.moveTo(-16, -2);
+    ctx.lineTo(-9, -2);
+    ctx.lineTo(-10, 14);
+    ctx.lineTo(-20, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Leather chinstrap
+    if (!isGhost) {
+      ctx.strokeStyle = '#3B2D22';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -2);
+      ctx.quadraticCurveTo(-5, 13, 3, 14);
+      ctx.stroke();
+    }
+  } else if (id === 'xiangyu') {
+    // Crowned bronze helmet + twin sweeping red pheasant plumes
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, -5, 16, Math.PI, 0);
+    ctx.lineTo(15, -4);
+    ctx.lineTo(-15, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Gold crown finial
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-5, -24, 10, 10);
+    // Twin sweeping pheasant plumes (雉尾翎)
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-2, -22);
+      ctx.quadraticCurveTo(-28 + sway * 0.5, -56, -64 + sway, -38 + Math.sin(time * 6) * 4);
+      ctx.moveTo(0, -22);
+      ctx.quadraticCurveTo(-18 + sway * 0.5, -62, -52 + sway * 0.9, -48 + Math.sin(time * 6.5) * 4);
+      ctx.stroke();
+    }
+    // Fierce beard stubble
+    ctx.fillStyle = '#1E1A18';
+    ctx.beginPath();
+    ctx.moveTo(-2, 10);
+    ctx.quadraticCurveTo(8, 19, 14, 7);
+    ctx.lineTo(8, 12);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'guanyu') {
+    // Iconic green turban headband (青巾) + flowing tail
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 15.5, Math.PI, 0);
+    ctx.lineTo(15, -4);
+    ctx.lineTo(-15, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-14, -10, 28, 4.5);
+    // Long flowing black beard (美髯公)!
+    ctx.fillStyle = '#151210';
+    ctx.beginPath();
+    ctx.moveTo(1, 8);
+    ctx.quadraticCurveTo(13, 14, 10 + sway * 0.35, 42);
+    ctx.quadraticCurveTo(2 + sway * 0.45, 58, -4 + sway * 0.55, 62);
+    ctx.quadraticCurveTo(-3 + sway * 0.3, 36, -6, 10);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'yuefei') {
+    // Silver Song helmet + white horsehair plume
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 15.5, Math.PI * 0.95, 0.05);
+    ctx.lineTo(16, -2);
+    ctx.lineTo(-16, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Gold forehead emblem
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(6, -12, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // White plume crest
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(-1, -22);
+    ctx.quadraticCurveTo(-22 + sway * 0.4, -44, -42 + sway * 0.8, -28);
+    ctx.quadraticCurveTo(-18, -32, -2, -16);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'mulan') {
+    // Sleek dark hair + bronze circlet + high sweeping ponytail
+    ctx.fillStyle = '#1A1314';
+    ctx.beginPath();
+    ctx.arc(-1, -5, 15, Math.PI * 0.85, 0.12);
+    ctx.lineTo(13, -4);
+    ctx.lineTo(-15, 2);
+    ctx.closePath();
+    ctx.fill();
+    // Bronze brow circlet
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-12, -11);
+    ctx.lineTo(12, -10);
+    ctx.stroke();
+    // High ponytail + red hair tie
+    ctx.fillStyle = '#1A1314';
+    ctx.beginPath();
+    ctx.moveTo(-10, -14);
+    ctx.quadraticCurveTo(-34 + sway * 0.5, -26, -46 + sway, 4 + Math.sin(time * 7) * 4);
+    ctx.quadraticCurveTo(-24 + sway * 0.4, -6, -12, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = pal.trim;
+    ctx.beginPath();
+    ctx.arc(-11, -12, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === 'lvbu') {
+    // Purple-gold crown + extraordinarily long twin crimson pheasant plumes (三叉束发紫金冠)
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 15.5, Math.PI, 0);
+    ctx.lineTo(14, -4);
+    ctx.lineTo(-14, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(-6, -24, 12, 11);
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(-2, -22);
+      ctx.quadraticCurveTo(-34 + sway * 0.6, -70, -82 + sway * 1.2, -46 + Math.sin(time * 6.2) * 5);
+      ctx.moveTo(2, -22);
+      ctx.quadraticCurveTo(-22 + sway * 0.6, -76, -68 + sway * 1.1, -58 + Math.sin(time * 6.8) * 5);
+      ctx.stroke();
+    }
+  } else if (id === 'huoqubing') {
+    // Western Han black-iron cavalry helmet + golden brow emblem + bold crimson crest
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, -6, 15.5, Math.PI * 0.92, 0.08);
+    ctx.lineTo(16, -2);
+    ctx.lineTo(-16, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-5, -22, 10, 8);
+    ctx.beginPath();
+    ctx.arc(6, -11, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.quadraticCurveTo(-28 + sway * 0.55, -52, -56 + sway * 1.05, -28);
+    ctx.quadraticCurveTo(-22, -30, -2, -16);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'baiqi') {
+    // Obsidian Qin warrior helmet + bronze nose-guard mask & crimson tuft
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 16, Math.PI * 0.9, 0.1);
+    ctx.lineTo(16, -2);
+    ctx.lineTo(-16, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Dark lower face war-guard
+    ctx.fillStyle = '#252224';
+    ctx.beginPath();
+    ctx.roundRect(-4, 4, 17, 10, 3);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Crimson tuft
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(-2, -22);
+    ctx.lineTo(-12 + sway * 0.3, -36);
+    ctx.lineTo(4, -22);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'muguiying') {
+    // Dark hair + golden phoenix crown with twin pink-gold feathers
+    ctx.fillStyle = '#1E1418';
+    ctx.beginPath();
+    ctx.arc(-1, -5, 15, Math.PI * 0.85, 0.12);
+    ctx.lineTo(13, -4);
+    ctx.lineTo(-15, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(-12, -11);
+    ctx.lineTo(0, -24);
+    ctx.lineTo(12, -11);
+    ctx.closePath();
+    ctx.fill();
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -22);
+      ctx.quadraticCurveTo(-28 + sway * 0.5, -52, -58 + sway * 1.1, -30 + Math.sin(time * 7) * 5);
+      ctx.moveTo(2, -22);
+      ctx.quadraticCurveTo(-18 + sway * 0.5, -56, -48 + sway, -38 + Math.sin(time * 7.5) * 5);
+      ctx.stroke();
+    }
+  } else if (id === 'qinqiong') {
+    // Tang door-god golden winged helmet + thick stern beard + red crest
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 16, Math.PI, 0);
+    ctx.lineTo(15, -3);
+    ctx.lineTo(-15, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(-5, -24, 10, 10);
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.quadraticCurveTo(-24 + sway * 0.5, -48, -48 + sway, -28);
+      ctx.stroke();
+    }
+    // Stern black door-god beard
+    ctx.fillStyle = '#181412';
+    ctx.beginPath();
+    ctx.moveTo(-4, 9);
+    ctx.lineTo(13, 8);
+    ctx.lineTo(9 + sway * 0.2, 26);
+    ctx.lineTo(-2, 24);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'xinqiji') {
+    // Southern Song warrior-poet crown: sleek dark hair, jade-gold topknot pin, flowing teal silk ribbon & trimmed goatee
+    ctx.fillStyle = '#182026';
+    ctx.beginPath();
+    ctx.arc(0, -6, 15, Math.PI * 0.88, 0.12);
+    ctx.lineTo(14, -3);
+    ctx.lineTo(-14, -3);
+    ctx.closePath();
+    ctx.fill();
+    // Gold-jade hairpin crown (青玉发簪)
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-5, -24, 10, 9);
+    ctx.strokeStyle = pal.plume;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -20);
+    ctx.lineTo(14, -20);
+    ctx.stroke();
+    // Flowing emerald-teal silk tail
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -18);
+      ctx.quadraticCurveTo(-30 + sway * 0.55, -26, -54 + sway * 1.1, -6);
+      ctx.stroke();
+    }
+    // Refined short goatee
+    ctx.fillStyle = '#1E2226';
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.lineTo(10, 9);
+    ctx.lineTo(6 + sway * 0.15, 20);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'hanxin') {
+    // Han strategist jade-gold scholar-commander crown + flowing cyan ribbon
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 15, Math.PI, 0);
+    ctx.lineTo(14, -3);
+    ctx.lineTo(-14, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Flat Han official crown top (冕冠)
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-10, -23, 20, 6);
+    if (!isGhost) {
+      ctx.strokeStyle = pal.plume;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-8, -20);
+      ctx.quadraticCurveTo(-32 + sway * 0.6, -24, -52 + sway * 1.1, -6);
+      ctx.stroke();
+    }
+  } else if (id === 'qijiguang') {
+    // Ming conical navy-iron helmet with gold rim + crimson top tassel
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-20, -4);
+    ctx.lineTo(0, -24);
+    ctx.lineTo(20, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.lineTo(-14 + sway * 0.3, -18);
+    ctx.lineTo(-10 + sway * 0.3, -30);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'licunxiao') {
+    // 飞虎玄金盔 + 烈焰赤翎
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, -6, 16.5, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-5, -24, 10, 8);
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.quadraticCurveTo(-18 + sway * 0.4, -34, -30 + sway * 0.6, -16);
+    ctx.lineTo(-8, -18);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'xuerengui') {
+    // 白袍银龙束发冠 + 飘逸雪白双翎
+    ctx.fillStyle = '#F2F8FC';
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -7, 15.5, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.quadraticCurveTo(-20 + sway * 0.5, -36, -42 + sway * 0.8, -14);
+    ctx.stroke();
+  } else if (id === 'yangzaixing') {
+    // 血战红缨铁兜鍪 + 烈红长缨
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -6, 16, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(-22 + sway * 0.5, -26);
+    ctx.lineTo(-16 + sway * 0.4, -14);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'changyuchun') {
+    // 大明鎏金凤翅盔 + 金焰顶缨
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-19, -5);
+    ctx.lineTo(0, -25);
+    ctx.lineTo(19, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-16, -9, 32, 4);
+    ctx.fillStyle = pal.plume;
+    ctx.beginPath();
+    ctx.arc(0, -26, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === 'liguang') {
+    // 西汉黑铁武弁 + 朱红侧缨
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.roundRect(-15, -20, 30, 15, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.plume;
+    ctx.fillRect(-20, -17, 7, 11);
+  } else if (id === 'zhaokuangyin') {
+    // 北宋太祖明黄展脚帝冠（标志性长翅幞头）
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-14, -22, 28, 17, 6);
+    ctx.fill();
+    ctx.stroke();
+    // Iconic Song dynasty horizontal winged hat pins (展脚)
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-34, -15, 68, 4);
+  }
+
+  ctx.restore();
+}
+
+function drawMulanOffhandBlade(ctx, pal, crouch, bobY, mainAngle, extend, sway, time) {
+  ctx.save();
+  ctx.translate(-12, -74 + crouch + bobY * 0.4);
+  ctx.rotate(Math.PI + 0.55 - mainAngle * 0.45);
+  // Subtle off-hand sleeve cuff
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = pal.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-6, -6, 20, 12, 5);
+  ctx.fill();
+  ctx.stroke();
+  // Reverse-grip curved willow-leaf saber
+  ctx.translate(14 + extend * 0.25, 0);
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(-5, -9, 8, 18);
+  const bg = ctx.createLinearGradient(0, -10, 88, 6);
+  bg.addColorStop(0, '#D8CFC4');
+  bg.addColorStop(0.55, '#F5F2EC');
+  bg.addColorStop(1, '#FFD4CF');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = '#241416';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(2, -5);
+  ctx.quadraticCurveTo(46, -18, 86, -2);
+  ctx.quadraticCurveTo(56, 8, 2, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Silk pommel ribbon
+  ctx.strokeStyle = pal.trim;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.quadraticCurveTo(-20, -Math.sin(time * 9) * 10, -32 + sway * 0.4, -10);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawQinqiongOffhandMace(ctx, pal, crouch, bobY, mainAngle, extend, sway, time) {
+  ctx.save();
+  ctx.translate(-14, -72 + crouch + bobY * 0.4);
+  ctx.rotate(Math.PI + 0.45 - mainAngle * 0.4);
+  ctx.fillStyle = pal.primary;
+  ctx.strokeStyle = pal.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-6, -6, 20, 12, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.translate(16 + extend * 0.25, 0);
+  // Heavy golden tiger-head guard
+  ctx.fillStyle = '#B83428';
+  ctx.fillRect(-4, -9, 10, 18);
+  ctx.strokeRect(-4, -9, 10, 18);
+  // Thick fluted gilded mace rod (鎏金锏身)
+  const mg = ctx.createLinearGradient(6, -8, 86, 8);
+  mg.addColorStop(0, '#B58428');
+  mg.addColorStop(0.5, '#FFE07A');
+  mg.addColorStop(1, '#FFF6D0');
+  ctx.fillStyle = mg;
+  ctx.strokeStyle = '#1E150A';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.roundRect(6, -6.5, 76, 13, 3);
+  ctx.fill();
+  ctx.stroke();
+  // Ribbed segments along the mace
+  ctx.strokeStyle = '#8A5E18';
+  ctx.lineWidth = 1.6;
+  for (let rx = 20; rx <= 68; rx += 16) {
+    ctx.beginPath();
+    ctx.moveTo(rx, -6.5);
+    ctx.lineTo(rx, 6.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
+  const hasWSkin = !!(weaponSkin && weaponSkin.idx > 0);
+  if (hasWSkin) {
+    pal = { ...pal, accent: weaponSkin.blade || pal.accent, glow: weaponSkin.edge || pal.glow };
+  }
+  ctx.save();
+  ctx.translate(22 + extend * 0.55, 0);
+  if (hasWSkin) {
+    ctx.shadowColor = weaponSkin.edge || weaponSkin.aura || '#FFE28A';
+    ctx.shadowBlur = weaponSkin.idx >= 2 ? 14 : 9;
+  }
+
+  if (id === 'xiangyu') {
+    // 天龙破城戟: Heavy iron shaft, spiked butt-cap, dragon-maw collar, huge single axe-crescent blade + back spur
+    // Heavy spiked butt-cap (霸王铁鐏)
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#14100E';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-54, -7);
+    ctx.lineTo(-70, 0);
+    ctx.lineTo(-54, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Thick dark-iron shaft with bronze reinforcement bands
+    ctx.fillStyle = '#2D2420';
+    ctx.fillRect(-54, -5.5, 150, 11);
+    ctx.strokeRect(-54, -5.5, 150, 11);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-20, -6.5, 8, 13);
+    ctx.fillRect(36, -6.5, 8, 13);
+
+    // Ornate gilded dragon-maw collar
+    ctx.fillStyle = '#D4A544';
+    ctx.beginPath();
+    ctx.moveTo(80, -11);
+    ctx.lineTo(106, -9);
+    ctx.lineTo(110, 0);
+    ctx.lineTo(106, 9);
+    ctx.lineTo(80, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Huge asymmetric single axe-crescent blade (重斧月牙刃) with molten edge glint
+    const ag = ctx.createLinearGradient(76, -54, 112, -6);
+    ag.addColorStop(0, '#5B504A');
+    ag.addColorStop(0.58, '#C8C0B6');
+    ag.addColorStop(1, '#F5C9A2');
+    ctx.fillStyle = ag;
+    ctx.beginPath();
+    ctx.moveTo(98, -8);
+    ctx.quadraticCurveTo(118, -36, 92, -56);
+    ctx.quadraticCurveTo(72, -48, 66, -28);
+    ctx.quadraticCurveTo(80, -24, 84, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Back armor-breaker spur
+    ctx.fillStyle = '#9E948B';
+    ctx.beginPath();
+    ctx.moveTo(88, 7);
+    ctx.lineTo(74, 24);
+    ctx.lineTo(96, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Broad heavy armor-piercing main spike
+    const sg = ctx.createLinearGradient(104, -10, 160, 10);
+    sg.addColorStop(0, '#8A817A');
+    sg.addColorStop(0.6, '#E0DAD2');
+    sg.addColorStop(1, '#FFF3DF');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(104, -11);
+    ctx.lineTo(132, -8);
+    ctx.lineTo(158, 0);
+    ctx.lineTo(132, 8);
+    ctx.lineTo(104, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Glowing center ridge
+    ctx.strokeStyle = 'rgba(224, 92, 52, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(106, 0);
+    ctx.lineTo(148, 0);
+    ctx.stroke();
+
+    // Tattered crimson war-pennant tassel
+    ctx.fillStyle = '#C8322B';
+    ctx.beginPath();
+    ctx.moveTo(84, 9);
+    ctx.quadraticCurveTo(74 + sway * 0.4, 24, 62 + sway * 0.7, 36);
+    ctx.lineTo(76 + sway * 0.5, 29);
+    ctx.lineTo(84 + sway * 0.3, 38);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'guanyu') {
+    // 青龙偃月刀: Jade-lacquered shaft, dragon-tail cap, sculpted dragon-mouth collar, wide sweeping crescent blade with back-hook
+    // Gold dragon-tail butt cap
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#13241D';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(-62, 0, 8, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sleek dark-jade shaft with gold grip rings
+    ctx.fillStyle = '#20362C';
+    ctx.fillRect(-56, -4.5, 148, 9);
+    ctx.strokeRect(-56, -4.5, 148, 9);
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-26, -5.2, 6, 10.4);
+    ctx.fillRect(28, -5.2, 6, 10.4);
+
+    // Sculpted gilded dragon-head collar (青龙吞口)
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(78, -11);
+    ctx.lineTo(100, -14);
+    ctx.lineTo(110, -4);
+    ctx.lineTo(104, 10);
+    ctx.lineTo(80, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2FA37A';
+    ctx.beginPath();
+    ctx.arc(92, -6, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iconic wide sweeping crescent blade with rear hook (刀背倒钩)
+    const bg = ctx.createLinearGradient(96, -34, 172, 24);
+    bg.addColorStop(0, '#5A8F7D');
+    bg.addColorStop(0.55, '#CBE3DA');
+    bg.addColorStop(1, '#F2FFF9');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(98, -10);
+    ctx.quadraticCurveTo(126, -38, 152, -30); // curved back spine
+    ctx.lineTo(142, -20); // sharp rear notch/hook
+    ctx.quadraticCurveTo(166, -12, 174, 8); // wide curved tip
+    ctx.quadraticCurveTo(140, 26, 98, 10); // sweeping belly edge
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#13241D';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Luminous jade-green edge aura line
+    ctx.strokeStyle = 'rgba(74, 214, 162, 0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(106, 7);
+    ctx.quadraticCurveTo(140, 22, 170, 7);
+    ctx.stroke();
+
+    // Long flowing crimson silk tassel
+    ctx.fillStyle = '#B82B27';
+    ctx.beginPath();
+    ctx.moveTo(84, 9);
+    ctx.quadraticCurveTo(70 + sway * 0.4, 26, 66 + sway * 0.8, 42);
+    ctx.lineTo(80 + sway * 0.5, 32);
+    ctx.lineTo(88 + sway * 0.3, 38);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'yuefei') {
+    // 沥泉神枪: Silver-ash shaft, indigo wraps, silver lotus collar, slender diamond-ribbed silver blade + azure glow
+    // Silver butt cap
+    ctx.fillStyle = '#CBD3DB';
+    ctx.strokeStyle = '#172330';
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(-66, -4.5, 10, 9);
+    ctx.strokeRect(-66, -4.5, 10, 9);
+
+    // Light ash wood shaft with indigo grip wrap
+    ctx.fillStyle = '#6A5B4B';
+    ctx.fillRect(-56, -3.5, 152, 7);
+    ctx.strokeRect(-56, -3.5, 152, 7);
+    ctx.fillStyle = '#1F3A56';
+    for (let i = -30; i <= 18; i += 14) {
+      ctx.fillRect(i, -4, 7, 8);
+    }
+
+    // Lotus silver collar (银莲吞口)
+    ctx.fillStyle = '#E4ECF2';
+    ctx.beginPath();
+    ctx.moveTo(86, -8);
+    ctx.lineTo(102, -5);
+    ctx.lineTo(106, 0);
+    ctx.lineTo(102, 5);
+    ctx.lineTo(86, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Neat layered scarlet horsehair tassel (红缨)
+    ctx.fillStyle = '#C9322C';
+    ctx.beginPath();
+    ctx.moveTo(92, -3);
+    ctx.lineTo(74 + sway * 0.3, -17);
+    ctx.lineTo(68 + sway * 0.35, 17);
+    ctx.lineTo(92, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#801D1A';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Slender diamond-ribbed Liquan silver spearhead
+    const sg = ctx.createLinearGradient(102, -8, 168, 8);
+    sg.addColorStop(0, '#A8C4DC');
+    sg.addColorStop(0.55, '#F2F8FC');
+    sg.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = sg;
+    ctx.strokeStyle = '#1C3550';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(100, -9);
+    ctx.lineTo(166, 0);
+    ctx.lineTo(100, 9);
+    ctx.lineTo(108, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Crisp azure center rib
+    ctx.strokeStyle = '#4A9EE6';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(108, 0);
+    ctx.lineTo(160, 0);
+    ctx.stroke();
+  } else if (id === 'mulan') {
+    // 花弧双刃 (Main-hand curved willow-leaf saber, paired with drawMulanOffhandBlade)
+    ctx.fillStyle = '#3B2828';
+    ctx.fillRect(-16, -4, 16, 8);
+    // Bronze ring guard
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-18, 0, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    // Curved guard crosspiece
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.roundRect(-3, -11, 8, 22, 3);
+    ctx.fill();
+    // Gleaming curved willow-leaf blade
+    const bg = ctx.createLinearGradient(2, -16, 102, 8);
+    bg.addColorStop(0, '#CFC8C0');
+    bg.addColorStop(0.55, '#FAF7F2');
+    bg.addColorStop(1, '#FFD9D4');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#26181A';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(4, -5);
+    ctx.quadraticCurveTo(56, -24, 102, -6);
+    ctx.quadraticCurveTo(72, 9, 4, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Twin silk pommel ribbons
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, 0);
+    ctx.quadraticCurveTo(-36, Math.sin(time * 9) * 12, -48 + sway * 0.45, 14);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-22, 2);
+    ctx.quadraticCurveTo(-32, Math.cos(time * 8) * 9, -44 + sway * 0.35, -10);
+    ctx.stroke();
+  } else if (id === 'lvbu') {
+    // 方天画戟: Dark-violet painted shaft with gold spirals, ornate winged collar, oversized symmetric twin crescent blades + crimson streamers
+    // Sharp spiked violet-gold butt cap
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#160F1A';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-58, -5.5);
+    ctx.lineTo(-74, 0);
+    ctx.lineTo(-58, 5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark violet painted shaft (画戟彩绘杆)
+    ctx.fillStyle = '#2C1A33';
+    ctx.fillRect(-58, -4.5, 162, 9);
+    ctx.strokeRect(-58, -4.5, 162, 9);
+    // Gold spiral bands
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.4;
+    for (let sx = -38; sx <= 68; sx += 26) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -4.5);
+      ctx.lineTo(sx + 10, 4.5);
+      ctx.stroke();
+    }
+
+    // Ornate winged gold beast collar
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#160F1A';
+    ctx.lineWidth = 2;
+    ctx.fillRect(88, -11, 20, 22);
+    ctx.strokeRect(88, -11, 20, 22);
+
+    // Oversized SYMMETRIC twin upturned crescent blades (双月牙戟耳)
+    const cg = ctx.createLinearGradient(76, -54, 114, 54);
+    cg.addColorStop(0, '#FF7690');
+    cg.addColorStop(0.35, '#EFE6F5');
+    cg.addColorStop(0.65, '#EFE6F5');
+    cg.addColorStop(1, '#FF7690');
+    ctx.fillStyle = cg;
+    // Upper crescent
+    ctx.beginPath();
+    ctx.moveTo(100, -8);
+    ctx.quadraticCurveTo(118, -46, 76, -54);
+    ctx.quadraticCurveTo(96, -28, 86, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Lower crescent
+    ctx.beginPath();
+    ctx.moveTo(100, 8);
+    ctx.quadraticCurveTo(118, 46, 76, 54);
+    ctx.quadraticCurveTo(96, 28, 86, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Long slender needle-sharp central spearhead
+    ctx.fillStyle = '#FFF5FA';
+    ctx.beginPath();
+    ctx.moveTo(106, -9);
+    ctx.lineTo(172, 0);
+    ctx.lineTo(106, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#FF385C';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(108, 0);
+    ctx.lineTo(164, 0);
+    ctx.stroke();
+
+    // Twin sweeping crimson-purple streamers
+    ctx.strokeStyle = '#E03B5A';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(90, -8);
+    ctx.quadraticCurveTo(60 + sway * 0.5, -24 + Math.sin(time * 9) * 6, 40 + sway * 0.9, -14);
+    ctx.moveTo(90, 8);
+    ctx.quadraticCurveTo(60 + sway * 0.5, 24 - Math.sin(time * 9) * 6, 40 + sway * 0.9, 18);
+    ctx.stroke();
+  } else if (id === 'huoqubing') {
+    // 汉环首长矛: Extra-long black-lacquer Han lance, prominent large golden ring pommel, golden tiger crossbar, fluttering swallowtail cavalry pennant!
+    // Prominent large golden ring-pommel (汉环首) + red silk lanyard
+    ctx.strokeStyle = '#D93B2B';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-74, 0);
+    ctx.quadraticCurveTo(-86, Math.sin(time * 10) * 9, -98 + sway * 0.4, 8);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.arc(-67, 0, 8.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Extra-long black-lacquer Han cavalry shaft
+    ctx.fillStyle = '#241B18';
+    ctx.strokeStyle = '#120E0C';
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(-58, -3.5, 162, 7);
+    ctx.strokeRect(-58, -3.5, 162, 7);
+    // Gold Han trim bands
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(-10, -4.2, 6, 8.4);
+    ctx.fillRect(46, -4.2, 6, 8.4);
+
+    // Golden winged tiger-guard crossbar (汉虎符格)
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#15100E';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(94, -15);
+    ctx.lineTo(106, -6);
+    ctx.lineTo(106, 6);
+    ctx.lineTo(94, 15);
+    ctx.lineTo(98, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fluttering Western Han crimson-gold cavalry swallowtail pennant (汉骑燕尾小旗)!
+    const pf = Math.sin(time * 11) * 5;
+    ctx.fillStyle = '#B82A24';
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(94, 4);
+    ctx.lineTo(54 + sway * 0.65, 22 + pf);
+    ctx.lineTo(66 + sway * 0.5, 14 + pf * 0.6);
+    ctx.lineTo(52 + sway * 0.6, 36 + pf);
+    ctx.lineTo(92, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Long slender hexagonal Han cavalry lance blade
+    const hg = ctx.createLinearGradient(102, -9, 174, 9);
+    hg.addColorStop(0, '#C7A266');
+    hg.addColorStop(0.55, '#FBF3E4');
+    hg.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = hg;
+    ctx.strokeStyle = '#7A201A';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(102, -9);
+    ctx.lineTo(138, -7);
+    ctx.lineTo(174, 0);
+    ctx.lineTo(138, 7);
+    ctx.lineTo(102, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Blazing gold center edge
+    ctx.strokeStyle = '#FF9E36';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(106, 0);
+    ctx.lineTo(166, 0);
+    ctx.stroke();
+  } else if (id === 'baiqi') {
+    // 玄铁重剑: Colossal broad slab greatsword, horned Qin bronze T-guard, notched dark-obsidian edges, glowing crimson rune fuller
+    // Two-handed wrapped hilt + heavy pommel
+    ctx.fillStyle = '#381B1B';
+    ctx.strokeStyle = '#121012';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-34, -5.5, 28, 11);
+    ctx.strokeRect(-34, -5.5, 28, 11);
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(-38, 0, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Heavy horned Qin bronze T-guard
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(-8, -22);
+    ctx.lineTo(6, -15);
+    ctx.lineTo(6, 15);
+    ctx.lineTo(-8, 22);
+    ctx.lineTo(-2, 11);
+    ctx.lineTo(-2, -11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Colossal stepped obsidian heavy blade
+    const sg = ctx.createLinearGradient(4, -16, 146, 16);
+    sg.addColorStop(0, '#1B191E');
+    sg.addColorStop(0.55, '#343038');
+    sg.addColorStop(1, '#582024');
+    ctx.fillStyle = sg;
+    ctx.strokeStyle = '#E03434';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(4, -15);
+    ctx.lineTo(44, -13);
+    ctx.lineTo(50, -16); // menacing Qin blade notch
+    ctx.lineTo(118, -12);
+    ctx.lineTo(144, 0);
+    ctx.lineTo(118, 12);
+    ctx.lineTo(50, 16);
+    ctx.lineTo(44, 13);
+    ctx.lineTo(4, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing crimson blood-groove runes (血槽秦篆)
+    const pulse = 0.65 + Math.sin(time * 9) * 0.35;
+    ctx.strokeStyle = `rgba(255, 64, 64, ${pulse})`;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(122, 0);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.6;
+    for (let rx = 24; rx <= 96; rx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(rx, -6);
+      ctx.lineTo(rx + 6, 0);
+      ctx.lineTo(rx, 6);
+      ctx.stroke();
+    }
+  } else if (id === 'muguiying') {
+    // 梨花红缨枪: Ivory-crimson banded shaft, ornate golden phoenix-wing guard, flared petal-shaped blade, lush blooming pink tassel + orbiting petals
+    // Gold rounded butt cap
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#241418';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(-62, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ivory-and-crimson banded shaft
+    ctx.fillStyle = '#EFE3D0';
+    ctx.fillRect(-58, -3.5, 150, 7);
+    ctx.strokeRect(-58, -3.5, 150, 7);
+    ctx.fillStyle = '#9E2A32';
+    for (let bx = -42; bx <= 54; bx += 24) {
+      ctx.fillRect(bx, -3.8, 10, 7.6);
+    }
+
+    // Ornate golden phoenix-wing guard (金凤翅护格)
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.moveTo(86, -4);
+    ctx.quadraticCurveTo(96, -20, 78, -22);
+    ctx.quadraticCurveTo(92, -10, 96, -4);
+    ctx.lineTo(96, 4);
+    ctx.quadraticCurveTo(92, 10, 78, 22);
+    ctx.quadraticCurveTo(96, 20, 86, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Lush blooming double-layer pink-crimson tassel (盛放桃红双层缨)
+    ctx.fillStyle = '#D93B62';
+    ctx.beginPath();
+    ctx.moveTo(92, -3);
+    ctx.quadraticCurveTo(72 + sway * 0.3, -24, 62 + sway * 0.5, -14);
+    ctx.lineTo(58 + sway * 0.5, 14);
+    ctx.quadraticCurveTo(72 + sway * 0.3, 24, 92, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FF8DA8';
+    ctx.beginPath();
+    ctx.moveTo(90, -2);
+    ctx.lineTo(68 + sway * 0.35, -14);
+    ctx.lineTo(66 + sway * 0.35, 12);
+    ctx.lineTo(90, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Distinctive flared pear-blossom petal-shaped spearhead (梨花瓣形枪锋)
+    const pg = ctx.createLinearGradient(94, -10, 160, 10);
+    pg.addColorStop(0, '#FFE0E8');
+    pg.addColorStop(0.55, '#FFFFFF');
+    pg.addColorStop(1, '#FFC4D4');
+    ctx.fillStyle = pg;
+    ctx.strokeStyle = '#9E2A32';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(94, -6);
+    ctx.quadraticCurveTo(122, -15, 158, 0);
+    ctx.quadraticCurveTo(122, 15, 94, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#F05E7C';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(98, 0);
+    ctx.lineTo(152, 0);
+    ctx.stroke();
+
+    // Two delicate orbiting pear-blossom petals near the spearhead
+    for (let k = 0; k < 2; k++) {
+      const ang = time * 4 + k * Math.PI;
+      const px = 128 + Math.cos(ang) * 18;
+      const py = Math.sin(ang) * 12;
+      ctx.fillStyle = 'rgba(255, 182, 200, 0.9)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 4.5, 2.5, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (id === 'qinqiong') {
+    // 虎头鎏金双锏 (Main-hand heavy fluted golden mace, paired with drawQinqiongOffhandMace)
+    ctx.fillStyle = '#38261A';
+    ctx.fillRect(-16, -4.5, 16, 9);
+    // Red silk pommel tassel
+    ctx.strokeStyle = '#D93B2B';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-18, 0);
+    ctx.quadraticCurveTo(-30, Math.sin(time * 9) * 10, -40 + sway * 0.4, 12);
+    ctx.stroke();
+    // Tiger-head bronze knuckle guard
+    ctx.fillStyle = '#B83428';
+    ctx.strokeStyle = '#1E150A';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-2, -12, 12, 24, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Thick octagonal fluted gilded mace rod (鎏金虎头锏)
+    const mg = ctx.createLinearGradient(10, -10, 118, 10);
+    mg.addColorStop(0, '#B58428');
+    mg.addColorStop(0.55, '#FFE07A');
+    mg.addColorStop(1, '#FFF9DC');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.roundRect(10, -8, 102, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Thunder-gold ribbed ridges
+    ctx.strokeStyle = '#8A5E18';
+    ctx.lineWidth = 2;
+    for (let rx = 28; rx <= 96; rx += 18) {
+      ctx.beginPath();
+      ctx.moveTo(rx, -8);
+      ctx.lineTo(rx, 8);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#FFF7CC';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(14, -3);
+    ctx.lineTo(106, -3);
+    ctx.stroke();
+  } else if (id === 'xinqiji') {
+    // 龙泉长剑: Sleek Southern Song double-edged straight sword with cloud-scroll guard, jade pommel & warm lantern-amber tassel
+    ctx.fillStyle = '#1E404A';
+    ctx.fillRect(-24, -4, 22, 8);
+    // Amber lantern tassel fluttering from pommel (挑灯暖焰剑穗)
+    ctx.strokeStyle = '#E88A38';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-28, 0);
+    ctx.quadraticCurveTo(-40, Math.sin(time * 9) * 11, -54 + sway * 0.5, 14);
+    ctx.stroke();
+    // Jade ring pommel
+    ctx.fillStyle = '#38B6A8';
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(-26, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Cloud-scroll gilded guard (祥云鎏金护格)
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#122026';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -15);
+    ctx.quadraticCurveTo(8, -11, 6, 0);
+    ctx.quadraticCurveTo(8, 11, -4, 15);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Long gleaming cyan-silver double-edged Longquan blade
+    const lg = ctx.createLinearGradient(4, -9, 156, 9);
+    lg.addColorStop(0, '#8AD0C8');
+    lg.addColorStop(0.55, '#F4FCFB');
+    lg.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = lg;
+    ctx.strokeStyle = '#163038';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(4, -7.5);
+    ctx.lineTo(132, -5.5);
+    ctx.lineTo(156, 0);
+    ctx.lineTo(132, 5.5);
+    ctx.lineTo(4, 7.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Luminous jade-gold center spine
+    ctx.strokeStyle = '#38B6A8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(146, 0);
+    ctx.stroke();
+  } else if (id === 'hanxin') {
+    // 楚汉令旗剑: Sleek Han bronze-gold commander's Jian sword + fluttering jade-gold command pennant
+    ctx.fillStyle = '#1E3B4A';
+    ctx.fillRect(-20, -4, 18, 8);
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(-23, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Fluttering Han command pennant behind the hilt
+    const pf = Math.sin(time * 9) * 6;
+    ctx.fillStyle = '#4EC4D8';
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-2, 4);
+    ctx.lineTo(-42 + sway * 0.6, 22 + pf);
+    ctx.lineTo(-32 + sway * 0.5, 14 + pf * 0.6);
+    ctx.lineTo(-48 + sway * 0.7, 34 + pf);
+    ctx.lineTo(-2, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Han bronze winged crossguard
+    ctx.fillStyle = pal.accent;
+    ctx.strokeStyle = '#102028';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-4, -14, 10, 28, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Double-edged straight imperial Jian blade with glowing cyan center fuller
+    const jg = ctx.createLinearGradient(6, -8, 126, 8);
+    jg.addColorStop(0, '#9AD0DA');
+    jg.addColorStop(0.55, '#F2FCFE');
+    jg.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = jg;
+    ctx.beginPath();
+    ctx.moveTo(6, -7);
+    ctx.lineTo(106, -5);
+    ctx.lineTo(126, 0);
+    ctx.lineTo(106, 5);
+    ctx.lineTo(6, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#4EC4D8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(116, 0);
+    ctx.stroke();
+  } else if (id === 'qijiguang') {
+    // 戚家倭刀: Extra-long, ultra-slender curved Ming odachi/miaodao with ornate golden tsuba guard
+    ctx.fillStyle = '#1E2C42';
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-34, -4, 34, 8);
+    ctx.strokeRect(-34, -4, 34, 8);
+    // Gold diamond wrapping ticks on long hilt
+    ctx.fillStyle = pal.accent;
+    for (let hx = -28; hx <= -8; hx += 10) {
+      ctx.fillRect(hx, -4, 4, 8);
+    }
+    // Ornate golden circular tsuba guard
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Extra-long slender curved Ming anti-wokou saber blade (戚家倭刀/苗刀)
+    const og = ctx.createLinearGradient(4, -22, 162, 6);
+    og.addColorStop(0, '#B8C4D4');
+    og.addColorStop(0.55, '#F8FAFC');
+    og.addColorStop(1, '#FFD4BC');
+    ctx.fillStyle = og;
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(4, -4.5);
+    ctx.quadraticCurveTo(86, -24, 162, -16);
+    ctx.quadraticCurveTo(106, -4, 4, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Crisp fiery hamon gleam along edge
+    ctx.strokeStyle = 'rgba(255, 132, 68, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(14, 2);
+    ctx.quadraticCurveTo(92, -6, 156, -15);
+    ctx.stroke();
+  } else if (id === 'licunxiao') {
+    // 禹王槊：粗黑精铁重杆 + 霸道鎏金狼牙巨槊头
+    ctx.fillStyle = '#2B201A';
+    ctx.strokeStyle = '#120C08';
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-38, -4.5, 132, 9);
+    ctx.strokeRect(-38, -4.5, 132, 9);
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.ellipse(96, 0, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Sharp spear spike & side fangs
+    ctx.fillStyle = '#F2F6FA';
+    ctx.beginPath();
+    ctx.moveTo(106, -9); ctx.lineTo(156, 0); ctx.lineTo(106, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'xuerengui') {
+    // 白银方天画戟：银杆双月寒锋 + 冰蓝流苏
+    ctx.fillStyle = '#B8C8D8';
+    ctx.strokeStyle = '#141C24';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-36, -3.5, 142, 7);
+    ctx.strokeRect(-36, -3.5, 142, 7);
+    ctx.fillStyle = '#F6FBFF';
+    ctx.beginPath();
+    ctx.moveTo(102, -5); ctx.lineTo(162, 0); ctx.lineTo(102, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Twin silver crescent blades
+    ctx.fillStyle = '#D8F2FF';
+    ctx.beginPath();
+    ctx.arc(104, -14, 15, 0.2, Math.PI * 0.9);
+    ctx.arc(104, 14, 15, -Math.PI * 0.9, -0.2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'yangzaixing') {
+    // 血战铁枪：玄铁长杆 + 猩红双缨 + 寒铁锐枪头
+    ctx.fillStyle = '#38221E';
+    ctx.strokeStyle = '#160C0A';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-36, -3.5, 136, 7);
+    ctx.strokeRect(-36, -3.5, 136, 7);
+    // Fiery crimson tassel
+    ctx.fillStyle = '#E02820';
+    ctx.beginPath();
+    ctx.moveTo(96, 0); ctx.lineTo(74, 16 + sway * 0.3); ctx.lineTo(88, 12); ctx.lineTo(76, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#F0F4F8';
+    ctx.beginPath();
+    ctx.moveTo(98, -7); ctx.lineTo(160, 0); ctx.lineTo(98, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'changyuchun') {
+    // 虎头湛金枪：鎏金长杆 + 虎首吞口 + 炽金宽枪锋
+    ctx.fillStyle = '#B88424';
+    ctx.strokeStyle = '#1C1208';
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-38, -4, 134, 8);
+    ctx.strokeRect(-38, -4, 134, 8);
+    // Golden tiger head collar
+    ctx.fillStyle = '#FFE074';
+    ctx.beginPath();
+    ctx.roundRect(88, -10, 18, 20, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF5CC';
+    ctx.beginPath();
+    ctx.moveTo(104, -8); ctx.lineTo(164, 0); ctx.lineTo(104, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'liguang') {
+    // 射石神弓：大汉雕金反曲强弓 + 蓄满弦上的金羽破石箭
+    ctx.strokeStyle = '#D49E36';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(26, -56);
+    ctx.quadraticCurveTo(82, -26, 74, 0);
+    ctx.quadraticCurveTo(82, 26, 26, 56);
+    ctx.stroke();
+    // Bowstring
+    ctx.strokeStyle = '#F5ECD8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(26, -54);
+    ctx.lineTo(14, 0);
+    ctx.lineTo(26, 54);
+    ctx.stroke();
+    // Nocked golden arrow
+    ctx.strokeStyle = '#FFE488';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(126, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(118, -6); ctx.lineTo(140, 0); ctx.lineTo(118, 6);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'zhaokuangyin') {
+    // 盘龙金棍：明黄鎏金齐眉长棍 + 两端金龙环箍
+    const sg = ctx.createLinearGradient(-42, -5, 146, 5);
+    sg.addColorStop(0, '#B87818');
+    sg.addColorStop(0.5, '#FFF098');
+    sg.addColorStop(1, '#D49222');
+    ctx.fillStyle = sg;
+    ctx.strokeStyle = '#1E1408';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-42, -5.5, 188, 11, 5);
+    ctx.fill();
+    ctx.stroke();
+    // Coiled golden dragon bands along staff
+    ctx.fillStyle = '#C82B22';
+    for (const bx of [-24, 18, 62, 108, 134]) {
+      ctx.fillRect(bx, -6.5, 7, 13);
+    }
+  }
+
+  // Weapon Skin Enchantment Overlay (glint sweep + elemental aura particles!)
+  if (hasWSkin) {
+    ctx.save();
+    ctx.shadowBlur = 0;
+    const edgeCol = weaponSkin.edge || '#FFE68A';
+    const bladeCol = weaponSkin.blade || '#FFFFFF';
+    // Sweeping elemental glint along blade
+    const sweepX = 24 + ((time * 130) % 130);
+    const gg = ctx.createLinearGradient(sweepX - 28, -14, sweepX + 28, 14);
+    gg.addColorStop(0, 'rgba(255,255,255,0)');
+    gg.addColorStop(0.5, bladeCol);
+    gg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = gg;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(Math.max(12, sweepX - 26), -4);
+    ctx.lineTo(Math.min(156, sweepX + 26), -4);
+    ctx.stroke();
+
+    // Floating elemental motes around weapon blade
+    const moteCount = weaponSkin.idx >= 2 ? 7 : 4;
+    for (let i = 0; i < moteCount; i++) {
+      const ph = time * (2.6 + (i % 3) * 0.7) + i * 1.45;
+      const mx = 22 + ((i * 23 + time * 36) % 128);
+      const my = Math.sin(ph) * (12 + (i % 3) * 5) - 4;
+      const sz = 2.2 + (i % 2) * 1.4;
+      ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(ph));
+      ctx.fillStyle = i % 2 === 0 ? edgeCol : bladeCol;
+      if (weaponSkin.spark === 'frost' || weaponSkin.spark === 'jade') {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ph);
+        ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(mx, my, sz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// Enlarged floating pedestal showcase for the Skin Gallery "Weapon" tab
+export function drawWeaponShowcase(ctx, id, pal, weaponSkin, cx, cy, scale, time) {
+  ctx.save();
+  const floatY = Math.sin(time * 2.6) * 8;
+  const tilt = -0.34 + Math.sin(time * 1.4) * 0.045;
+  ctx.translate(cx, cy + floatY);
+  ctx.rotate(tilt);
+  ctx.scale(scale, scale);
+  // Center weapon visually around x=48 along its axis
+  ctx.translate(-52, 0);
+  drawWeapon(ctx, id, pal, 0, time, Math.sin(time * 3) * 4, weaponSkin);
+  ctx.restore();
+}
+
+export function drawSlashArc(ctx, arc) {
+  const ratio = Math.max(0, arc.life / arc.maxLife);
+  ctx.save();
+  ctx.translate(arc.x, arc.y);
+  ctx.scale(arc.facing, 1);
+  ctx.globalAlpha = ratio * 0.92;
+
+  if (arc.kind === 'thrust') {
+    const len = arc.radius * (1.25 - ratio * 0.25);
+    const g = ctx.createLinearGradient(0, 0, len, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, arc.color);
+    g.addColorStop(1, '#FFF9E6');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, -arc.thickness * 0.4 * ratio);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, arc.thickness * 0.4 * ratio);
+    ctx.closePath();
+    ctx.fill();
+  } else if (arc.kind === 'cross') {
+    const r = arc.radius * (1.1 - ratio * 0.15);
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = arc.thickness * ratio * 0.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, -r * 0.6);
+    ctx.lineTo(r * 0.75, r * 0.6);
+    ctx.moveTo(-r * 0.75, r * 0.6);
+    ctx.lineTo(r * 0.75, -r * 0.6);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFF6DE';
+    ctx.lineWidth = arc.thickness * ratio * 0.22;
+    ctx.stroke();
+  } else if (arc.kind === 'halberdWhirl') {
+    // 项羽: double concentric heavy tyrant axe-crescent cyclone
+    const r = arc.radius * (1.12 - ratio * 0.18);
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = arc.thickness * ratio;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -2.0, 1.35);
+    ctx.stroke();
+    ctx.strokeStyle = arc.accent || '#F7D060';
+    ctx.lineWidth = Math.max(3, arc.thickness * ratio * 0.42);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.72, 0.8, -2.4, true);
+    ctx.stroke();
+    // Heavy crescent axe-head flare at arc tip
+    ctx.fillStyle = '#FFF0C2';
+    ctx.beginPath();
+    ctx.ellipse(r * Math.cos(1.35), r * Math.sin(1.35), 22 * ratio, 12 * ratio, 1.35, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (arc.kind === 'moonCross') {
+    // 花木兰: razor silver-crimson eclipse ring + twin-blade star cross
+    const r = arc.radius * (1.12 - ratio * 0.16);
+    ctx.strokeStyle = 'rgba(255, 244, 232, 0.72)';
+    ctx.lineWidth = Math.max(2, 6 * ratio);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = arc.thickness * ratio * 0.65;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.92, -r * 0.56);
+    ctx.lineTo(r * 0.92, r * 0.56);
+    ctx.moveTo(-r * 0.92, r * 0.56);
+    ctx.lineTo(r * 0.92, -r * 0.56);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(2, arc.thickness * ratio * 0.22);
+    ctx.stroke();
+  } else if (arc.kind === 'lightningHalberd') {
+    // 吕布: twin-crescent magenta-violet slash with crackling jagged thunderbolts
+    const r = arc.radius * (1.08 - ratio * 0.12);
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = arc.thickness * ratio;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, arc.startAngle, arc.endAngle, arc.startAngle > arc.endAngle);
+    ctx.stroke();
+    // Crackling lightning bolts radiating from the arc
+    ctx.strokeStyle = '#FFE88A';
+    ctx.lineWidth = Math.max(2, 5 * ratio);
+    for (let i = 0; i < 4; i++) {
+      const a = arc.startAngle + (arc.endAngle - arc.startAngle) * (i / 3);
+      const bx = Math.cos(a) * r;
+      const by = Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + (i % 2 === 0 ? 18 : -18), by - 26);
+      ctx.lineTo(bx + (i % 2 === 0 ? -10 : 12), by - 48);
+      ctx.lineTo(bx + (i % 2 === 0 ? 22 : -22), by - 76);
+      ctx.stroke();
+    }
+  } else if (arc.kind === 'bloodPillar') {
+    // 白起: towering vertical obsidian-crimson Qin greatsword pillar erupting from ground!
+    const h = arc.radius * (1.15 - ratio * 0.12);
+    const w = arc.thickness * ratio * 1.1;
+    const pg = ctx.createLinearGradient(0, -h, 0, 20);
+    pg.addColorStop(0, 'rgba(230, 46, 46, 0)');
+    pg.addColorStop(0.28, '#FF3B3B');
+    pg.addColorStop(0.65, '#3A1216');
+    pg.addColorStop(1, '#FF6848');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.55, 20);
+    ctx.lineTo(-w * 0.42, -h * 0.82);
+    ctx.lineTo(0, -h);
+    ctx.lineTo(w * 0.42, -h * 0.82);
+    ctx.lineTo(w * 0.55, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#E8B84A';
+    ctx.lineWidth = 3 * ratio;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(0, -h * 0.9);
+    ctx.stroke();
+  } else if (arc.kind === 'thunderRing') {
+    // 秦琼: golden door-god ward seal + radial thunderbolts
+    const r = arc.radius * (1.15 - ratio * 0.25);
+    ctx.strokeStyle = '#FFD04A';
+    ctx.lineWidth = Math.max(3, 10 * ratio);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(2, 4 * ratio);
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r * 0.55, Math.sin(ang) * r * 0.55);
+      ctx.lineTo(Math.cos(ang + 0.12) * r * 0.82, Math.sin(ang + 0.12) * r * 0.82);
+      ctx.lineTo(Math.cos(ang) * r * 1.15, Math.sin(ang) * r * 1.15);
+      ctx.stroke();
+    }
+  } else if (arc.kind === 'tacticalArray') {
+    // 韩信: rotating jade-gold strategist array pillar & geometric diamond sigil
+    const r = arc.radius * (1.1 - ratio * 0.15);
+    const w = arc.thickness * ratio * 0.9;
+    const g = ctx.createLinearGradient(0, -r, 0, 20);
+    g.addColorStop(0, 'rgba(78, 196, 216, 0)');
+    g.addColorStop(0.5, '#4EC4D8');
+    g.addColorStop(1, '#FFF4C8');
+    ctx.fillStyle = g;
+    ctx.fillRect(-w * 0.5, -r, w, r + 20);
+    ctx.strokeStyle = '#E0B24C';
+    ctx.lineWidth = 3.5 * ratio;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(w * 1.2, -r * 0.42);
+    ctx.lineTo(0, -r * 0.24);
+    ctx.lineTo(-w * 1.2, -r * 0.42);
+    ctx.closePath();
+    ctx.stroke();
+  } else {
+    // Tapered ink brush slash arc
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = arc.thickness * ratio;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 0, arc.radius, arc.startAngle, arc.endAngle, arc.startAngle > arc.endAngle);
+    ctx.stroke();
+
+    ctx.strokeStyle = arc.accent || '#FFF6DE';
+    ctx.lineWidth = Math.max(2, arc.thickness * ratio * 0.3);
+    ctx.beginPath();
+    ctx.arc(0, 0, arc.radius + 3, arc.startAngle, arc.endAngle, arc.startAngle > arc.endAngle);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+export function drawProjectile(ctx, p, time) {
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  const facing = p.vx >= 0 ? 1 : -1;
+  ctx.scale(facing, 1);
+
+  if (p.kind === 'dragonWave') {
+    // 青龙啸天: undulating serpentine jade dragon head + flowing energy spine + golden crest
+    const wave = Math.sin(time * 20) * 14;
+    const g = ctx.createLinearGradient(-p.w * 0.65, 0, p.w * 0.55, 0);
+    g.addColorStop(0, 'rgba(34, 199, 142, 0)');
+    g.addColorStop(0.4, p.color);
+    g.addColorStop(0.85, '#9AFCD6');
+    g.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.65, -p.h * 0.50);
+    ctx.quadraticCurveTo(p.w * 0.72, wave, -p.w * 0.65, p.h * 0.50);
+    ctx.quadraticCurveTo(p.w * 0.08, wave * 0.4, -p.w * 0.65, -p.h * 0.50);
+    ctx.closePath();
+    ctx.fill();
+
+    // Flowing jade dragon spine ribbons
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 4.5;
+    for (let s = -1; s <= 1; s++) {
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.72, s * 28);
+      ctx.bezierCurveTo(-p.w * 0.25, s * 44 + wave, p.w * 0.12, s * 14 - wave, p.w * 0.48, wave * 0.25);
+      ctx.stroke();
+    }
+    // Dragon eye glint
+    ctx.fillStyle = '#FFE98A';
+    ctx.beginPath();
+    ctx.arc(p.w * 0.22, -16 + wave * 0.2, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.kind === 'spearBeam') {
+    // 怒发冲冠: blazing crimson-azure piercing storm lance with shock cones
+    const pulse = 1 + Math.sin(time * 32) * 0.12;
+    const g = ctx.createLinearGradient(-p.w * 0.7, 0, p.w * 0.6, 0);
+    g.addColorStop(0, 'rgba(59, 126, 192, 0)');
+    g.addColorStop(0.45, p.color);
+    g.addColorStop(0.8, '#E85348');
+    g.addColorStop(1, '#FFFDF0');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.7, -38 * pulse);
+    ctx.lineTo(p.w * 0.58, 0);
+    ctx.lineTo(-p.w * 0.7, 38 * pulse);
+    ctx.closePath();
+    ctx.fill();
+
+    // Trailing shock cone rings
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 3.5;
+    [-p.w * 0.18, -p.w * 0.44].forEach((rx, idx) => {
+      ctx.beginPath();
+      ctx.ellipse(rx, 0, 12, (34 + idx * 14) * pulse, 0, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.stroke();
+    });
+  } else if (p.kind === 'wolfLance') {
+    // 封狼居胥 (霍去病): Golden-crimson Han cavalry lance with fluttering red banner tail
+    const pf = Math.sin(time * 24) * 8;
+    ctx.fillStyle = '#B82A24';
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.1, 0);
+    ctx.lineTo(-p.w * 0.65, -18 + pf);
+    ctx.lineTo(-p.w * 0.48, pf * 0.4);
+    ctx.lineTo(-p.w * 0.68, 22 + pf);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FF9E36';
+    ctx.fillRect(-p.w * 0.55, -3.5, p.w * 0.72, 7);
+    ctx.fillStyle = '#FFF5D8';
+    ctx.strokeStyle = '#9E2420';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.w * 0.12, -13);
+    ctx.lineTo(p.w * 0.58, 0);
+    ctx.lineTo(p.w * 0.12, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'blossomSpear') {
+    // 大破天门 (穆桂英): Spinning 5-petal pear-blossom dart aura
+    ctx.save();
+    ctx.rotate(time * 16);
+    for (let i = 0; i < 5; i++) {
+      ctx.rotate((Math.PI * 2) / 5);
+      ctx.fillStyle = i % 2 === 0 ? '#FF5E82' : '#FFD4E0';
+      ctx.beginPath();
+      ctx.ellipse(p.h * 0.26, 0, p.h * 0.28, p.h * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#FFE68A';
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (p.kind === 'goldMace') {
+    // 撒手锏/双锏荡魔 (秦琼): Spinning gilded tiger-head mace crackling with thunder
+    ctx.save();
+    ctx.rotate(time * 18);
+    ctx.fillStyle = '#FFD04A';
+    ctx.strokeStyle = '#1E150A';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-p.w * 0.42, -7, p.w * 0.84, 14);
+    ctx.strokeRect(-p.w * 0.42, -7, p.w * 0.84, 14);
+    ctx.fillStyle = '#B83428';
+    ctx.fillRect(-8, -12, 16, 24);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.h * 0.48, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  } else if (p.kind === 'lanternSword') {
+    // 醉里挑灯/沙场秋点兵 (辛弃疾): Flying Longquan sword glowing jade-cyan with amber lantern flame
+    const fl = Math.sin(time * 30) * 6;
+    ctx.fillStyle = '#E88A38';
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.18, 0);
+    ctx.lineTo(-p.w * 0.62, -16 + fl);
+    ctx.lineTo(-p.w * 0.46, 0);
+    ctx.lineTo(-p.w * 0.62, 16 - fl);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#E0B24C';
+    ctx.fillRect(-p.w * 0.22, -14, 7, 28);
+    ctx.fillStyle = '#EFFFFC';
+    ctx.strokeStyle = '#38B6A8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.15, -8);
+    ctx.lineTo(p.w * 0.44, -6);
+    ctx.lineTo(p.w * 0.62, 0);
+    ctx.lineTo(p.w * 0.44, 6);
+    ctx.lineTo(-p.w * 0.15, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'fireDragon') {
+    // 火龙出水 (戚继光): Ming bronze dragon-headed fire-rocket blasting thick orange exhaust!
+    const flicker = 1 + Math.sin(time * 36) * 0.2;
+    const fg = ctx.createLinearGradient(-p.w * 0.78, 0, 0, 0);
+    fg.addColorStop(0, 'rgba(255, 80, 20, 0)');
+    fg.addColorStop(0.55, '#FF7836');
+    fg.addColorStop(1, '#FFF4A8');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.78 * flicker, 0);
+    ctx.lineTo(-p.w * 0.12, -20 * flicker);
+    ctx.lineTo(-p.w * 0.12, 20 * flicker);
+    ctx.closePath();
+    ctx.fill();
+    // Rocket barrel body
+    ctx.fillStyle = '#2A3648';
+    ctx.strokeStyle = '#DFB054';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-p.w * 0.18, -11, p.w * 0.56, 22);
+    ctx.strokeRect(-p.w * 0.18, -11, p.w * 0.56, 22);
+    // Fiery dragon nosecone
+    ctx.fillStyle = '#D93B2B';
+    ctx.beginPath();
+    ctx.moveTo(p.w * 0.36, -13);
+    ctx.lineTo(p.w * 0.62, 0);
+    ctx.lineTo(p.w * 0.36, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'petalBolt') {
+    const pulse = 1 + Math.sin(time * 28) * 0.14;
+    const g = ctx.createLinearGradient(-p.w * 0.5, 0, p.w * 0.5, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.55, p.color);
+    g.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.55, -p.h * 0.28 * pulse);
+    ctx.lineTo(p.w * 0.52, 0);
+    ctx.lineTo(-p.w * 0.55, p.h * 0.28 * pulse);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// Helper: draw an enlarged spectral phantom avatar of any general swinging a colossal weapon!
+function _drawSpectralPhantom(ctx, f, x, y, facing, scaleFactor, alpha, tintColor, weaponAngle, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing * scaleFactor, scaleFactor);
+  ctx.globalAlpha = alpha;
+  const pal = f.data.palette;
+  // Soft glowing aura backdrop behind phantom
+  const ag = ctx.createRadialGradient(0, -80, 12, 0, -80, 115);
+  ag.addColorStop(0, tintColor);
+  ag.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath();
+  ctx.arc(0, -80, 115, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawBackCape(ctx, f.id, pal, 0, 0, Math.sin(time * 8) * 10, time);
+  // Stylized upper torso & armor silhouette
+  ctx.fillStyle = tintColor;
+  ctx.strokeStyle = pal.accent;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-26, -96);
+  ctx.lineTo(26, -96);
+  ctx.lineTo(20, -48);
+  ctx.lineTo(-20, -48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Head with authentic headgear/beard
+  ctx.save();
+  ctx.translate(0, -48);
+  drawHead(ctx, f.id, pal, pal.accent, Math.sin(time * 6) * 8, time, false);
+  ctx.restore();
+
+  // Colossal weapon swing arm
+  ctx.save();
+  ctx.translate(12, -84);
+  ctx.rotate(weaponAngle);
+  drawWeapon(ctx, f.id, pal, 28, time, Math.sin(time * 10) * 8);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// 12 Completely Unique Full-Screen Cinematic Ultimate Set-Pieces (not just projectile spam!)
+export function drawUltimateSetpiece(ctx, f, opp, time) {
+  const dur = Math.max(0.5, f.stateDur || 1.54);
+  const p = Math.max(0, Math.min(1, f.stateTime / dur));
+  const fade = Math.min(1, p * 5.0, (1 - p) * 3.2);
+  const dir = f.facing;
+  const id = f.id;
+  const gx = WORLD.groundY;
+
+  ctx.save();
+
+  // Signature Full-Screen Atmospheric Domain & Giant Calligraphy Emblem (instant 0.1s recognition for all 12 ultimates!)
+  const ULT_THEMES = {
+    xiangyu:   { bg: 'rgba(68, 12, 10, 0.54)',  ring: '#FF5430', text: '霸',     sub: '力拔山兮' },
+    guanyu:    { bg: 'rgba(8, 44, 34, 0.56)',   ring: '#38F2B0', text: '武圣',   sub: '青龙啸天' },
+    yuefei:    { bg: 'rgba(26, 36, 52, 0.56)',  ring: '#98D8FF', text: '还我河山', sub: '满江红' },
+    mulan:     { bg: 'rgba(38, 16, 46, 0.54)',  ring: '#FF86A8', text: '朔月',   sub: '木兰花斩' },
+    lvbu:      { bg: 'rgba(28, 10, 48, 0.60)',  ring: '#B874FF', text: '无双',   sub: '鬼神降世' },
+    huoqubing: { bg: 'rgba(54, 34, 12, 0.54)',  ring: '#FFD466', text: '冠军',   sub: '封狼居胥' },
+    baiqi:     { bg: 'rgba(42, 6, 12, 0.62)',   ring: '#FF3848', text: '杀神',   sub: '长平剑冢' },
+    muguiying: { bg: 'rgba(34, 18, 54, 0.54)',  ring: '#D8A6FF', text: '天门',   sub: '破阵飞花' },
+    qinqiong:  { bg: 'rgba(54, 38, 10, 0.56)',  ring: '#FFE878', text: '门神',   sub: '金锏镇岳' },
+    xinqiji:   { bg: 'rgba(18, 22, 40, 0.58)',  ring: '#FFAA48', text: '破阵',   sub: '醉里挑灯' },
+    hanxin:       { bg: 'rgba(10, 28, 44, 0.58)',  ring: '#56E2FF', text: '兵仙',   sub: '十面埋伏' },
+    qijiguang:    { bg: 'rgba(8, 34, 48, 0.58)',   ring: '#48F0D8', text: '定海',   sub: '沧溟一闪' },
+    licunxiao:    { bg: 'rgba(64, 18, 10, 0.58)',  ring: '#FF7A36', text: '飞虎',   sub: '将不过李' },
+    xuerengui:    { bg: 'rgba(14, 34, 56, 0.56)',  ring: '#84E2FF', text: '定天山', sub: '白袍神射' },
+    yangzaixing:  { bg: 'rgba(68, 10, 14, 0.60)',  ring: '#FF5444', text: '血战',   sub: '小商忠魂' },
+    changyuchun:  { bg: 'rgba(62, 26, 8, 0.56)',   ring: '#FFC442', text: '十万',   sub: '采石破阵' },
+    liguang:      { bg: 'rgba(46, 26, 12, 0.56)',  ring: '#FFD468', text: '飞将',   sub: '没羽射石' },
+    zhaokuangyin: { bg: 'rgba(54, 38, 8, 0.58)',   ring: '#FFE878', text: '盘龙',   sub: '定四百州' },
+  };
+  const th = ULT_THEMES[id];
+  if (th) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+
+    // Giant rotating totem seal + monumental calligraphy watermark in sky
+    const tx = 640, ty = 228;
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.strokeStyle = th.ring;
+    ctx.globalAlpha = fade * 0.42;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([18, 12]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 148 + p * 36, time * 0.9, time * 0.9 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = fade * 0.24;
+    ctx.fillStyle = th.ring;
+    ctx.font = `900 ${th.text.length >= 4 ? 76 : th.text.length === 2 ? 112 : 148}px "Songti SC", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(th.text, 0, 4);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  if (id === 'guanyu') {
+    // 关羽 · 青龙啸天: Towering 3.0x spectral phantom Guan Yu raises colossal 青龙偃月刀 and cleaves straight down!
+    const swing = p < 0.28 ? -2.2 : p < 0.56 ? -2.2 + ((p - 0.28) / 0.28) * 3.25 : 1.05;
+    _drawSpectralPhantom(ctx, f, f.x - dir * 65, gx + 10, dir, 3.0, fade * 0.72, '#22C78E', swing, time);
+    if (p > 0.36 && p < 0.88) {
+      const sp = (p - 0.36) / 0.52;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.92;
+      ctx.translate(f.x + dir * 40, gx - 110);
+      ctx.scale(dir, 1);
+      ctx.strokeStyle = '#38F2B0';
+      ctx.lineWidth = 48 * (1 - sp * 0.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, 290 + sp * 110, -2.0, 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = '#FFF7D6';
+      ctx.lineWidth = 14 * (1 - sp * 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === 'xiangyu') {
+    // 项羽 · 霸王卸甲: Giant 3.1x crimson-obsidian Xiang Yu slams giant 天龙破城戟 into the arena floor!
+    const jumpY = p < 0.32 ? -Math.sin((p / 0.32) * Math.PI * 0.5) * 90 : -90 * Math.max(0, 1 - (p - 0.32) / 0.16);
+    const angle = p < 0.34 ? -2.35 : Math.min(1.38, -2.35 + ((p - 0.34) / 0.18) * 3.73);
+    _drawSpectralPhantom(ctx, f, f.x - dir * 30, gx + 12 + jumpY, dir, 3.15, fade * 0.75, '#D93B2B', angle, time);
+    if (p > 0.44) {
+      const sp = (p - 0.44) / 0.56;
+      const sx = f.x + dir * 130;
+      const pg = ctx.createLinearGradient(sx, gx, sx, gx - 420);
+      pg.addColorStop(0, 'rgba(255, 88, 36, 0.9)');
+      pg.addColorStop(0.5, 'rgba(255, 196, 84, 0.6)');
+      pg.addColorStop(1, 'rgba(224, 60, 40, 0)');
+      ctx.globalAlpha = (1 - sp) * 0.95;
+      ctx.fillStyle = pg;
+      ctx.fillRect(sx - 95 * (1 - sp * 0.4), gx - 420, 190 * (1 - sp * 0.4), 420);
+    }
+  } else if (id === 'yuefei') {
+    // 岳飞 · 怒发冲冠: 9 giant shimmering silver-azure 沥泉神枪 rain diagonally from the sky around the enemy!
+    for (let i = 0; i < 9; i++) {
+      const delay = i * 0.06;
+      const lp = Math.max(0, Math.min(1, (p - delay) / 0.28));
+      if (lp <= 0) continue;
+      const tx = opp.x + (i - 4) * 58;
+      const startX = tx - dir * 240;
+      const startY = -60;
+      const curX = startX + (tx - startX) * lp;
+      const curY = startY + (gx - startY) * lp;
+      ctx.save();
+      ctx.globalAlpha = fade * (lp >= 1 ? 0.85 : 0.98);
+      ctx.translate(curX, curY);
+      ctx.rotate(Math.atan2(gx - startY, tx - startX));
+      ctx.fillStyle = '#4A89C4';
+      ctx.fillRect(-150, -4, 150, 8);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(44, 0);
+      ctx.lineTo(0, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#D93B33';
+      ctx.fillRect(-28, -9, 14, 18);
+      ctx.restore();
+    }
+  } else if (id === 'mulan') {
+    // 花木兰 · 铁衣寒光: Huge pale-silver full moon eclipse + 6 razor-sharp screen-spanning cross cuts!
+    ctx.save();
+    ctx.globalAlpha = fade * 0.85;
+    const mg = ctx.createRadialGradient(640, 210, 24, 640, 210, 155);
+    mg.addColorStop(0, '#FFF8EE');
+    mg.addColorStop(0.72, '#F2D2C8');
+    mg.addColorStop(1, 'rgba(224, 82, 72, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(640, 210, 155, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp dark eclipse crescent ring
+    ctx.strokeStyle = '#FF5C52';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(640, 210, 118, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    const angles = [-0.45, 0.52, -1.05, 0.12, 1.15, -0.18];
+    angles.forEach((ang, idx) => {
+      const start = 0.14 + idx * 0.09;
+      if (p > start && p < start + 0.34) {
+        const sp = (p - start) / 0.34;
+        ctx.save();
+        ctx.translate(opp.x, opp.y - 80);
+        ctx.rotate(ang);
+        ctx.globalAlpha = (1 - sp) * 0.96;
+        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FF5C52';
+        ctx.fillRect(-460, -7 * (1 - sp * 0.7), 920, 14 * (1 - sp * 0.7));
+        ctx.restore();
+      }
+    });
+  } else if (id === 'lvbu') {
+    // 吕布 · 鬼神降临: Gigantic 3.2x violet-crimson demon-god Lu Bu + jagged sky lightning bolts!
+    const swing = p < 0.3 ? -2.0 : -2.0 + ((p - 0.3) / 0.5) * 3.1;
+    _drawSpectralPhantom(ctx, f, 640 - dir * 120, gx + 18, dir, 3.2, fade * 0.70, '#9E1F54', swing, time);
+    for (let i = 0; i < 4; i++) {
+      const st = 0.18 + i * 0.18;
+      if (p > st && p < st + 0.24) {
+        const bx = opp.x + (i - 1.5) * 95;
+        ctx.save();
+        ctx.globalAlpha = (1 - (p - st) / 0.24) * 0.98;
+        ctx.strokeStyle = i % 2 === 0 ? '#FF385C' : '#FFE88A';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 28, 130);
+        ctx.lineTo(bx - 22, 260);
+        ctx.lineTo(bx + 34, 390);
+        ctx.lineTo(bx, gx);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  } else if (id === 'huoqubing') {
+    // 霍去病 · 封狼居胥: Thundering spectral line of golden-red Han cavalry charging across the whole arena!
+    const startX = dir > 0 ? -180 : 1460;
+    const endX = dir > 0 ? 1480 : -200;
+    const chargeX = startX + (endX - startX) * Math.min(1, p * 1.15);
+    // Sweeping golden desert sandstorm wave
+    ctx.save();
+    ctx.globalAlpha = fade * 0.42;
+    ctx.fillStyle = '#E8922E';
+    ctx.fillRect(0, gx - 120, WORLD.width, 128);
+    ctx.restore();
+    for (let i = 0; i < 5; i++) {
+      const hx = chargeX - dir * i * 115;
+      const hy = gx - 6 - Math.abs(Math.sin(time * 18 + i)) * 18;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.scale(dir, 1);
+      ctx.globalAlpha = fade * (0.85 - i * 0.1);
+      // Stylized spectral Han warhorse + rider silhouette
+      ctx.fillStyle = i % 2 === 0 ? '#FFD05E' : '#E8532E';
+      ctx.beginPath();
+      ctx.roundRect(-42, -52, 74, 30, 10);
+      ctx.fill();
+      ctx.fillRect(22, -74, 22, 26); // horse head
+      ctx.fillRect(-36, -24, 10, 24);
+      ctx.fillRect(14, -24, 10, 24);
+      // Rider + lowered cavalry lance + red banner
+      ctx.fillStyle = '#FFF5D0';
+      ctx.fillRect(-14, -92, 20, 42);
+      ctx.fillRect(-4, -78, 128, 6);
+      ctx.fillStyle = '#C9322C';
+      ctx.beginPath();
+      ctx.moveTo(64, -78);
+      ctx.lineTo(14, -108);
+      ctx.lineTo(24, -78);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (id === 'baiqi') {
+    // 白起 · 坑杀千军: 5 gigantic obsidian Qin greatswords erupt straight upward out of the earth!
+    const offsets = [-220, -110, 0, 110, 220];
+    offsets.forEach((ox, idx) => {
+      const delay = 0.12 + idx * 0.12;
+      const rp = Math.max(0, Math.min(1, (p - delay) / 0.22));
+      if (rp <= 0) return;
+      const sx = Math.max(110, Math.min(1170, opp.x + ox));
+      const h = (idx === 2 ? 320 : 250) * rp;
+      const w = idx === 2 ? 46 : 34;
+      ctx.save();
+      ctx.globalAlpha = fade * 0.92;
+      ctx.fillStyle = '#252126';
+      ctx.strokeStyle = '#FF3838';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx - w * 0.5, gx + 10);
+      ctx.lineTo(sx - w * 0.42, gx - h * 0.8);
+      ctx.lineTo(sx, gx - h);
+      ctx.lineTo(sx + w * 0.42, gx - h * 0.8);
+      ctx.lineTo(sx + w * 0.5, gx + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#E8B84A';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, gx);
+      ctx.lineTo(sx, gx - h * 0.88);
+      ctx.stroke();
+      ctx.restore();
+    });
+  } else if (id === 'muguiying') {
+    // 穆桂英 · 大破天门: Huge rotating golden heaven-gate mandala beneath the opponent + ascending blooming petals!
+    ctx.save();
+    ctx.translate(opp.x, gx - 6);
+    ctx.scale(1, 0.36);
+    ctx.rotate(time * 2.4);
+    ctx.globalAlpha = fade * 0.92;
+    const r = 180 + Math.sin(p * Math.PI) * 50;
+    ctx.strokeStyle = '#FFE68A';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF5E82';
+    ctx.lineWidth = 5;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Giant blooming pear-blossom rising from the mandala center
+    if (p > 0.35) {
+      const sp = (p - 0.35) / 0.65;
+      ctx.save();
+      ctx.translate(opp.x, gx - 110 - sp * 120);
+      ctx.rotate(time * 3);
+      ctx.globalAlpha = (1 - sp * 0.7) * 0.92;
+      for (let i = 0; i < 5; i++) {
+        ctx.rotate((Math.PI * 2) / 5);
+        ctx.fillStyle = i % 2 === 0 ? '#FF5E82' : '#FFE4EC';
+        ctx.beginPath();
+        ctx.ellipse(65, 0, 70, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  } else if (id === 'qinqiong') {
+    // 秦琼 · 双锏荡魔: Glowing sacred Tang golden gate arch + colossal 2.9x golden door-god Qin Qiong!
+    ctx.save();
+    ctx.globalAlpha = fade * 0.65;
+    ctx.strokeStyle = '#FFD04A';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(f.x - 165, gx - 350, 330, 350);
+    ctx.fillStyle = 'rgba(255, 208, 74, 0.14)';
+    ctx.fillRect(f.x - 165, gx - 350, 330, 350);
+    ctx.restore();
+    const maceSwing = p < 0.3 ? -1.8 : -1.8 + ((p - 0.3) / 0.45) * 2.8;
+    _drawSpectralPhantom(ctx, f, f.x - dir * 20, gx + 8, dir, 2.9, fade * 0.78, '#FFD04A', maceSwing, time);
+    if (p > 0.48 && p < 0.88) {
+      const sp = (p - 0.48) / 0.40;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.92;
+      ctx.strokeStyle = '#FFF6C8';
+      ctx.lineWidth = 14 * (1 - sp);
+      ctx.beginPath();
+      ctx.arc(f.x + dir * 70, gx - 110, 80 + sp * 280, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === 'xinqiji') {
+    // 辛弃疾 · 沙场秋点兵: Floating warm autumn camp lanterns + giant falling cyan-gold 龙泉长剑!
+    for (let i = 0; i < 8; i++) {
+      const lx = 140 + i * 145 + Math.sin(time * 2 + i) * 18;
+      const ly = gx - 60 - ((p * 280 + i * 52) % 360);
+      ctx.save();
+      ctx.globalAlpha = fade * 0.88;
+      ctx.fillStyle = '#E88A38';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 10, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF6C0';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Giant translucent Longquan sword descending diagonally onto opponent
+    const sp = Math.max(0, Math.min(1, (p - 0.12) / 0.52));
+    const sx = opp.x - dir * 180 * (1 - sp);
+    const sy = -140 + (gx - 60 + 140) * sp;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.94;
+    ctx.translate(sx, sy);
+    ctx.rotate(dir > 0 ? 1.15 : Math.PI - 1.15);
+    ctx.fillStyle = '#E0B24C';
+    ctx.fillRect(-130, -34, 16, 68);
+    ctx.fillStyle = '#EFFFFC';
+    ctx.strokeStyle = '#38B6A8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-114, -18);
+    ctx.lineTo(130, -14);
+    ctx.lineTo(175, 0);
+    ctx.lineTo(130, 14);
+    ctx.lineTo(-114, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  } else if (id === 'hanxin') {
+    // 韩信 · 多多益善: 4 towering Han war-banners surrounding the enemy + glowing cyan ambush formation grid!
+    const chars = ['汉', '谋', '围', '破'];
+    const pos = [-170, -75, 75, 170];
+    ctx.save();
+    ctx.globalAlpha = fade * 0.85;
+    ctx.strokeStyle = '#4EC4D8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(opp.x - 170, gx - 10);
+    ctx.lineTo(opp.x + 170, gx - 10);
+    ctx.moveTo(opp.x - 170, gx - 210);
+    ctx.lineTo(opp.x + 170, gx - 210);
+    ctx.stroke();
+    pos.forEach((ox, idx) => {
+      const bx = Math.max(110, Math.min(1170, opp.x + ox));
+      const drop = Math.min(1, (p - idx * 0.06) / 0.2);
+      if (drop <= 0) return;
+      const topY = -80 + (gx - 240 + 80) * drop;
+      ctx.fillStyle = '#E0B24C';
+      ctx.fillRect(bx - 3, topY, 6, gx - topY);
+      ctx.fillStyle = '#1E3B4A';
+      ctx.strokeStyle = '#E0B24C';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(bx - 22, topY, 44, 72);
+      ctx.strokeRect(bx - 22, topY, 44, 72);
+      ctx.fillStyle = '#FFF6D0';
+      ctx.font = 'bold 28px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(chars[idx], bx, topY + 36);
+    });
+    ctx.restore();
+  } else if (id === 'qijiguang') {
+    // 戚继光 · 荡平海疆: Roaring indigo-white sea wave sweeping across the arena + grand horizontal odachi flash!
+    const wx = (dir > 0 ? -300 : 1580) + (dir > 0 ? 1800 : -1800) * p;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.78;
+    const wg = ctx.createLinearGradient(0, gx - 190, 0, gx + 10);
+    wg.addColorStop(0, 'rgba(230, 248, 255, 0.92)');
+    wg.addColorStop(0.45, '#2A6294');
+    wg.addColorStop(1, '#142B48');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(wx - dir * 380, gx + 10);
+    ctx.quadraticCurveTo(wx - dir * 120, gx - 210, wx + dir * 180, gx - 40);
+    ctx.lineTo(wx + dir * 240, gx + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // Final blazing horizontal Ming iaijutsu slash through the ocean wave
+    if (p > 0.56 && p < 0.92) {
+      const sp = (p - 0.56) / 0.36;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.96;
+      ctx.fillStyle = '#FF7836';
+      ctx.fillRect(0, gx - 110, WORLD.width, 34 * (1 - sp * 0.7));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, gx - 98, WORLD.width, 10 * (1 - sp * 0.7));
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+// Shared ink-wash / retro 16-bit pixel portrait used on Select screen, HUD avatars, and Ultimate cut-ins
+export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = false) {
+  const pal = general.palette;
+  if (pixelMode) {
+    const PSIZE = 48;
+    if (!_portraitPixelCanvas) {
+      _portraitPixelCanvas = createOffscreenCanvas(PSIZE, PSIZE);
+      _portraitPixelCtx = _portraitPixelCanvas.getContext('2d');
+      if (_portraitPixelCtx) _portraitPixelCtx.imageSmoothingEnabled = false;
+    }
+    const pctx = _portraitPixelCtx;
+    if (pctx) {
+      pctx.save();
+      pctx.setTransform(1, 0, 0, 1, 0, 0);
+      pctx.clearRect(0, 0, PSIZE, PSIZE);
+      // Warm retro backdrop
+      const bg = pctx.createLinearGradient(0, 0, 0, PSIZE);
+      bg.addColorStop(0, '#E8DEC8');
+      bg.addColorStop(1, pal.secondary);
+      pctx.fillStyle = bg;
+      pctx.fillRect(0, 0, PSIZE, PSIZE);
+
+      pctx.translate(PSIZE * 0.5, PSIZE * 0.69);
+      pctx.scale(facing * (PSIZE * 0.5 / 38), PSIZE * 0.5 / 38);
+      pctx.fillStyle = pal.primary;
+      pctx.strokeStyle = pal.ink;
+      pctx.lineWidth = 2.6;
+      pctx.beginPath();
+      pctx.ellipse(0, 12, 30, 22, 0, Math.PI, 0, true);
+      pctx.closePath();
+      pctx.fill();
+      pctx.stroke();
+
+      pctx.save();
+      pctx.translate(0, 48);
+      drawHead(pctx, general.id, pal, pal.ink, 0, 0, false);
+      pctx.restore();
+      pctx.restore();
+
+      const sz = Math.round(radius * 2);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(_portraitPixelCanvas, cx - radius, cy - radius, sz, sz);
+      ctx.restore();
+      return;
+    }
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Warm parchment-gold heroic portrait backdrop with subtle vignette
+  const bg = ctx.createRadialGradient(cx + radius * 0.15, cy - radius * 0.25, radius * 0.08, cx, cy, radius * 1.15);
+  bg.addColorStop(0, '#F4EAD2');
+  bg.addColorStop(0.55, pal.glow || '#C89844');
+  bg.addColorStop(1, pal.secondary || '#1E1510');
+  ctx.fillStyle = bg;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+  // Soft dark rim glow for portrait pop
+  const vig = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.05);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(14, 9, 6, 0.52)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+  // Ornate Shoulders & Armor Collar Bust
+  ctx.translate(cx, cy + radius * 0.42);
+  ctx.scale(facing * (radius / 36), radius / 36);
+
+  // Back cape drape
+  ctx.fillStyle = pal.secondary || pal.primary;
+  ctx.beginPath();
+  ctx.ellipse(-6, 14, 34, 24, 0, Math.PI, 0, true);
+  ctx.fill();
+
+  // Armored chest & pauldrons
+  const shG = ctx.createLinearGradient(-28, -8, 28, 22);
+  shG.addColorStop(0, pal.secondary || pal.primary);
+  shG.addColorStop(0.5, pal.primary);
+  shG.addColorStop(1, pal.accent || pal.primary);
+  ctx.fillStyle = shG;
+  ctx.strokeStyle = pal.ink || '#16100C';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 31, 21, 0, Math.PI, 0, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Gilt collar trim
+  ctx.strokeStyle = pal.accent || '#E5BE6E';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 2, 13, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+
+  // High-detail Head scaled up with crisp anti-aliasing
+  ctx.save();
+  ctx.translate(0, 48);
+  drawHead(ctx, general.id, pal, pal.ink || '#16100C', 0, 0, false);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// High-Detail Collectible Card Half-Body Portrait for the Royal Armory ("立绘特写" mode!)
+export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1) {
+  const pal = general.palette;
+  const ink = pal.ink || '#18110E';
+  const sway = Math.sin(time * 2.4) * 5;
+  const breath = Math.sin(time * 2.8) * 2.5;
+
+  ctx.save();
+  ctx.translate(cx, cy + breath);
+  ctx.scale(facing * scale, scale);
+
+  // 1. Diagonal iconic weapon gleaming behind shoulder (with Weapon Skin glow!)
+  ctx.save();
+  ctx.translate(-8, 12);
+  ctx.rotate(-0.88 + Math.sin(time * 1.6) * 0.03);
+  ctx.scale(0.88, 0.88);
+  drawWeapon(ctx, general.id, pal, 0, time, sway, general.weaponSkin || null);
+  ctx.restore();
+
+  // 2. Sweeping heroic silk cape behind shoulders
+  ctx.save();
+  const capeG = ctx.createLinearGradient(-48, -20, 42, 72);
+  capeG.addColorStop(0, pal.secondary || pal.primary);
+  capeG.addColorStop(0.6, pal.primary);
+  capeG.addColorStop(1, '#120C09');
+  ctx.fillStyle = capeG;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-26, -12);
+  ctx.quadraticCurveTo(-56 + sway * 0.6, 26, -48 + sway, 68);
+  ctx.lineTo(44 + sway * 0.4, 68);
+  ctx.quadraticCurveTo(46, 22, 26, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Sculpted Armored Torso & Layered Pauldrons (兽吞肩甲 + 战袍翻领)
+  ctx.save();
+  const bodyG = ctx.createLinearGradient(-32, -16, 32, 66);
+  bodyG.addColorStop(0, pal.primary);
+  bodyG.addColorStop(0.55, pal.secondary || pal.primary);
+  bodyG.addColorStop(1, '#1A130E');
+  ctx.fillStyle = bodyG;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-34, 66);
+  ctx.quadraticCurveTo(-38, 14, -24, -10);
+  ctx.lineTo(24, -10);
+  ctx.quadraticCurveTo(38, 14, 34, 66);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Crossed lacquer breastplate sash & gold trim
+  ctx.strokeStyle = pal.accent || '#E5BE6E';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(-18, -8);
+  ctx.lineTo(14, 36);
+  ctx.moveTo(18, -8);
+  ctx.lineTo(-14, 36);
+  ctx.stroke();
+
+  // Center bronze chest mirror (护心镜) with specular gleam
+  const mirG = ctx.createRadialGradient(-2, 16, 2, 0, 18, 13);
+  mirG.addColorStop(0, '#FFF6D4');
+  mirG.addColorStop(0.5, pal.accent || '#D8A642');
+  mirG.addColorStop(1, '#6E4C18');
+  ctx.fillStyle = mirG;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 18, 11.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Twin Layered Shoulder Pauldrons
+  const drawPauldron = (px, dir) => {
+    ctx.save();
+    ctx.translate(px, 2);
+    ctx.fillStyle = pal.primary;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 13, dir * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Highlight ridge
+    ctx.strokeStyle = 'rgba(255, 244, 200, 0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, -2, 11, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawPauldron(-28, -1);
+  drawPauldron(28, 1);
+
+  // High-collar trim around neck
+  ctx.fillStyle = pal.trim || pal.accent || '#C99B3B';
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-15, -12);
+  ctx.quadraticCurveTo(0, -1, 15, -12);
+  ctx.lineTo(12, -4);
+  ctx.quadraticCurveTo(0, 5, -12, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Enlarged High-Detail Head & Iconic Headgear (1.36x focal emphasis!)
+  ctx.save();
+  ctx.translate(0, 62);
+  ctx.scale(1.36, 1.36);
+  drawHead(ctx, general.id, pal, ink, sway, time, false);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// Cinematic Entrance Hero Face Close-Up (电影级精致面部特写，融合在真实战场画面中)
+export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
+  if (!general) return;
+  const pal = general.palette || {};
+  const ink = pal.ink || '#140E0B';
+  const glow = pal.glow || '#FFE084';
+  const sway = Math.sin(time * 3.8) * 4.5;
+  const r = 92 * scale;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Soft atmospheric aura blending into live stage behind
+  const aura = ctx.createRadialGradient(0, 0, r * 0.45, 0, 0, r * 1.42);
+  aura.addColorStop(0, `${glow}55`);
+  aura.addColorStop(0.65, `${glow}1E`);
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Circular cinematic close-up medallion clipped with dramatic ink-gold depth
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Translucent tinted backdrop so live battlefield lighting bleeds through
+  const bg = ctx.createRadialGradient(0, -r * 0.25, r * 0.1, 0, 0, r * 1.05);
+  bg.addColorStop(0, 'rgba(42, 30, 22, 0.84)');
+  bg.addColorStop(0.65, `${pal.primary || '#1E1612'}CC`);
+  bg.addColorStop(1, 'rgba(12, 8, 6, 0.94)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  // Diagonal dramatic rim light streaks behind head
+  ctx.strokeStyle = `${glow}44`;
+  ctx.lineWidth = 3 * scale;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-r, i * 26 * scale);
+    ctx.lineTo(r, i * 26 * scale - 44 * scale);
+    ctx.stroke();
+  }
+
+  // Ultra-detailed enlarged head + shoulders close-up (drawHead internally translates by (2, -66))
+  ctx.save();
+  ctx.scale(facing * scale * 2.25, scale * 2.25);
+  // High armored collar & shoulders base right under chin (chin is near y = +20)
+  ctx.fillStyle = pal.primary || '#2A2018';
+  ctx.beginPath();
+  ctx.ellipse(0, 34, 34, 20, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = pal.accent || '#E5B95C';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Cancel drawHead's internal (2, -66) so face center lands precisely at medallion center (0, +4)
+  ctx.translate(-2, 70);
+  drawHead(ctx, general.id, pal, ink, sway, time, false);
+
+  // Subtle fierce eye-glint star flash sweeping across eye line (local y ≈ -68 -> screen y ≈ +2)
+  const glint = Math.pow(Math.max(0, Math.sin(time * 4.5)), 6);
+  if (glint > 0.1) {
+    ctx.save();
+    ctx.translate(8, -68);
+    ctx.globalAlpha = glint * 0.92;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(0, -5.5); ctx.lineTo(1.3, -1.3);
+    ctx.lineTo(7, 0); ctx.lineTo(1.3, 1.3);
+    ctx.lineTo(0, 5.5); ctx.lineTo(-1.3, 1.3);
+    ctx.lineTo(-7, 0); ctx.lineTo(-1.3, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Warm key-light + cinematic vignette inside close-up lens
+  const lensVig = ctx.createRadialGradient(-r * 0.2 * facing, -r * 0.2, r * 0.25, 0, 0, r);
+  lensVig.addColorStop(0, 'rgba(255, 244, 210, 0.14)');
+  lensVig.addColorStop(0.7, 'rgba(0, 0, 0, 0)');
+  lensVig.addColorStop(1, 'rgba(10, 6, 4, 0.62)');
+  ctx.fillStyle = lensVig;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
+
+  // Ornate double-ring golden-ink medallion rim
+  ctx.strokeStyle = '#140C08';
+  ctx.lineWidth = 6 * scale;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 2 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3.2 * scale;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = 'rgba(255, 245, 212, 0.65)';
+  ctx.lineWidth = 1.2 * scale;
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 6 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+

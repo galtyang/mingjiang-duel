@@ -1,0 +1,11 @@
+{
+  "name": "mingjiang-duel",
+  "version": "1.0.0",
+  "description": "名将破阵 — 中国古代历史名将1v1格斗游戏（支持Web预览与微信小游戏导出）",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 8080",
+    "check": "node --input-type=module -e \"import('./src/data/generals.js'); import('./src/data/stages.js'); import('./src/engine/game.js'); console.log('Modules loaded OK')\""
+  }
+}

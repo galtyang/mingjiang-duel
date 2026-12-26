@@ -1,0 +1,4 @@
+node_modules/
+releases/*.zip
+.DS_Store
+*.log
