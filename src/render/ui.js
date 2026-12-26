@@ -3151,8 +3151,8 @@ export class GameRenderer {
     ctx.shadowBlur = 4;
     ctx.fillText(
       isEn()
-        ? `Armory Collection  ${sp.unlocked} / ${sp.total}  (Armor ${sp.armorUnlocked}/36 · Weapon ${sp.weaponUnlocked}/36)`
-        : `宝阁总收藏  ${sp.unlocked} / ${sp.total} 件  （战甲 ${sp.armorUnlocked}/36 · 神兵 ${sp.weaponUnlocked}/36）`,
+        ? `Armory Collection  ${sp.unlocked} / ${sp.total}  (Armor ${sp.armorUnlocked}/${sp.armorTotal} · Weapon ${sp.weaponUnlocked}/${sp.weaponTotal})`
+        : `宝阁总收藏  ${sp.unlocked} / ${sp.total} 件  （战甲 ${sp.armorUnlocked}/${sp.armorTotal} · 神兵 ${sp.weaponUnlocked}/${sp.weaponTotal}）`,
       W * 0.5,
       barY + barH * 0.5 + 0.5
     );
@@ -3432,7 +3432,7 @@ export class GameRenderer {
     // =========================================================================
     // LAYER 3: Armor / Weapon Dual Tabs + 3 Tiered Skin Cards + Action CTA
     // =========================================================================
-    const tabY = 446, tabW = (W - 36) * 0.5, tabH = 34;
+    const tabY = 426, tabW = (W - 36) * 0.5, tabH = 32;
     const tabs = [
       { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/3)`, x: 14 },
       { id: 'weapon', label: `${t('skinTabWeapon')} (${unlockedWeapons.length}/3)`, x: 22 + tabW },
@@ -3455,8 +3455,8 @@ export class GameRenderer {
       this._addBtn(`skin_tab_${tb.id}`, tb.x, tabY, tabW, tabH, () => game.setSkinPreviewTab(tb.id));
     });
 
-    // 3 Horizontal Tiered Cards (y = 488 .. 604)
-    const cardY = 488, cardH = 114, cardGap = 8;
+    // 3 Horizontal Tiered Cards (y = 466 .. 574)
+    const cardY = 466, cardH = 108, cardGap = 8;
     const cardW = (W - 28 - cardGap * 2) / 3;
     [0, 1, 2].forEach((idx) => {
       const cx = 14 + idx * (cardW + cardGap);
@@ -3530,8 +3530,8 @@ export class GameRenderer {
       });
     });
 
-    // Primary Action Button (y = 612 .. 664)
-    const ctaY = 612, ctaH = 52;
+    // Primary Action Button (y = 582 .. 630)
+    const ctaY = 582, ctaH = 48;
     const dailyCleared = game.isTowerClearedToday();
     ctx.save();
     const ctaG = ctx.createLinearGradient(14, ctaY, 14, ctaY + ctaH);
@@ -3558,7 +3558,7 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isEquipped ? '#C4FFD2' : '#FFF7E4';
-    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.font = `900 18px ${FONT_SERIF}`;
     const ctaMain = isEquipped
       ? `✓ ${t('skinEquipped')}`
       : isUnlocked
@@ -3566,7 +3566,7 @@ export class GameRenderer {
         : dailyCleared
           ? t('clearedToday')
           : t('skinGoDaily');
-    ctx.fillText(ctaMain, W * 0.5, ctaY + 20);
+    ctx.fillText(ctaMain, W * 0.5, ctaY + 18);
 
     ctx.fillStyle = 'rgba(248, 232, 198, 0.84)';
     ctx.font = `500 11px ${FONT_SANS}`;
@@ -3577,7 +3577,7 @@ export class GameRenderer {
         : dailyCleared
           ? t('comeTomorrow')
           : t('skinUnlockHint');
-    ctx.fillText(ctaSub, W * 0.5, ctaY + 39);
+    ctx.fillText(ctaSub, W * 0.5, ctaY + 36);
     ctx.restore();
 
     if (isUnlocked && !isEquipped) {
@@ -3594,11 +3594,11 @@ export class GameRenderer {
     }
 
     // =========================================================================
-    // LAYER 4: Bottom 6x2 General Quick Switcher Strip (y = 674 .. 808)
+    // LAYER 4: Bottom 6x3 General Quick Switcher Strip (18 Generals, y = 638 .. 808)
     // =========================================================================
-    const gx0 = 14, gy0 = 674, gGapX = 6, gGapY = 6;
+    const gx0 = 14, gy0 = 638, gGapX = 6, gGapY = 4;
     const gw = (W - 28 - gGapX * 5) / 6;
-    const gh = 64;
+    const gh = 54;
     GENERALS.forEach((g, i) => {
       const col = i % 6;
       const row = Math.floor(i / 6);
@@ -3617,18 +3617,18 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
 
-      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 22, 18, 1, false);
+      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 18, 15, 1, false);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = active ? '#FFF6D8' : '#DDD0B6';
-      ctx.font = `bold 10.5px ${FONT_SERIF}`;
+      ctx.font = `bold 10px ${FONT_SERIF}`;
       const nm = generalDisplayName(g);
-      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 46);
+      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 38);
 
       ctx.fillStyle = isMax ? '#98F5AC' : gOwned > 2 ? '#FFE68A' : '#9E907C';
-      ctx.font = `700 9.5px ${FONT_SANS}`;
-      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 57);
+      ctx.font = `700 9px ${FONT_SANS}`;
+      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 48);
       ctx.restore();
 
       this._addBtn(`skin_gen_${g.id}`, x, y, gw, gh, () => game.setSkinPreviewGeneral(g.id));

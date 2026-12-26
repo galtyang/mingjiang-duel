@@ -319,12 +319,12 @@ export class DuelGame {
     }
     const unlocked = armorUnlocked + weaponUnlocked;
     const total = armorTotal + weaponTotal;
-    // Collection rank tiers (starts at 24/72 with default armors+weapons)
-    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 28;
-    if (unlocked >= 72) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = 72; }
-    else if (unlocked >= 56) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = 72; }
-    else if (unlocked >= 40) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 56; }
-    else if (unlocked >= 28) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 40; }
+    // Collection rank tiers (starts at 36/108 with default armors+weapons)
+    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 44;
+    if (unlocked >= total) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = total; }
+    else if (unlocked >= 82) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
+    else if (unlocked >= 62) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 82; }
+    else if (unlocked >= 44) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 62; }
     return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
   }
 

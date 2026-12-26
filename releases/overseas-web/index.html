@@ -5165,11 +5165,11 @@ class DuelGame {
     }
     const unlocked = armorUnlocked + weaponUnlocked;
     const total = armorTotal + weaponTotal;
-    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 28;
-    if (unlocked >= 72) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = 72; }
-    else if (unlocked >= 56) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = 72; }
-    else if (unlocked >= 40) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 56; }
-    else if (unlocked >= 28) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 40; }
+    let rank = '初窥门径', rankEn = 'Initiate', rankColor = '#C8B89A', nextAt = 44;
+    if (unlocked >= total) { rank = '天下无双'; rankEn = 'Grandmaster'; rankColor = '#FF784E'; nextAt = total; }
+    else if (unlocked >= 82) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
+    else if (unlocked >= 62) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 82; }
+    else if (unlocked >= 44) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 62; }
     return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
   }
   openSkins(generalId = null, tab = 'armor') {
@@ -13989,8 +13989,8 @@ class GameRenderer {
     ctx.shadowBlur = 4;
     ctx.fillText(
       isEn()
-        ? `Armory Collection  ${sp.unlocked} / ${sp.total}  (Armor ${sp.armorUnlocked}/36 · Weapon ${sp.weaponUnlocked}/36)`
-        : `宝阁总收藏  ${sp.unlocked} / ${sp.total} 件  （战甲 ${sp.armorUnlocked}/36 · 神兵 ${sp.weaponUnlocked}/36）`,
+        ? `Armory Collection  ${sp.unlocked} / ${sp.total}  (Armor ${sp.armorUnlocked}/${sp.armorTotal} · Weapon ${sp.weaponUnlocked}/${sp.weaponTotal})`
+        : `宝阁总收藏  ${sp.unlocked} / ${sp.total} 件  （战甲 ${sp.armorUnlocked}/${sp.armorTotal} · 神兵 ${sp.weaponUnlocked}/${sp.weaponTotal}）`,
       W * 0.5,
       barY + barH * 0.5 + 0.5
     );
@@ -14232,7 +14232,7 @@ class GameRenderer {
       ctx.fillText(`「${weaponInfo.desc}」`, stCx, stY + stH - 27);
     }
     ctx.restore();
-    const tabY = 446, tabW = (W - 36) * 0.5, tabH = 34;
+    const tabY = 426, tabW = (W - 36) * 0.5, tabH = 32;
     const tabs = [
       { id: 'armor', label: `${t('skinTabArmor')} (${unlockedArmors.length}/3)`, x: 14 },
       { id: 'weapon', label: `${t('skinTabWeapon')} (${unlockedWeapons.length}/3)`, x: 22 + tabW },
@@ -14254,7 +14254,7 @@ class GameRenderer {
       ctx.restore();
       this._addBtn(`skin_tab_${tb.id}`, tb.x, tabY, tabW, tabH, () => game.setSkinPreviewTab(tb.id));
     });
-    const cardY = 488, cardH = 114, cardGap = 8;
+    const cardY = 466, cardH = 108, cardGap = 8;
     const cardW = (W - 28 - cardGap * 2) / 3;
     [0, 1, 2].forEach((idx) => {
       const cx = 14 + idx * (cardW + cardGap);
@@ -14314,7 +14314,7 @@ class GameRenderer {
         else game.setWeaponPreviewSkin(idx);
       });
     });
-    const ctaY = 612, ctaH = 52;
+    const ctaY = 582, ctaH = 48;
     const dailyCleared = game.isTowerClearedToday();
     ctx.save();
     const ctaG = ctx.createLinearGradient(14, ctaY, 14, ctaY + ctaH);
@@ -14340,7 +14340,7 @@ class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isEquipped ? '#C4FFD2' : '#FFF7E4';
-    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.font = `900 18px ${FONT_SERIF}`;
     const ctaMain = isEquipped
       ? `✓ ${t('skinEquipped')}`
       : isUnlocked
@@ -14348,7 +14348,7 @@ class GameRenderer {
         : dailyCleared
           ? t('clearedToday')
           : t('skinGoDaily');
-    ctx.fillText(ctaMain, W * 0.5, ctaY + 20);
+    ctx.fillText(ctaMain, W * 0.5, ctaY + 18);
     ctx.fillStyle = 'rgba(248, 232, 198, 0.84)';
     ctx.font = `500 11px ${FONT_SANS}`;
     const ctaSub = isEquipped
@@ -14358,7 +14358,7 @@ class GameRenderer {
         : dailyCleared
           ? t('comeTomorrow')
           : t('skinUnlockHint');
-    ctx.fillText(ctaSub, W * 0.5, ctaY + 39);
+    ctx.fillText(ctaSub, W * 0.5, ctaY + 36);
     ctx.restore();
     if (isUnlocked && !isEquipped) {
       this._addBtn('skin_equip_cta', 14, ctaY, W - 28, ctaH, () => {
@@ -14372,9 +14372,9 @@ class GameRenderer {
         game.openSelect();
       });
     }
-    const gx0 = 14, gy0 = 674, gGapX = 6, gGapY = 6;
+    const gx0 = 14, gy0 = 638, gGapX = 6, gGapY = 4;
     const gw = (W - 28 - gGapX * 5) / 6;
-    const gh = 64;
+    const gh = 54;
     GENERALS.forEach((g, i) => {
       const col = i % 6;
       const row = Math.floor(i / 6);
@@ -14391,16 +14391,16 @@ class GameRenderer {
       this._drawRoundRect(ctx, x, y, gw, gh, 8);
       ctx.fill();
       ctx.stroke();
-      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 22, 18, 1, false);
+      drawGeneralPortrait(ctx, gWithSkin, x + gw * 0.5, y + 18, 15, 1, false);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = active ? '#FFF6D8' : '#DDD0B6';
-      ctx.font = `bold 10.5px ${FONT_SERIF}`;
+      ctx.font = `bold 10px ${FONT_SERIF}`;
       const nm = generalDisplayName(g);
-      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 46);
+      ctx.fillText(nm.length > 4 ? nm.slice(0, 4) : nm, x + gw * 0.5, y + 38);
       ctx.fillStyle = isMax ? '#98F5AC' : gOwned > 2 ? '#FFE68A' : '#9E907C';
-      ctx.font = `700 9.5px ${FONT_SANS}`;
-      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 57);
+      ctx.font = `700 9px ${FONT_SANS}`;
+      ctx.fillText(`${gOwned}/6`, x + gw * 0.5, y + 48);
       ctx.restore();
       this._addBtn(`skin_gen_${g.id}`, x, y, gw, gh, () => game.setSkinPreviewGeneral(g.id));
     });
