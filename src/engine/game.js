@@ -521,7 +521,7 @@ export class DuelGame {
       this.sfx.click();
       return;
     }
-    this.mode = (mode === 'pvp' || mode === 'tower') ? mode : 'ai';
+    this.mode = (mode === 'pvp' || mode === 'tower' || mode === 'gauntlet') ? mode : 'ai';
     this.sfx.click();
   }
 
