@@ -513,6 +513,9 @@ export class DuelGame {
     this.towerWins = 0;
     this.towerCleared = false;
     this.lastUnlockedSkin = null;
+    if (this.p1Random) {
+      this.p1Id = GENERALS[Math.floor(Math.random() * GENERALS.length)].id;
+    }
     this.dailyBossId = this.getDailyGeneral(this.p1Id).id;
     this.p2Id = this.dailyBossId;
     this.startMatch();
@@ -572,6 +575,9 @@ export class DuelGame {
     this.gauntletReviveUsed = false;
     this.gauntletCleared = false;
     this.lastUnlockedSkin = null;
+    if (this.p1Random) {
+      this.p1Id = GENERALS[Math.floor(Math.random() * GENERALS.length)].id;
+    }
     const pool = GENERALS.filter((g) => g.id !== this.p1Id).map((g) => g.id);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -617,7 +623,8 @@ export class DuelGame {
       this.stageId = randStage.id;
       this._seedAmbient();
     }
-    if (this.p1Random) {
+    // 每日挑战与绝境爬塔已在开赛第1关锁定出战名将，避免中途换将导致送错终极皮肤或撞车
+    if (this.p1Random && this.mode !== 'tower' && this.mode !== 'gauntlet') {
       const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)];
       this.p1Id = randP1.id;
     }

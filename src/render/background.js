@@ -655,91 +655,235 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
     const bounceSpd = 5 + ex * 9;
 
     ctx.save();
-    // 1. Lord's Imperial Canopy (主公华盖仪仗)
+    // Helper: 真实古风兵士 / 百姓群像（头颈肩、交领长衫/束腰铠甲、分立双腿、曲肘动态）
+    const drawAncientCrowdPerson = (px, py, facingDir, isSoldier, robeCol, hop, wave, idx) => {
+      ctx.save();
+      ctx.translate(px, py - hop);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(0, hop + 1, 10, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs & boots (natural stance, not a rectangle)
+      ctx.strokeStyle = '#1E1612';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -16); ctx.lineTo(-5.5, -2);
+      ctx.moveTo(3.5, -16); ctx.lineTo(5.2, -2);
+      ctx.stroke();
+
+      // Tunic / Robe / Armor torso with real shoulder slope & waist taper
+      const inkC = '#16100C';
+      ctx.fillStyle = robeCol;
+      ctx.strokeStyle = inkC;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-9.5, -12);
+      ctx.quadraticCurveTo(-7.5, -24, -8.5, -37);
+      ctx.quadraticCurveTo(0, -41, 8.5, -37);
+      ctx.quadraticCurveTo(7.5, -24, 9.5, -12);
+      ctx.quadraticCurveTo(0, -10, -9.5, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Waist sash & lapel detail
+      ctx.fillStyle = isSoldier ? '#9E7B3C' : '#3C2E24';
+      ctx.fillRect(-7.5, -23, 15, 3.2);
+      ctx.strokeStyle = isSoldier ? 'rgba(229, 190, 110, 0.55)' : 'rgba(240, 224, 192, 0.38)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-4, -38); ctx.lineTo(3, -24);
+      ctx.stroke();
+
+      // Neck & Head with hair bun / iron helmet
+      ctx.fillStyle = '#D9AE87';
+      ctx.fillRect(-2.4, -43, 4.8, 4.5);
+      ctx.beginPath();
+      ctx.ellipse(0, -48.5, 5.6, 6.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = inkC;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Subtle brow & eye facing arena
+      ctx.fillStyle = '#241812';
+      ctx.fillRect(facingDir * 1.4, -49.6, 2.2, 1.3);
+
+      if (isSoldier) {
+        // Ancient iron helmet with side cheek-flaps & red tuft
+        ctx.fillStyle = '#4B555E';
+        ctx.beginPath();
+        ctx.arc(0, -50.5, 6.4, Math.PI * 0.95, Math.PI * 0.05);
+        ctx.lineTo(6.5, -46);
+        ctx.lineTo(4.2, -46);
+        ctx.lineTo(4.0, -50);
+        ctx.lineTo(-4.0, -50);
+        ctx.lineTo(-4.2, -46);
+        ctx.lineTo(-6.5, -46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#C9382C';
+        ctx.beginPath();
+        ctx.arc(0, -57.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bent armored arm raising tasseled spear
+        const spTopX = facingDir * (10 + wave * 0.28);
+        const spTopY = -78 - ex * 8;
+        ctx.strokeStyle = '#4A321E';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(facingDir * 5, -10);
+        ctx.lineTo(spTopX, spTopY);
+        ctx.stroke();
+        // Spearhead & red tassel
+        ctx.fillStyle = '#DCE6EE';
+        ctx.beginPath();
+        ctx.moveTo(spTopX, spTopY - 8);
+        ctx.lineTo(spTopX - 2.6, spTopY + 1);
+        ctx.lineTo(spTopX + 2.6, spTopY + 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#D93B2B';
+        ctx.beginPath();
+        ctx.ellipse(spTopX - facingDir * 1.5, spTopY + 3, 2.4, 4.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved forearm holding shaft
+        ctx.strokeStyle = robeCol;
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(facingDir * 7, -35);
+        ctx.quadraticCurveTo(facingDir * 11, -30, facingDir * 7.5, -36 - ex * 4);
+        ctx.stroke();
+      } else {
+        // Citizen topknot / cloth headband + wide sleeve cheering
+        ctx.fillStyle = '#1E1612';
+        ctx.beginPath();
+        ctx.arc(0, -51.5, 5.8, Math.PI * 1.05, Math.PI * -0.05);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-facingDir * 1.2, -57.5, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (idx % 2 === 1) {
+          ctx.strokeStyle = '#C8B48E';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(-5.5, -52); ctx.lineTo(5.5, -52);
+          ctx.stroke();
+        }
+        // Flowing cheering sleeve & raised fist
+        const handX = facingDir * (13 + wave * 0.25);
+        const handY = -52 + wave * 0.32;
+        ctx.strokeStyle = robeCol;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(facingDir * 6.5, -35);
+        ctx.quadraticCurveTo(facingDir * 12, -37, handX, handY);
+        ctx.stroke();
+        ctx.fillStyle = '#D9AE87';
+        ctx.beginPath();
+        ctx.arc(handX, handY, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    // 1. Lord's Imperial Canopy & Dignified Commander (主公华盖仪仗)
     const lordX = baseX - dir * 48;
     ctx.strokeStyle = '#3A281A';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(lordX, gY - 4);
-    ctx.lineTo(lordX, gY - 122);
+    ctx.lineTo(lordX, gY - 124);
     ctx.stroke();
-    // Umbrella dome
+    // Ornate layered canopy dome with golden tassels
     ctx.fillStyle = isLeft ? '#9E2622' : '#264468';
     ctx.strokeStyle = '#E5BE6E';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(lordX, gY - 114, 34, Math.PI, 0);
+    ctx.arc(lordX, gY - 114, 36, Math.PI, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Lord silhouette waving fan/scepter
-    const lBob = Math.abs(Math.sin(time * bounceSpd * 0.6)) * (2 + ex * 4);
-    ctx.fillStyle = '#1E1612';
-    ctx.fillRect(lordX - 9, gY - 56 - lBob, 18, 52);
-    ctx.fillStyle = '#E5BE6E';
-    ctx.fillRect(lordX - 6, gY - 72 - lBob, 12, 6); // crown
+    ctx.strokeStyle = '#E5BE6E';
+    ctx.lineWidth = 1.4;
+    for (let ti = -28; ti <= 28; ti += 14) {
+      ctx.beginPath();
+      ctx.moveTo(lordX + ti, gY - 114);
+      ctx.lineTo(lordX + ti + Math.sin(time * 3 + ti) * 2, gY - 105);
+      ctx.stroke();
+    }
+
+    // Dignified Lord in flowing imperial robe & crown
+    const lBob = Math.abs(Math.sin(time * bounceSpd * 0.55)) * (1.5 + ex * 3);
+    ctx.save();
+    ctx.translate(lordX, gY - lBob);
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(0, lBob + 1, 13, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Wide imperial robe
+    ctx.fillStyle = isLeft ? '#241812' : '#182230';
+    ctx.strokeStyle = '#E5BE6E';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-13, -4);
+    ctx.quadraticCurveTo(-11, -28, -9, -48);
+    ctx.quadraticCurveTo(0, -53, 9, -48);
+    ctx.quadraticCurveTo(11, -28, 13, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Gold jade belt & lapel
+    ctx.strokeStyle = '#E5BE6E';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-6, -49); ctx.lineTo(4, -30);
+    ctx.moveTo(-10, -28); ctx.lineTo(10, -28);
+    ctx.stroke();
+    // Head & imperial crown
     ctx.fillStyle = '#E0B892';
     ctx.beginPath();
-    ctx.arc(lordX, gY - 62 - lBob, 7, 0, Math.PI * 2);
+    ctx.ellipse(0, -59, 6.4, 7.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#E5BE6E';
+    ctx.beginPath();
+    ctx.moveTo(-8, -66); ctx.lineTo(8, -66); ctx.lineTo(5, -73); ctx.lineTo(-5, -73);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
     // 2. Cheering Soldiers & Citizens (兵士与百姓助威列阵)
     const crowdOffsets = [-22, 8, 36, 66, 94];
     crowdOffsets.forEach((off, ci) => {
       const cx = baseX + dir * off;
       const isSoldier = ci % 2 === 0;
-      const hop = Math.abs(Math.sin(time * bounceSpd + ci * 1.15)) * (2 + ex * 9);
+      const hop = Math.abs(Math.sin(time * bounceSpd + ci * 1.15)) * (1.8 + ex * 7.5);
       const armWave = Math.sin(time * (bounceSpd + 3) + ci * 0.9) * (6 + ex * 10);
-
-      // Torso
-      ctx.fillStyle = isSoldier ? (isLeft ? '#3B4A42' : '#4A3330') : (ci === 1 ? '#6A5844' : '#4E5864');
-      ctx.beginPath();
-      ctx.roundRect(cx - 7, gY - 42 - hop, 14, 36, 3);
-      ctx.fill();
-      // Head
-      ctx.fillStyle = '#DFB792';
-      ctx.beginPath();
-      ctx.arc(cx, gY - 48 - hop, 6, 0, Math.PI * 2);
-      ctx.fill();
-      if (isSoldier) {
-        // Iron cap & raised spear waving!
-        ctx.fillStyle = '#545E66';
-        ctx.beginPath();
-        ctx.arc(cx, gY - 51 - hop, 6.5, Math.PI, 0);
-        ctx.fill();
-        ctx.strokeStyle = '#4A3422';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + dir * 6, gY - 22 - hop);
-        ctx.lineTo(cx + dir * (10 + armWave * 0.3), gY - 76 - hop - ex * 10);
-        ctx.stroke();
-        ctx.fillStyle = '#DCE4EA';
-        ctx.beginPath();
-        ctx.arc(cx + dir * (10 + armWave * 0.3), gY - 78 - hop - ex * 10, 3, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Citizen waving cheering arms!
-        ctx.strokeStyle = '#DFB792';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(cx + dir * 5, gY - 36 - hop);
-        ctx.lineTo(cx + dir * 13, gY - 52 - hop + armWave * 0.4);
-        ctx.stroke();
-      }
+      const robeCol = isSoldier ? (isLeft ? '#384A42' : '#4C302D') : (ci === 1 ? '#6E5A44' : '#4A5766');
+      drawAncientCrowdPerson(cx, gY, dir, isSoldier, robeCol, hop, armWave, ci);
     });
 
-    // 3. Guest Historical General Spectating (客串观战历史名将 + 同朝援阵高亮!)
+    // 3. Guest Historical General Spectating (精致古风客串观战历史名将 + 同朝援阵高亮!)
     const guest = guests[sideIdx];
     const assist = sceneCtx.spectatorAssists && sceneCtx.spectatorAssists[sideIdx];
     if (guest) {
       const gx = baseX + dir * 130;
-      const gHop = Math.abs(Math.sin(time * (4 + ex * 6) + sideIdx)) * (2 + ex * 6);
+      const gHop = Math.abs(Math.sin(time * (3.6 + ex * 5.2) + sideIdx)) * (1.6 + ex * 5);
       const gPal = guest.palette;
+      const inkG = gPal.ink || '#16100C';
+      const capeWave = Math.sin(time * 3.8 + sideIdx) * 6;
+      const armCheer = Math.sin(time * (5 + ex * 6) + sideIdx) * (0.18 + ex * 0.22);
 
       // Same-dynasty assist aura ring!
       if (assist) {
         const pulse = 0.72 + Math.sin(time * 5 + sideIdx) * 0.22;
-        const auraGrad = ctx.createRadialGradient(gx, gY - 24, 4, gx, gY - 24, 46);
+        const auraGrad = ctx.createRadialGradient(gx, gY - 24, 4, gx, gY - 24, 48);
         auraGrad.addColorStop(0, isLeft ? `rgba(255, 224, 108, ${0.42 * pulse})` : `rgba(255, 130, 96, ${0.42 * pulse})`);
         auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = auraGrad;
@@ -748,23 +892,137 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
         ctx.fill();
       }
 
-      // Guest cape & armor
-      ctx.fillStyle = gPal.primary;
-      ctx.strokeStyle = assist ? (isLeft ? '#FFE47A' : '#FF9A7E') : (gPal.accent || '#E5BE6E');
-      ctx.lineWidth = assist ? 2.2 : 1.6;
+      ctx.save();
+      ctx.translate(gx, gY - gHop);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(10, 7, 5, 0.42)';
       ctx.beginPath();
-      ctx.roundRect(gx - 10, gY - 50 - gHop, 20, 44, 4);
+      ctx.ellipse(0, gHop + 1, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flowing heroic cape behind back
+      ctx.fillStyle = gPal.secondary || gPal.primary;
+      ctx.strokeStyle = inkG;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-dir * 8, -48);
+      ctx.quadraticCurveTo(-dir * (22 + capeWave * 0.5), -26, -dir * (18 + capeWave), -6);
+      ctx.quadraticCurveTo(-dir * 4, -9, dir * 8, -8);
+      ctx.lineTo(dir * 8, -48);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Guest head & helm accent
+
+      // Armored legs & war boots
+      ctx.strokeStyle = '#1E1612';
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, -20); ctx.lineTo(-7.5, -2);
+      ctx.moveTo(5, -20); ctx.lineTo(7.5, -2);
+      ctx.stroke();
+
+      // Sculpted armor torso & layered war skirt (tassets)
+      const armorG = ctx.createLinearGradient(-12, -50, 12, -14);
+      armorG.addColorStop(0, gPal.primary);
+      armorG.addColorStop(1, '#1B130E');
+      ctx.fillStyle = armorG;
+      ctx.strokeStyle = assist ? (isLeft ? '#FFE47A' : '#FF9A7E') : (gPal.accent || '#E5BE6E');
+      ctx.lineWidth = assist ? 1.8 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-12.5, -14);
+      ctx.quadraticCurveTo(-10, -30, -12, -48);
+      ctx.quadraticCurveTo(0, -53, 12, -48);
+      ctx.quadraticCurveTo(10, -30, 12.5, -14);
+      ctx.quadraticCurveTo(0, -11, -12.5, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Shoulder pauldrons & waist belt
+      ctx.fillStyle = gPal.accent || '#E5BE6E';
+      ctx.beginPath();
+      ctx.ellipse(-11.5, -45, 5.2, 4.0, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(11.5, -45, 5.2, 4.0, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#241812';
+      ctx.fillRect(-10.5, -29, 21, 4.2);
+      ctx.fillStyle = gPal.accent || '#FFE084';
+      ctx.fillRect(-3, -30, 6, 6);
+
+      // Iconic weapon held in rear/front hand (polearm / blade silhouette)
+      ctx.save();
+      ctx.translate(dir * 11, -36);
+      ctx.rotate(dir * (-0.28 + armCheer * 0.5));
+      ctx.strokeStyle = '#523620';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 26);
+      ctx.lineTo(0, -36);
+      ctx.stroke();
+      ctx.fillStyle = gPal.glow || '#E8F2F8';
+      ctx.beginPath();
+      ctx.moveTo(0, -48);
+      ctx.lineTo(dir * 5.5, -34);
+      ctx.lineTo(0, -30);
+      ctx.lineTo(-dir * 3.5, -36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Natural bent arms cheering / holding weapon
+      ctx.strokeStyle = gPal.primary;
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(dir * 10, -44);
+      ctx.quadraticCurveTo(dir * 16, -38, dir * 12, -34 + Math.sin(time * 6) * 2);
+      ctx.moveTo(-dir * 10, -44);
+      ctx.quadraticCurveTo(-dir * 15, -34, -dir * 9, -28);
+      ctx.stroke();
       ctx.fillStyle = gPal.skin || '#DFB792';
       ctx.beginPath();
-      ctx.arc(gx, gY - 58 - gHop, 8, 0, Math.PI * 2);
+      ctx.arc(dir * 12, -34 + Math.sin(time * 6) * 2, 2.8, 0, Math.PI * 2);
+      ctx.arc(-dir * 9, -28, 2.6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = gPal.glow || accent;
+
+      // Sculpted Head, Helmet/Plume & Distinctive Facial Features
+      ctx.fillStyle = gPal.skin || '#DFB792';
+      ctx.strokeStyle = inkG;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(gx, gY - 62 - gHop, 8.5, Math.PI, 0);
+      ctx.ellipse(0, -58, 7.2, 8.0, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      // Eyes & brow
+      ctx.fillStyle = '#1E1410';
+      ctx.fillRect(dir * 1.5, -59.5, 2.8, 1.5);
+      // Long beard for Guan Yu / Qin Qiong
+      if (guest.id === 'guanyu' || guest.id === 'qinqiong') {
+        ctx.fillStyle = '#1A1412';
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -52);
+        ctx.quadraticCurveTo(dir * 2, -38, dir * 1, guest.id === 'guanyu' ? -34 : -44);
+        ctx.quadraticCurveTo(-3, -42, -4.5, -52);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Helmet crest + flowing plume
+      ctx.fillStyle = gPal.primary;
+      ctx.strokeStyle = gPal.accent || '#E5BE6E';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, -61, 8.2, Math.PI * 0.96, Math.PI * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = gPal.plume || gPal.glow || '#FF6644';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -69);
+      ctx.quadraticCurveTo(-dir * 10, -76 + capeWave * 0.3, -dir * 16, -65 + capeWave * 0.5);
+      ctx.stroke();
+      ctx.restore();
 
       // Name plaque above guest general
       ctx.fillStyle = assist ? 'rgba(42, 24, 10, 0.90)' : 'rgba(20, 14, 10, 0.78)';
@@ -772,14 +1030,14 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
       ctx.lineWidth = assist ? 1.8 : 1.2;
       const pw = assist ? 88 : 64;
       ctx.beginPath();
-      ctx.roundRect(gx - pw * 0.5, gY - 92 - gHop, pw, 18, 5);
+      ctx.roundRect(gx - pw * 0.5, gY - 96 - gHop, pw, 18, 5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = assist ? '#FFE88A' : '#FFF2C8';
       ctx.font = 'bold 11px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(assist ? `★同朝援·${guest.name}` : `观战·${guest.name}`, gx, gY - 83 - gHop);
+      ctx.fillText(assist ? `★同朝援·${guest.name}` : `观战·${guest.name}`, gx, gY - 87 - gHop);
 
       // Cheer speech bubble during entrance or high excitement!
       if (isEntrance || ex > 0.68 || assist) {
@@ -792,12 +1050,12 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
         ctx.lineWidth = 1.4;
         const bw = assist ? 86 : 76;
         ctx.beginPath();
-        ctx.roundRect(gx - bw * 0.5, gY - 120 - gHop, bw, 22, 8);
+        ctx.roundRect(gx - bw * 0.5, gY - 124 - gHop, bw, 22, 8);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#2B1810';
         ctx.font = 'bold 11px "PingFang SC", sans-serif';
-        ctx.fillText(cheerTxt, gx, gY - 109 - gHop);
+        ctx.fillText(cheerTxt, gx, gY - 113 - gHop);
       }
     }
     ctx.restore();
@@ -1942,36 +2200,99 @@ function drawStageCrowdVignette(ctx, stage, time) {
       ctx.stroke();
     }
   } else if (theme === 'starved_valley') {
-    // 长平绝谷：断粮疲惫、拄枪喘息的绝谷士卒
+    // 长平绝谷：断粮疲惫、倚枪单膝跪地喘息的古风士卒
     for (const fx of [215, 1065]) {
-      const heave = Math.sin(time * 3 + fx) * 1.6;
-      ctx.fillStyle = '#2B2226';
-      ctx.fillRect(fx - 9, gY - 26 + heave, 18, 26);
+      const heave = Math.sin(time * 3 + fx) * 1.4;
+      ctx.save();
+      ctx.translate(fx, gY);
+      ctx.fillStyle = 'rgba(10, 6, 8, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 14, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Crouched armored torso & tattered cloak
+      ctx.fillStyle = '#33282C';
+      ctx.strokeStyle = '#181014';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-11, -2);
+      ctx.quadraticCurveTo(-12, -18, -6, -28 + heave);
+      ctx.quadraticCurveTo(4, -31 + heave, 10, -22 + heave);
+      ctx.quadraticCurveTo(11, -10, 8, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Drooping head & bronze helmet
       ctx.fillStyle = '#B89B8C';
       ctx.beginPath();
-      ctx.arc(fx + 2, gY - 32 + heave, 6, 0, Math.PI * 2);
+      ctx.ellipse(2, -33 + heave, 5.5, 6.0, 0.15, 0, Math.PI * 2);
       ctx.fill();
-      // Leaning spear
-      ctx.strokeStyle = '#524448';
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#4B4046';
       ctx.beginPath();
-      ctx.moveTo(fx - 12, gY);
-      ctx.lineTo(fx + 10, gY - 48);
+      ctx.arc(2, -35 + heave, 6.0, Math.PI, 0);
+      ctx.fill();
+      // Leaning spear gripped by hunched arm
+      ctx.strokeStyle = '#524448';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-11, -1);
+      ctx.lineTo(11, -50);
       ctx.stroke();
+      ctx.fillStyle = '#9EA8B2';
+      ctx.beginPath();
+      ctx.moveTo(13, -57); ctx.lineTo(8, -48); ctx.lineTo(13.5, -47);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   } else if (theme === 'scholar_night') {
-    // 京口北固：提着暖黄纸灯笼观剑的江南书生
+    // 京口北固：宽袖长衫、提着暖黄纸灯笼观剑的江南书生
     for (const fx of [215, 1065]) {
       const sway = Math.sin(time * 2.5 + fx) * 3;
-      const lg = ctx.createRadialGradient(fx + 14 + sway, gY - 34, 2, fx + 14 + sway, gY - 34, 26);
+      ctx.save();
+      ctx.translate(fx, gY);
+      // Scholar robe
+      ctx.fillStyle = '#364454';
+      ctx.strokeStyle = '#181E26';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-9, -2);
+      ctx.quadraticCurveTo(-8, -24, -7, -38);
+      ctx.quadraticCurveTo(0, -42, 7, -38);
+      ctx.quadraticCurveTo(8, -24, 9, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Head & scholar cap
+      ctx.fillStyle = '#DFBC98';
+      ctx.beginPath();
+      ctx.ellipse(0, -46, 5.4, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1C222C';
+      ctx.beginPath();
+      ctx.moveTo(-6, -49); ctx.lineTo(6, -49); ctx.lineTo(4, -56); ctx.lineTo(-4, -56);
+      ctx.closePath();
+      ctx.fill();
+      // Raised sleeve holding paper lantern
+      ctx.strokeStyle = '#364454';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(5, -34); ctx.quadraticCurveTo(11, -36, 14 + sway * 0.5, -42);
+      ctx.stroke();
+      const lg = ctx.createRadialGradient(14 + sway, -32, 2, 14 + sway, -32, 26);
       lg.addColorStop(0, 'rgba(255, 224, 128, 0.88)');
       lg.addColorStop(1, 'rgba(255, 160, 60, 0)');
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.arc(fx + 14 + sway, gY - 34, 26, 0, Math.PI * 2);
+      ctx.arc(14 + sway, -32, 26, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#FFE488';
-      ctx.fillRect(fx + 10 + sway, gY - 40, 8, 12);
+      ctx.strokeStyle = '#B87424';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(10 + sway, -39, 8, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
   ctx.restore();

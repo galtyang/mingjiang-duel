@@ -927,80 +927,80 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
         ctx.stroke();
       }
     } else if (pose === 'grip') {
-      // 潇洒国漫水墨一体握持手型：流畅掌背 + 自然卷曲合拢指廓 + 虎口斜扣拇指（取消4个并排椭圆生硬感）
+      // 潇洒国漫水墨一体握持手型：腕部自然延展入掌背 + 自然卷曲指廓 + 虎口斜扣拇指
       ctx.beginPath();
-      ctx.moveTo(-2.4, -3.4);
-      ctx.quadraticCurveTo(2.4, -5.4, 6.2, -3.8);
-      ctx.quadraticCurveTo(8.2, -1.6, 7.6, 1.8);
-      ctx.quadraticCurveTo(6.2, 4.8, 1.8, 4.8);
-      ctx.quadraticCurveTo(-1.8, 4.4, -2.4, 2.2);
+      ctx.moveTo(-4.0, -2.8);
+      ctx.quadraticCurveTo(1.8, -5.2, 6.0, -3.6);
+      ctx.quadraticCurveTo(8.0, -1.5, 7.4, 1.8);
+      ctx.quadraticCurveTo(6.0, 4.6, 1.6, 4.6);
+      ctx.quadraticCurveTo(-2.0, 4.0, -4.0, 2.4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       // 柔和掌背高光
       if (!isGhost) {
-        ctx.fillStyle = 'rgba(255, 242, 224, 0.36)';
+        ctx.fillStyle = 'rgba(255, 242, 224, 0.34)';
         ctx.beginPath();
-        ctx.ellipse(2.0, -1.4, 3.2, 1.6, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(1.6, -1.2, 3.0, 1.5, -0.15, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = hg;
       }
 
       // 两笔极轻柔的写意指缝弧线，自然勾勒卷曲手指结构
-      ctx.strokeStyle = 'rgba(84, 48, 30, 0.44)';
-      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.40)';
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.moveTo(2.6, -1.6); ctx.quadraticCurveTo(5.6, -1.2, 7.2, -0.4);
-      ctx.moveTo(2.2,  1.2); ctx.quadraticCurveTo(5.0,  1.6, 6.4,  2.2);
+      ctx.moveTo(2.4, -1.5); ctx.quadraticCurveTo(5.4, -1.1, 7.0, -0.4);
+      ctx.moveTo(2.0,  1.2); ctx.quadraticCurveTo(4.8,  1.6, 6.2,  2.1);
       ctx.stroke();
 
       // 虎口侧自然斜扣的饱满大拇指
       ctx.strokeStyle = isGhost ? ink : skinOutline;
-      ctx.lineWidth = 0.95;
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(-2.4, -2.2);
-      ctx.quadraticCurveTo(1.2, -6.2, 5.4, -4.0);
-      ctx.quadraticCurveTo(6.0, -2.6, 3.8, -1.8);
-      ctx.quadraticCurveTo(0.8, -2.2, -2.0, -0.8);
+      ctx.moveTo(-2.6, -2.0);
+      ctx.quadraticCurveTo(1.0, -5.8, 5.2, -3.8);
+      ctx.quadraticCurveTo(5.8, -2.4, 3.6, -1.6);
+      ctx.quadraticCurveTo(0.6, -2.0, -2.2, -0.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else {
-      // 自然舒展真人手掌（真实掌丘 + 独立拇指 + 错落微弯四指，无积木感）
+      // 自然舒展真人手掌（腕部流畅衔接 + 真实掌丘 + 拇指 + 错落微弯四指）
       ctx.beginPath();
-      ctx.moveTo(-1.5, -3.4);
-      ctx.quadraticCurveTo(2.6, -4.8, 5.2, -3.6);
-      ctx.quadraticCurveTo(8.0, -3.2, 8.6, 0.4);
-      ctx.quadraticCurveTo(7.4, 4.4, 3.4, 4.6);
-      ctx.quadraticCurveTo(0.4, 4.4, -1.5, 3.4);
+      ctx.moveTo(-3.6, -2.8);
+      ctx.quadraticCurveTo(2.2, -4.6, 5.2, -3.5);
+      ctx.quadraticCurveTo(7.8, -3.0, 8.4, 0.4);
+      ctx.quadraticCurveTo(7.2, 4.2, 3.2, 4.4);
+      ctx.quadraticCurveTo(0.2, 4.0, -3.6, 2.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       // 独立自然微弯拇指
       ctx.beginPath();
-      ctx.moveTo(0.8, -3.2);
-      ctx.quadraticCurveTo(4.2, -7.2, 7.2, -5.2);
-      ctx.quadraticCurveTo(7.6, -3.8, 5.2, -3.2);
+      ctx.moveTo(0.6, -3.0);
+      ctx.quadraticCurveTo(4.0, -6.8, 7.0, -4.9);
+      ctx.quadraticCurveTo(7.4, -3.6, 5.0, -3.0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       // 错落有致的四根自然收细手指
       const fDefs = [
-        { y: -2.4, len: 6.4, ang: -0.10 },
-        { y: -0.7, len: 7.4, ang: -0.02 },
-        { y:  1.1, len: 6.8, ang:  0.06 },
-        { y:  2.7, len: 5.4, ang:  0.14 },
+        { y: -2.3, len: 6.2, ang: -0.10 },
+        { y: -0.7, len: 7.2, ang: -0.02 },
+        { y:  1.0, len: 6.6, ang:  0.06 },
+        { y:  2.6, len: 5.2, ang:  0.14 },
       ];
       for (const fd of fDefs) {
         ctx.save();
-        ctx.translate(6.8, fd.y);
+        ctx.translate(6.6, fd.y);
         ctx.rotate(fd.ang);
         ctx.beginPath();
-        ctx.moveTo(0, -1.1);
-        ctx.quadraticCurveTo(fd.len * 0.6, -1.2, fd.len, -0.4);
-        ctx.quadraticCurveTo(fd.len + 0.8, 0.2, fd.len, 0.9);
-        ctx.quadraticCurveTo(fd.len * 0.6, 1.2, 0, 1.1);
+        ctx.moveTo(0, -1.05);
+        ctx.quadraticCurveTo(fd.len * 0.6, -1.15, fd.len, -0.38);
+        ctx.quadraticCurveTo(fd.len + 0.75, 0.2, fd.len, 0.85);
+        ctx.quadraticCurveTo(fd.len * 0.6, 1.15, 0, 1.05);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -1010,7 +1010,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.restore();
   };
 
-  // 真人比例流畅单轮廓手臂（大臂21 + 小臂21，带立体渐变与无黑框柔和织锦袖口）
+  // 真人比例流畅单轮廓手臂（大臂21 + 小臂21，手从袖口自然伸出，彻底去贴图感）
   const drawContinuousArm = (sx, sy, upperAng, elbowBend, upperLen, foreLen, baseW, sleeveCol, cuffCol, handPose, withBiyanClaw = false, withThrowKnife = false, isFarSide = false) => {
     const ex = sx + Math.cos(upperAng) * upperLen;
     const ey = sy + Math.sin(upperAng) * upperLen;
@@ -1025,10 +1025,15 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
 
     const rSh = baseW * 0.52;
     const rEl = baseW * 0.42;
-    const rWr = baseW * 0.30;
+    const rWr = baseW * 0.31;
 
     ctx.save();
-    // 流畅人体衣袖轮廓（肩 -> 肘 -> 腕连续收细，无积木分节）
+    // 先在袖口末端下方绘制手部，使其从衣袖中自然长出（而非贴在袖口外侧）
+    if (handPose !== 'none') {
+      drawRealisticHand(wx, wy, foreAng, handPose, withThrowKnife);
+    }
+
+    // 流畅人体衣袖轮廓（肩 -> 肘 -> 腕连续收细，自然包裹手腕根部）
     const armGrad = ctx.createLinearGradient(sx, sy, wx, wy);
     armGrad.addColorStop(0, sleeveCol);
     armGrad.addColorStop(0.7, sleeveCol);
@@ -1040,7 +1045,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.beginPath();
     ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
     ctx.quadraticCurveTo(ex + nmx * rEl * 1.12, ey + nmy * rEl * 1.12, wx + nx2 * rWr, wy + ny2 * rWr);
-    ctx.lineTo(wx - nx2 * rWr, wy - ny2 * rWr);
+    ctx.quadraticCurveTo(wx + Math.cos(foreAng) * 1.8, wy + Math.sin(foreAng) * 1.8, wx - nx2 * rWr, wy - ny2 * rWr);
     ctx.quadraticCurveTo(ex - nmx * rEl * 0.92, ey - nmy * rEl * 0.92, sx - nx1 * rSh, sy - ny1 * rSh);
     ctx.closePath();
     ctx.fill();
@@ -1058,21 +1063,16 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.quadraticCurveTo(ex, ey, ex + nmx * (rEl * 0.22), ey + nmy * (rEl * 0.22));
     ctx.stroke();
 
-    // 贴合袖口的柔和金线镶边（取消黑框矩形护腕积木块！）
-    const cx = ex + Math.cos(foreAng) * (foreLen * 0.78);
-    const cy = ey + Math.sin(foreAng) * (foreLen * 0.78);
+    // 贴合袖口的弧形金线织锦镶边
+    const cx = ex + Math.cos(foreAng) * (foreLen * 0.84);
+    const cy = ey + Math.sin(foreAng) * (foreLen * 0.84);
     ctx.strokeStyle = cuffCol;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + nx2 * (rWr * 0.95), cy + ny2 * (rWr * 0.95));
-    ctx.lineTo(cx - nx2 * (rWr * 0.95), cy - ny2 * (rWr * 0.95));
+    ctx.moveTo(cx + nx2 * (rWr * 0.96), cy + ny2 * (rWr * 0.96));
+    ctx.quadraticCurveTo(cx + Math.cos(foreAng) * 1.6, cy + Math.sin(foreAng) * 1.6, cx - nx2 * (rWr * 0.96), cy - ny2 * (rWr * 0.96));
     ctx.stroke();
-
-    // 腕端绘制解剖级真人手部
-    if (handPose !== 'none') {
-      drawRealisticHand(wx, wy, foreAng, handPose, withThrowKnife);
-    }
 
     // 李存孝专属副手毕燕挝
     if (withBiyanClaw) {
@@ -4148,23 +4148,172 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
   }
 
   if (id === 'guanyu') {
-    // 关羽 · 青龙啸天: Towering 3.0x spectral phantom Guan Yu raises colossal 青龙偃月刀 and cleaves straight down!
-    const swing = p < 0.28 ? -2.2 : p < 0.56 ? -2.2 + ((p - 0.28) / 0.28) * 3.25 : 1.05;
-    _drawSpectralPhantom(ctx, f, f.x - dir * 65, gx + 10, dir, 3.0, fade * 0.72, '#22C78E', swing, time);
-    if (p > 0.36 && p < 0.88) {
-      const sp = (p - 0.36) / 0.52;
+    // 关羽 · 青龙啸天：
+    // 阶段1(0~0.36)：武圣凝神闭目水墨黑金特写光带 + 偃月刀翠玉龙纹觉醒
+    // 阶段2(0.28~0.95)：翠玉青龙真身从偃月刀腾跃咆哮而出，人刀龙合一劈出百丈水墨青龙月牙斩！
+    if (p < 0.42) {
+      const cutP = Math.min(1, p / 0.14);
+      const cutFade = p < 0.30 ? cutP : Math.max(0, 1 - (p - 0.30) / 0.12);
+      const bandY = gx - 230;
       ctx.save();
-      ctx.globalAlpha = (1 - sp) * 0.92;
-      ctx.translate(f.x + dir * 40, gx - 110);
-      ctx.scale(dir, 1);
-      ctx.strokeStyle = '#38F2B0';
-      ctx.lineWidth = 48 * (1 - sp * 0.5);
+      ctx.globalAlpha = cutFade * 0.94;
+      // 水墨黑金电影裁切横带
+      const bgStrip = ctx.createLinearGradient(0, bandY - 52, 0, bandY + 52);
+      bgStrip.addColorStop(0, 'rgba(6, 24, 18, 0.95)');
+      bgStrip.addColorStop(0.5, 'rgba(14, 52, 38, 0.92)');
+      bgStrip.addColorStop(1, 'rgba(6, 24, 18, 0.95)');
+      ctx.fillStyle = bgStrip;
+      ctx.fillRect(0, bandY - 48, WORLD.width, 96);
+      ctx.strokeStyle = '#6CF7C4';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, 290 + sp * 110, -2.0, 0.9);
+      ctx.moveTo(0, bandY - 48); ctx.lineTo(WORLD.width, bandY - 48);
+      ctx.moveTo(0, bandY + 48); ctx.lineTo(WORLD.width, bandY + 48);
       ctx.stroke();
-      ctx.strokeStyle = '#FFF7D6';
-      ctx.lineWidth = 14 * (1 - sp * 0.5);
+
+      // 武圣合目凝锋剪影（卧蚕眉 + 丹凤闭目 + 翠光一闪，绝非廉价大头贴图！）
+      const ex = f.x + dir * 24;
+      ctx.save();
+      ctx.translate(ex, bandY);
+      ctx.scale(dir, 1);
+      // 卧蚕浓眉
+      ctx.strokeStyle = '#120C0A';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-46, -16); ctx.quadraticCurveTo(-18, -28, 18, -14);
+      ctx.moveTo(30, -14);  ctx.quadraticCurveTo(56, -24, 78, -15);
       ctx.stroke();
+      // 闭目丹凤眼（蓄势瞬间微微睁出一线翡翠神芒）
+      ctx.strokeStyle = p > 0.24 ? '#78FFD2' : '#FFE8A8';
+      ctx.lineWidth = p > 0.24 ? 3.8 : 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-42, 4); ctx.quadraticCurveTo(-12, 12, 16, -2);
+      ctx.moveTo(32, -2); ctx.quadraticCurveTo(56, 10, 76, 2);
+      ctx.stroke();
+      if (p > 0.22) {
+        // 睁目瞬间的十字翡翠神芒
+        const glP = (p - 0.22) / 0.18;
+        ctx.strokeStyle = '#E8FFF6';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-12 - glP * 75, 4); ctx.lineTo(-12 + glP * 95, 4);
+        ctx.moveTo(-12, 4 - glP * 26); ctx.lineTo(-12, 4 + glP * 26);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 翠玉青龙真身缠绕偃月刀腾空呼啸而出！
+    if (p > 0.24 && p < 0.94) {
+      const dp = (p - 0.24) / 0.70;
+      const dFade = Math.min(1, dp * 4, (1 - dp) * 2.8);
+      ctx.save();
+      ctx.globalAlpha = dFade;
+      // 盘旋青龙真身（18节游动龙躯 + 翡翠龙鳞脊背 + 火焰光尾）
+      const headX = f.x + dir * (40 + dp * 440);
+      const headY = gx - 165 - Math.sin(dp * Math.PI) * 110;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // 龙气外焰光晕
+      ctx.strokeStyle = 'rgba(40, 242, 176, 0.34)';
+      ctx.lineWidth = 44;
+      ctx.beginPath();
+      for (let s = 0; s <= 18; s++) {
+        const tSeg = s / 18;
+        const sx = headX - dir * (tSeg * 360);
+        const sy = headY + Math.sin(tSeg * Math.PI * 2.4 - time * 14) * (46 * (0.4 + tSeg * 0.6)) + tSeg * 95;
+        if (s === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      // 青龙翠玉主躯干 + 金色背脊
+      ctx.strokeStyle = '#18A874';
+      ctx.lineWidth = 22;
+      ctx.stroke();
+      ctx.strokeStyle = '#92FFE0';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      // 威严青龙首（龙角、龙吻、翡翠竖瞳、飘逸双龙须）
+      ctx.save();
+      ctx.translate(headX, headY);
+      ctx.scale(dir, 1);
+      ctx.rotate(Math.cos(dp * Math.PI) * -0.28);
+      // 龙首轮廓
+      ctx.fillStyle = '#127A56';
+      ctx.strokeStyle = '#92FFE0';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-24, -18);
+      ctx.quadraticCurveTo(6, -28, 42, -10);
+      ctx.lineTo(48, 2);
+      ctx.lineTo(22, 16);
+      ctx.quadraticCurveTo(-4, 22, -26, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 鹿角状鎏金龙角
+      ctx.strokeStyle = '#FFE488';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-8, -18); ctx.quadraticCurveTo(-24, -44, -44, -48);
+      ctx.moveTo(-20, -34); ctx.lineTo(-14, -48);
+      ctx.stroke();
+      // 炽亮龙目
+      ctx.fillStyle = '#FFF6B8';
+      ctx.beginPath();
+      ctx.ellipse(12, -6, 6.5, 3.6, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // 飘逸双龙须
+      ctx.strokeStyle = '#84FFD8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(36, -4); ctx.bezierCurveTo(64, -22, 82, 8, 108, -10 + Math.sin(time * 20) * 10);
+      ctx.moveTo(32, 8);  ctx.bezierCurveTo(58, 26, 76, 6, 102, 22 - Math.sin(time * 20) * 10);
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 人刀龙合一：百丈水墨青龙月牙巨斩 + 翠焰地裂冲击波！
+    if (p > 0.36 && p < 0.90) {
+      const sp = (p - 0.36) / 0.54;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.96;
+      ctx.translate(f.x + dir * 48, gx - 115);
+      ctx.scale(dir, 1);
+      // 浓墨外缘刀气
+      ctx.strokeStyle = 'rgba(10, 26, 20, 0.85)';
+      ctx.lineWidth = 66 * (1 - sp * 0.45);
+      ctx.beginPath();
+      ctx.arc(0, 0, 275 + sp * 135, -2.1, 0.85);
+      ctx.stroke();
+      // 翡翠青龙主刃芒
+      ctx.strokeStyle = '#2CF2AE';
+      ctx.lineWidth = 38 * (1 - sp * 0.5);
+      ctx.stroke();
+      // 炽白刀锋核心
+      ctx.strokeStyle = '#FFFCE6';
+      ctx.lineWidth = 12 * (1 - sp * 0.55);
+      ctx.stroke();
+      ctx.restore();
+
+      // 地面劈裂青炎冲天波
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.88;
+      for (let k = 0; k < 4; k++) {
+        const rx = f.x + dir * (95 + k * 95 + sp * 110);
+        const rh = (90 + (k % 2) * 55) * (1 - sp * 0.4);
+        ctx.fillStyle = k % 2 === 0 ? '#2CE8A6' : '#FFF4C8';
+        ctx.beginPath();
+        ctx.moveTo(rx - 18, gx);
+        ctx.lineTo(rx + dir * 14, gx - rh);
+        ctx.lineTo(rx + 22, gx);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
   } else if (id === 'xiangyu') {
@@ -4180,8 +4329,16 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
     const dingRot = p < 0.42 ? -dir * 0.08 * liftEase : dir * (0.28 * slamEase);
     const dingScale = 1.0 + liftEase * 0.25 + (p > 0.62 ? Math.sin((p - 0.62) * 38) * 0.03 * (1 - p) : 0);
 
-    // 霸王巨影虚像托举背景
-    _drawSpectralPhantom(ctx, f, f.x - dir * 24, gx + 10, dir, 2.85, fade * 0.46, '#D93B2B', p < 0.42 ? -1.85 : 1.25, time);
+    // 霸王赤金冲天气柱（替代旧大头虚像，纯粹聚焦千钧巨鼎压迫感）
+    ctx.save();
+    ctx.globalAlpha = fade * 0.52;
+    const pillarG = ctx.createLinearGradient(dingX - 110, gx, dingX + 110, gx);
+    pillarG.addColorStop(0, 'rgba(217, 59, 43, 0)');
+    pillarG.addColorStop(0.5, 'rgba(255, 118, 48, 0.72)');
+    pillarG.addColorStop(1, 'rgba(217, 59, 43, 0)');
+    ctx.fillStyle = pillarG;
+    ctx.fillRect(dingX - 110, 0, 220, gx);
+    ctx.restore();
 
     // 绘制千钧青铜方鼎（三足/双耳/饕餮金纹/鼎口赤焰）
     ctx.save();
@@ -4338,16 +4495,88 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
       }
     });
   } else if (id === 'lvbu') {
-    // 吕布 · 鬼神降临: Gigantic 3.2x violet-crimson demon-god Lu Bu + jagged sky lightning bolts!
-    const swing = p < 0.3 ? -2.0 : -2.0 + ((p - 0.3) / 0.5) * 3.1;
-    _drawSpectralPhantom(ctx, f, 640 - dir * 120, gx + 18, dir, 3.2, fade * 0.70, '#9E1F54', swing, time);
+    // 吕布 · 鬼神降临：血月鬼神雷域 + 巨型魔焰方天画戟从天贯地 + 十字裂空紫雷风暴！
+    ctx.save();
+    // 猩红魔月悬空
+    const moonX = opp.x;
+    const moonY = gx - 295;
+    const mGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 130);
+    mGlow.addColorStop(0, 'rgba(255, 62, 108, 0.72)');
+    mGlow.addColorStop(0.5, 'rgba(138, 22, 92, 0.36)');
+    mGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = mGlow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 130, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#D91E4A';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 巨型魔焰方天画戟从天贯地
+    const dropP = Math.min(1, p / 0.45);
+    const dropEase = dropP * dropP * dropP;
+    const hx = opp.x;
+    const hy = -160 + dropEase * (gx + 150);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(dir * 0.08);
+    // 戟杆
+    ctx.strokeStyle = '#1E0E1C';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(0, -340); ctx.lineTo(0, 18);
+    ctx.stroke();
+    ctx.strokeStyle = '#E064FF';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    // 双侧月牙魔焰戟刃
+    ctx.fillStyle = '#FF3864';
+    ctx.strokeStyle = '#FFF0C2';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 42);
+    ctx.lineTo(-16, -24);
+    ctx.lineTo(16, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 10, -24);
+      ctx.quadraticCurveTo(side * 78, -56, side * 52, -118);
+      ctx.quadraticCurveTo(side * 34, -76, side * 10, -68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 十字裂空魔焰斩 + 多道紫红天雷贯地
+    if (p > 0.40) {
+      const sp = Math.min(1, (p - 0.40) / 0.48);
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.96;
+      ctx.translate(opp.x, gx - 110);
+      for (const ang of [-0.62, 0.62]) {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = '#B832FF';
+        ctx.fillRect(-320, -16 * (1 - sp * 0.5), 640, 32 * (1 - sp * 0.5));
+        ctx.fillStyle = '#FFF5D8';
+        ctx.fillRect(-300, -5 * (1 - sp * 0.5), 600, 10 * (1 - sp * 0.5));
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     for (let i = 0; i < 4; i++) {
       const st = 0.18 + i * 0.18;
       if (p > st && p < st + 0.24) {
         const bx = opp.x + (i - 1.5) * 95;
         ctx.save();
         ctx.globalAlpha = (1 - (p - st) / 0.24) * 0.98;
-        ctx.strokeStyle = i % 2 === 0 ? '#FF385C' : '#FFE88A';
+        ctx.strokeStyle = i % 2 === 0 ? '#FF385C' : '#C878FF';
         ctx.lineWidth = 10;
         ctx.beginPath();
         ctx.moveTo(bx, 0);
@@ -4362,6 +4591,7 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
         ctx.restore();
       }
     }
+    ctx.restore();
   } else if (id === 'huoqubing') {
     // 霍去病 · 封狼居胥: Thundering spectral line of golden-red Han cavalry charging across the whole arena!
     const startX = dir > 0 ? -180 : 1460;
@@ -4473,28 +4703,78 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.restore();
     }
   } else if (id === 'qinqiong') {
-    // 秦琼 · 双锏荡魔: Glowing sacred Tang golden gate arch + colossal 2.9x golden door-god Qin Qiong!
+    // 秦琼 · 双锏荡魔：盛唐门神八卦金光法阵 + 巨型交错双金锏十字镇岳天降 + 金钟护体波纹！
     ctx.save();
-    ctx.globalAlpha = fade * 0.65;
-    ctx.strokeStyle = '#FFD04A';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(f.x - 165, gx - 350, 330, 350);
-    ctx.fillStyle = 'rgba(255, 208, 74, 0.14)';
-    ctx.fillRect(f.x - 165, gx - 350, 330, 350);
-    ctx.restore();
-    const maceSwing = p < 0.3 ? -1.8 : -1.8 + ((p - 0.3) / 0.45) * 2.8;
-    _drawSpectralPhantom(ctx, f, f.x - dir * 20, gx + 8, dir, 2.9, fade * 0.78, '#FFD04A', maceSwing, time);
-    if (p > 0.48 && p < 0.88) {
-      const sp = (p - 0.48) / 0.40;
-      ctx.save();
-      ctx.globalAlpha = (1 - sp) * 0.92;
-      ctx.strokeStyle = '#FFF6C8';
-      ctx.lineWidth = 14 * (1 - sp);
+    ctx.globalAlpha = fade;
+    const tx = opp.x;
+    const ty = gx - 110;
+    // 门神金光万丈放射线
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(time * 0.4);
+    for (let r = 0; r < 12; r++) {
+      ctx.rotate(Math.PI / 6);
+      const rg = ctx.createLinearGradient(0, 0, 260, 0);
+      rg.addColorStop(0, 'rgba(255, 224, 112, 0.42)');
+      rg.addColorStop(1, 'rgba(255, 224, 112, 0)');
+      ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.arc(f.x + dir * 70, gx - 110, 80 + sp * 280, 0, Math.PI * 2);
+      ctx.moveTo(0, -5); ctx.lineTo(260, -18); ctx.lineTo(260, 18); ctx.lineTo(0, 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 巨型交错双金锏十字镇岳砸落
+    const slamP = Math.min(1, p / 0.46);
+    const slamEase = slamP * slamP * slamP;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      const mx = tx + side * (160 * (1 - slamEase));
+      const my = -120 + slamEase * (gx - 20);
+      ctx.translate(mx, my);
+      ctx.rotate(side * (-0.52 + slamEase * 0.14));
+      // 四棱鎏金锏身（竹节棱纹）
+      const mg = ctx.createLinearGradient(-12, -210, 12, 0);
+      mg.addColorStop(0, '#FFF8D0');
+      mg.addColorStop(0.5, '#F0B832');
+      mg.addColorStop(1, '#8C5810');
+      ctx.fillStyle = mg;
+      ctx.strokeStyle = '#3A2208';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-10, -210); ctx.lineTo(10, -210); ctx.lineTo(14, 0); ctx.lineTo(-14, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#FFF2B2';
+      ctx.lineWidth = 2;
+      for (let j = -180; j <= -30; j += 30) {
+        ctx.beginPath();
+        ctx.moveTo(-12, j); ctx.lineTo(12, j);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 落地金钟琉璃荡魔波纹
+    if (p > 0.44 && p < 0.92) {
+      const sp = (p - 0.44) / 0.48;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.94;
+      ctx.strokeStyle = '#FFE478';
+      ctx.lineWidth = 14 * (1 - sp * 0.6);
+      ctx.beginPath();
+      ctx.arc(tx, gx - 90, 55 + sp * 280, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#FFFDF0';
+      ctx.lineWidth = 5 * (1 - sp * 0.6);
+      ctx.beginPath();
+      ctx.arc(tx, gx - 90, 32 + sp * 210, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
   } else if (id === 'xinqiji') {
     // 辛弃疾 · 沙场秋点兵: Floating warm autumn camp lanterns + giant falling cyan-gold 龙泉长剑!
     for (let i = 0; i < 8; i++) {
@@ -4649,39 +4929,183 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.stroke();
     }
     ctx.restore();
-  } else if (id === 'liguang' || id === 'xuerengui') {
-    // 李广（没羽射石）/ 薛仁贵（三箭定天山）：三道贯日穿云神箭光束！
-    const col = id === 'liguang' ? '#FFD468' : '#7CE8FF';
-    for (let i = 0; i < 3; i++) {
-      const sp = Math.max(0, Math.min(1, (p - i * 0.16) / 0.34));
-      if (sp <= 0) continue;
-      const ax = f.x + dir * (40 + sp * 680);
-      const ay = gx - 88 - (i - 1) * 34;
-      ctx.save();
-      ctx.globalAlpha = (1 - sp * 0.5) * fade;
-      ctx.fillStyle = col;
-      ctx.fillRect(dir > 0 ? f.x : ax, ay - 6, Math.abs(ax - f.x), 12);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(dir > 0 ? f.x : ax, ay - 2.5, Math.abs(ax - f.x), 5);
-      ctx.restore();
-    }
-  } else if (id === 'yangzaixing' || id === 'changyuchun') {
-    // 杨再兴（血战小商河）/ 常遇春（采石破阵）：烈焰忠魂铁骑冲锋光墙！
-    const col = id === 'yangzaixing' ? '#FF4838' : '#FFB836';
-    const cx = f.x + dir * (p * 520);
+  } else if (id === 'xuerengui') {
+    // 薛仁贵 · 三箭定天山：天山雪峰虚景 + 三道冰蓝破穹寒星神箭接雪崩冰棱定鼎！
     ctx.save();
-    ctx.globalAlpha = fade * 0.82;
-    const g = ctx.createLinearGradient(cx - dir * 180, gx, cx + dir * 80, gx);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(0.6, col);
-    g.addColorStop(1, '#FFF4C8');
-    ctx.fillStyle = g;
+    ctx.globalAlpha = fade * 0.65;
+    // 天山雪峰剪影
+    ctx.fillStyle = '#18324C';
     ctx.beginPath();
-    ctx.moveTo(cx - dir * 180, gx);
-    ctx.lineTo(cx + dir * 60, gx - 190);
-    ctx.lineTo(cx + dir * 95, gx);
+    ctx.moveTo(0, gx); ctx.lineTo(240, gx - 210); ctx.lineTo(480, gx - 110);
+    ctx.lineTo(740, gx - 250); ctx.lineTo(1040, gx - 130); ctx.lineTo(1280, gx);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = 'rgba(210, 242, 255, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(740, gx - 250); ctx.lineTo(680, gx - 175); ctx.lineTo(745, gx - 190); ctx.lineTo(800, gx - 170);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 三箭连珠穿云（含音爆冰环与箭羽流光）
+    for (let i = 0; i < 3; i++) {
+      const sp = Math.max(0, Math.min(1, (p - i * 0.17) / 0.36));
+      if (sp <= 0) continue;
+      const ax = f.x + dir * (40 + sp * 700);
+      const ay = gx - 96 - (i - 1) * 38;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp * 0.42) * fade;
+      const ag = ctx.createLinearGradient(f.x, ay, ax, ay);
+      ag.addColorStop(0, 'rgba(124, 232, 255, 0)');
+      ag.addColorStop(0.7, '#7CE8FF');
+      ag.addColorStop(1, '#FFFFFF');
+      ctx.strokeStyle = ag;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(f.x + dir * 20, ay); ctx.lineTo(ax, ay);
+      ctx.stroke();
+      // 寒星箭簇
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 24, ay);
+      ctx.lineTo(ax - dir * 10, ay - 9);
+      ctx.lineTo(ax - dir * 10, ay + 9);
+      ctx.closePath();
+      ctx.fill();
+      // 破空冰环
+      ctx.strokeStyle = '#B8F4FF';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(ax - dir * 32, ay, 8, 24 + sp * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === 'liguang') {
+    // 李广 · 没羽射石：大漠落日孤月 + 青石虚影被贯日金箭一箭没羽崩裂火星！
+    ctx.save();
+    ctx.globalAlpha = fade;
+    // 大漠落日金轮
+    const sunX = opp.x;
+    const sunY = gx - 240;
+    const sg = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 130);
+    sg.addColorStop(0, 'rgba(255, 224, 128, 0.78)');
+    sg.addColorStop(0.55, 'rgba(224, 122, 36, 0.35)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 巨石虚影在对手身后显现并在命中瞬间炸裂
+    const hitP = Math.max(0, (p - 0.38) / 0.45);
+    const rockX = opp.x + dir * 32;
+    ctx.save();
+    ctx.translate(rockX, gx - 58);
+    const split = Math.min(1, hitP) * 34;
+    ctx.fillStyle = 'rgba(72, 56, 46, 0.84)';
+    ctx.strokeStyle = '#FFD264';
+    ctx.lineWidth = 2.2;
+    // 左半青石
+    ctx.beginPath();
+    ctx.moveTo(-48 - split, 56); ctx.lineTo(-36 - split, -34); ctx.lineTo(-2 - split, -54); ctx.lineTo(-4 - split, 56);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 右半青石
+    ctx.beginPath();
+    ctx.moveTo(4 + split, 56); ctx.lineTo(2 + split, -54); ctx.lineTo(42 + split, -28); ctx.lineTo(52 + split, 56);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 猿臂贯日没羽巨箭
+    if (p > 0.24) {
+      const sp = Math.min(1, (p - 0.24) / 0.32);
+      const ax = f.x + dir * (40 + sp * 680);
+      const ay = gx - 88;
+      ctx.strokeStyle = '#FFB836';
+      ctx.lineWidth = 18 * (1 - sp * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(f.x, ay); ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.strokeStyle = '#FFFCE0';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (id === 'yangzaixing') {
+    // 杨再兴 · 银枪忠魂裂：小商河风雪万箭雨中单骑银枪逆冲，百道猩红忠魂枪芒贯阵！
+    ctx.save();
+    ctx.globalAlpha = fade;
+    // 斜飞风雪万箭雨背景（悲壮氛围）
+    ctx.strokeStyle = 'rgba(220, 210, 200, 0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 16; i++) {
+      const rx = ((i * 97 + time * 420) % WORLD.width);
+      const ry = ((i * 63 + time * 520) % gx);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - dir * 32, ry - 42);
+      ctx.stroke();
+    }
+    // 百道猩红炽烈枪芒从杨再兴身前密集突刺撕裂敌阵
+    const rushX = f.x + dir * (p * 420);
+    for (let k = 0; k < 7; k++) {
+      const kp = Math.max(0, Math.min(1, (p - k * 0.06) / 0.45));
+      if (kp <= 0) continue;
+      const ly = gx - 42 - k * 24 + Math.sin(k * 2.1) * 14;
+      const len = 180 + kp * 260;
+      const lg = ctx.createLinearGradient(rushX - dir * 80, ly, rushX + dir * len, ly);
+      lg.addColorStop(0, 'rgba(255, 64, 48, 0)');
+      lg.addColorStop(0.6, '#FF3B2E');
+      lg.addColorStop(1, '#FFF4D0');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 8 - (k % 3);
+      ctx.beginPath();
+      ctx.moveTo(rushX - dir * 80, ly);
+      ctx.lineTo(rushX + dir * len, ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (id === 'changyuchun') {
+    // 常遇春 · 虎贲破江山：采石矶江浪滔天 + 烈焰虎头战舰破浪冲阵 + 十万金戈火光横扫！
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const shipX = f.x + dir * (-80 + p * 560);
+    // 滔天金色江浪翻涌
+    ctx.fillStyle = 'rgba(232, 146, 38, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(0, gx);
+    for (let wx = 0; wx <= WORLD.width; wx += 80) {
+      ctx.lineTo(wx, gx - 34 - Math.abs(Math.sin(wx * 0.015 + time * 10)) * 42);
+    }
+    ctx.lineTo(WORLD.width, gx);
+    ctx.closePath();
+    ctx.fill();
+
+    // 烈焰虎头战舰虚影冲锋破阵
+    ctx.save();
+    ctx.translate(shipX, gx - 48);
+    ctx.scale(dir, 1);
+    const hullG = ctx.createLinearGradient(-120, 0, 110, 0);
+    hullG.addColorStop(0, 'rgba(180, 42, 24, 0)');
+    hullG.addColorStop(0.55, 'rgba(224, 96, 28, 0.85)');
+    hullG.addColorStop(1, '#FFE478');
+    ctx.fillStyle = hullG;
+    ctx.beginPath();
+    ctx.moveTo(-130, 46);
+    ctx.lineTo(-95, -24);
+    ctx.lineTo(95, -42);
+    ctx.lineTo(135, -72);
+    ctx.lineTo(118, 46);
+    ctx.closePath();
+    ctx.fill();
+    // 烈焰风帆
+    ctx.fillStyle = 'rgba(255, 198, 72, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(-24, -26);
+    ctx.quadraticCurveTo(54, -95, 18, -175);
+    ctx.lineTo(-42, -145);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
     ctx.restore();
   }
 
@@ -5099,60 +5523,156 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   ctx.stroke();
   ctx.restore();
 
-  // Helper: sculpted arm + bracer + 5-finger hand
-  const drawHeroArm = (sx, sy, ang, len, isHolding) => {
+  // Helper: 流畅两段曲肘解剖手臂 + 贴合弧形袖口 + 国漫水墨一体手型（彻底淘汰长方形直棍！）
+  const drawBustHand = (hx, hy, ang, pose) => {
+    const skin = pal.skin || '#DDA982';
+    const skinOut = '#6A3F28';
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.translate(hx, hy);
     ctx.rotate(ang);
-    // Upper sleeve & forearm
-    ctx.fillStyle = pal.primary;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.roundRect(-6, -7, len, 14, 6);
-    ctx.fill();
-    ctx.stroke();
-    // Gold bracer cuff
-    ctx.fillStyle = pal.accent || '#E5BE6E';
-    ctx.fillRect(len - 16, -7.5, 10, 15);
-    ctx.strokeRect(len - 16, -7.5, 10, 15);
-    // Hand & fingers
-    ctx.fillStyle = pal.skin || '#DDA982';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(len - 6, -6, 12, 12, 4);
-    ctx.fill();
-    ctx.stroke();
-    if (isHolding) {
-      // Knuckle grip lines
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = skinOut;
+    ctx.lineWidth = 1.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (pose === 'grip') {
       ctx.beginPath();
-      ctx.moveTo(len - 2, -5); ctx.lineTo(len - 2, 5);
-      ctx.moveTo(len + 2, -5); ctx.lineTo(len + 2, 5);
+      ctx.moveTo(-4.5, -3.2);
+      ctx.quadraticCurveTo(2.0, -5.8, 6.8, -4.0);
+      ctx.quadraticCurveTo(9.0, -1.5, 8.2, 2.2);
+      ctx.quadraticCurveTo(6.4, 5.2, 1.8, 5.2);
+      ctx.quadraticCurveTo(-2.4, 4.4, -4.5, 2.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.42)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(2.6, -1.6); ctx.quadraticCurveTo(6.0, -1.2, 7.6, -0.4);
+      ctx.moveTo(2.2, 1.4);  ctx.quadraticCurveTo(5.2, 1.8, 6.8, 2.4);
+      ctx.stroke();
+      // 虎口斜扣拇指
+      ctx.strokeStyle = skinOut;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-3.0, -2.2);
+      ctx.quadraticCurveTo(1.2, -6.5, 5.8, -4.2);
+      ctx.quadraticCurveTo(6.5, -2.6, 4.0, -1.8);
+      ctx.quadraticCurveTo(0.8, -2.2, -2.4, -0.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pose === 'fist') {
+      ctx.beginPath();
+      ctx.moveTo(-4.0, -3.2);
+      ctx.quadraticCurveTo(2.2, -5.6, 6.4, -3.6);
+      ctx.quadraticCurveTo(8.2, -0.6, 7.2, 3.0);
+      ctx.quadraticCurveTo(5.0, 5.2, 1.0, 5.0);
+      ctx.quadraticCurveTo(-2.4, 4.2, -4.0, 2.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.44)';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(2.0, -2.4); ctx.quadraticCurveTo(5.4, -1.8, 6.4, 0.4);
+      ctx.moveTo(1.6, 0.8);  ctx.quadraticCurveTo(4.6, 1.4, 5.8, 2.6);
+      ctx.stroke();
+    } else if (pose === 'blade') {
+      // 剑指 / 扶须优雅手势
+      ctx.beginPath();
+      ctx.moveTo(-4.0, -3.2);
+      ctx.quadraticCurveTo(2.4, -5.0, 7.2, -3.4);
+      ctx.quadraticCurveTo(12.2, -3.2, 15.2, -1.8);
+      ctx.quadraticCurveTo(15.6, -0.2, 14.2, 0.8);
+      ctx.lineTo(7.4, 1.6);
+      ctx.quadraticCurveTo(7.8, 4.6, 3.6, 5.0);
+      ctx.quadraticCurveTo(0.4, 4.6, -4.0, 2.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.46)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(7.8, -1.3); ctx.lineTo(14.0, -0.9);
       ctx.stroke();
     } else {
-      // Open heroic palm gesture
       ctx.beginPath();
-      ctx.moveTo(len + 4, -4); ctx.lineTo(len + 8, -5);
-      ctx.moveTo(len + 4, 0);  ctx.lineTo(len + 9, 0);
-      ctx.moveTo(len + 4, 4);  ctx.lineTo(len + 8, 4);
+      ctx.moveTo(-4.0, -3.0);
+      ctx.quadraticCurveTo(2.4, -4.8, 6.2, -3.4);
+      ctx.quadraticCurveTo(9.0, -2.2, 8.8, 1.0);
+      ctx.quadraticCurveTo(7.2, 4.6, 2.8, 4.8);
+      ctx.quadraticCurveTo(-1.0, 4.4, -4.0, 2.8);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
     }
     ctx.restore();
   };
 
+  const drawSculptedBustArm = (sx, sy, upperAng, elbowBend, uLen, fLen, handStyle = 'open') => {
+    const ex = sx + Math.cos(upperAng) * uLen;
+    const ey = sy + Math.sin(upperAng) * uLen;
+    const foreAng = upperAng + elbowBend;
+    const wx = ex + Math.cos(foreAng) * fLen;
+    const wy = ey + Math.sin(foreAng) * fLen;
+    const nx1 = -Math.sin(upperAng), ny1 = Math.cos(upperAng);
+    const nx2 = -Math.sin(foreAng), ny2 = Math.cos(foreAng);
+    const midA = upperAng + elbowBend * 0.5;
+    const nmx = -Math.sin(midA), nmy = Math.cos(midA);
+    const rSh = isFemale ? 6.4 : (isHeavyTiger ? 8.8 : 7.6);
+    const rEl = rSh * 0.82;
+    const rWr = rSh * 0.58;
+
+    ctx.save();
+    // 手部先画在袖口下方，自然从衣袖伸出
+    if (handStyle !== 'none') {
+      drawBustHand(wx, wy, foreAng, handStyle);
+    }
+    // 流畅肩->肘->腕连续袖管轮廓
+    const armG = ctx.createLinearGradient(sx, sy, wx, wy);
+    armG.addColorStop(0, pal.primary);
+    armG.addColorStop(0.7, pal.secondary || pal.primary);
+    armG.addColorStop(1, '#1A120E');
+    ctx.fillStyle = armG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.9;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
+    ctx.quadraticCurveTo(ex + nmx * rEl * 1.12, ey + nmy * rEl * 1.12, wx + nx2 * rWr, wy + ny2 * rWr);
+    ctx.quadraticCurveTo(wx + Math.cos(foreAng) * 2.0, wy + Math.sin(foreAng) * 2.0, wx - nx2 * rWr, wy - ny2 * rWr);
+    ctx.quadraticCurveTo(ex - nmx * rEl * 0.90, ey - nmy * rEl * 0.90, sx - nx1 * rSh, sy - ny1 * rSh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 贴合袖口弧形金线织锦镶边（无长方形块）
+    const cxC = ex + Math.cos(foreAng) * (fLen * 0.84);
+    const cyC = ey + Math.sin(foreAng) * (fLen * 0.84);
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cxC + nx2 * (rWr * 0.96), cyC + ny2 * (rWr * 0.96));
+    ctx.quadraticCurveTo(cxC + Math.cos(foreAng) * 1.8, cyC + Math.sin(foreAng) * 1.8, cxC - nx2 * (rWr * 0.96), cyC - ny2 * (rWr * 0.96));
+    ctx.stroke();
+    ctx.restore();
+    return { wx, wy, foreAng };
+  };
+
   if (backView) {
     // 3. Back View: Weapon slung diagonally behind back, then ornate back cloak + embroidery + head back!
     ctx.save();
-    ctx.translate(-6, 10);
-    ctx.rotate(-0.85 + Math.sin(time * 1.6) * 0.025);
-    ctx.scale(0.88, 0.88);
+    ctx.translate(4, 24);
+    ctx.rotate(-1.12 + Math.sin(time * 1.6) * 0.025);
+    ctx.scale(0.62, 0.62);
     drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
     ctx.restore();
 
-    // Back-side arms resting at waist & poised
-    drawHeroArm(-24, 4, 1.85 + Math.sin(time * 2.2) * 0.05, 32, false);
-    drawHeroArm(24, 4, 1.25 - Math.sin(time * 2.2) * 0.05, 32, false);
+    // Back-side curved arms resting naturally at waist
+    drawSculptedBustArm(-23, 2, 1.92 + Math.sin(time * 2.2) * 0.04, -0.45, 20, 18, 'open');
+    drawSculptedBustArm(23, 2, 1.22 - Math.sin(time * 2.2) * 0.04, 0.45, 20, 18, 'open');
 
     // Full Back Cloak draping over torso with embroidered ancient crest
     ctx.save();
@@ -5193,21 +5713,46 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     drawHead(ctx, id, pal, ink, sway, time, false, true);
     ctx.restore();
   } else {
-    // 3. Front / 3-Quarter View: Back arm poised + Front arm gripping dynamic weapon + Head!
-    const armWave = Math.sin(time * 2.1) * 0.06;
-    // Left (back) arm in poised martial gesture
-    drawHeroArm(-24, 6, 2.35 + armWave, 30, false);
+    // 3. Front / 3-Quarter View: 按人物流派完整展示武器（立框内清晰可见刀锋/枪尖/戟月）+ 自然曲肘手臂！
+    const armWave = Math.sin(time * 2.1) * 0.04;
+    const isPolearmBust = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'yangzaixing', 'xuerengui', 'changyuchun', 'muguiying', 'zhaokuangyin', 'licunxiao'].includes(id);
+    const isBowBust = id === 'liguang';
 
-    // Dynamic Ready-Stance Iconic Weapon Held Across Front/Side
+    // 先画左（副）臂：按流派分化姿态（关羽扶须、赵匡胤起手拳、剑客剑指、猛将垂侧握拳）
+    if (id === 'guanyu') {
+      drawSculptedBustArm(-23, 2, 1.48 + armWave, -1.25, 19, 17, 'blade');
+    } else if (id === 'zhaokuangyin') {
+      drawSculptedBustArm(-24, 2, 1.38 + armWave, -1.08, 19, 18, 'fist');
+    } else if (isHeavyTiger) {
+      drawSculptedBustArm(-26, 2, 1.98 + armWave, -0.42, 21, 18, 'fist');
+    } else {
+      drawSculptedBustArm(-23, 2, 1.86 + armWave, -0.78, 19, 17, 'blade');
+    }
+
+    // 右（主）臂自然曲肘抬至胸侧握兵，先算出腕点使武器精准穿过手心且刀刃/枪尖完整留在立绘框内！
+    const rShX = isHeavyTiger ? 24 : 21;
+    const rShY = 2;
+    const rUpperA = 1.24 + armWave * 0.6;
+    const rElbowB = -0.82;
+    const rULen = 19, rFLen = 17;
+    const rElX = rShX + Math.cos(rUpperA) * rULen;
+    const rElY = rShY + Math.sin(rUpperA) * rULen;
+    const rForeA = rUpperA + rElbowB;
+    const gripX = rElX + Math.cos(rForeA) * rFLen;
+    const gripY = rElY + Math.sin(rForeA) * rFLen;
+
+    // 完整武器绘制：竖斜高立于武将右前侧（枪尖/刀锋/戟月完整显露在框内右上黄金区，绝不被裁切！）
     ctx.save();
-    ctx.translate(18, 22);
-    ctx.rotate(-0.62 + armWave * 0.8);
-    ctx.scale(0.90, 0.90);
+    ctx.translate(gripX - 4, gripY + 4);
+    const wAng = isBowBust ? -1.42 : isPolearmBust ? -1.46 : -1.28;
+    const wScale = isPolearmBust ? 0.56 : isBowBust ? 0.64 : 0.66;
+    ctx.rotate(wAng + armWave * 0.5);
+    ctx.scale(wScale, wScale);
     drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
     ctx.restore();
 
-    // Right (front) arm reaching forward to grip the weapon handle!
-    drawHeroArm(22, 6, 1.72 + armWave * 0.7, 26, true);
+    // 绘制右（主）曲肘手臂与握柄写意手（扣在兵柄之上，自然真实！）
+    drawSculptedBustArm(rShX, rShY, rUpperA, rElbowB, rULen, rFLen, 'grip');
 
     // 4. Enlarged High-Detail Head with 千人千面 & Natural Blinking
     ctx.save();
