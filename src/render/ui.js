@@ -332,8 +332,8 @@ export class GameRenderer {
       }
     }
 
-    // Transparent floating thumb-zone controls overlaid on full-screen portrait battle!
-    if (this.isPortrait && game.screen === 'battle' && !game.paused) {
+    // Transparent floating thumb-zone controls overlaid on full-screen portrait battle (hidden during cinematic entrance!)
+    if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && !game.paused) {
       this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, viewH);
     }
 

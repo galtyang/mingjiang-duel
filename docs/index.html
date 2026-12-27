@@ -13396,7 +13396,7 @@ class GameRenderer {
         ctx.restore();
       }
     }
-    if (this.isPortrait && game.screen === 'battle' && !game.paused) {
+    if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && !game.paused) {
       this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, viewH);
     }
     if (this.isPortrait && isWide) {
