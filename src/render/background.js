@@ -187,37 +187,38 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
     drawStageCrowdVignette(ctx, stage, time);
   }
 
-  // Battleground stone/earth deck
-  const ground = ctx.createLinearGradient(0, gY, 0, H);
+  // Battleground stone/earth deck with soft continuous depth gradient
+  const ground = ctx.createLinearGradient(0, gY - 8, 0, H);
   ground.addColorStop(0, stage.groundTop);
-  ground.addColorStop(0.28, stage.groundBottom);
-  ground.addColorStop(1, '#1E1814');
+  ground.addColorStop(0.55, stage.groundBottom);
+  ground.addColorStop(1, '#261E19');
   ctx.fillStyle = ground;
   ctx.fillRect(0, gY, W, H - gY);
 
-  // Horizon brush stroke line
-  ctx.strokeStyle = stage.groundLine;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, gY + 1);
-  ctx.lineTo(W, gY + 1);
-  ctx.stroke();
+  // Soft horizon atmospheric blend (replaces hard 4px line so landmarks & ground fuse naturally)
+  const hBlend = ctx.createLinearGradient(0, gY - 22, 0, gY + 28);
+  hBlend.addColorStop(0, 'rgba(20, 14, 10, 0)');
+  hBlend.addColorStop(0.45, 'rgba(20, 14, 10, 0.22)');
+  hBlend.addColorStop(0.60, 'rgba(255, 240, 210, 0.08)');
+  hBlend.addColorStop(1, 'rgba(20, 14, 10, 0)');
+  ctx.fillStyle = hBlend;
+  ctx.fillRect(0, gY - 22, W, 50);
 
-  // Perspective flagstone / earth cracks
+  // Subtle perspective flagstone / earth cracks
   ctx.save();
-  ctx.strokeStyle = 'rgba(30, 22, 16, 0.28)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(30, 22, 16, 0.14)';
+  ctx.lineWidth = 1.6;
   for (let i = -3; i <= 15; i++) {
     const topX = i * 96 + 20;
     const botX = 640 + (topX - 640) * 1.48;
     ctx.beginPath();
-    ctx.moveTo(topX, gY + 2);
+    ctx.moveTo(topX, gY + 4);
     ctx.lineTo(botX, H);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(255, 248, 228, 0.14)';
-  ctx.lineWidth = 2;
-  for (let y = gY + 34; y < H; y += 44) {
+  ctx.strokeStyle = 'rgba(255, 248, 228, 0.07)';
+  ctx.lineWidth = 1.4;
+  for (let y = gY + 38; y < H; y += 48) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(W, y);
@@ -360,20 +361,20 @@ function drawMountainRange(ctx, W, gY, color, alpha, baseH, amp, seed) {
 
 function drawMistBand(ctx, W, y, height, color, offset) {
   ctx.save();
-  const g = ctx.createLinearGradient(0, y, 0, y + height);
-  g.addColorStop(0, 'rgba(255,255,255,0)');
-  g.addColorStop(0.5, color);
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(0, y + height);
-  for (let x = 0; x <= W; x += 64) {
-    const wave = Math.sin((x + offset) * 0.008) * 18;
-    ctx.lineTo(x, y + wave);
+  ctx.globalAlpha = 0.34;
+  for (let i = 0; i < 6; i++) {
+    const cx = ((i * 250 + offset * 0.8) % (W + 320)) - 160;
+    const cy = y + height * 0.45 + Math.sin(i * 1.9 + offset * 0.01) * (height * 0.18);
+    const rx = 180 + (i % 3) * 45;
+    const ry = height * 0.55;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.lineTo(W, y + height);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 }
 

@@ -2781,14 +2781,14 @@ export class GameRenderer {
       ctx.stroke();
     }
 
-    // Top live-scene atmospheric caption describing this battlefield's unique crowd & season!
+    // Live-scene atmospheric caption (below spectator medallions in portrait so it never collides with top plaque)
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.fillStyle = '#FFE89E';
-    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.font = `900 ${game.isPortraitMode ? 18 : 22}px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
-    ctx.fillText(`【${game.stage.name}】 ${caption}`, w * 0.5, game.isPortraitMode ? 76 : 34);
+    ctx.fillText(`【${game.stage.name}】 ${caption}`, w * 0.5, game.isPortraitMode ? 396 : 34);
 
     // Sideline Spectator Face Close-Ups (场边观战名将面部特写!)
     const guests = game.spectators || [];
