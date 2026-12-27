@@ -567,12 +567,12 @@ export class GameRenderer {
     drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
     ctx.restore();
 
-    // Soft atmospheric ink vignette so title & cards read crisply without hard seams
+    // Seamless atmospheric wash (keeps full-bleed panorama unified from sky to ground without top/mid/bottom banding)
     const scrim = ctx.createLinearGradient(0, 0, 0, H);
-    scrim.addColorStop(0, 'rgba(16, 10, 7, 0.25)');
-    scrim.addColorStop(0.32, 'rgba(16, 10, 7, 0.16)');
-    scrim.addColorStop(0.55, 'rgba(14, 9, 6, 0.62)');
-    scrim.addColorStop(1, 'rgba(10, 7, 5, 0.88)');
+    scrim.addColorStop(0, 'rgba(14, 10, 8, 0.14)');
+    scrim.addColorStop(0.38, 'rgba(14, 10, 8, 0.08)');
+    scrim.addColorStop(0.75, 'rgba(14, 10, 8, 0.24)');
+    scrim.addColorStop(1, 'rgba(12, 8, 6, 0.42)');
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, W, H);
 
@@ -2518,13 +2518,18 @@ export class GameRenderer {
         ctx.restore();
 
         ctx.save();
-        ctx.fillStyle = 'rgba(10, 7, 5, 0.72)';
-        ctx.fillRect(0, WORLD.height - 48, WORLD.width, 48);
-        ctx.fillStyle = '#E8C984';
-        ctx.font = `700 16px ${FONT_SERIF}`;
+        const bPillW = 280, bPillH = 30;
+        ctx.fillStyle = 'rgba(14, 10, 8, 0.72)';
+        ctx.strokeStyle = 'rgba(229, 190, 110, 0.55)';
+        ctx.lineWidth = 1.4;
+        this._drawRoundRect(ctx, WORLD.width * 0.5 - bPillW * 0.5, WORLD.height - 42, bPillW, bPillH, 15);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFE89E';
+        ctx.font = `700 15px ${FONT_SERIF}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`战前寒暄 · ${game.stage.name}`, WORLD.width * 0.5, WORLD.height - 24);
+        ctx.fillText(`战前寒暄 · ${game.stage.name}`, WORLD.width * 0.5, WORLD.height - 27);
         ctx.restore();
 
         const drawBanterCard = (fighter, text, isLeft, active, fadeProg) => {
@@ -2757,9 +2762,9 @@ export class GameRenderer {
 
     ctx.save();
     // Soft cinematic edge vignette keeping the zoomed live battlefield crystal clear
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, 220, w * 0.5, h * 0.5, 760);
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, 260, w * 0.5, h * 0.5, 800);
     vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, 'rgba(10, 6, 4, 0.52)');
+    vig.addColorStop(1, 'rgba(10, 6, 4, 0.34)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
@@ -2779,21 +2784,50 @@ export class GameRenderer {
     // Top live-scene atmospheric caption describing this battlefield's unique crowd & season!
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.fillStyle = '#FFE89E';
-    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.font = `900 22px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
-    ctx.fillText(`【${game.stage.name}】 ${caption}`, w * 0.5, 34);
+    ctx.fillText(`【${game.stage.name}】 ${caption}`, w * 0.5, game.isPortraitMode ? 76 : 34);
 
-    // Bottom subtle live crowd roster note (compact & unobtrusive at very bottom edge)
+    // Sideline Spectator Face Close-Ups (场边观战名将面部特写!)
     const guests = game.spectators || [];
     const assists = game.spectatorAssists || [];
     if (guests.length >= 2) {
-      const a0 = assists[0] ? `★同朝援(${assists[0].dynastyLabel})` : '';
-      const a1 = assists[1] ? `★同朝援(${assists[1].dynastyLabel})` : '';
-      ctx.fillStyle = (a0 || a1) ? 'rgba(255, 228, 136, 0.88)' : 'rgba(230, 212, 178, 0.78)';
-      ctx.font = `600 13px ${FONT_SANS}`;
-      ctx.fillText(`场边观战：${guests[0].name}${a0} · ${guests[1].name}${a1}`, w * 0.5, h - 16);
+      const easeIn = Math.min(1, p * 2.8);
+      const slide = (1 - Math.pow(1 - easeIn, 3)) * 80;
+      const specSpots = game.isPortraitMode ? [520, 760] : [350, 930];
+      const faceScale = game.isPortraitMode ? 0.78 : 0.96;
+      for (let i = 0; i < 2; i++) {
+        const gData = guests[i];
+        const assist = assists[i];
+        const fx = specSpots[i] + (i === 0 ? -slide : slide);
+        const fy = game.isPortraitMode ? 245 : 275;
+        drawHeroFaceCloseUp(ctx, gData, fx, fy, faceScale, game.globalTime, i === 0 ? 1 : -1);
+
+        // Spectator name + dynasty assist pill below close-up
+        const pw = 176, ph = assist ? 52 : 38;
+        const px = fx - pw * 0.5, py = fy + (game.isPortraitMode ? 76 : 92);
+        ctx.save();
+        ctx.fillStyle = 'rgba(18, 13, 10, 0.88)';
+        ctx.strokeStyle = assist ? '#FFE478' : 'rgba(229, 190, 110, 0.65)';
+        ctx.lineWidth = assist ? 2 : 1.4;
+        this._drawRoundRect(ctx, px, py, pw, ph, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#FFECC0';
+        ctx.font = `900 16px ${FONT_SERIF}`;
+        ctx.fillText(`观战 · ${gData.name}`, fx, py + 7);
+        if (assist) {
+          ctx.fillStyle = '#FFD25A';
+          ctx.font = `700 12px ${FONT_SANS}`;
+          ctx.fillText(`★ 同朝援(${assist.dynastyLabel})`, fx, py + 29);
+        }
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

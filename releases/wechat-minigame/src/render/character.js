@@ -469,9 +469,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const id = f.id;
   const pal = f.data.palette;
   const isUltimate = !!(f.data && (f.data.isUltimate || f.data.skinIdx === 3));
-  const isHeavy = id === 'xiangyu';
-  const isAgile = id === 'mulan';
-  const scale = isHeavy ? 1.09 : isAgile ? 0.94 : 1.0;
+  const isHeavy = id === 'xiangyu' || id === 'lvbu' || id === 'changyuchun';
+  const isScholar = id === 'hanxin' || id === 'xinqiji' || id === 'zhaokuangyin' || id === 'guanyu';
+  const isAgile = id === 'mulan' || id === 'muguiying' || id === 'huoqubing' || id === 'liguang' || id === 'baiqi';
+  const scale = id === 'xiangyu' ? 1.11 : id === 'licunxiao' ? 1.02 : isHeavy ? 1.06 : isAgile ? 0.94 : 1.0;
 
   ctx.save();
   ctx.translate(x, y);
@@ -758,45 +759,65 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.rotate(torsoLean);
   if (torsoTwistX !== 1) ctx.scale(torsoTwistX, 1);
 
-  // Layered lamellar skirt / tassets
+  // Layered flowing battle skirt / scholarly robe / agile tassets (curved silhouette)
   ctx.fillStyle = id === 'guanyu' ? pal.primary : pal.secondary;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-22, -4);
-  ctx.lineTo(22, -4);
-  ctx.lineTo(28 + sway * 0.22, 26);
-  ctx.lineTo(0, 22);
-  ctx.lineTo(-28 + sway * 0.28, 28);
+  const skirtW = isScholar ? 24 : isHeavy ? 25 : 20;
+  ctx.moveTo(-skirtW * 0.85, -5);
+  ctx.quadraticCurveTo(0, -1, skirtW * 0.85, -5);
+  ctx.quadraticCurveTo(skirtW + 8, 12, skirtW + 9 + sway * 0.22, isScholar ? 34 : 26);
+  ctx.quadraticCurveTo(0, isScholar ? 30 : 21, -skirtW - 9 + sway * 0.28, isScholar ? 36 : 27);
+  ctx.quadraticCurveTo(-skirtW - 6, 12, -skirtW * 0.85, -5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Armor skirt trim
+  // Flowing skirt trim
   ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.moveTo(-24, 18);
-  ctx.lineTo(24, 18);
+  ctx.moveTo(-skirtW - 3 + sway * 0.16, isScholar ? 26 : 19);
+  ctx.quadraticCurveTo(0, isScholar ? 24 : 17, skirtW + 3 + sway * 0.16, isScholar ? 26 : 19);
   ctx.stroke();
 
-  // Main chest armor
-  const chestW = isHeavy ? 28 : isAgile ? 20 : 23;
+  // Unified Anatomical Torso (sloped shoulders, sculpted chest, tapered waist)
+  const chestW = isHeavy ? 28 : isAgile ? 19 : isScholar ? 22 : 23;
+  const waistW = isHeavy ? 21 : isAgile ? 14 : 17;
+  const torsoG = ctx.createLinearGradient(-chestW, -50, chestW, 0);
+  torsoG.addColorStop(0, pal.primary);
+  torsoG.addColorStop(0.55, pal.primary);
+  torsoG.addColorStop(1, 'rgba(12, 10, 14, 0.35)');
   ctx.fillStyle = pal.primary;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.8;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-chestW, -48);
-  ctx.lineTo(chestW, -48);
-  ctx.lineTo(chestW - 5, -2);
-  ctx.lineTo(-chestW + 5, -2);
+  ctx.moveTo(-9, -53);
+  ctx.quadraticCurveTo(-chestW * 0.65, -52, -chestW, -44);
+  ctx.quadraticCurveTo(-chestW + 1, -22, -waistW, -2);
+  ctx.quadraticCurveTo(0, 2, waistW, -2);
+  ctx.quadraticCurveTo(chestW - 1, -22, chestW, -44);
+  ctx.quadraticCurveTo(chestW * 0.65, -52, 9, -53);
   ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = torsoG;
   ctx.fill();
   ctx.stroke();
 
-  // Distinctive chest details per general
+  // Smooth neck-to-shoulder pauldrons / collar integrating torso & arms seamlessly
+  ctx.fillStyle = isScholar ? pal.secondary : pal.primary;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.0;
+  for (const sDir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(sDir * (chestW - 3), -43, isHeavy ? 12 : 9, isHeavy ? 8 : 6.5, sDir * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Distinctive chest details per general & archetype
   if (id === 'yuefei') {
-    // Silver bright-light mirror armor chest disc (护心镜)
     ctx.fillStyle = pal.accent;
     ctx.beginPath();
     ctx.arc(4, -27, 9, 0, Math.PI * 2);
@@ -804,52 +825,81 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = '#FFF7DE';
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    // Indigo waist sash
     ctx.fillStyle = pal.secondary;
-    ctx.fillRect(-19, -9, 38, 9);
+    ctx.beginPath();
+    ctx.roundRect(-waistW, -10, waistW * 2, 9, 4);
+    ctx.fill();
   } else if (id === 'xiangyu') {
-    // Gold beast belt & X-straps
+    // Gold beast belt & X-straps + huge crimson霸王 shoulder mantle
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(-22, -44);
-    ctx.lineTo(18, -8);
-    ctx.moveTo(22, -44);
-    ctx.lineTo(-18, -8);
+    ctx.moveTo(-22, -44); ctx.lineTo(18, -8);
+    ctx.moveTo(22, -44); ctx.lineTo(-18, -8);
     ctx.stroke();
-    // Crimson shoulder mantle
     ctx.fillStyle = pal.secondary;
     ctx.beginPath();
-    ctx.ellipse(-20, -45, 16, 11, -0.3, 0, Math.PI * 2);
-    ctx.ellipse(20, -45, 16, 11, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(-22, -45, 16, 11, -0.32, 0, Math.PI * 2);
+    ctx.ellipse(22, -45, 16, 11, 0.32, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 2.2;
     ctx.stroke();
-  } else if (id === 'guanyu') {
-    // Overlapping green battle robe lapel + gold belt
-    ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 3;
+  } else if (id === 'licunxiao') {
+    // White-tiger fur shoulder mantle + silver-cyan tiger-crest chest mirror
+    ctx.fillStyle = '#EEF5FC';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(-12, -46);
-    ctx.lineTo(14, -8);
+    ctx.ellipse(-18, -46, 13, 9, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(18, -46, 13, 9, 0.25, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = pal.trim;
-    ctx.fillRect(-19, -10, 38, 8);
-  } else if (id === 'mulan') {
-    // Crimson & bronze agile cuirass + gold waist sash
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(-17, -10, 34, 8);
-    ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 2.2;
+    // Tiger-stripe accents on fur collar
+    ctx.strokeStyle = '#2B3B4E';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, -32, 7, 0, Math.PI * 2);
+    ctx.moveTo(-22, -49); ctx.lineTo(-16, -43);
+    ctx.moveTo(22, -49); ctx.lineTo(16, -43);
+    ctx.stroke();
+    // Frost-cyan chest mirror
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(2, -28, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#E8F8FF';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  } else if (isScholar) {
+    // Overlapping scholarly/imperial lapel + jade sash
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-11, -48);
+    ctx.quadraticCurveTo(0, -28, 12, -8);
+    ctx.stroke();
+    ctx.fillStyle = pal.trim || pal.accent;
+    ctx.beginPath();
+    ctx.roundRect(-waistW, -10, waistW * 2, 8, 3);
+    ctx.fill();
+  } else if (isAgile) {
+    // Agile cuirass chest emblem & tapered belt
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.roundRect(-waistW, -10, waistW * 2, 7.5, 3);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, -31, 6.5, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Belt buckle
+  // Sculpted belt buckle
   ctx.fillStyle = pal.accent;
-  ctx.fillRect(-8, -11, 16, 10);
+  ctx.beginPath();
+  ctx.roundRect(-8, -11, 16, 10, 3);
+  ctx.fill();
 
   // 4. Head, headgear, face & hair/beard (with dynamic headTilt follow-through)
   ctx.save();
@@ -861,49 +911,104 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.restore();
 
-  // 4b. Left / Off-hand Arm & Open/Poised 5-Finger Hand (动态副手联动，告别固定死板)
-  const offWave = Math.sin(time * 2.6 + 1.1) * 0.08;
-  let offAng = offArmAngle !== null ? offArmAngle : (2.38 + offWave);
-  let offX = -16 + offArmShiftX;
-  let offY = -36 + offArmShiftY;
-  if (offArmAngle === null) {
-    if (f.state === 'block') {
-      offAng = -0.75;
-      offX = -8;
-    } else if (f.state === 'victory') {
-      offAng = -2.35 + offWave * 0.6;
-      offX = -16;
-    }
+  // 4b. Left / Off-hand Articulated Two-Segment Arm (大臂 + 屈肘关节 + 收窄小臂 + 五指灵动手掌)
+  const offWave = Math.sin(time * 2.6 + 1.1) * 0.09;
+  let offAng = offArmAngle !== null ? offArmAngle : (2.15 + offWave);
+  let offX = -17 + offArmShiftX;
+  let offY = -38 + offArmShiftY;
+  let elbowBend = -0.78;
+  if (f.state === 'block') {
+    elbowBend = -1.15;
+    if (offArmAngle === null) { offAng = -0.42; offX = -8; }
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    elbowBend = -0.52 + Math.sin(f.stateTime * 18) * 0.24;
+  } else if (f.state === 'walk') {
+    elbowBend = -0.62 - Math.sin(f.animPhase * 1.1) * 0.18;
+  } else if (f.state === 'victory') {
+    elbowBend = -0.32;
+    if (offArmAngle === null) { offAng = -2.25 + offWave * 0.6; offX = -16; }
+  } else if (f.state === 'jump' || f.state === 'dash') {
+    elbowBend = -0.42;
   }
   ctx.save();
   ctx.translate(offX, offY);
   ctx.rotate(offAng);
+  // Upper arm (tapered organic silhouette)
   ctx.fillStyle = pal.secondary || pal.primary;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.roundRect(-6, -6.5, 32, 13, 6);
+  ctx.moveTo(-4, -6.5);
+  ctx.quadraticCurveTo(8, -7.5, 17, -5.2);
+  ctx.lineTo(17, 5.2);
+  ctx.quadraticCurveTo(8, 7.5, -4, 6.5);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // Gold bracer
+
+  // Elbow joint & articulated forearm
+  ctx.translate(16, 0);
+  ctx.rotate(elbowBend);
+  // Small elbow guard
   ctx.fillStyle = pal.accent || '#E5BE6E';
-  ctx.fillRect(14, -7, 9, 14);
-  ctx.strokeRect(14, -7, 9, 14);
-  // 5-finger open martial hand (清晰手掌与指廓)
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Tapered forearm
+  ctx.fillStyle = pal.primary;
+  ctx.beginPath();
+  ctx.moveTo(0, -5.5);
+  ctx.quadraticCurveTo(10, -5.2, 18, -4.2);
+  ctx.lineTo(18, 4.2);
+  ctx.quadraticCurveTo(10, 5.2, 0, 5.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Bracer cuff
+  ctx.fillStyle = pal.accent || '#E5BE6E';
+  ctx.beginPath();
+  ctx.roundRect(10, -5.2, 7.5, 10.4, 2);
+  ctx.fill();
+  ctx.stroke();
+  // 5-finger articulated martial hand
   ctx.fillStyle = pal.skin || '#DDA982';
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(22, -6.5, 12, 13, 4);
+  ctx.roundRect(17, -5.4, 10.5, 10.8, 3.8);
   ctx.fill();
   ctx.stroke();
-  // Thumb + fingers
   ctx.beginPath();
-  ctx.moveTo(25, -6.5); ctx.lineTo(29, -10.5);
-  ctx.moveTo(33, -4); ctx.lineTo(38, -5);
-  ctx.moveTo(33, 0);  ctx.lineTo(39, 0);
-  ctx.moveTo(33, 4);  ctx.lineTo(38, 4.5);
+  ctx.moveTo(20, -5.2); ctx.lineTo(24, -8.8);
+  ctx.moveTo(27, -3.5); ctx.lineTo(31.5, -4.2);
+  ctx.moveTo(27, 0);    ctx.lineTo(32.5, 0);
+  ctx.moveTo(27, 3.5);  ctx.lineTo(31.5, 4.0);
   ctx.stroke();
+
+  // Li Cunxiao signature off-hand Biyan Claw (毕燕挝)
+  if (id === 'licunxiao' && !isGhost) {
+    ctx.save();
+    ctx.translate(22, 0);
+    ctx.rotate(-0.25);
+    ctx.fillStyle = '#344658';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(-10, -2.2, 34, 4.4);
+    ctx.strokeRect(-10, -2.2, 34, 4.4);
+    // Silver hooked claw head
+    ctx.fillStyle = '#D8F2FF';
+    ctx.beginPath();
+    ctx.moveTo(22, -3);
+    ctx.quadraticCurveTo(36, -12, 42, -3);
+    ctx.lineTo(33, -1);
+    ctx.lineTo(38, 7);
+    ctx.quadraticCurveTo(28, 9, 22, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 
   // 5. Front arm + iconic historical weapon + gripping fingers
@@ -994,17 +1099,48 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(swing);
+  const thighW = w * 0.62;
+  const calfW = w * 0.42;
+  // Contoured thigh (broad upper thigh tapering to knee)
   ctx.fillStyle = color;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(-w * 0.5, 0, w, 44, 5);
+  ctx.moveTo(-thighW, 0);
+  ctx.quadraticCurveTo(thighW * 1.1, 2, thighW, 18);
+  ctx.lineTo(calfW, 24);
+  ctx.lineTo(-calfW, 24);
+  ctx.quadraticCurveTo(-thighW * 1.05, 10, -thighW, 0);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // War boot
-  ctx.fillStyle = '#1D1815';
+
+  // Tapered shin / puttee
+  ctx.fillStyle = '#2E2722';
   ctx.beginPath();
-  ctx.roundRect(-w * 0.55, 36, w + 9, 13, 4);
+  ctx.moveTo(-calfW, 22);
+  ctx.lineTo(calfW, 22);
+  ctx.lineTo(calfW * 0.85, 41);
+  ctx.lineTo(-calfW * 0.85, 41);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sculpted knee guard
+  ctx.fillStyle = '#B89552';
+  ctx.beginPath();
+  ctx.ellipse(2, 22, calfW * 1.15, 4.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Upturned Chinese war boot
+  ctx.fillStyle = '#181412';
+  ctx.beginPath();
+  ctx.moveTo(-calfW * 0.95, 39);
+  ctx.lineTo(calfW * 0.95, 39);
+  ctx.quadraticCurveTo(calfW + 10, 40, calfW + 12, 46);
+  ctx.quadraticCurveTo(calfW + 9, 50, -calfW * 0.95, 49);
+  ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -1025,6 +1161,26 @@ function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
     ctx.quadraticCurveTo(-24, -52, 6, -88 + crouch + bobY);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+  } else if (id === 'licunxiao') {
+    // Snow-white tiger-striped flying-tiger cloak
+    ctx.fillStyle = '#EEF5FC';
+    ctx.strokeStyle = pal.ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -90 + crouch + bobY);
+    ctx.quadraticCurveTo(-52 + wave * 0.7, -50 + crouch, -58 + wave, -10);
+    ctx.lineTo(-20 + wave * 0.4, -18);
+    ctx.quadraticCurveTo(-22, -52, 4, -88 + crouch + bobY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Tiger-stripe ink marks on white cloak
+    ctx.strokeStyle = '#2B3B4E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-36 + wave * 0.5, -46 + crouch); ctx.lineTo(-24 + wave * 0.4, -40 + crouch);
+    ctx.moveTo(-44 + wave * 0.7, -30 + crouch); ctx.lineTo(-30 + wave * 0.5, -24 + crouch);
     ctx.stroke();
   } else if (id === 'guanyu') {
     // Jade-green battle robe tail
