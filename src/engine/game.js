@@ -1421,8 +1421,8 @@ export class DuelGame {
 
       const p1Spot = this.isPortraitMode ? 495 : 360;
       const p2Spot = this.isPortraitMode ? 785 : 920;
-      const p1Far = this.isPortraitMode ? 410 : 160;
-      const p2Far = this.isPortraitMode ? 870 : 1120;
+      const p1Far = this.isPortraitMode ? 455 : 160;
+      const p2Far = this.isPortraitMode ? 825 : 1120;
 
       if (el < 2.10) {
         // Act 1: Stage establishing architectural close-up
@@ -1438,8 +1438,8 @@ export class DuelGame {
         const prog = Math.min(1, (el - 2.10) / 2.30);
         const panEase = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
         this.cineCam = {
-          zoom: this.isPortraitMode ? 1.32 : 1.78,
-          x: (this.isPortraitMode ? 470 : 235) + ((this.isPortraitMode ? 810 : 1045) - (this.isPortraitMode ? 470 : 235)) * panEase,
+          zoom: this.isPortraitMode ? 1.18 : 1.78,
+          x: (this.isPortraitMode ? 520 : 235) + ((this.isPortraitMode ? 760 : 1045) - (this.isPortraitMode ? 520 : 235)) * panEase,
           y: 422,
         };
         this.crowdExcite = [0.95, 0.95];

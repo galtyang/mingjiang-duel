@@ -528,15 +528,13 @@ export class GameRenderer {
     ctx.translate(bgOx, 0);
     ctx.scale(bgScale, bgScale);
     drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
-    drawFighter(ctx, game.fighters[0], game.globalTime);
-    drawFighter(ctx, game.fighters[1], game.globalTime);
     ctx.restore();
 
     // Soft atmospheric ink vignette so title & cards read crisply without hard seams
     const scrim = ctx.createLinearGradient(0, 0, 0, H);
-    scrim.addColorStop(0, 'rgba(16, 10, 7, 0.22)');
-    scrim.addColorStop(0.35, 'rgba(16, 10, 7, 0.42)');
-    scrim.addColorStop(0.75, 'rgba(14, 9, 6, 0.72)');
+    scrim.addColorStop(0, 'rgba(16, 10, 7, 0.25)');
+    scrim.addColorStop(0.32, 'rgba(16, 10, 7, 0.16)');
+    scrim.addColorStop(0.55, 'rgba(14, 9, 6, 0.62)');
     scrim.addColorStop(1, 'rgba(10, 7, 5, 0.88)');
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, W, H);
@@ -590,23 +588,23 @@ export class GameRenderer {
     ctx.restore();
 
     // 2. Heroic Calligraphy Title & Ancient Scroll Crest
-    const titleY = Math.max(158, Math.round(H * 0.22));
+    const titleY = Math.max(96, Math.round(H * 0.125));
     ctx.save();
     // Subtle imperial halo behind title
-    const tGlow = ctx.createRadialGradient(W * 0.5, titleY, 10, W * 0.5, titleY, 155);
-    tGlow.addColorStop(0, 'rgba(229, 190, 110, 0.22)');
+    const tGlow = ctx.createRadialGradient(W * 0.5, titleY, 10, W * 0.5, titleY, 145);
+    tGlow.addColorStop(0, 'rgba(229, 190, 110, 0.24)');
     tGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = tGlow;
     ctx.beginPath();
-    ctx.arc(W * 0.5, titleY, 155, 0, Math.PI * 2);
+    ctx.arc(W * 0.5, titleY, 145, 0, Math.PI * 2);
     ctx.fill();
 
     // Ornate scroll rule lines above & below subtitle
     ctx.strokeStyle = 'rgba(229, 190, 110, 0.55)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(W * 0.5 - 140, titleY - 40);
-    ctx.lineTo(W * 0.5 + 140, titleY - 40);
+    ctx.moveTo(W * 0.5 - 135, titleY - 36);
+    ctx.lineTo(W * 0.5 + 135, titleY - 36);
     ctx.stroke();
 
     ctx.textAlign = 'center';
@@ -614,26 +612,51 @@ export class GameRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#180E08';
     ctx.lineWidth = 7;
-    ctx.font = `900 ${isEn() ? 40 : 56}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 38 : 52}px ${FONT_SERIF}`;
     ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
-    const titleGrad = ctx.createLinearGradient(0, titleY - 28, 0, titleY + 28);
+    const titleGrad = ctx.createLinearGradient(0, titleY - 26, 0, titleY + 26);
     titleGrad.addColorStop(0, '#FFFDF0');
     titleGrad.addColorStop(0.55, '#FFE292');
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
     ctx.fillText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
-    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 122, titleY - 14, 28, '武');
+    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 118, titleY - 12, 26, '武');
 
     ctx.fillStyle = '#F2D694';
-    ctx.font = `700 ${isEn() ? 13 : 15}px ${FONT_SANS}`;
-    ctx.fillText(t('titleSub'), W * 0.5, titleY + 42);
+    ctx.font = `700 ${isEn() ? 12.5 : 14}px ${FONT_SANS}`;
+    ctx.fillText(t('titleSub'), W * 0.5, titleY + 38);
+    ctx.restore();
+
+    // 2.5 Unobstructed Hero Faceoff Showcase between Title and Featured Cards
+    const dailyY = Math.max(352, Math.round(H * 0.465));
+    const stageFootY = dailyY - 12;
+    const heroScale = Math.min(0.84, Math.max(0.68, (dailyY - (titleY + 56)) / 215));
+    ctx.save();
+    // Subtle golden ground horizon glow under the two heroes
+    const gLine = ctx.createLinearGradient(32, stageFootY, W - 32, stageFootY);
+    gLine.addColorStop(0, 'rgba(229, 190, 110, 0)');
+    gLine.addColorStop(0.5, 'rgba(229, 190, 110, 0.52)');
+    gLine.addColorStop(1, 'rgba(229, 190, 110, 0)');
+    ctx.strokeStyle = gLine;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(32, stageFootY);
+    ctx.lineTo(W - 32, stageFootY);
+    ctx.stroke();
+
+    // Draw P1 & P2 full bodies cleanly standing on stageFootY
+    const ox = W * 0.5 - 640 * heroScale;
+    const oy = stageFootY - WORLD.groundY * heroScale;
+    ctx.translate(ox, oy);
+    ctx.scale(heroScale, heroScale);
+    drawFighter(ctx, game.fighters[0], game.globalTime);
+    drawFighter(ctx, game.fighters[1], game.globalTime);
     ctx.restore();
 
     // 3. TWO FEATURED HERO CARDS: (A) 每日名将挑战 & (B) 绝境爬塔 6连胜
     const padX = 18;
     const cardW = W - padX * 2;
-    const dailyY = titleY + 66;
-    const dailyH = 88;
+    const dailyH = 82;
     const towerDoneToday = game.isTowerClearedToday();
     const dailyBoss = game.getDailyGeneral(game.p1Id);
     const isTowerActive = game.mode === 'tower' && !towerDoneToday;
@@ -698,7 +721,7 @@ export class GameRenderer {
 
     // Card B: 绝境爬塔 · 6连胜赢终极皮肤 (大卡突出!)
     const gCardY = dailyY + dailyH + 10;
-    const gCardH = 88;
+    const gCardH = 82;
     const isGauntletActive = game.mode === 'gauntlet';
     ctx.save();
     const gGrad = ctx.createLinearGradient(padX, gCardY, padX + cardW, gCardY + gCardH);
@@ -719,40 +742,40 @@ export class GameRenderer {
     ctx.strokeStyle = '#E890FF';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(padX + 44, gCardY + gCardH * 0.5, 27, 0, Math.PI * 2);
+    ctx.arc(padX + 42, gCardY + gCardH * 0.5, 25, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#F2C6FF';
-    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.font = `900 20px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('巅', padX + 44, gCardY + gCardH * 0.5 + 1);
+    ctx.fillText('巅', padX + 42, gCardY + gCardH * 0.5 + 1);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#F2B8FF';
     ctx.font = `900 12px ${FONT_SANS}`;
-    ctx.fillText('🏔 至尊挑战 · 绝境爬塔（6连胜）', padX + 84, gCardY + 10);
+    ctx.fillText('🏔 至尊挑战 · 绝境爬塔（6连胜）', padX + 78, gCardY + 10);
 
     ctx.fillStyle = '#FFF5FF';
-    ctx.font = `900 20px ${FONT_SERIF}`;
-    ctx.fillText('六重险关 · 赢终极限定神装', padX + 84, gCardY + 29);
+    ctx.font = `900 17.5px ${FONT_SERIF}`;
+    ctx.fillText('六重险关 · 夺终极神装', padX + 78, gCardY + 30);
 
     ctx.fillStyle = '#DFB8F2';
-    ctx.font = `600 12px ${FONT_SANS}`;
-    ctx.fillText('前4关单局 · 后2关BO3 · 通关解锁终极皮', padX + 84, gCardY + 58);
+    ctx.font = `600 11.5px ${FONT_SANS}`;
+    ctx.fillText('前4关单局 · 后2关BO3 · 满胜解锁', padX + 78, gCardY + 55);
 
     ctx.fillStyle = isGauntletActive ? '#F5C4FF' : 'rgba(232, 144, 255, 0.22)';
     ctx.strokeStyle = '#E890FF';
     ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, padX + cardW - 72, gCardY + 28, 60, 32, 16);
+    this._drawRoundRect(ctx, padX + cardW - 70, gCardY + 25, 58, 32, 16);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = isGauntletActive ? '#240C38' : '#F4D4FF';
     ctx.font = `800 12.5px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isGauntletActive ? '已选定' : '去爬塔', padX + cardW - 42, gCardY + 44);
+    ctx.fillText(isGauntletActive ? '已选定' : '去爬塔', padX + cardW - 41, gCardY + 41);
     ctx.restore();
     this._addBtn('mode_gauntlet', padX, gCardY, cardW, gCardH, () => {
       game.setMode('gauntlet');
@@ -2703,16 +2726,18 @@ export class GameRenderer {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // Cinema widescreen letterbox bars
-    ctx.fillStyle = '#0A0705';
-    ctx.fillRect(0, 0, w, 66);
-    ctx.fillRect(0, h - 66, w, 66);
-    ctx.strokeStyle = 'rgba(228, 184, 96, 0.62)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, 66); ctx.lineTo(w, 66);
-    ctx.moveTo(0, h - 66); ctx.lineTo(w, h - 66);
-    ctx.stroke();
+    // Cinema widescreen letterbox bars (landscape only; portrait uses seamless vertical framing)
+    if (!game.isPortraitMode) {
+      ctx.fillStyle = '#0A0705';
+      ctx.fillRect(0, 0, w, 66);
+      ctx.fillRect(0, h - 66, w, 66);
+      ctx.strokeStyle = 'rgba(228, 184, 96, 0.62)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 66); ctx.lineTo(w, 66);
+      ctx.moveTo(0, h - 66); ctx.lineTo(w, h - 66);
+      ctx.stroke();
+    }
 
     // Top live-scene atmospheric caption describing this battlefield's unique crowd & season!
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
@@ -2752,16 +2777,18 @@ export class GameRenderer {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Cinema widescreen bars
-    ctx.fillStyle = '#0A0705';
-    ctx.fillRect(0, 0, w, 60);
-    ctx.fillRect(0, h - 60, w, 60);
-    ctx.strokeStyle = isLeft ? 'rgba(242, 200, 102, 0.65)' : 'rgba(240, 118, 92, 0.65)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, 60); ctx.lineTo(w, 60);
-    ctx.moveTo(0, h - 60); ctx.lineTo(w, h - 60);
-    ctx.stroke();
+    // Cinema widescreen bars (landscape only)
+    if (!game.isPortraitMode) {
+      ctx.fillStyle = '#0A0705';
+      ctx.fillRect(0, 0, w, 60);
+      ctx.fillRect(0, h - 60, w, 60);
+      ctx.strokeStyle = isLeft ? 'rgba(242, 200, 102, 0.65)' : 'rgba(240, 118, 92, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 60); ctx.lineTo(w, 60);
+      ctx.moveTo(0, h - 60); ctx.lineTo(w, h - 60);
+      ctx.stroke();
+    }
 
     // Fused Ultra-Refined Hero Face Close-Up Lens positioned opposite the live striding fighter!
     const slideX = (1 - ease) * (isLeft ? 150 : -150);
@@ -2929,9 +2956,11 @@ export class GameRenderer {
     }
     ctx.restore();
 
-    ctx.fillStyle = '#0A0705';
-    ctx.fillRect(0, 0, w, 52);
-    ctx.fillRect(0, h - 52, w, 52);
+    if (!game.isPortraitMode) {
+      ctx.fillStyle = '#0A0705';
+      ctx.fillRect(0, 0, w, 52);
+      ctx.fillRect(0, h - 52, w, 52);
+    }
     ctx.restore();
   }
 
