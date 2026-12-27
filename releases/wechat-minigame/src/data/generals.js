@@ -616,7 +616,7 @@ export const GENERALS = [
         short: '挑灯',
         cd: 4.8,
         rageGain: 15,
-        desc: '疾挥龙泉长剑斩出暖金剑灯气波，破防远程压制',
+        desc: '举葫芦仰头饮酒后醉步斜挑，刺出暖金灯火剑气破防压制',
         color: '#D97B28',
       },
       s2: {
@@ -1041,28 +1041,28 @@ export const SYNERGY_TYPES = {
 };
 
 const COMBO_PROFILES = {
-  // 4-Hit Heavy Powerhouses (高武力/破阵，融入战靴正蹬与震地重砸)
-  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
-  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'cross', 'kick', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
+  // 4-Hit Heavy Powerhouses (高武力/破阵：霸王铁拳正蹬、常遇春战靴猛蹬)
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'frontKick', 'fist', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
+  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'knee', 'frontKick', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
   changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 93, 攻速: 52, 守御: 78, 身法: 48, 破阵: 96, 气势: 80 } },
-  // 5-Hit Balanced Masters (各有长板与明显短板，融入太祖长拳、腿法、飞膝)
-  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'frontKick', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
-  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
-  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
-  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'frontKick', 'cross', 'high', 'slam'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
+  // 5-Hit Balanced Masters (赵匡胤太祖长拳腿、岳飞岳家拳腿、吕布旋风踢、杨再兴飞膝；关羽/秦琼/薛仁贵回归纯粹兵器美学)
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'low', 'cross', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'mid', 'spinKick', 'cross', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'fist', 'frontKick', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'cross', 'high', 'low', 'slam'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
   zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'fist', 'uppercut', 'spinKick', 'slam'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 82, 攻速: 74, 守御: 86, 身法: 58, 破阵: 70, 气势: 94 } },
   yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'knee', 'thrust', 'kick', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 90, 攻速: 84, 守御: 44, 身法: 86, 破阵: 88, 气势: 66 } },
-  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
-  // 6-Hit Tactical & Sword Forms (剑法/枪法穿插旋风腿、飞膝与正蹬)
-  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
-  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'frontKick', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
-  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'knee', 'thrust', 'cross', 'high', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
-  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'kick', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
-  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'frontKick', 'thrust', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
-  // 7-Hit Swift & Archery Combos (极致攻速/身法，高踢/飞膝/旋风腿连段)
-  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'kick', 'cross', 'spinKick', 'mid', 'uppercut', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
-  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'knee', 'mid', 'kick', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
-  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'kick', 'high', 'thrust', 'spinKick', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'cross', 'high', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
+  // 6-Hit Tactical & Sword Forms (戚继光《拳经三十二势》冲拳正蹬、穆桂英灵巧侧踢；韩信/白起/辛弃疾纯剑法)
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'cross', 'kick', 'mid', 'high', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'high', 'thrust', 'cross', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'fist', 'frontKick', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
+  // 7-Hit Swift & Archery Combos (花木兰凌厉连环腿+双刃；霍去病纯汉矛突骑、李广纯飞将神弓)
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'kick', 'cross', 'spinKick', 'knee', 'mid', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'mid', 'cross', 'thrust', 'high', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
 };
 
 GENERALS.forEach((g) => {

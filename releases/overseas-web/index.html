@@ -1007,7 +1007,7 @@ const GENERALS = [
         short: '挑灯',
         cd: 4.8,
         rageGain: 15,
-        desc: '疾挥龙泉长剑斩出暖金剑灯气波，破防远程压制',
+        desc: '举葫芦仰头饮酒后醉步斜挑，刺出暖金灯火剑气破防压制',
         color: '#D97B28',
       },
       s2: {
@@ -1429,24 +1429,24 @@ const SYNERGY_TYPES = {
   bleedBurst: { id: 'bleedBurst', name: '杀神裂伤', desc: '小技挂6秒裂伤 → 绝技引爆全额裂伤+38%伤', color: '#FF6B78' },
 };
 const COMBO_PROFILES = {
-  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
-  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'cross', 'kick', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'frontKick', 'fist', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
+  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'knee', 'frontKick', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
   changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 93, 攻速: 52, 守御: 78, 身法: 48, 破阵: 96, 气势: 80 } },
-  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'frontKick', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
-  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
-  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
-  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'frontKick', 'cross', 'high', 'slam'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'low', 'cross', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'mid', 'spinKick', 'cross', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'fist', 'frontKick', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'cross', 'high', 'low', 'slam'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
   zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'fist', 'uppercut', 'spinKick', 'slam'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 82, 攻速: 74, 守御: 86, 身法: 58, 破阵: 70, 气势: 94 } },
   yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'knee', 'thrust', 'kick', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 90, 攻速: 84, 守御: 44, 身法: 86, 破阵: 88, 气势: 66 } },
-  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
-  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
-  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'frontKick', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
-  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'knee', 'thrust', 'cross', 'high', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
-  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'kick', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
-  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'frontKick', 'thrust', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
-  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'kick', 'cross', 'spinKick', 'mid', 'uppercut', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
-  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'knee', 'mid', 'kick', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
-  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'kick', 'high', 'thrust', 'spinKick', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'cross', 'high', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'cross', 'kick', 'mid', 'high', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'high', 'thrust', 'cross', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'fist', 'frontKick', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'kick', 'cross', 'spinKick', 'knee', 'mid', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'mid', 'cross', 'thrust', 'high', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
 };
 GENERALS.forEach((g) => {
   const prof = COMBO_PROFILES[g.id];
@@ -2886,11 +2886,8 @@ const WORLD = {
 };
 const SKILL_ARCHETYPE = {
   licunxiao: 'xiangyu',
-  xuerengui: 'qijiguang',
   yangzaixing: 'yuefei',
   changyuchun: 'lvbu',
-  liguang: 'xinqiji',
-  zhaokuangyin: 'qinqiong',
 };
 function createFighter(general, slot, x, facing) {
   return {
@@ -3183,7 +3180,7 @@ function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 560;
       game.sfx.dash();
     } else if (id === 'mulan') {
-      f.stateDur = 0.56;
+      f.stateDur = 0.66;
       f.invuln = 0.36;
       f.vx = f.facing * 720;
       game.sfx.evade();
@@ -3217,10 +3214,10 @@ function startSkill(f, slot, opponent, game) {
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 40, f.y - 82, '#FFD04A', 12);
     } else if (id === 'xinqiji') {
-      f.stateDur = 0.56;
-      f.vx = f.facing * 120;
-      game.sfx.whoosh(false);
-      game.spawnSparks(f.x + f.facing * 44, f.y - 80, '#E89238', 10);
+      f.stateDur = 0.68;
+      f.vx = -f.facing * 55;
+      game.sfx.click();
+      game.spawnSparks(f.x + f.facing * 10, f.y - 96, '#FFD26A', 6);
     } else if (id === 'hanxin') {
       f.stateDur = 0.58;
       f.vx = -f.facing * 80;
@@ -3230,16 +3227,36 @@ function startSkill(f, slot, opponent, game) {
       f.vx = -f.facing * 100;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 50, f.y - 84, '#FF8444', 12);
+    } else if (id === 'zhaokuangyin') {
+      f.stateDur = 0.72;
+      f.superArmor = true;
+      f.vx = f.facing * 230;
+      game.sfx.whoosh(true);
+      game.spawnSparks(f.x + f.facing * 42, f.y - 76, '#FFE26A', 10);
+    } else if (id === 'liguang') {
+      f.stateDur = 0.66;
+      f.vx = -f.facing * 70;
+      game.sfx.whoosh(false);
+    } else if (id === 'xuerengui') {
+      f.stateDur = 0.66;
+      f.vx = -f.facing * 60;
+      game.sfx.whoosh(false);
+      game.spawnSparks(f.x + f.facing * 36, f.y - 88, '#9BE6FF', 8);
     }
   } else if (slot === 's2') {
     f.state = 'skill2';
     f.cd.s2 = f.data.skills.s2.cd;
     f.rage = Math.min(f.maxRage, f.rage + 10);
     if (id === 'xiangyu') {
-      f.stateDur = 0.92;
-      f.superArmor = true;
-      f.vy = -590;
-      f.vx = f.facing * 290;
+      if (f.id === 'licunxiao') {
+        f.stateDur = 0.88;
+        f.superArmor = true;
+        f.vx = f.facing * 360;
+      } else {
+        f.stateDur = 0.98;
+        f.superArmor = true;
+        f.vx = f.facing * 190;
+      }
       game.sfx.whoosh(true);
     } else if (id === 'guanyu') {
       f.stateDur = 0.86;
@@ -3247,13 +3264,13 @@ function startSkill(f, slot, opponent, game) {
       game.sfx.whoosh(true);
     } else if (id === 'yuefei') {
       f.stateDur = 0.94;
-      f.vx = f.facing * 150;
+      f.vx = f.facing * 200;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 40, f.y - 80, '#C83B33', 10);
     } else if (id === 'mulan') {
-      f.stateDur = 0.82;
-      f.vy = -500;
-      f.vx = f.facing * 250;
+      f.stateDur = 0.86;
+      f.vy = -510;
+      f.vx = f.facing * 260;
       game.sfx.whoosh(false);
     } else if (id === 'lvbu') {
       f.stateDur = 0.88;
@@ -3293,9 +3310,28 @@ function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 640;
       game.sfx.evade();
     } else if (id === 'qijiguang') {
-      f.stateDur = 0.84;
-      f.vx = f.facing * 260;
+      f.stateDur = 0.86;
+      f.vx = f.facing * 270;
       game.sfx.whoosh(true);
+    } else if (id === 'zhaokuangyin') {
+      f.stateDur = 0.94;
+      f.superArmor = true;
+      f.vx = f.facing * 280;
+      game.sfx.whoosh(true);
+      game.spawnDust(f.x, WORLD.groundY, 8, -f.facing);
+    } else if (id === 'liguang') {
+      f.stateDur = 0.74;
+      f.invuln = 0.26;
+      f.vx = -f.facing * 440;
+      f.vy = -250;
+      game.sfx.evade();
+      game.spawnDust(f.x, WORLD.groundY, 7, f.facing);
+    } else if (id === 'xuerengui') {
+      f.stateDur = 0.80;
+      f.invuln = 0.24;
+      f.vx = f.facing * 500;
+      game.sfx.evade();
+      game.spawnSparks(f.x + f.facing * 35, f.y - 75, '#A8ECFF', 10);
     }
   } else if (slot === 'ult') {
     f.state = 'ult';
@@ -3626,29 +3662,33 @@ function updateFighter(f, opp, dt, game) {
       const isFist = move.arc === 'fist' || move.arc === 'uppercut';
       if (isFist) {
         addSlashArc(f, {
-          radius: move.range * 0.72,
-          startAngle: move.arc === 'uppercut' ? 0.6 : -0.25,
-          endAngle: move.arc === 'uppercut' ? -1.1 : 0.25,
-          thickness: 22,
-          life: 0.22,
-          kind: 'thrust',
-          color: '#FFE066',
-          accent: '#FFFFFF',
+          x: f.x + f.facing * 44,
+          y: f.y - (move.arc === 'uppercut' ? 98 : 82),
+          radius: move.range * 0.62,
+          startAngle: move.arc === 'uppercut' ? -0.95 : 0,
+          endAngle: move.arc === 'uppercut' ? -0.95 : 0,
+          thickness: 34,
+          life: 0.25,
+          kind: 'fistBurst',
+          color: f.data.palette.glow || '#FFE066',
+          accent: '#FFFDF0',
         });
-        game.spawnShockwave(f.x + f.facing * 52, f.y - 78, '#FFE278', 78);
+        game.spawnShockwave(f.x + f.facing * 58, f.y - 82, '#FFE278', 84);
         game.spawnDust(f.x, WORLD.groundY, 5, -f.facing);
       } else if (isKick) {
         addSlashArc(f, {
-          radius: move.range * 0.78,
-          startAngle: move.arc === 'frontKick' ? -0.25 : 0.75,
-          endAngle: move.arc === 'frontKick' ? 0.25 : -1.25,
-          thickness: move.arc === 'spinKick' ? 24 : 18,
-          life: 0.22,
-          kind: move.arc === 'frontKick' || move.arc === 'knee' ? 'thrust' : 'arc',
-          color: '#E8F6FF',
-          accent: f.data.palette.glow || '#FFE484',
+          x: f.x + f.facing * 26,
+          y: f.y - (move.arc === 'frontKick' ? 58 : move.arc === 'knee' ? 70 : 66),
+          radius: move.range * 0.72,
+          startAngle: move.arc === 'frontKick' ? -0.35 : move.arc === 'knee' ? 0.55 : 0.85,
+          endAngle: move.arc === 'frontKick' ? 0.35 : move.arc === 'knee' ? -0.95 : -1.35,
+          thickness: move.arc === 'spinKick' ? 28 : 22,
+          life: 0.25,
+          kind: 'kickArc',
+          color: f.data.palette.glow || '#FFE484',
+          accent: '#FFFFFF',
         });
-        game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+        game.spawnDust(f.x, WORLD.groundY, 7, -f.facing);
       } else {
         addSlashArc(f, {
           radius: move.range * 0.82,
@@ -3887,17 +3927,40 @@ function updateSkill1(f, opp, prev, dt, game) {
       f.vx *= Math.pow(0.02, dt);
     }
     if (prev < 0.14 && t >= 0.14) {
-      addSlashArc(f, { radius: 120, kind: 'cross', thickness: 18, life: 0.26, color: '#E34E45' });
+      addSlashArc(f, { radius: 118, kind: 'cross', thickness: 18, life: 0.24, color: '#E34E45' });
       game.sfx.whoosh(false);
     }
-    if (t >= 0.08 && t <= 0.34 && !f.moveHitSet.has(0)) {
+    if (t >= 0.08 && t <= 0.30 && !f.moveHitSet.has(0)) {
       const box = { x: f.x - 68, y: f.y - 130, w: 136, h: 115 };
-      if (game.tryHit(f, opp, box, { dmg: 96, knockX: 220, knockY: -140, hitstun: 0.32, hitstop: 0.07, heavy: true, rageGain: 14 })) {
+      if (game.tryHit(f, opp, box, { dmg: 52, knockX: 90, knockY: -60, hitstun: 0.28, hitstop: 0.05, rageGain: 7 })) {
         f.moveHitSet.add(0);
       }
     }
     if (prev < 0.34 && t >= 0.34) {
       f.facing = opp.x >= f.x ? 1 : -1;
+      f.vx = f.facing * 200;
+    }
+    if (prev < 0.40 && t >= 0.40) {
+      game.sfx.whoosh(true);
+      addSlashArc(f, {
+        x: f.x + f.facing * 26,
+        y: f.y - 72,
+        radius: 132,
+        startAngle: 0.95,
+        endAngle: -1.35,
+        thickness: 26,
+        life: 0.26,
+        kind: 'kickArc',
+        color: '#E34E45',
+        accent: '#FFF2C8',
+      });
+      game.spawnPetals(f.x + f.facing * 52, f.y - 72, '#E34E45', 10);
+    }
+    if (t >= 0.40 && t <= 0.56 && !f.moveHitSet.has(1)) {
+      const box = { x: f.facing > 0 ? f.x - 10 : f.x - 155, y: f.y - 145, w: 165, h: 130 };
+      if (game.tryHit(f, opp, box, { dmg: 56, knockX: 290, knockY: -195, hitstun: 0.36, hitstop: 0.075, heavy: true, rageGain: 8 })) {
+        f.moveHitSet.add(1);
+      }
     }
   } else if (id === 'lvbu') {
     if (t < 0.28) {
@@ -3991,25 +4054,43 @@ function updateSkill1(f, opp, prev, dt, game) {
       });
     }
   } else if (id === 'xinqiji') {
-    f.vx *= Math.pow(0.08, dt);
-    if (prev < 0.14 && t >= 0.14) {
-      game.sfx.whoosh(false);
-      addSlashArc(f, { radius: 145, startAngle: -1.6, endAngle: 1.1, thickness: 26, life: 0.28, color: '#E89238', accent: '#FFF4CE' });
+    if (t < 0.24) {
+      f.vx *= Math.pow(0.08, dt);
+      if (prev < 0.10 && t >= 0.10) {
+        game.spawnSparks(f.x + f.facing * 12, f.y - 104, '#FFD66E', 6);
+      }
+    } else {
+      f.vx *= Math.pow(0.06, dt);
+    }
+    if (prev < 0.26 && t >= 0.26) {
+      f.vx = f.facing * 260;
+      game.sfx.whoosh(true);
+      addSlashArc(f, {
+        x: f.x + f.facing * 28,
+        y: f.y - 78,
+        radius: 155,
+        startAngle: 0.95,
+        endAngle: -1.25,
+        thickness: 28,
+        life: 0.30,
+        color: '#E89238',
+        accent: '#FFF6D2',
+      });
       game.spawnProjectile({
         owner: f,
-        x: f.x + f.facing * 52,
-        y: WORLD.groundY - 82,
-        vx: f.facing * 800,
-        w: 112,
-        h: 62,
+        x: f.x + f.facing * 56,
+        y: WORLD.groundY - 84,
+        vx: f.facing * 830,
+        w: 118,
+        h: 64,
         life: 1.15,
-        dmg: 102,
+        dmg: 104,
         color: '#E88A38',
         accent: '#FFE894',
         kind: 'lanternSword',
         breakGuard: true,
       });
-      game.spawnPetals(f.x + f.facing * 60, f.y - 80, '#E8B24C', 8);
+      game.spawnPetals(f.x + f.facing * 64, f.y - 84, '#E8B24C', 10);
     }
   } else if (id === 'hanxin') {
     f.vx *= Math.pow(0.05, dt);
@@ -4051,6 +4132,85 @@ function updateSkill1(f, opp, prev, dt, game) {
         });
       }
     });
+  } else if (id === 'zhaokuangyin') {
+    f.vx *= Math.pow(0.10, dt);
+    if (prev < 0.16 && t >= 0.16) {
+      game.sfx.whoosh(false);
+      addSlashArc(f, { radius: 152, startAngle: -1.65, endAngle: 1.2, thickness: 26, life: 0.26, color: '#E8B428', accent: '#FFF6CC' });
+    }
+    if (t >= 0.16 && t <= 0.32 && !f.moveHitSet.has(0)) {
+      const box = { x: f.facing > 0 ? f.x - 10 : f.x - 165, y: f.y - 145, w: 175, h: 135 };
+      if (game.tryHit(f, opp, box, { dmg: 54, knockX: 110, knockY: -40, hitstun: 0.30, hitstop: 0.05, rageGain: 8 })) {
+        f.moveHitSet.add(0);
+      }
+    }
+    if (prev < 0.42 && t >= 0.42) {
+      f.vx = f.facing * 260;
+      game.sfx.whoosh(true);
+      game.shake(9, 0.18);
+      addSlashArc(f, {
+        x: f.x + f.facing * 32,
+        y: f.y - 62,
+        radius: 136,
+        startAngle: -0.35,
+        endAngle: 0.35,
+        thickness: 28,
+        life: 0.26,
+        kind: 'kickArc',
+        color: '#FFE26A',
+        accent: '#FFFFFF',
+      });
+      game.spawnShockwave(f.x + f.facing * 72, f.y - 62, '#FFE26A', 110);
+    }
+    if (t >= 0.42 && t <= 0.58 && !f.moveHitSet.has(1)) {
+      const box = { x: f.facing > 0 ? f.x : f.x - 160, y: f.y - 135, w: 160, h: 125 };
+      if (game.tryHit(f, opp, box, { dmg: 64, knockX: 360, knockY: -180, hitstun: 0.42, hitstop: 0.09, heavy: true, breakGuard: true, rageGain: 9 })) {
+        f.moveHitSet.add(1);
+      }
+    }
+  } else if (id === 'liguang') {
+    f.vx *= Math.pow(0.06, dt);
+    [0.16, 0.30, 0.44].forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        game.sfx.whoosh(idx === 2);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 48,
+          y: WORLD.groundY - 82 + (idx - 1) * 14,
+          vx: f.facing * 920,
+          w: 96,
+          h: 34,
+          life: 1.15,
+          dmg: idx === 2 ? 52 : 36,
+          color: '#FFD264',
+          accent: '#FFFDF0',
+          kind: 'goldArrow',
+          breakGuard: idx === 2,
+        });
+        game.spawnSparks(f.x + f.facing * 46, WORLD.groundY - 82, '#FFE084', 6);
+      }
+    });
+  } else if (id === 'xuerengui') {
+    f.vx *= Math.pow(0.06, dt);
+    if (prev < 0.24 && t >= 0.24) {
+      game.sfx.whoosh(true);
+      game.shake(8, 0.16);
+      game.spawnProjectile({
+        owner: f,
+        x: f.x + f.facing * 52,
+        y: WORLD.groundY - 84,
+        vx: f.facing * 960,
+        w: 128,
+        h: 44,
+        life: 1.20,
+        dmg: 112,
+        color: '#88E0FF',
+        accent: '#FFFFFF',
+        kind: 'frostArrow',
+        breakGuard: true,
+      });
+      game.spawnShockwave(f.x + f.facing * 44, WORLD.groundY - 84, '#9BE6FF', 95);
+    }
   }
   if (t >= f.stateDur) {
     f.superArmor = false;
@@ -4061,18 +4221,79 @@ function updateSkill2(f, opp, prev, dt, game) {
   const t = f.stateTime;
   const id = SKILL_ARCHETYPE[f.id] || f.id;
   if (id === 'xiangyu') {
-    if (f.y >= WORLD.groundY - 1 && t > 0.25 && !f.moveHitSet.has(0)) {
-      f.moveHitSet.add(0);
-      f.vx = 0;
-      game.shake(18, 0.38);
-      game.sfx.fissureSlam();
-      game.zoomPulse(1.08, 0.28, f.x, WORLD.groundY - 40);
-      game.spawnShockwave(f.x, WORLD.groundY, '#D48A3B', 260);
-      game.spawnShockwave(f.x, WORLD.groundY, '#E03C28', 180);
-      game.spawnFissure(f.x, 220, '#E07A3C');
-      game.spawnInkBurst(f.x, WORLD.groundY - 12, '#2B2018', 28);
-      const box = { x: f.x - 220, y: WORLD.groundY - 145, w: 440, h: 150 };
-      game.tryHit(f, opp, box, { dmg: 156, knockX: 250, knockY: -510, hitstun: 0.60, hitstop: 0.13, heavy: true, rageGain: 20, breakGuard: true });
+    if (f.id === 'licunxiao') {
+      f.vx *= Math.pow(0.10, dt);
+      if (prev < 0.16 && t >= 0.16) {
+        game.sfx.whoosh(false);
+        addSlashArc(f, {
+          x: f.x + f.facing * 26,
+          y: f.y - 68,
+          radius: 120,
+          startAngle: 0.6,
+          endAngle: -1.1,
+          thickness: 24,
+          life: 0.24,
+          kind: 'kickArc',
+          color: '#7CE8FF',
+          accent: '#FFFFFF',
+        });
+        game.spawnSparks(f.x + f.facing * 48, f.y - 68, '#7CE8FF', 10);
+      }
+      if (t >= 0.16 && t <= 0.30 && !f.moveHitSet.has(0)) {
+        const box = { x: f.facing > 0 ? f.x - 10 : f.x - 140, y: f.y - 145, w: 150, h: 135 };
+        if (game.tryHit(f, opp, box, { dmg: 54, knockX: 110, knockY: -260, hitstun: 0.36, hitstop: 0.06, rageGain: 8 })) f.moveHitSet.add(0);
+      }
+      if (prev < 0.44 && t >= 0.44) {
+        f.vx = f.facing * 280;
+        game.sfx.fissureSlam();
+        game.shake(14, 0.28);
+        addSlashArc(f, { radius: 168, startAngle: -1.65, endAngle: 1.2, thickness: 32, life: 0.30, color: '#5CE0FF', accent: '#FFFFFF' });
+        game.spawnShockwave(f.x + f.facing * 65, WORLD.groundY, '#5CE0FF', 175);
+      }
+      if (t >= 0.44 && t <= 0.64 && !f.moveHitSet.has(1)) {
+        const box = { x: f.facing > 0 ? f.x - 20 : f.x - 185, y: f.y - 165, w: 205, h: 160 };
+        if (game.tryHit(f, opp, box, { dmg: 94, knockX: 340, knockY: -320, hitstun: 0.50, hitstop: 0.11, heavy: true, breakGuard: true, rageGain: 12 })) f.moveHitSet.add(1);
+      }
+    } else {
+      if (prev < 0.16 && t >= 0.16) {
+        game.sfx.whoosh(true);
+        game.shake(10, 0.18);
+        addSlashArc(f, {
+          x: f.x + f.facing * 44,
+          y: f.y - 84,
+          radius: 132,
+          startAngle: 0,
+          endAngle: 0,
+          thickness: 40,
+          life: 0.26,
+          kind: 'fistBurst',
+          color: '#FF7836',
+          accent: '#FFF4C8',
+        });
+        game.spawnShockwave(f.x + f.facing * 60, f.y - 80, '#E07A3C', 110);
+      }
+      if (t >= 0.16 && t <= 0.28 && !f.moveHitSet.has(1)) {
+        const box = { x: f.facing > 0 ? f.x : f.x - 155, y: f.y - 140, w: 155, h: 130 };
+        if (game.tryHit(f, opp, box, { dmg: 52, knockX: 110, knockY: -120, hitstun: 0.34, hitstop: 0.06, heavy: true, rageGain: 8 })) f.moveHitSet.add(1);
+      }
+      if (prev < 0.28 && t >= 0.28) {
+        f.vy = -560;
+        f.vx = f.facing * 260;
+        game.sfx.whoosh(true);
+      }
+      if (f.y >= WORLD.groundY - 1 && t > 0.48 && !f.moveHitSet.has(0)) {
+        f.moveHitSet.add(0);
+        f.vx = 0;
+        game.shake(18, 0.38);
+        game.sfx.fissureSlam();
+        game.zoomPulse(1.08, 0.28, f.x, WORLD.groundY - 40);
+        game.spawnShockwave(f.x, WORLD.groundY, '#D48A3B', 260);
+        game.spawnShockwave(f.x, WORLD.groundY, '#E03C28', 180);
+        game.spawnFissure(f.x, 220, '#E07A3C');
+        game.spawnInkBurst(f.x, WORLD.groundY - 12, '#2B2018', 28);
+        const box = { x: f.x - 220, y: WORLD.groundY - 145, w: 440, h: 150 };
+        game.tryHit(f, opp, box, { dmg: 112, knockX: 260, knockY: -490, hitstun: 0.58, hitstop: 0.13, heavy: true, rageGain: 12, breakGuard: true });
+      }
     }
   } else if (id === 'guanyu') {
     f.vx *= Math.pow(0.18, dt);
@@ -4098,34 +4319,64 @@ function updateSkill2(f, opp, prev, dt, game) {
       if (game.tryHit(f, opp, box, { dmg: 98, knockX: 380, knockY: -260, hitstun: 0.46, hitstop: 0.10, heavy: true, rageGain: 12 })) f.moveHitSet.add(1);
     }
   } else if (id === 'yuefei') {
-    const hits = [0.12, 0.23, 0.34, 0.45, 0.56, 0.72];
+    const hits = [0.12, 0.26, 0.40, 0.54, 0.70];
     hits.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 5 ? 290 : 155);
-        game.sfx.whoosh(idx === 5);
-        const isLast = idx === 5;
-        addSlashArc(f, {
-          x: f.x + f.facing * 26,
-          y: f.y - 56 - ((idx % 3) * 24),
-          radius: isLast ? 195 : 152,
-          thickness: isLast ? 34 : 16,
-          life: isLast ? 0.30 : 0.20,
-          kind: 'thrust',
-          color: isLast ? '#D93B33' : (idx % 2 === 0 ? '#4A89C4' : '#C83B33'),
-          accent: '#FFF6DE',
-        });
-        game.spawnPetals(f.x + f.facing * 110, f.y - 78, '#D93B33', isLast ? 14 : 4);
+        f.vx = f.facing * (idx === 4 ? 290 : 175);
+        game.sfx.whoosh(idx === 4);
+        const isLast = idx === 4;
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 42,
+            y: f.y - 84,
+            radius: 112,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 34,
+            life: 0.24,
+            kind: 'fistBurst',
+            color: '#FFE084',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 52, f.y - 84, '#FFE084', 82);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 24,
+            y: f.y - 68,
+            radius: 118,
+            startAngle: 0.65,
+            endAngle: -1.05,
+            thickness: 24,
+            life: 0.24,
+            kind: 'kickArc',
+            color: '#D93B33',
+            accent: '#FFF6DE',
+          });
+        } else {
+          addSlashArc(f, {
+            x: f.x + f.facing * 26,
+            y: f.y - 56 - ((idx % 3) * 24),
+            radius: isLast ? 195 : 156,
+            thickness: isLast ? 34 : 18,
+            life: isLast ? 0.30 : 0.22,
+            kind: 'thrust',
+            color: isLast ? '#D93B33' : (idx % 2 === 0 ? '#4A89C4' : '#C83B33'),
+            accent: '#FFF6DE',
+          });
+        }
+        game.spawnPetals(f.x + f.facing * 95, f.y - 78, '#D93B33', isLast ? 14 : 5);
       }
-      if (t >= ht && t <= ht + 0.09 && !f.moveHitSet.has(idx)) {
+      if (t >= ht && t <= ht + 0.10 && !f.moveHitSet.has(idx)) {
         const box = { x: f.facing > 0 ? f.x : f.x - 178, y: f.y - 140, w: 178, h: 120 };
-        const isLast = idx === 5;
+        const isLast = idx === 4;
         if (game.tryHit(f, opp, box, {
-          dmg: isLast ? 64 : 26,
-          knockX: isLast ? 370 : 62,
-          knockY: isLast ? -230 : 0,
-          hitstun: isLast ? 0.45 : 0.22,
-          hitstop: isLast ? 0.09 : 0.025,
+          dmg: isLast ? 64 : (idx <= 1 ? 32 : 30),
+          knockX: isLast ? 370 : 75,
+          knockY: isLast ? -235 : (idx === 1 ? -110 : 0),
+          hitstun: isLast ? 0.45 : 0.24,
+          hitstop: isLast ? 0.09 : 0.035,
           heavy: isLast,
+          breakGuard: idx === 1,
           rageGain: isLast ? 8 : 3,
         })) {
           f.moveHitSet.add(idx);
@@ -4135,45 +4386,91 @@ function updateSkill2(f, opp, prev, dt, game) {
     f.vx *= Math.pow(0.15, dt);
   } else if (id === 'mulan') {
     if (prev < 0.10 && t >= 0.10) {
-      addSlashArc(f, { radius: 128, startAngle: 1.1, endAngle: -1.65, thickness: 26, life: 0.24, color: '#E34E45' });
+      addSlashArc(f, {
+        x: f.x + f.facing * 24,
+        y: f.y - 68,
+        radius: 128,
+        startAngle: 0.95,
+        endAngle: -1.45,
+        thickness: 26,
+        life: 0.24,
+        kind: 'kickArc',
+        color: '#E34E45',
+        accent: '#FFF4CE',
+      });
       game.spawnPetals(f.x, f.y - 80, '#E34E45', 8);
     }
-    if (t >= 0.10 && t <= 0.28 && !f.moveHitSet.has(0)) {
+    if (t >= 0.10 && t <= 0.24 && !f.moveHitSet.has(0)) {
       const box = { x: f.facing > 0 ? f.x - 15 : f.x - 135, y: f.y - 165, w: 150, h: 165 };
-      if (game.tryHit(f, opp, box, { dmg: 62, knockX: 110, knockY: -410, hitstun: 0.40, hitstop: 0.06, rageGain: 9 })) f.moveHitSet.add(0);
+      if (game.tryHit(f, opp, box, { dmg: 38, knockX: 85, knockY: -340, hitstun: 0.36, hitstop: 0.05, rageGain: 5 })) f.moveHitSet.add(0);
     }
-    if (prev < 0.42 && t >= 0.42) {
-      f.vy = 620;
+    if (prev < 0.26 && t >= 0.26) {
+      game.sfx.whoosh(false);
+      addSlashArc(f, {
+        x: f.x + f.facing * 28,
+        y: f.y - 82,
+        radius: 138,
+        startAngle: -1.35,
+        endAngle: 1.05,
+        thickness: 28,
+        life: 0.25,
+        kind: 'kickArc',
+        color: '#F2D28B',
+        accent: '#E34E45',
+      });
+      game.spawnPetals(f.x + f.facing * 36, f.y - 82, '#F2D28B', 10);
+    }
+    if (t >= 0.26 && t <= 0.40 && !f.moveHitSet.has(3)) {
+      const box = { x: f.facing > 0 ? f.x - 15 : f.x - 140, y: f.y - 175, w: 155, h: 165 };
+      if (game.tryHit(f, opp, box, { dmg: 40, knockX: 110, knockY: -390, hitstun: 0.38, hitstop: 0.055, rageGain: 5 })) f.moveHitSet.add(3);
+    }
+    if (prev < 0.46 && t >= 0.46) {
+      f.vy = 640;
       f.vx = f.facing * 280;
-      addSlashArc(f, { radius: 150, kind: 'cross', thickness: 30, life: 0.32, color: '#F2D28B', accent: '#E34E45' });
+      addSlashArc(f, { radius: 152, kind: 'cross', thickness: 30, life: 0.32, color: '#F2D28B', accent: '#E34E45' });
       game.sfx.whoosh(true);
     }
-    if (f.y >= WORLD.groundY - 1 && t > 0.45 && !f.moveHitSet.has(2)) {
+    if (f.y >= WORLD.groundY - 1 && t > 0.48 && !f.moveHitSet.has(2)) {
       f.moveHitSet.add(2);
       game.spawnFissure(f.x, 120, '#F2D28B');
       game.spawnShockwave(f.x, WORLD.groundY, '#E34E45', 140);
       game.spawnPetals(f.x, WORLD.groundY - 10, '#E34E45', 14);
     }
-    if (t >= 0.42 && t <= 0.64 && !f.moveHitSet.has(1)) {
+    if (t >= 0.46 && t <= 0.68 && !f.moveHitSet.has(1)) {
       const box = { x: f.facing > 0 ? f.x - 25 : f.x - 155, y: f.y - 145, w: 180, h: 160 };
-      if (game.tryHit(f, opp, box, { dmg: 92, knockX: 320, knockY: -180, hitstun: 0.44, hitstop: 0.10, heavy: true, rageGain: 11 })) f.moveHitSet.add(1);
+      if (game.tryHit(f, opp, box, { dmg: 84, knockX: 320, knockY: -185, hitstun: 0.44, hitstop: 0.10, heavy: true, rageGain: 10 })) f.moveHitSet.add(1);
     }
   } else if (id === 'lvbu') {
     const times = [0.16, 0.40, 0.64];
     times.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 2 ? 320 : 200);
+        f.vx = f.facing * (idx === 2 ? 320 : 210);
         const isLast = idx === 2;
         game.sfx.whoosh(isLast);
-        addSlashArc(f, {
-          radius: 175 + idx * 14,
-          startAngle: idx % 2 === 0 ? -1.65 : 1.15,
-          endAngle: idx % 2 === 0 ? 1.15 : -1.65,
-          thickness: isLast ? 38 : 26,
-          life: 0.30,
-          color: isLast ? '#FF385C' : '#A83268',
-          accent: '#FFE27D',
-        });
+        if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 30,
+            y: f.y - 68,
+            radius: 148,
+            startAngle: f.id === 'changyuchun' ? -0.35 : 0.85,
+            endAngle: f.id === 'changyuchun' ? 0.35 : -1.35,
+            thickness: 28,
+            life: 0.26,
+            kind: 'kickArc',
+            color: f.id === 'changyuchun' ? '#FFA838' : '#FF385C',
+            accent: '#FFE894',
+          });
+        } else {
+          addSlashArc(f, {
+            radius: 175 + idx * 14,
+            startAngle: idx % 2 === 0 ? -1.65 : 1.15,
+            endAngle: idx % 2 === 0 ? 1.15 : -1.65,
+            thickness: isLast ? 38 : 26,
+            life: 0.30,
+            color: isLast ? '#FF385C' : '#A83268',
+            accent: '#FFE27D',
+          });
+        }
         game.spawnSparks(f.x + f.facing * 85, f.y - 78, '#FFE27D', 10);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
@@ -4181,11 +4478,12 @@ function updateSkill2(f, opp, prev, dt, game) {
         const isLast = idx === 2;
         if (game.tryHit(f, opp, box, {
           dmg: isLast ? 78 : 48,
-          knockX: isLast ? 400 : 120,
-          knockY: isLast ? -270 : -40,
-          hitstun: isLast ? 0.48 : 0.28,
-          hitstop: isLast ? 0.11 : 0.05,
-          heavy: isLast,
+          knockX: isLast ? 400 : 140,
+          knockY: isLast ? -270 : -60,
+          hitstun: isLast ? 0.48 : 0.30,
+          hitstop: isLast ? 0.11 : 0.055,
+          heavy: isLast || idx === 1,
+          breakGuard: idx === 1,
           rageGain: 6,
         })) f.moveHitSet.add(idx);
       }
@@ -4245,7 +4543,22 @@ function updateSkill2(f, opp, prev, dt, game) {
     [0.14, 0.34, 0.54].forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
         game.sfx.whoosh(idx === 2);
-        addSlashArc(f, { radius: 165 + idx * 14, startAngle: -1.7, endAngle: 1.4, thickness: 28, life: 0.28, color: '#F05E7C', accent: '#FFE68A' });
+        if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 26,
+            y: f.y - 70,
+            radius: 142,
+            startAngle: 0.85,
+            endAngle: -1.35,
+            thickness: 26,
+            life: 0.26,
+            kind: 'kickArc',
+            color: '#F05E7C',
+            accent: '#FFE68A',
+          });
+        } else {
+          addSlashArc(f, { radius: 165 + idx * 14, startAngle: -1.7, endAngle: 1.4, thickness: 28, life: 0.28, color: '#F05E7C', accent: '#FFE68A' });
+        }
         game.spawnPetals(f.x, f.y - 78, '#F05E7C', 14);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
@@ -4324,35 +4637,194 @@ function updateSkill2(f, opp, prev, dt, game) {
     const hits = [0.14, 0.34, 0.56];
     hits.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 2 ? 320 : 210);
+        f.vx = f.facing * (idx === 2 ? 320 : 220);
         const isLast = idx === 2;
         game.sfx.whoosh(isLast);
-        addSlashArc(f, {
-          radius: 175 + idx * 14,
-          startAngle: idx % 2 === 0 ? -1.7 : 1.3,
-          endAngle: idx % 2 === 0 ? 1.2 : -1.6,
-          thickness: isLast ? 36 : 24,
-          life: 0.28,
-          color: isLast ? '#FF7836' : '#4A89C4',
-          accent: '#FFF6DE',
-        });
-        game.spawnSparks(f.x + f.facing * 95, f.y - 78, '#FF9E44', 10);
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 44,
+            y: f.y - 84,
+            radius: 118,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 36,
+            life: 0.25,
+            kind: 'fistBurst',
+            color: '#FF9E44',
+            accent: '#FFF6DE',
+          });
+          game.spawnShockwave(f.x + f.facing * 56, f.y - 84, '#FF9E44', 86);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 30,
+            y: f.y - 62,
+            radius: 132,
+            startAngle: -0.35,
+            endAngle: 0.35,
+            thickness: 26,
+            life: 0.25,
+            kind: 'kickArc',
+            color: '#4A89C4',
+            accent: '#FFF6DE',
+          });
+        } else {
+          addSlashArc(f, {
+            radius: 192,
+            startAngle: -1.7,
+            endAngle: 1.25,
+            thickness: 36,
+            life: 0.30,
+            color: '#FF7836',
+            accent: '#FFF6DE',
+          });
+        }
+        game.spawnSparks(f.x + f.facing * 85, f.y - 78, '#FF9E44', 10);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
         const box = { x: f.facing > 0 ? f.x - 15 : f.x - 195, y: f.y - 155, w: 210, h: 150 };
         const isLast = idx === 2;
         if (game.tryHit(f, opp, box, {
-          dmg: isLast ? 74 : 44,
-          knockX: isLast ? 380 : 110,
-          knockY: isLast ? -250 : -30,
-          hitstun: isLast ? 0.46 : 0.26,
-          hitstop: isLast ? 0.10 : 0.045,
-          heavy: isLast,
+          dmg: isLast ? 76 : 44,
+          knockX: isLast ? 380 : 120,
+          knockY: isLast ? -250 : -40,
+          hitstun: isLast ? 0.46 : 0.28,
+          hitstop: isLast ? 0.10 : 0.05,
+          heavy: isLast || idx === 1,
+          breakGuard: idx === 1,
           rageGain: 6,
         })) f.moveHitSet.add(idx);
       }
     });
     f.vx *= Math.pow(0.14, dt);
+  } else if (id === 'zhaokuangyin') {
+    const beats = [0.14, 0.36, 0.60];
+    beats.forEach((ht, idx) => {
+      if (prev < ht && t >= ht) {
+        f.vx = f.facing * (idx === 2 ? 320 : 250);
+        if (idx === 2) f.vy = -290;
+        const isKickFinal = idx === 2;
+        game.sfx.whoosh(isKickFinal);
+        game.shake(isKickFinal ? 13 : 8, isKickFinal ? 0.24 : 0.16);
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 46,
+            y: f.y - 84,
+            radius: 132,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 38,
+            life: 0.27,
+            kind: 'fistBurst',
+            color: '#FFE26A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 64, f.y - 84, '#FFE26A', 105);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 46,
+            y: f.y - 102,
+            radius: 140,
+            startAngle: -0.95,
+            endAngle: -0.95,
+            thickness: 42,
+            life: 0.28,
+            kind: 'fistBurst',
+            color: '#FFAE38',
+            accent: '#FFFDF0',
+          });
+          game.spawnShockwave(f.x + f.facing * 58, f.y - 104, '#FFB84A', 120);
+        } else {
+          addSlashArc(f, {
+            x: f.x + f.facing * 32,
+            y: f.y - 78,
+            radius: 158,
+            startAngle: 0.95,
+            endAngle: -1.45,
+            thickness: 32,
+            life: 0.30,
+            kind: 'kickArc',
+            color: '#FFE87A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 70, f.y - 78, '#FFE87A', 150);
+        }
+        game.spawnSparks(f.x + f.facing * 68, f.y - 82, '#FFF2A6', isKickFinal ? 18 : 10);
+        game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+      }
+      if (t >= ht && t <= ht + 0.15 && !f.moveHitSet.has(idx)) {
+        const box = { x: f.facing > 0 ? f.x - 10 : f.x - 175, y: f.y - 160, w: 185, h: 150 };
+        const isLast = idx === 2;
+        if (game.tryHit(f, opp, box, {
+          dmg: isLast ? 66 : (idx === 1 ? 46 : 40),
+          knockX: isLast ? 390 : 120,
+          knockY: isLast ? -270 : (idx === 1 ? -220 : -30),
+          hitstun: isLast ? 0.48 : 0.30,
+          hitstop: isLast ? 0.11 : 0.055,
+          heavy: isLast || idx === 1,
+          breakGuard: isLast,
+          rageGain: 6,
+        })) f.moveHitSet.add(idx);
+      }
+    });
+    f.vx *= Math.pow(0.14, dt);
+  } else if (id === 'liguang') {
+    f.vx *= Math.pow(0.20, dt);
+    [0.20, 0.40].forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        f.facing = opp.x >= f.x ? 1 : -1;
+        game.sfx.whoosh(idx === 1);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 44,
+          y: f.y - 84,
+          vx: f.facing * 980,
+          w: 112,
+          h: 40,
+          life: 1.2,
+          dmg: idx === 1 ? 74 : 52,
+          color: '#FFAA48',
+          accent: '#FFFDF0',
+          kind: 'goldArrow',
+          breakGuard: idx === 1,
+        });
+        game.spawnSparks(f.x + f.facing * 46, f.y - 84, '#FFD264', 10);
+      }
+    });
+  } else if (id === 'xuerengui') {
+    if (t < 0.24) {
+      if (Math.random() < 0.8) f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.22, maxLife: 0.22 });
+    } else {
+      f.vx *= Math.pow(0.10, dt);
+    }
+    [0.18, 0.44].forEach((ht, idx) => {
+      if (prev < ht && t >= ht) {
+        f.vx = f.facing * (idx === 1 ? 300 : 240);
+        game.sfx.whoosh(idx === 1);
+        addSlashArc(f, {
+          radius: idx === 1 ? 186 : 162,
+          startAngle: idx === 0 ? 1.05 : -1.65,
+          endAngle: idx === 0 ? -1.45 : 1.15,
+          thickness: idx === 1 ? 34 : 24,
+          life: 0.28,
+          color: '#88E0FF',
+          accent: '#FFFFFF',
+        });
+        game.spawnSparks(f.x + f.facing * 80, f.y - 84, '#A8ECFF', 12);
+      }
+      if (t >= ht && t <= ht + 0.15 && !f.moveHitSet.has(idx)) {
+        const box = { x: f.facing > 0 ? f.x - 15 : f.x - 190, y: f.y - 165, w: 205, h: 155 };
+        if (game.tryHit(f, opp, box, {
+          dmg: idx === 1 ? 82 : 56,
+          knockX: idx === 1 ? 370 : 120,
+          knockY: idx === 1 ? -270 : -190,
+          hitstun: idx === 1 ? 0.46 : 0.32,
+          hitstop: idx === 1 ? 0.10 : 0.055,
+          heavy: idx === 1,
+          breakGuard: true,
+          rageGain: 9,
+        })) f.moveHitSet.add(idx);
+      }
+    });
   }
   if (t >= f.stateDur) {
     f.superArmor = false;
@@ -4884,6 +5356,134 @@ function updateUltimate(f, opp, prev, dt, game) {
         rageGain: 0,
       });
     }
+  } else if (id === 'zhaokuangyin') {
+    const stamps = [0.28, 0.58, 0.96];
+    stamps.forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        const isFinal = idx === 2;
+        f.vx = f.facing * (isFinal ? 310 : 210);
+        game.sfx[isFinal ? 'ultFinish' : 'whoosh'](true);
+        game.shake(isFinal ? 18 : 11, isFinal ? 0.34 : 0.22);
+        game.zoomPulse(isFinal ? 1.13 : 1.06, 0.28, f.x + f.facing * 85, f.y - 80);
+        if (!isFinal) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 52,
+            y: f.y - (idx === 1 ? 104 : 84),
+            radius: 175 + idx * 18,
+            startAngle: idx === 1 ? -0.85 : 0,
+            endAngle: idx === 1 ? -0.85 : 0,
+            thickness: 48,
+            life: 0.34,
+            kind: 'fistBurst',
+            color: '#FFE87A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 85, f.y - 84, '#FFE87A', 175);
+        } else {
+          addSlashArc(f, {
+            radius: 220,
+            startAngle: -2.0,
+            endAngle: 1.25,
+            thickness: 44,
+            life: 0.42,
+            color: '#FFE26A',
+            accent: '#FFFFFF',
+          });
+          game.spawnFissure(f.x + f.facing * 125, 310, '#FFE26A');
+          game.spawnShockwave(f.x + f.facing * 105, WORLD.groundY, '#E8B428', 270);
+          game.spawnSparks(f.x + f.facing * 120, f.y - 78, '#FFF8D2', 30);
+          game.flashAlpha = 0.42;
+        }
+      }
+      if (t >= st && t <= st + 0.17 && !f.moveHitSet.has(idx)) {
+        const isFinal = idx === 2;
+        const box = { x: f.facing > 0 ? f.x - 30 : f.x - 240, y: f.y - 200, w: 270, h: 205 };
+        if (game.tryHit(f, opp, box, {
+          dmg: isFinal ? 144 : 78,
+          knockX: isFinal ? 490 : 140,
+          knockY: isFinal ? -370 : (idx === 1 ? -180 : -60),
+          hitstun: 0.56,
+          hitstop: isFinal ? 0.15 : 0.065,
+          heavy: true,
+          breakGuard: true,
+          isUlt: true,
+          rageGain: 0,
+        })) f.moveHitSet.add(idx);
+      }
+    });
+    f.vx *= Math.pow(0.08, dt);
+  } else if (id === 'liguang') {
+    [0.28, 0.50].forEach((vt, idx) => {
+      if (prev < vt && t >= vt) {
+        game.sfx.whoosh(false);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 52,
+          y: WORLD.groundY - 72 - idx * 24,
+          vx: f.facing * 980,
+          w: 118,
+          h: 40,
+          life: 1.3,
+          dmg: 54,
+          color: '#FFD264',
+          accent: '#FFFFFF',
+          kind: 'goldArrow',
+          isUlt: true,
+        });
+      }
+    });
+    if (prev < 0.86 && t >= 0.86) {
+      game.sfx.ultFinish();
+      game.shake(16, 0.34);
+      game.zoomPulse(1.12, 0.32, f.x + f.facing * 180, f.y - 84);
+      game.spawnProjectile({
+        owner: f,
+        x: f.x + f.facing * 64,
+        y: WORLD.groundY - 88,
+        vx: f.facing * 1120,
+        w: 240,
+        h: 72,
+        life: 1.45,
+        dmg: 168,
+        color: '#FFD264',
+        accent: '#FFFDF0',
+        kind: 'goldArrow',
+        breakGuard: true,
+        isUlt: true,
+      });
+      game.spawnShockwave(f.x + f.facing * 52, WORLD.groundY - 88, '#FFD264', 180);
+      game.flashAlpha = 0.38;
+    }
+    f.vx *= Math.pow(0.08, dt);
+  } else if (id === 'xuerengui') {
+    [0.26, 0.54, 0.88].forEach((vt, idx) => {
+      if (prev < vt && t >= vt) {
+        const isFinal = idx === 2;
+        game.sfx[isFinal ? 'ultFinish' : 'whoosh'](true);
+        game.shake(isFinal ? 16 : 9, isFinal ? 0.34 : 0.18);
+        if (isFinal) {
+          game.zoomPulse(1.12, 0.32, f.x + f.facing * 180, f.y - 86);
+          game.flashAlpha = 0.40;
+        }
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 56,
+          y: WORLD.groundY - 64 - idx * 14,
+          vx: f.facing * (960 + idx * 90),
+          w: isFinal ? 235 : 138,
+          h: isFinal ? 72 : 46,
+          life: 1.4,
+          dmg: isFinal ? 156 : 66,
+          color: '#7CE0FF',
+          accent: '#FFFFFF',
+          kind: 'frostArrow',
+          breakGuard: true,
+          isUlt: true,
+        });
+        game.spawnShockwave(f.x + f.facing * 48, WORLD.groundY - 76, '#88E0FF', isFinal ? 210 : 120);
+      }
+    });
+    f.vx *= Math.pow(0.08, dt);
   }
   if (t >= f.stateDur) {
     f.superArmor = false;
@@ -9583,6 +10183,14 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let legSwing = 0;
   let frontLegSwing = null;
   let backLegSwing = null;
+  let frontLegKnee = 0;
+  let backLegKnee = 0;
+  let frontLegInFront = false;
+  let kickGlowColor = null;
+  let weaponMode = 'hand'; // 'hand' | 'back' | 'thrown' | 'bow' | 'cannon'
+  let holdProp = null;     // null | 'gourd' | 'flag'
+  let punchHand = null;    // null | 'left' | 'right' | 'both' | 'uppercut'
+  let punchExtend = 0;
   let headTilt = 0;
   let weaponAngle = -0.35;
   let weaponExtend = 0;
@@ -9685,71 +10293,93 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const arc = (m && m.arc) || 'mid';
     if (arc === 'kick') {
       crouch = 4 * wind - 2 * strike;
-      torsoLean = 0.08 * wind - 0.36 * strike + 0.14 * rec;
+      torsoLean = 0.08 * wind - 0.42 * strike + 0.14 * rec;
       torsoTwistX = 0.86 + 0.14 * Math.sin(p * Math.PI);
-      headTilt = 0.18 * strike;
-      frontLegSwing = 0.25 * wind - 1.72 * strike + 0.45 * rec;
-      backLegSwing = 0.14 * strike;
-      weaponAngle = -1.25 - 0.35 * strike;
-      weaponExtend = -8;
-      offArmAngle = 1.65 + 0.85 * strike;
-      offArmShiftX = -4 * strike;
+      headTilt = 0.20 * strike;
+      frontLegSwing = 0.25 * wind - 1.92 * strike + 0.45 * rec;
+      frontLegKnee = 1.05 * wind * (1 - strike) + 0.08 * strike;
+      backLegSwing = 0.24 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.25 - 0.25 * strike;
+      weaponExtend = -18;
+      offArmAngle = 1.95 + 0.65 * strike;
+      offArmShiftX = -10 * strike;
     } else if (arc === 'frontKick') {
       crouch = 8 * wind - 4 * strike;
-      torsoLean = 0.10 * wind - 0.26 * strike + 0.12 * rec;
+      torsoLean = 0.08 * wind - 0.34 * strike + 0.12 * rec;
       torsoTwistX = 0.92;
-      headTilt = 0.12 * strike;
-      frontLegSwing = -0.45 * wind - 0.98 * strike + 0.38 * rec;
-      backLegSwing = 0.22 * strike;
-      weaponAngle = -1.45;
-      weaponExtend = -6;
-      offArmAngle = 1.1 + 1.55 * strike;
+      headTilt = 0.14 * strike;
+      frontLegSwing = -0.95 * wind - 0.68 * strike + 0.38 * rec;
+      frontLegKnee = 1.35 * wind * (1 - strike) + 0.05 * strike;
+      backLegSwing = 0.28 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -18;
+      offArmAngle = 1.3 + 1.35 * strike;
     } else if (arc === 'spinKick') {
-      bobY = -Math.sin(p * Math.PI) * 26;
+      bobY = -Math.sin(p * Math.PI) * 32;
       crouch = 0;
-      torsoLean = -0.32 * strike + 0.12 * rec;
+      torsoLean = -0.38 * strike + 0.12 * rec;
       torsoTwistX = 0.62 + 0.38 * Math.cos(p * Math.PI * 2);
-      headTilt = 0.16 * strike;
-      frontLegSwing = -1.62 * strike + 0.4 * rec;
-      backLegSwing = 0.52 * strike;
-      weaponAngle = 0.85 - 1.2 * strike;
+      headTilt = 0.18 * strike;
+      frontLegSwing = -1.85 * strike + 0.4 * rec;
+      frontLegKnee = 0.65 * (1 - strike);
+      backLegSwing = 0.58 * strike;
+      backLegKnee = 0.85 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponMode = (id === 'zhaokuangyin' || id === 'mulan') ? 'back' : 'hand';
+      weaponAngle = -2.40;
+      weaponExtend = -16;
       offArmAngle = 2.65 - 1.2 * strike;
     } else if (arc === 'knee') {
-      bobY = -Math.sin(p * Math.PI) * 18;
+      bobY = -Math.sin(p * Math.PI) * 24;
       crouch = 10 * wind - 10 * strike;
-      torsoLean = -0.10 * wind + 0.26 * strike;
+      torsoLean = -0.10 * wind + 0.30 * strike;
       torsoTwistX = 0.90;
       headTilt = -0.10 * strike;
-      frontLegSwing = -1.18 * strike + 0.32 * rec;
-      backLegSwing = 0.58 * strike;
-      weaponAngle = 0.95;
+      frontLegSwing = -1.52 * strike + 0.32 * rec;
+      frontLegKnee = 1.52 * strike;
+      backLegSwing = 0.62 * strike;
+      backLegKnee = 0.72 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -16;
       offArmAngle = 0.45 + 2.15 * strike;
       offArmShiftX = 8 * (1 - strike) - 6 * strike;
     } else if (arc === 'fist') {
       crouch = 10 * wind - 2 * strike;
-      torsoLean = -0.16 * wind + 0.42 * strike - 0.10 * rec;
-      torsoTwistX = 0.84 + 0.18 * strike;
+      torsoLean = -0.18 * wind + 0.46 * strike - 0.10 * rec;
+      torsoTwistX = 0.82 + 0.22 * strike;
       headTilt = 0.08 * strike;
-      frontLegSwing = 0.58 * strike;
-      backLegSwing = -0.52 * strike;
-      weaponAngle = 1.85;
-      weaponExtend = -12;
-      offArmAngle = 2.2 * (1 - strike) - 0.08 * strike;
-      offArmShiftX = -6 * wind + 20 * strike - 8 * rec;
-      offArmShiftY = 2 * strike;
+      frontLegSwing = 0.60 * strike;
+      backLegSwing = -0.54 * strike;
+      weaponMode = 'back';
+      punchHand = 'right';
+      punchExtend = strike;
+      weaponAngle = -0.04;
+      weaponExtend = 28 * strike;
+      offArmAngle = 2.15 * (1 - strike) + 1.55 * strike;
+      offArmShiftX = -10 * strike;
     } else if (arc === 'uppercut') {
-      bobY = -Math.sin(strike * Math.PI) * 14;
-      crouch = 16 * wind - 16 * strike;
-      torsoLean = 0.22 * wind - 0.28 * strike + 0.10 * rec;
-      torsoTwistX = 0.86 + 0.14 * strike;
-      headTilt = -0.22 * strike;
-      frontLegSwing = 0.42 * strike;
-      backLegSwing = -0.36 * strike;
-      weaponAngle = 1.65;
-      weaponExtend = -10;
-      offArmAngle = 1.65 * (1 - strike) - 1.32 * strike;
-      offArmShiftX = 12 * strike;
-      offArmShiftY = 6 * wind - 14 * strike;
+      bobY = -Math.sin(strike * Math.PI) * 18;
+      crouch = 18 * wind - 18 * strike;
+      torsoLean = 0.24 * wind - 0.32 * strike + 0.10 * rec;
+      torsoTwistX = 0.84 + 0.16 * strike;
+      headTilt = -0.26 * strike;
+      frontLegSwing = 0.45 * strike;
+      backLegSwing = -0.38 * strike;
+      weaponMode = 'back';
+      punchHand = 'uppercut';
+      punchExtend = strike;
+      weaponAngle = 0.65 * (1 - strike) - 1.25 * strike;
+      weaponExtend = 24 * strike;
+      offArmAngle = 1.95 * (1 - strike) + 1.55 * strike;
+      offArmShiftX = -8 * strike;
+      offArmShiftY = 4 * wind;
     } else if (arc === 'thrust') {
       crouch = 12 * wind - 4 * strike + 4 * rec;
       torsoLean = -0.12 * wind + 0.48 * strike - 0.12 * rec;
@@ -9831,19 +10461,394 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       weaponAngle = -1.65 * lift + 2.45 * slam;
       offArmAngle = -1.55 * lift + 2.40 * slam;
       bobY = p < 0.42 ? -lift * 10 : 0;
-    } else if (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult')) {
-      const punchBeat = Math.sin(p * Math.PI * 5);
-      crouch = 8 + (punchBeat > 0 ? 4 : -4);
-      torsoLean = 0.26 + punchBeat * 0.16;
-      torsoTwistX = 0.84 + Math.abs(punchBeat) * 0.18;
-      headTilt = -0.06;
-      frontLegSwing = p > 0.62 && p < 0.85 ? -1.45 : 0.48;
-      backLegSwing = -0.42;
-      weaponAngle = 1.75;
-      weaponExtend = -8;
-      offArmAngle = -0.15 - punchBeat * 0.55;
-      offArmShiftX = 10 + Math.max(0, punchBeat) * 14;
-      if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 10;
+    } else if (id === 'xiangyu' && f.state === 'skill2') {
+      if (p < 0.28) {
+        const fp = Math.min(1, p / 0.20);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 14;
+        torsoLean = 0.42 * fp;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = -0.05;
+        weaponExtend = 30 * fp;
+        offArmAngle = 1.95;
+      } else {
+        const sp = (p - 0.28) / 0.72;
+        torsoLean = sp < 0.4 ? -0.22 : 0.56;
+        weaponAngle = sp < 0.4 ? -2.25 : 0.92;
+        weaponExtend = 24;
+        frontLegSwing = 0.52;
+        backLegSwing = -0.46;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'skill1') {
+      if (p < 0.54) {
+        const sp = p / 0.54;
+        torsoLean = 0.30;
+        torsoTwistX = 0.80 + Math.sin(sp * Math.PI * 2) * 0.22;
+        weaponAngle = -2.1 + sp * 3.4;
+        weaponExtend = 34;
+        frontLegSwing = 0.48;
+        backLegSwing = -0.44;
+      } else {
+        const kp = Math.min(1, (p - 0.54) / 0.28);
+        const kickS = 1 - Math.pow(1 - kp, 3);
+        torsoLean = -0.34 * kickS;
+        headTilt = 0.14 * kickS;
+        frontLegSwing = -1.65 * kickS;
+        frontLegKnee = 1.1 * (1 - kickS);
+        backLegSwing = 0.26 * kickS;
+        frontLegInFront = true;
+        kickGlowColor = '#FFE26A';
+        weaponAngle = -2.35;
+        weaponExtend = -18;
+        offArmAngle = 1.85;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'skill2') {
+      weaponMode = 'back';
+      if (p < 0.34) {
+        const fp = Math.min(1, p / 0.22);
+        const s = Math.sin(fp * Math.PI);
+        punchHand = 'left';
+        punchExtend = s;
+        crouch = 12;
+        torsoLean = 0.44 * s;
+        torsoTwistX = 0.84 + 0.20 * s;
+        frontLegSwing = 0.58;
+        backLegSwing = -0.52;
+        offArmAngle = -0.06;
+        offArmShiftX = 24 * s;
+        weaponAngle = 1.65;
+      } else if (p < 0.60) {
+        const up = Math.min(1, (p - 0.34) / 0.22);
+        const s = 1 - Math.pow(1 - up, 3);
+        punchHand = 'uppercut';
+        punchExtend = s;
+        bobY = -Math.sin(up * Math.PI) * 16;
+        crouch = 18 * (1 - s);
+        torsoLean = 0.22 * (1 - s) - 0.32 * s;
+        headTilt = -0.24 * s;
+        frontLegSwing = 0.46;
+        backLegSwing = -0.40;
+        weaponAngle = 0.65 * (1 - s) - 1.28 * s;
+        weaponExtend = 26 * s;
+        offArmAngle = 1.85;
+      } else {
+        const kp = Math.min(1, (p - 0.60) / 0.26);
+        const s = 1 - Math.pow(1 - kp, 3);
+        bobY = -Math.sin(Math.min(1, (p - 0.60) / 0.36) * Math.PI) * 34;
+        torsoLean = -0.40 * s;
+        headTilt = 0.16 * s;
+        frontLegSwing = -1.92 * s;
+        frontLegKnee = 0.75 * (1 - s);
+        backLegSwing = 0.62 * s;
+        backLegKnee = 0.92 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#FFE87A';
+        weaponAngle = 1.45;
+        offArmAngle = 2.45;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'ult') {
+      if (p < 0.58) {
+        weaponMode = 'back';
+        const beat = Math.sin(p * Math.PI * 6);
+        punchHand = beat >= 0 ? 'right' : 'left';
+        punchExtend = Math.abs(beat);
+        crouch = 10;
+        torsoLean = 0.34 + beat * 0.14;
+        torsoTwistX = 0.82 + Math.abs(beat) * 0.20;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = beat >= 0 ? -0.10 : 1.55;
+        weaponExtend = beat >= 0 ? 28 * Math.abs(beat) : 0;
+        offArmAngle = beat < 0 ? -0.10 : 1.75;
+        offArmShiftX = beat < 0 ? 24 * Math.abs(beat) : -6;
+      } else {
+        const sp = (p - 0.58) / 0.42;
+        bobY = -Math.sin(sp * Math.PI) * 26;
+        torsoLean = sp < 0.38 ? -0.26 : 0.60;
+        weaponAngle = sp < 0.38 ? -2.35 : 0.96;
+        weaponExtend = 34;
+        frontLegSwing = 0.58;
+        backLegSwing = -0.50;
+      }
+    } else if (id === 'xinqiji' && f.state === 'skill1') {
+      if (p < 0.36) {
+        const dp = Math.min(1, p / 0.24);
+        holdProp = 'gourd';
+        crouch = 4 * dp;
+        torsoLean = -0.20 * dp;
+        headTilt = -0.36 * dp;
+        frontLegSwing = 0.22;
+        backLegSwing = -0.26;
+        weaponAngle = 0.95; // 右手垂剑蓄势
+        weaponExtend = -4;
+        offArmAngle = -0.95 * dp; // 左手高举酒葫芦至嘴边仰饮
+        offArmShiftX = 14 * dp;
+        offArmShiftY = -8 * dp;
+      } else {
+        const sp = Math.min(1, (p - 0.36) / 0.36);
+        const s = 1 - Math.pow(1 - sp, 3);
+        crouch = 8 * (1 - s);
+        torsoLean = -0.12 + 0.48 * s;
+        headTilt = 0.08 * s;
+        frontLegSwing = 0.56 * s;
+        backLegSwing = -0.48 * s;
+        weaponAngle = 0.95 - 2.25 * s; // 由下至上潇洒斜挑刺出剑芒!
+        weaponExtend = 48 * Math.sin(Math.min(1, sp) * Math.PI);
+        offArmAngle = 2.35; // 左手甩袖平衡
+        offArmShiftX = -10 * s;
+      }
+    } else if (id === 'guanyu' && f.state === 'skill1') {
+      if (p < 0.34) {
+        const rp = Math.min(1, p / 0.25);
+        crouch = 8 * rp;
+        torsoLean = -0.16 * rp;
+        headTilt = 0.10 * rp;
+        frontLegSwing = -0.24 * rp;
+        backLegSwing = 0.32 * rp;
+        weaponAngle = 2.35; // 刀身低垂拖于身后!
+        weaponExtend = -12;
+        offArmAngle = -0.35; // 左手轻扬戒备
+      } else {
+        const sp = Math.min(1, (p - 0.34) / 0.36);
+        const s = 1 - Math.pow(1 - sp, 3);
+        crouch = 12 * s;
+        torsoLean = -0.16 + 0.64 * s;
+        frontLegSwing = 0.62 * s;
+        backLegSwing = -0.52 * s;
+        weaponAngle = -2.25 + 3.15 * s;
+        weaponExtend = 44 * Math.sin(sp * Math.PI);
+      }
+    } else if (id === 'hanxin' && f.state === 'skill1') {
+      holdProp = 'flag';
+      const fp = Math.min(1, p / 0.38);
+      const wave = fp < 0.55 ? -1.45 : (-1.45 + ((fp - 0.55) / 0.45) * 1.15);
+      torsoLean = fp < 0.55 ? -0.10 : 0.14;
+      headTilt = -0.08;
+      frontLegSwing = 0.28;
+      backLegSwing = -0.24;
+      weaponAngle = 0.82; // 右手从容按剑于腰侧
+      weaponExtend = -6;
+      offArmAngle = wave;
+      offArmShiftX = 12;
+      offArmShiftY = -6;
+    } else if (id === 'liguang' || (id === 'xuerengui' && (f.state === 'skill1' || f.state === 'ult'))) {
+      weaponMode = 'bow';
+      const drawPulse = Math.sin(p * Math.PI * (f.state === 'ult' ? 3 : 2));
+      const isBackflip = id === 'liguang' && f.state === 'skill2';
+      bobY = isBackflip ? -Math.sin(p * Math.PI) * 28 : 0;
+      torsoLean = isBackflip ? -0.22 : -0.06;
+      headTilt = 0.04;
+      frontLegSwing = isBackflip ? 0.58 : 0.42;
+      backLegSwing = isBackflip ? -0.55 : -0.38;
+      weaponAngle = -0.08;
+      weaponExtend = 12 + Math.max(0, drawPulse) * 10;
+      offArmAngle = -0.05;
+    } else if (id === 'qijiguang' && f.state === 'skill1') {
+      weaponMode = 'cannon';
+      crouch = 10;
+      torsoLean = -0.12;
+      frontLegSwing = 0.48;
+      backLegSwing = -0.44;
+      weaponAngle = 0.86;
+      weaponExtend = -6;
+      offArmAngle = -0.08;
+      offArmShiftX = 10;
+    } else if (id === 'qijiguang' && f.state === 'skill2') {
+      if (p < 0.28) {
+        const fp = Math.min(1, p / 0.20);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 12;
+        torsoLean = 0.40 * fp;
+        frontLegSwing = 0.52;
+        backLegSwing = -0.46;
+        weaponAngle = -0.05;
+        weaponExtend = 26 * fp;
+      } else if (p < 0.54) {
+        const kp = Math.min(1, (p - 0.28) / 0.22);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        torsoLean = -0.32 * s;
+        frontLegSwing = -1.62 * s;
+        frontLegKnee = 1.05 * (1 - s);
+        backLegSwing = 0.25 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#4A89C4';
+        weaponAngle = 1.5;
+        offArmAngle = 1.85;
+      } else {
+        const sp = (p - 0.54) / 0.46;
+        torsoLean = 0.42;
+        weaponAngle = -1.95 + sp * 3.1;
+        weaponExtend = 38 * Math.sin(sp * Math.PI);
+        frontLegSwing = 0.56;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'mulan' && f.state === 'skill1') {
+      if (p < 0.52) {
+        crouch = 14;
+        torsoLean = 0.52;
+        frontLegSwing = 0.62;
+        backLegSwing = -0.58;
+        weaponAngle = 2.45;
+        offArmAngle = 2.55;
+      } else {
+        const kp = Math.min(1, (p - 0.52) / 0.30);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        torsoLean = -0.44 * s;
+        headTilt = 0.18 * s;
+        frontLegSwing = -1.96 * s;
+        frontLegKnee = 0.85 * (1 - s);
+        backLegSwing = 0.26 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#E34E45';
+        weaponAngle = 1.5;
+        offArmAngle = 2.25;
+      }
+    } else if (id === 'mulan' && f.state === 'skill2') {
+      if (p < 0.52) {
+        weaponMode = 'back';
+        const kp = (p / 0.52);
+        torsoLean = -0.36;
+        torsoTwistX = 0.62 + 0.38 * Math.cos(kp * Math.PI * 4);
+        frontLegSwing = -1.86;
+        frontLegKnee = 0.25 + 0.35 * Math.sin(kp * Math.PI * 4);
+        backLegSwing = 0.65;
+        backLegKnee = 0.88;
+        frontLegInFront = true;
+        kickGlowColor = '#E34E45';
+        weaponAngle = 1.5;
+        offArmAngle = 2.4;
+      } else {
+        const dp = (p - 0.52) / 0.48;
+        torsoLean = 0.54;
+        weaponAngle = -1.6 + dp * 2.8;
+        weaponExtend = 34;
+        frontLegSwing = 0.45;
+        backLegSwing = -0.45;
+      }
+    } else if (id === 'yuefei' && f.state === 'skill1') {
+      if (p < 0.36) {
+        crouch = 12;
+        torsoLean = 0.46;
+        frontLegSwing = 0.56;
+        backLegSwing = -0.56;
+        weaponAngle = 2.65;
+        weaponExtend = -10;
+      } else {
+        const sp = Math.min(1, (p - 0.36) / 0.32);
+        const s = Math.sin(sp * Math.PI);
+        torsoLean = 0.42 * s;
+        weaponAngle = -0.02;
+        weaponExtend = 64 * s;
+        frontLegSwing = 0.62;
+        backLegSwing = -0.52;
+      }
+    } else if (id === 'yuefei' && f.state === 'skill2') {
+      if (p < 0.24) {
+        const fp = Math.min(1, p / 0.18);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 12;
+        torsoLean = 0.42 * fp;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = -0.04;
+        weaponExtend = 26 * fp;
+      } else if (p < 0.44) {
+        const kp = Math.min(1, (p - 0.24) / 0.18);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        bobY = -Math.sin(kp * Math.PI) * 24;
+        torsoLean = 0.28 * s;
+        frontLegSwing = -1.52 * s;
+        frontLegKnee = 1.54 * s;
+        backLegSwing = 0.60 * s;
+        backLegKnee = 0.72 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#D93B33';
+        weaponAngle = 1.5;
+      } else {
+        const sp = (p - 0.44) / 0.56;
+        torsoLean = 0.36;
+        weaponAngle = -0.10 + Math.sin(sp * Math.PI * 6) * 0.22;
+        weaponExtend = 30 + Math.abs(Math.sin(sp * Math.PI * 6)) * 34;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'qinqiong' && f.state === 'skill1') {
+      if (p < 0.24) {
+        const wp = p / 0.24;
+        torsoLean = -0.22 * wp;
+        weaponAngle = -2.25;
+        weaponExtend = -8;
+      } else {
+        if (p < 0.86) weaponMode = 'thrown';
+        torsoLean = 0.38;
+        weaponAngle = -0.08;
+        weaponExtend = 24;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'baiqi' && f.state === 'skill2') {
+      const slam = p < 0.30 ? 0 : Math.min(1, (p - 0.30) / 0.16);
+      crouch = 22 * slam;
+      torsoLean = -0.22 * (1 - slam) + 0.54 * slam;
+      weaponAngle = -1.57 * (1 - slam) + 1.57 * slam;
+      weaponExtend = 10;
+      frontLegSwing = 0.52;
+      backLegSwing = -0.46;
+    } else if ((id === 'lvbu' || id === 'changyuchun' || id === 'muguiying') && f.state === 'skill2' && p >= 0.34 && p < 0.58) {
+      const kp = Math.min(1, (p - 0.34) / 0.18);
+      const s = 1 - Math.pow(1 - kp, 3);
+      torsoLean = -0.38 * s;
+      frontLegSwing = (id === 'changyuchun' ? -1.62 : -1.88) * s;
+      frontLegKnee = 0.85 * (1 - s);
+      backLegSwing = 0.28 * s;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -16;
+      offArmAngle = 1.9;
+    } else if (id === 'licunxiao' && f.state === 'skill2' && p < 0.40) {
+      const kp = Math.min(1, p / 0.24);
+      const s = 1 - Math.pow(1 - kp, 3);
+      bobY = -Math.sin(Math.min(1, p / 0.40) * Math.PI) * 24;
+      torsoLean = 0.30 * s;
+      frontLegSwing = -1.52 * s;
+      frontLegKnee = 1.54 * s;
+      backLegSwing = 0.60 * s;
+      backLegKnee = 0.72 * s;
+      frontLegInFront = true;
+      kickGlowColor = '#7CE8FF';
+      weaponAngle = -2.30;
+      weaponExtend = -14;
+    } else if (id === 'yangzaixing' && f.state === 'skill2' && p >= 0.22 && p < 0.44) {
+      const kp = Math.min(1, (p - 0.22) / 0.18);
+      const s = 1 - Math.pow(1 - kp, 3);
+      bobY = -Math.sin(kp * Math.PI) * 22;
+      torsoLean = 0.28 * s;
+      frontLegSwing = -1.50 * s;
+      frontLegKnee = 1.52 * s;
+      backLegSwing = 0.56 * s;
+      frontLegInFront = true;
+      kickGlowColor = '#FF5238';
+      weaponAngle = -2.30;
+      weaponExtend = -14;
+    } else if ((id === 'huoqubing' || id === 'lvbu' || id === 'yangzaixing') && f.state === 'skill1') {
+      crouch = 12;
+      torsoLean = 0.46;
+      frontLegSwing = 0.60;
+      backLegSwing = -0.54;
+      weaponAngle = -0.04;
+      weaponExtend = 42 + Math.sin(p * Math.PI * 3) * 18;
+      offArmAngle = 1.95;
     } else {
       torsoLean = 0.32;
       torsoTwistX = 0.88 + Math.sin(p * Math.PI * 3) * 0.14;
@@ -9902,7 +10907,15 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const sway = f.sway * 18;
   if (!isGhost) {
     drawBackCape(ctx, id, pal, crouch, bobY, sway, time);
-    if (id === 'mulan') {
+    if (weaponMode === 'back' || (id === 'xuerengui' && weaponMode === 'bow')) {
+      ctx.save();
+      ctx.translate(-4, -84 + crouch + bobY * 0.4);
+      ctx.rotate(-2.28 + torsoLean * 0.6);
+      ctx.translate(-34, 0);
+      drawWeapon(ctx, id, pal, 0, time, sway * 0.3, f.data.weaponSkin);
+      ctx.restore();
+    }
+    if (id === 'mulan' && weaponMode === 'hand') {
       drawMulanOffhandBlade(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
     } else if (id === 'qinqiong') {
       drawQinqiongOffhandMace(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
@@ -9911,8 +10924,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const hipY = -48 + crouch + bobY * 0.3;
   const bLeg = backLegSwing !== null ? backLegSwing : -legSwing;
   const fLeg = frontLegSwing !== null ? frontLegSwing : legSwing;
-  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12);
-  drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12);
+  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12, backLegKnee, null);
+  if (!frontLegInFront) {
+    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, null);
+  }
   ctx.save();
   ctx.translate(0, hipY);
   ctx.rotate(torsoLean);
@@ -10145,12 +11160,12 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const isPolearm = polearmHeroes.includes(id);
   const stepIdx = (f.comboStep || 0) % 6;
   const curArc = (f.currentMove && f.currentMove.arc) || "mid";
-  const isFistMove = (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"))
-    || (id === "zhaokuangyin" && (f.state === "skill2" || f.state === "ult"));
-  const isKickMove = f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee");
+  const isFistMove = !!punchHand || (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"));
+  const isKickMove = frontLegInFront || (f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee"));
   const isDingLift = id === "xiangyu" && f.state === "ult";
-  const isThrowPose = !isGhost && !f.backView && (
+  const isThrowPose = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && (
     (f.state === "skill1" || f.state === "skill2") && throwSkillHeroes.includes(id)
+    && id !== "xinqiji" && id !== "hanxin" && id !== "liguang" && id !== "xuerengui" && id !== "qijiguang" && id !== "mulan" && id !== "baiqi"
   );
   const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
   const swordNaturalTilt = isShortSword ? -0.44 : 0;
@@ -10199,9 +11214,13 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
       wristTwist = (pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38)) + swordNaturalTilt * 0.5;
       if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
-      frontUpperAng = frontAng - 0.42;
-      frontElbow = 0.72;
+    } else if (arcA === "fist" || arcA === "uppercut") {
+      frontUpperAng = frontAng;
+      frontElbow = arcA === "uppercut" ? -0.24 : 0.06;
+      wristTwist = 0;
+    } else if (arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
+      frontUpperAng = frontAng - 0.15;
+      frontElbow = 0.65;
       wristTwist = -0.25 + swordNaturalTilt;
     } else {
       const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
@@ -10211,16 +11230,43 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     }
   } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
     const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (id === "xiangyu" && f.state === "ult") {
+    if (weaponMode === "bow") {
+      frontUpperAng = -0.26;
+      frontElbow = 2.15;
+      wristTwist = 0;
+    } else if (punchHand === "right" || punchHand === "uppercut") {
+      frontUpperAng = frontAng;
+      frontElbow = punchHand === "uppercut" ? -0.22 : 0.06;
+      wristTwist = 0;
+    } else if (punchHand === "left") {
+      frontUpperAng = 1.48;
+      frontElbow = -1.32;
+      wristTwist = 0;
+    } else if (id === "xiangyu" && f.state === "ult") {
       frontUpperAng = frontAng - 0.18;
       frontElbow = 0.22;
       wristTwist = 0.15;
+    } else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "cannon") {
+      frontUpperAng = frontAng;
+      frontElbow = 0.28;
+      wristTwist = swordNaturalTilt * 0.6;
+    } else if (frontLegInFront || weaponMode === "back" || weaponMode === "thrown") {
+      frontUpperAng = frontAng;
+      frontElbow = weaponMode === "thrown" ? 0.10 : 0.58;
+      wristTwist = 0;
     } else {
-      frontUpperAng = frontAng - 0.26;
-      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
-      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48 + swordNaturalTilt * 0.4;
-      if (f.state !== "ult" || id !== "zhaokuangyin") {
-        weaponSpin = ps * Math.PI * 4.0;
+      frontUpperAng = frontAng - 0.22;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 3) * 0.14;
+      wristTwist = Math.sin(ps * Math.PI * 3) * 0.32 + swordNaturalTilt * 0.4;
+      const isWhirlSkill = (
+        (id === "guanyu" && f.state === "skill2") ||
+        (id === "lvbu" && f.state === "skill2") ||
+        (id === "muguiying" && f.state === "skill2") ||
+        (id === "huoqubing" && f.state === "skill2") ||
+        (id === "zhaokuangyin" && f.state === "skill1" && ps < 0.54)
+      );
+      if (isWhirlSkill) {
+        weaponSpin = ps * Math.PI * 3.5;
       }
     }
   } else if (f.state === "charge") {
@@ -10236,10 +11282,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     frontElbow = 0.28;
     wristTwist = Math.sin(time * 3.2) * 0.16 + swordNaturalTilt;
   }
-  const fShX = 8 + weaponExtend * 0.14;
+  const fShX = 8 + (punchHand === "right" || punchHand === "uppercut" ? punchExtend * 14 : weaponExtend * 0.14);
   const fShY = -39;
-  const fUpperLen = 21;
-  const fForeLen = 21;
+  const fUpperLen = punchHand === "right" || punchHand === "uppercut" ? 23 : 21;
+  const fForeLen = punchHand === "right" || punchHand === "uppercut" ? 24 : 21;
   const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
   const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
   const fForeAng = frontUpperAng + frontElbow;
@@ -10252,18 +11298,21 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const isOneHandPower = oneHandPowerHeroes.includes(id);
   const isGuanYuCalm = id === "guanyu" && (f.state === "idle" || f.state === "walk");
   const isZhaoFistStance = id === "zhaokuangyin" && (f.state === "idle" || f.state === "walk");
-  const isTwoHandPolearm = !isGhost && !f.backView && isSpearTwoHand && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+  const canTwoHand = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && !isDingLift && !isThrowPose;
+  const isTwoHandPolearm = canTwoHand && isSpearTwoHand && Math.abs(weaponSpin) < 0.15 && (
     f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
   );
-  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
+  const isTwoHandGrip = isTwoHandPolearm || (canTwoHand && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
     f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
+    || (id === "baiqi" && f.state === "skill2")
   ));
   let offHandPose = "open";
-  if (isFistMove || isDingLift || isZhaoFistStance) offHandPose = "fist";
+  if (isFistMove || isDingLift || isZhaoFistStance || weaponMode === "back") offHandPose = "fist";
   else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
+  else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "bow" || weaponMode === "cannon") offHandPose = "grip";
   else if (isThrowPose) offHandPose = "blade";
   else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) offHandPose = "fist";
-  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
+  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3))) offHandPose = "fist";
   else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
   else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手潇洒剑指护身
   let offSx = -12 + offArmShiftX;
@@ -10276,6 +11325,31 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
     offUpperAng = ik.upperA;
     offElbow = ik.elbowB;
+  } else if (weaponMode === "bow") {
+    offSx = -4;
+    offSy = -40;
+    offUpperAng = -0.06;
+    offElbow = 0.04;
+  } else if (weaponMode === "cannon") {
+    offSx = -4;
+    offSy = -38;
+    offUpperAng = -0.05;
+    offElbow = 0.08;
+  } else if (holdProp === "gourd") {
+    offSx = -6;
+    offSy = -40;
+    offUpperAng = -0.78;
+    offElbow = -0.52;
+  } else if (holdProp === "flag") {
+    offSx = -6;
+    offSy = -40;
+    offUpperAng = offArmAngle !== null ? offArmAngle : -1.15;
+    offElbow = -0.22;
+  } else if (punchHand === "left") {
+    offSx = -4 + punchExtend * 14;
+    offSy = -39;
+    offUpperAng = -0.06;
+    offElbow = 0.05;
   } else if (isGuanYuCalm) {
     offUpperAng = 0.88 + Math.sin(time * 2.2) * 0.05;
     offElbow = -1.78 + Math.sin(time * 2.2) * 0.06;
@@ -10307,11 +11381,19 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block";
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block"
+    || !!holdProp || weaponMode === "bow" || weaponMode === "cannon" || weaponMode === "back";
+  const offUpperLen = punchHand === "left" ? 23 : 21;
+  const offForeLen = punchHand === "left" ? 24 : 20;
+  const offElX = offSx + Math.cos(offUpperAng) * offUpperLen;
+  const offElY = offSy + Math.sin(offUpperAng) * offUpperLen;
+  const offForeAng = offUpperAng + offElbow;
+  const offWrX = offElX + Math.cos(offForeAng) * offForeLen;
+  const offWrY = offElY + Math.sin(offForeAng) * offForeLen;
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      21, 20, isHeavy ? 13 : 11,
+      offUpperLen, offForeLen, isHeavy ? 13 : 11,
       pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
       id === "licunxiao" && !isGhost,
@@ -10515,12 +11597,155 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   if (offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      21, 20, isHeavy ? 13 : 11,
+      offUpperLen, offForeLen, isHeavy ? 13 : 11,
       pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
-      id === "licunxiao" && !isGhost && !isTwoHandGrip,
+      id === "licunxiao" && !isGhost && !isTwoHandGrip && weaponMode === "hand",
       isThrowPose && t < 0.38, false
     );
+  }
+  if (!isGhost && !f.backView) {
+    if (holdProp === "gourd") {
+      ctx.save();
+      ctx.translate(offWrX + 3, offWrY - 3);
+      ctx.rotate(-2.15);
+      const gg = ctx.createRadialGradient(-2, 6, 1, 0, 8, 12);
+      gg.addColorStop(0, '#F5C468');
+      gg.addColorStop(0.55, '#B86E22');
+      gg.addColorStop(1, '#4C280C');
+      ctx.fillStyle = gg;
+      ctx.strokeStyle = '#1E1108';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 8.2, 9.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 5.4, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#D93B2B';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 1.2); ctx.lineTo(5.5, 1.2);
+      ctx.stroke();
+      ctx.fillStyle = '#FFE488';
+      ctx.fillRect(-2.2, -12, 4.4, 3.5);
+      ctx.strokeStyle = 'rgba(255, 224, 118, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.quadraticCurveTo(3, -18, 1, -24);
+      ctx.stroke();
+      ctx.fillStyle = '#FFF6C8';
+      ctx.beginPath();
+      ctx.arc(3, -21, 2.2, 0, Math.PI * 2);
+      ctx.arc(-2, -19, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (holdProp === "flag") {
+      ctx.save();
+      ctx.translate(offWrX, offWrY);
+      ctx.rotate(offForeAng + 1.35);
+      ctx.strokeStyle = '#E8C268';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 18); ctx.lineTo(0, -56);
+      ctx.stroke();
+      const waveF = Math.sin(time * 18) * 5;
+      ctx.fillStyle = '#1E5E7A';
+      ctx.strokeStyle = '#FFE278';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -54);
+      ctx.lineTo(38, -42 + waveF);
+      ctx.lineTo(0, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE888';
+      ctx.font = '900 13px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('汉', 13, -39 + waveF * 0.4);
+      ctx.restore();
+    } else if (weaponMode === "cannon") {
+      ctx.save();
+      ctx.translate(offWrX + 6, offWrY);
+      ctx.rotate(-0.04);
+      ctx.fillStyle = '#2B3646';
+      ctx.strokeStyle = '#E6B856';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-18, -7, 46, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#C93A2B';
+      ctx.beginPath();
+      ctx.moveTo(26, -9); ctx.lineTo(36, -6); ctx.lineTo(32, 0); ctx.lineTo(36, 6); ctx.lineTo(26, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      const fl = 1 + Math.sin(time * 36) * 0.25;
+      ctx.fillStyle = 'rgba(255, 166, 48, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(34, -5); ctx.lineTo(54 * fl, 0); ctx.lineTo(34, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (weaponMode === "bow") {
+      const isIce = id === "xuerengui";
+      const bowX = offWrX + 6;
+      const bowY = offWrY;
+      ctx.save();
+      ctx.strokeStyle = isIce ? '#D8F2FF' : '#E8B84E';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bowX - 16, bowY - 40);
+      ctx.quadraticCurveTo(bowX + 16, bowY, bowX - 16, bowY + 40);
+      ctx.stroke();
+      ctx.strokeStyle = isIce ? '#4298C8' : '#7A3E14';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.strokeStyle = isIce ? '#A8ECFF' : '#FFF4C8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bowX - 16, bowY - 40);
+      ctx.lineTo(fWrX, fWrY);
+      ctx.lineTo(bowX - 16, bowY + 40);
+      ctx.stroke();
+      ctx.strokeStyle = isIce ? '#FFFFFF' : '#FFE488';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(fWrX, fWrY);
+      ctx.lineTo(bowX + 28, bowY);
+      ctx.stroke();
+      ctx.fillStyle = isIce ? '#7CE0FF' : '#FF7836';
+      ctx.beginPath();
+      ctx.moveTo(bowX + 36, bowY);
+      ctx.lineTo(bowX + 24, bowY - 5);
+      ctx.lineTo(bowX + 24, bowY + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  if (!isGhost && !f.backView && punchHand === "left") {
+    ctx.save();
+    ctx.translate(offWrX + 4, offWrY);
+    ctx.rotate(offForeAng);
+    const pg = ctx.createRadialGradient(8, 0, 2, 10, 0, 24);
+    pg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
+    pg.addColorStop(0.5, pal.glow ? `${pal.glow}BB` : 'rgba(255, 224, 102, 0.72)');
+    pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.ellipse(10, 0, 24, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.scale(1.36, 1.36);
+    drawRealisticHand(0, 0, 0, "fist", false);
+    ctx.restore();
   }
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
@@ -10528,42 +11753,75 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     pal.primary, pal.accent || "#E5BE6E",
     "none", false, false, false
   );
-  if (!isGhost) {
+  if (weaponMode === "hand") {
+    if (!isGhost) {
+      ctx.save();
+      ctx.translate(fWrX, fWrY);
+      ctx.rotate(weaponFinalAng);
+      ctx.fillStyle = skinBase;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
+      ctx.save();
+      ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
+      ctx.globalAlpha = 0.34;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.rotate(weaponFinalAng);
+    if (!isGhost) {
+      const gripOffset = isShortSword ? -22 : -26;
+      ctx.translate(gripOffset + gripSlide, 0);
+      drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
+    }
+    ctx.restore();
+    if (!isGhost) {
+      drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+      if (isTwoHandGrip) {
+        drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+      }
+    }
+  } else if (weaponMode === "cannon") {
     ctx.save();
     ctx.translate(fWrX, fWrY);
     ctx.rotate(weaponFinalAng);
-    ctx.fillStyle = skinBase;
-    ctx.strokeStyle = skinOutline;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (!isGhost) {
+      ctx.translate(-22, 0);
+      drawWeapon(ctx, id, pal, 0, time, sway, f.data.weaponSkin);
+    }
     ctx.restore();
-  }
-  ctx.save();
-  ctx.translate(fWrX, fWrY);
-  if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
-    ctx.save();
-    ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.rotate(weaponFinalAng);
-  if (!isGhost) {
-    const gripOffset = isShortSword ? -22 : -26;
-    ctx.translate(gripOffset + gripSlide, 0);
-    drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
-  }
-  ctx.restore();
-  if (!isGhost) {
-    drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
-    if (isTwoHandGrip) {
-      drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+    if (!isGhost) drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+  } else if (!isGhost) {
+    const isRightPowerPunch = punchHand === "right" || punchHand === "uppercut";
+    if (isRightPowerPunch) {
+      ctx.save();
+      ctx.translate(fWrX + 3, fWrY);
+      ctx.rotate(fForeAng);
+      const pg = ctx.createRadialGradient(9, 0, 2, 11, 0, 26);
+      pg.addColorStop(0, 'rgba(255, 253, 232, 0.96)');
+      pg.addColorStop(0.52, pal.glow ? `${pal.glow}CC` : 'rgba(255, 224, 102, 0.78)');
+      pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(11, 0, 26, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.scale(1.40, 1.40);
+      drawRealisticHand(0, 0, 0, "fist", false);
+      ctx.restore();
+    } else {
+      const freePose = weaponMode === "thrown" ? "open" : weaponMode === "bow" ? "grip" : "fist";
+      drawRealisticHand(fWrX, fWrY, fForeAng, freePose, false);
     }
   }
   if (f.backView && !isGhost) {
@@ -10597,12 +11855,17 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.restore();
   }
   ctx.restore(); // torso
+  if (frontLegInFront) {
+    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, kickGlowColor);
+  }
   ctx.restore(); // fighter root
 }
-function drawLeg(ctx, ox, oy, swing, color, ink, w) {
+function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = null) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(swing);
+  const stretch = kickGlow && kneeBend < 0.8 ? 1.18 : 1.0;
+  if (stretch !== 1.0) ctx.scale(1, stretch);
   const thighW = w * 0.58;
   const calfW = w * 0.40;
   const thG = ctx.createLinearGradient(-thighW, 0, thighW, 24);
@@ -10621,49 +11884,79 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  const shG = ctx.createLinearGradient(-calfW, 22, calfW, 41);
+  ctx.save();
+  ctx.translate(0, 22);
+  if (kneeBend) ctx.rotate(kneeBend);
+  const shG = ctx.createLinearGradient(-calfW, 0, calfW, 20);
   shG.addColorStop(0, '#161210');
   shG.addColorStop(0.65, '#2E2620');
   shG.addColorStop(1, '#4A3B28');
   ctx.fillStyle = shG;
+  ctx.strokeStyle = 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.moveTo(-calfW, 22);
-  ctx.lineTo(calfW, 22);
-  ctx.lineTo(calfW * 0.84, 41);
-  ctx.lineTo(-calfW * 0.84, 41);
+  ctx.moveTo(-calfW, 0);
+  ctx.lineTo(calfW, 0);
+  ctx.lineTo(calfW * 0.84, 20);
+  ctx.lineTo(-calfW * 0.84, 20);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(218, 178, 96, 0.34)';
   ctx.lineWidth = 1.0;
   ctx.beginPath();
-  ctx.moveTo(-calfW * 0.85, 29); ctx.lineTo(calfW * 0.85, 32);
-  ctx.moveTo(-calfW * 0.85, 35); ctx.lineTo(calfW * 0.85, 38);
+  ctx.moveTo(-calfW * 0.85, 7); ctx.lineTo(calfW * 0.85, 10);
+  ctx.moveTo(-calfW * 0.85, 13); ctx.lineTo(calfW * 0.85, 16);
   ctx.stroke();
-  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.3);
+  const btG = ctx.createLinearGradient(-calfW, 18, calfW + 12, 28);
+  btG.addColorStop(0, '#100D0B');
+  btG.addColorStop(0.65, '#241E1A');
+  btG.addColorStop(1, '#4A3A28');
+  ctx.fillStyle = btG;
+  ctx.strokeStyle = kickGlow || 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = kickGlow ? 1.8 : 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-calfW * 0.95, 18);
+  ctx.lineTo(calfW * 0.95, 18);
+  ctx.quadraticCurveTo(calfW + 10, 19, calfW + 13, 25);
+  ctx.quadraticCurveTo(calfW + 9, 29, -calfW * 0.95, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  if (kickGlow && kneeBend < 0.95) {
+    ctx.save();
+    const kg = ctx.createRadialGradient(calfW + 6, 24, 1, calfW + 4, 24, 20);
+    kg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
+    kg.addColorStop(0.5, `${kickGlow}BB`);
+    kg.addColorStop(1, 'rgba(255, 224, 102, 0)');
+    ctx.fillStyle = kg;
+    ctx.beginPath();
+    ctx.ellipse(calfW + 6, 24, 18, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore(); // shin + boot
+  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.35);
   knG.addColorStop(0, '#FFEAB0');
   knG.addColorStop(0.55, '#B8924A');
   knG.addColorStop(1, '#4C3614');
   ctx.fillStyle = knG;
   ctx.beginPath();
-  ctx.ellipse(2, 22, calfW * 1.18, 4.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 22, calfW * 1.22, 4.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(18, 12, 6, 0.8)';
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = kickGlow && kneeBend >= 0.95 ? '#FFFDF0' : 'rgba(18, 12, 6, 0.8)';
+  ctx.lineWidth = kickGlow && kneeBend >= 0.95 ? 2.0 : 1.1;
   ctx.stroke();
-  const btG = ctx.createLinearGradient(-calfW, 39, calfW + 12, 49);
-  btG.addColorStop(0, '#100D0B');
-  btG.addColorStop(0.65, '#241E1A');
-  btG.addColorStop(1, '#4A3A28');
-  ctx.fillStyle = btG;
-  ctx.beginPath();
-  ctx.moveTo(-calfW * 0.95, 39);
-  ctx.lineTo(calfW * 0.95, 39);
-  ctx.quadraticCurveTo(calfW + 10, 40, calfW + 12, 46);
-  ctx.quadraticCurveTo(calfW + 9, 50, -calfW * 0.95, 49);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (kickGlow && kneeBend >= 0.95) {
+    const kng = ctx.createRadialGradient(4, 24, 2, 4, 24, 20);
+    kng.addColorStop(0, 'rgba(255, 253, 232, 0.92)');
+    kng.addColorStop(0.5, `${kickGlow}AA`);
+    kng.addColorStop(1, 'rgba(255, 224, 102, 0)');
+    ctx.fillStyle = kng;
+    ctx.beginPath();
+    ctx.arc(4, 24, 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
@@ -12571,8 +13864,99 @@ function drawSlashArc(ctx, arc) {
   ctx.save();
   ctx.translate(arc.x, arc.y);
   ctx.scale(arc.facing, 1);
-  ctx.globalAlpha = ratio * 0.92;
-  if (arc.kind === 'thrust') {
+  ctx.globalAlpha = ratio * 0.94;
+  if (arc.kind === 'fistBurst') {
+    const prog = 1 - ratio;
+    const travel = arc.radius * (0.28 + prog * 0.78);
+    const ang = arc.startAngle || 0;
+    ctx.rotate(ang);
+    ctx.strokeStyle = arc.color || '#FFE26A';
+    ctx.lineWidth = Math.max(2, 4.5 * ratio);
+    ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const ly = i * (arc.thickness * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(travel * 0.12, ly * 0.55);
+      ctx.lineTo(travel * 0.92, ly);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = arc.accent || '#FFFDF0';
+    ctx.lineWidth = Math.max(2.5, 6 * ratio);
+    ctx.beginPath();
+    ctx.ellipse(travel * 0.58, 0, 12 + prog * 14, arc.thickness * (0.62 + prog * 0.48), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = arc.color || '#FFE26A';
+    ctx.lineWidth = Math.max(1.8, 3.5 * ratio);
+    ctx.beginPath();
+    ctx.ellipse(travel * 0.86, 0, 9 + prog * 10, arc.thickness * (0.42 + prog * 0.36), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const fw = Math.max(26, arc.thickness * 0.95) * (0.85 + prog * 0.42);
+    const fh = fw * 0.78;
+    ctx.save();
+    ctx.translate(travel, 0);
+    const fg = ctx.createRadialGradient(fw * 0.16, 0, 2, 0, 0, fw * 0.82);
+    fg.addColorStop(0, '#FFFFFF');
+    fg.addColorStop(0.45, arc.color || '#FFE26A');
+    fg.addColorStop(1, 'rgba(232, 130, 32, 0.12)');
+    ctx.fillStyle = fg;
+    ctx.strokeStyle = '#FFF9DF';
+    ctx.lineWidth = 2.6 * ratio + 0.8;
+    ctx.beginPath();
+    ctx.roundRect(-fw * 0.55, -fh * 0.5, fw, fh, fh * 0.34);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120, 62, 12, 0.65)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(fw * 0.14, -fh * 0.42); ctx.lineTo(fw * 0.14, fh * 0.38);
+    ctx.moveTo(-fw * 0.08, -fh * 0.42); ctx.lineTo(-fw * 0.08, fh * 0.38);
+    ctx.moveTo(-fw * 0.28, -fh * 0.42); ctx.lineTo(-fw * 0.28, fh * 0.38);
+    ctx.moveTo(-fw * 0.38, fh * 0.12); ctx.quadraticCurveTo(fw * 0.02, fh * 0.26, fw * 0.28, fh * 0.06);
+    ctx.stroke();
+    ctx.restore();
+  } else if (arc.kind === 'kickArc') {
+    const prog = 1 - ratio;
+    const r = arc.radius * (0.90 + prog * 0.22);
+    const isLinearPush = Math.abs(arc.endAngle - arc.startAngle) < 0.85;
+    if (isLinearPush) {
+      const pushX = r * (0.35 + prog * 0.65);
+      ctx.strokeStyle = arc.color || '#FFE484';
+      ctx.lineWidth = Math.max(4, arc.thickness * 0.52 * ratio);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(pushX - 28, 0, 44 + prog * 18, -0.92, 0.92);
+      ctx.stroke();
+      ctx.strokeStyle = arc.accent || '#FFFFFF';
+      ctx.lineWidth = Math.max(2, arc.thickness * 0.22 * ratio);
+      ctx.beginPath();
+      ctx.arc(pushX - 18, 0, 36 + prog * 14, -0.78, 0.78);
+      ctx.stroke();
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(10, k * 14);
+        ctx.lineTo(pushX + 12, k * 10);
+        ctx.stroke();
+      }
+    } else {
+      const ccw = arc.startAngle > arc.endAngle;
+      ctx.strokeStyle = arc.color || '#FFE484';
+      ctx.lineWidth = Math.max(5, arc.thickness * 0.85 * ratio);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+      ctx.strokeStyle = arc.accent || '#FFFFFF';
+      ctx.lineWidth = Math.max(2.5, arc.thickness * 0.34 * ratio);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+      ctx.globalAlpha = ratio * 0.55;
+      ctx.lineWidth = Math.max(1.5, 3 * ratio);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.09, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+    }
+  } else if (arc.kind === 'thrust') {
     const len = arc.radius * (1.25 - ratio * 0.25);
     const g = ctx.createLinearGradient(0, 0, len, 0);
     g.addColorStop(0, 'rgba(255,255,255,0)');
@@ -12878,6 +14262,45 @@ function drawProjectile(ctx, p, time) {
     ctx.moveTo(p.w * 0.36, -13);
     ctx.lineTo(p.w * 0.62, 0);
     ctx.lineTo(p.w * 0.36, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'goldArrow' || p.kind === 'frostArrow') {
+    const isFrost = p.kind === 'frostArrow';
+    const tailG = ctx.createLinearGradient(-p.w * 0.75, 0, p.w * 0.45, 0);
+    tailG.addColorStop(0, 'rgba(255,255,255,0)');
+    tailG.addColorStop(0.55, isFrost ? 'rgba(124, 224, 255, 0.72)' : 'rgba(255, 206, 84, 0.72)');
+    tailG.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = tailG;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.75, 0);
+    ctx.lineTo(p.w * 0.42, -p.h * 0.24);
+    ctx.lineTo(p.w * 0.62, 0);
+    ctx.lineTo(p.w * 0.42, p.h * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = isFrost ? '#E8FAFF' : '#FFF4C8';
+    ctx.lineWidth = Math.max(3, p.h * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.48, 0);
+    ctx.lineTo(p.w * 0.48, 0);
+    ctx.stroke();
+    ctx.fillStyle = isFrost ? '#52C4F0' : '#D93B2B';
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.46, 0);
+    ctx.lineTo(-p.w * 0.62, -p.h * 0.28);
+    ctx.lineTo(-p.w * 0.34, -p.h * 0.12);
+    ctx.lineTo(-p.w * 0.34, p.h * 0.12);
+    ctx.lineTo(-p.w * 0.62, p.h * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = isFrost ? '#5CE0FF' : '#FF9E36';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.w * 0.36, -p.h * 0.22);
+    ctx.lineTo(p.w * 0.68, 0);
+    ctx.lineTo(p.w * 0.36, p.h * 0.22);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

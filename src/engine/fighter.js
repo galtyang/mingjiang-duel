@@ -13,11 +13,8 @@ export const WORLD = {
 
 const SKILL_ARCHETYPE = {
   licunxiao: 'xiangyu',
-  xuerengui: 'qijiguang',
   yangzaixing: 'yuefei',
   changyuchun: 'lvbu',
-  liguang: 'xinqiji',
-  zhaokuangyin: 'qinqiong',
 };
 
 export function createFighter(general, slot, x, facing) {
@@ -344,8 +341,8 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 560;
       game.sfx.dash();
     } else if (id === 'mulan') {
-      // 疾风掠影: ultra-fast invincible petal-dash cleaving through projectiles
-      f.stateDur = 0.56;
+      // 疾风掠影: ultra-fast invincible petal-dash cleaving through + whipping roundhouse kick
+      f.stateDur = 0.66;
       f.invuln = 0.36;
       f.vx = f.facing * 720;
       game.sfx.evade();
@@ -384,33 +381,56 @@ export function startSkill(f, slot, opponent, game) {
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 40, f.y - 82, '#FFD04A', 12);
     } else if (id === 'xinqiji') {
-      // 醉里挑灯: swift warm-amber lantern sword energy wave
-      f.stateDur = 0.56;
-      f.vx = f.facing * 120;
-      game.sfx.whoosh(false);
-      game.spawnSparks(f.x + f.facing * 44, f.y - 80, '#E89238', 10);
+      // 醉里挑灯: 举葫芦仰头饮酒(0~0.24s) -> 醉步斜挑刺出暖金灯火剑气(0.26s)
+      f.stateDur = 0.68;
+      f.vx = -f.facing * 55;
+      game.sfx.click();
+      game.spawnSparks(f.x + f.facing * 10, f.y - 96, '#FFD26A', 6);
     } else if (id === 'hanxin') {
-      // 十面埋伏: summons ambush jade-gold sword pillars around opponent
+      // 十面埋伏: 挥举金色令旗点地召唤青金伏兵剑柱
       f.stateDur = 0.58;
       f.vx = -f.facing * 80;
       game.sfx.whoosh(false);
     } else if (id === 'qijiguang') {
-      // 火龙出水: Ming rocket firebolt projectile
+      // 火龙出水: 架起火龙筒齐射大明烈焰火箭弹
       f.stateDur = 0.58;
       f.vx = -f.facing * 100;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 50, f.y - 84, '#FF8444', 12);
+    } else if (id === 'zhaokuangyin') {
+      // 盘龙扫宇: 盘龙金棍旋风横扫接霸气战靴正蹬夺怒
+      f.stateDur = 0.72;
+      f.superArmor = true;
+      f.vx = f.facing * 230;
+      game.sfx.whoosh(true);
+      game.spawnSparks(f.x + f.facing * 42, f.y - 76, '#FFE26A', 10);
+    } else if (id === 'liguang') {
+      // 大漠追风: 猿臂满弓连珠疾射三支破风金箭
+      f.stateDur = 0.66;
+      f.vx = -f.facing * 70;
+      game.sfx.whoosh(false);
+    } else if (id === 'xuerengui') {
+      // 龙门破阵: 背负画戟举起震天弓满月蓄力射出寒星破甲箭
+      f.stateDur = 0.66;
+      f.vx = -f.facing * 60;
+      game.sfx.whoosh(false);
+      game.spawnSparks(f.x + f.facing * 36, f.y - 88, '#9BE6FF', 8);
     }
   } else if (slot === 's2') {
     f.state = 'skill2';
     f.cd.s2 = f.data.skills.s2.cd;
     f.rage = Math.min(f.maxRage, f.rage + 10);
     if (id === 'xiangyu') {
-      // 力拔山兮: towering leap slam -> seismic earth fissures & pillar launch
-      f.stateDur = 0.92;
-      f.superArmor = true;
-      f.vy = -590;
-      f.vx = f.facing * 290;
+      // 力拔山兮: 收戟沉腰霸王重铁拳砸地起手 -> 拔戟高跃重砸裂地(李存孝保持疾冲飞膝连扣)
+      if (f.id === 'licunxiao') {
+        f.stateDur = 0.88;
+        f.superArmor = true;
+        f.vx = f.facing * 360;
+      } else {
+        f.stateDur = 0.98;
+        f.superArmor = true;
+        f.vx = f.facing * 190;
+      }
       game.sfx.whoosh(true);
     } else if (id === 'guanyu') {
       // 单刀赴会: wide spinning jade vortex pulling opponent in + heavy cleave
@@ -418,19 +438,19 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 240;
       game.sfx.whoosh(true);
     } else if (id === 'yuefei') {
-      // 满江红: blazing 6-hit red-ink spear flurry with crimson plum sparks
+      // 满江红: 岳家崩拳+贴身飞膝破甲起手，接沥泉神枪梅花连刺
       f.stateDur = 0.94;
-      f.vx = f.facing * 150;
+      f.vx = f.facing * 200;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 40, f.y - 80, '#C83B33', 10);
     } else if (id === 'mulan') {
-      // 万里戎机: rising launcher + spinning golden cross crater dive
-      f.stateDur = 0.82;
-      f.vy = -500;
-      f.vx = f.facing * 250;
+      // 万里戎机: 收刃凌空二连旋风腿踢浮空 -> 空中展开双刃十字坠地裂纹
+      f.stateDur = 0.86;
+      f.vy = -510;
+      f.vx = f.facing * 260;
       game.sfx.whoosh(false);
     } else if (id === 'lvbu') {
-      // 无双乱舞: 3-hit furious spinning halberd tempest
+      // 无双乱舞: 三段回旋戟岚穿插凌厉旋风高踢
       f.stateDur = 0.88;
       f.superArmor = true;
       f.vx = f.facing * 260;
@@ -442,13 +462,13 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 300;
       game.sfx.whoosh(false);
     } else if (id === 'baiqi') {
-      // 长平铁围: slam spawning twin crimson sword pillars flanking enemy
+      // 长平合围: 双手反握重剑垂直插地唤起双侧秦军剑柱夹击
       f.stateDur = 0.84;
       f.superArmor = true;
       f.vx = f.facing * 120;
       game.sfx.whoosh(true);
     } else if (id === 'muguiying') {
-      // 破天门阵: wide spinning petal cyclone knocking foes back
+      // 降龙破阵: 梨花旋风枪舞穿插回旋侧鞭腿破甲
       f.stateDur = 0.82;
       f.vx = f.facing * 200;
       game.sfx.whoosh(true);
@@ -474,10 +494,32 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 640;
       game.sfx.evade();
     } else if (id === 'qijiguang') {
-      // 鸳鸯阵斩: triple advancing odachi draw-slashes
-      f.stateDur = 0.84;
-      f.vx = f.facing * 260;
+      // 鸳鸯阵斩: 前段收刀《拳经》冲拳+扫堂正蹬破防，末段拔刀居合斩收尾
+      f.stateDur = 0.86;
+      f.vx = f.facing * 270;
       game.sfx.whoosh(true);
+    } else if (id === 'zhaokuangyin') {
+      // 太祖长拳: 真实背负盘龙金棍！双拳连环奔雷冲拳->冲天炮拳->腾空二起脚旋风飞踢
+      f.stateDur = 0.94;
+      f.superArmor = true;
+      f.vx = f.facing * 280;
+      game.sfx.whoosh(true);
+      game.spawnDust(f.x, WORLD.groundY, 8, -f.facing);
+    } else if (id === 'liguang') {
+      // 飞将回马: 轻身向后滑步腾跃，空中扭身反手满弓连射两支回马金箭
+      f.stateDur = 0.74;
+      f.invuln = 0.26;
+      f.vx = -f.facing * 440;
+      f.vy = -250;
+      game.sfx.evade();
+      game.spawnDust(f.x, WORLD.groundY, 7, f.facing);
+    } else if (id === 'xuerengui') {
+      // 白袍惊幽: 白袍疾闪贯阵突进，方天画戟二连挑飞破甲
+      f.stateDur = 0.80;
+      f.invuln = 0.24;
+      f.vx = f.facing * 500;
+      game.sfx.evade();
+      game.spawnSparks(f.x + f.facing * 35, f.y - 75, '#A8ECFF', 10);
     }
   } else if (slot === 'ult') {
     f.state = 'ult';
@@ -832,29 +874,33 @@ export function updateFighter(f, opp, dt, game) {
       const isFist = move.arc === 'fist' || move.arc === 'uppercut';
       if (isFist) {
         addSlashArc(f, {
-          radius: move.range * 0.72,
-          startAngle: move.arc === 'uppercut' ? 0.6 : -0.25,
-          endAngle: move.arc === 'uppercut' ? -1.1 : 0.25,
-          thickness: 22,
-          life: 0.22,
-          kind: 'thrust',
-          color: '#FFE066',
-          accent: '#FFFFFF',
+          x: f.x + f.facing * 44,
+          y: f.y - (move.arc === 'uppercut' ? 98 : 82),
+          radius: move.range * 0.62,
+          startAngle: move.arc === 'uppercut' ? -0.95 : 0,
+          endAngle: move.arc === 'uppercut' ? -0.95 : 0,
+          thickness: 34,
+          life: 0.25,
+          kind: 'fistBurst',
+          color: f.data.palette.glow || '#FFE066',
+          accent: '#FFFDF0',
         });
-        game.spawnShockwave(f.x + f.facing * 52, f.y - 78, '#FFE278', 78);
+        game.spawnShockwave(f.x + f.facing * 58, f.y - 82, '#FFE278', 84);
         game.spawnDust(f.x, WORLD.groundY, 5, -f.facing);
       } else if (isKick) {
         addSlashArc(f, {
-          radius: move.range * 0.78,
-          startAngle: move.arc === 'frontKick' ? -0.25 : 0.75,
-          endAngle: move.arc === 'frontKick' ? 0.25 : -1.25,
-          thickness: move.arc === 'spinKick' ? 24 : 18,
-          life: 0.22,
-          kind: move.arc === 'frontKick' || move.arc === 'knee' ? 'thrust' : 'arc',
-          color: '#E8F6FF',
-          accent: f.data.palette.glow || '#FFE484',
+          x: f.x + f.facing * 26,
+          y: f.y - (move.arc === 'frontKick' ? 58 : move.arc === 'knee' ? 70 : 66),
+          radius: move.range * 0.72,
+          startAngle: move.arc === 'frontKick' ? -0.35 : move.arc === 'knee' ? 0.55 : 0.85,
+          endAngle: move.arc === 'frontKick' ? 0.35 : move.arc === 'knee' ? -0.95 : -1.35,
+          thickness: move.arc === 'spinKick' ? 28 : 22,
+          life: 0.25,
+          kind: 'kickArc',
+          color: f.data.palette.glow || '#FFE484',
+          accent: '#FFFFFF',
         });
-        game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+        game.spawnDust(f.x, WORLD.groundY, 7, -f.facing);
       } else {
         addSlashArc(f, {
           radius: move.range * 0.82,
@@ -1100,24 +1146,47 @@ function updateSkill1(f, opp, prev, dt, game) {
       }
     }
   } else if (id === 'mulan') {
-    // Swift slicing dash through
+    // 疾风掠影: 极速双刃穿阵 -> 回身凌厉高鞭腿扫出绯红月牙腿风！
     if (t < 0.28) {
       if (Math.random() < 0.85) f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.26, maxLife: 0.26 });
     } else {
       f.vx *= Math.pow(0.02, dt);
     }
     if (prev < 0.14 && t >= 0.14) {
-      addSlashArc(f, { radius: 120, kind: 'cross', thickness: 18, life: 0.26, color: '#E34E45' });
+      addSlashArc(f, { radius: 118, kind: 'cross', thickness: 18, life: 0.24, color: '#E34E45' });
       game.sfx.whoosh(false);
     }
-    if (t >= 0.08 && t <= 0.34 && !f.moveHitSet.has(0)) {
+    if (t >= 0.08 && t <= 0.30 && !f.moveHitSet.has(0)) {
       const box = { x: f.x - 68, y: f.y - 130, w: 136, h: 115 };
-      if (game.tryHit(f, opp, box, { dmg: 96, knockX: 220, knockY: -140, hitstun: 0.32, hitstop: 0.07, heavy: true, rageGain: 14 })) {
+      if (game.tryHit(f, opp, box, { dmg: 52, knockX: 90, knockY: -60, hitstun: 0.28, hitstop: 0.05, rageGain: 7 })) {
         f.moveHitSet.add(0);
       }
     }
     if (prev < 0.34 && t >= 0.34) {
       f.facing = opp.x >= f.x ? 1 : -1;
+      f.vx = f.facing * 200;
+    }
+    if (prev < 0.40 && t >= 0.40) {
+      game.sfx.whoosh(true);
+      addSlashArc(f, {
+        x: f.x + f.facing * 26,
+        y: f.y - 72,
+        radius: 132,
+        startAngle: 0.95,
+        endAngle: -1.35,
+        thickness: 26,
+        life: 0.26,
+        kind: 'kickArc',
+        color: '#E34E45',
+        accent: '#FFF2C8',
+      });
+      game.spawnPetals(f.x + f.facing * 52, f.y - 72, '#E34E45', 10);
+    }
+    if (t >= 0.40 && t <= 0.56 && !f.moveHitSet.has(1)) {
+      const box = { x: f.facing > 0 ? f.x - 10 : f.x - 155, y: f.y - 145, w: 165, h: 130 };
+      if (game.tryHit(f, opp, box, { dmg: 56, knockX: 290, knockY: -195, hitstun: 0.36, hitstop: 0.075, heavy: true, rageGain: 8 })) {
+        f.moveHitSet.add(1);
+      }
     }
   } else if (id === 'lvbu') {
     if (t < 0.28) {
@@ -1212,29 +1281,47 @@ function updateSkill1(f, opp, prev, dt, game) {
       });
     }
   } else if (id === 'xinqiji') {
-    // 醉里挑灯: swift warm-amber lantern sword wave + close sweep
-    f.vx *= Math.pow(0.08, dt);
-    if (prev < 0.14 && t >= 0.14) {
-      game.sfx.whoosh(false);
-      addSlashArc(f, { radius: 145, startAngle: -1.6, endAngle: 1.1, thickness: 26, life: 0.28, color: '#E89238', accent: '#FFF4CE' });
+    // 醉里挑灯: 0~0.24s 左手举酒葫芦仰头饮酒溅酒花 -> 0.26s 醉步前踏斜挑龙泉剑刺出暖金灯火剑气波！
+    if (t < 0.24) {
+      f.vx *= Math.pow(0.08, dt);
+      if (prev < 0.10 && t >= 0.10) {
+        game.spawnSparks(f.x + f.facing * 12, f.y - 104, '#FFD66E', 6);
+      }
+    } else {
+      f.vx *= Math.pow(0.06, dt);
+    }
+    if (prev < 0.26 && t >= 0.26) {
+      f.vx = f.facing * 260;
+      game.sfx.whoosh(true);
+      addSlashArc(f, {
+        x: f.x + f.facing * 28,
+        y: f.y - 78,
+        radius: 155,
+        startAngle: 0.95,
+        endAngle: -1.25,
+        thickness: 28,
+        life: 0.30,
+        color: '#E89238',
+        accent: '#FFF6D2',
+      });
       game.spawnProjectile({
         owner: f,
-        x: f.x + f.facing * 52,
-        y: WORLD.groundY - 82,
-        vx: f.facing * 800,
-        w: 112,
-        h: 62,
+        x: f.x + f.facing * 56,
+        y: WORLD.groundY - 84,
+        vx: f.facing * 830,
+        w: 118,
+        h: 64,
         life: 1.15,
-        dmg: 102,
+        dmg: 104,
         color: '#E88A38',
         accent: '#FFE894',
         kind: 'lanternSword',
         breakGuard: true,
       });
-      game.spawnPetals(f.x + f.facing * 60, f.y - 80, '#E8B24C', 8);
+      game.spawnPetals(f.x + f.facing * 64, f.y - 84, '#E8B24C', 10);
     }
   } else if (id === 'hanxin') {
-    // 十面埋伏: summons jade-gold ambush pillars around the opponent
+    // 十面埋伏: 挥举金色令旗点地召唤青金伏兵剑柱夹击
     f.vx *= Math.pow(0.05, dt);
     if (prev < 0.20 && t >= 0.20) {
       game.sfx.fissureSlam();
@@ -1254,7 +1341,7 @@ function updateSkill1(f, opp, prev, dt, game) {
       }
     }
   } else if (id === 'qijiguang') {
-    // 火龙出水: fires two scorching Ming fire-rocket bolts
+    // 火龙出水: 架起火龙筒发射两道大明烈焰火箭弹
     f.vx *= Math.pow(0.05, dt);
     [0.14, 0.30].forEach((st, idx) => {
       if (prev < st && t >= st) {
@@ -1275,6 +1362,88 @@ function updateSkill1(f, opp, prev, dt, game) {
         });
       }
     });
+  } else if (id === 'zhaokuangyin') {
+    // 盘龙扫宇: 盘龙金棍旋风横扫(0.16s) -> 顺势踏步霸气战靴正蹬震退夺怒(0.42s)
+    f.vx *= Math.pow(0.10, dt);
+    if (prev < 0.16 && t >= 0.16) {
+      game.sfx.whoosh(false);
+      addSlashArc(f, { radius: 152, startAngle: -1.65, endAngle: 1.2, thickness: 26, life: 0.26, color: '#E8B428', accent: '#FFF6CC' });
+    }
+    if (t >= 0.16 && t <= 0.32 && !f.moveHitSet.has(0)) {
+      const box = { x: f.facing > 0 ? f.x - 10 : f.x - 165, y: f.y - 145, w: 175, h: 135 };
+      if (game.tryHit(f, opp, box, { dmg: 54, knockX: 110, knockY: -40, hitstun: 0.30, hitstop: 0.05, rageGain: 8 })) {
+        f.moveHitSet.add(0);
+      }
+    }
+    if (prev < 0.42 && t >= 0.42) {
+      f.vx = f.facing * 260;
+      game.sfx.whoosh(true);
+      game.shake(9, 0.18);
+      addSlashArc(f, {
+        x: f.x + f.facing * 32,
+        y: f.y - 62,
+        radius: 136,
+        startAngle: -0.35,
+        endAngle: 0.35,
+        thickness: 28,
+        life: 0.26,
+        kind: 'kickArc',
+        color: '#FFE26A',
+        accent: '#FFFFFF',
+      });
+      game.spawnShockwave(f.x + f.facing * 72, f.y - 62, '#FFE26A', 110);
+    }
+    if (t >= 0.42 && t <= 0.58 && !f.moveHitSet.has(1)) {
+      const box = { x: f.facing > 0 ? f.x : f.x - 160, y: f.y - 135, w: 160, h: 125 };
+      if (game.tryHit(f, opp, box, { dmg: 64, knockX: 360, knockY: -180, hitstun: 0.42, hitstop: 0.09, heavy: true, breakGuard: true, rageGain: 9 })) {
+        f.moveHitSet.add(1);
+      }
+    }
+  } else if (id === 'liguang') {
+    // 大漠追风: 猿臂满弓连珠疾射三支金色破风神箭
+    f.vx *= Math.pow(0.06, dt);
+    [0.16, 0.30, 0.44].forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        game.sfx.whoosh(idx === 2);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 48,
+          y: WORLD.groundY - 82 + (idx - 1) * 14,
+          vx: f.facing * 920,
+          w: 96,
+          h: 34,
+          life: 1.15,
+          dmg: idx === 2 ? 52 : 36,
+          color: '#FFD264',
+          accent: '#FFFDF0',
+          kind: 'goldArrow',
+          breakGuard: idx === 2,
+        });
+        game.spawnSparks(f.x + f.facing * 46, WORLD.groundY - 82, '#FFE084', 6);
+      }
+    });
+  } else if (id === 'xuerengui') {
+    // 龙门破阵: 背负方天戟拉满震天弓，蓄力疾射冰蓝寒星破甲神箭
+    f.vx *= Math.pow(0.06, dt);
+    if (prev < 0.24 && t >= 0.24) {
+      game.sfx.whoosh(true);
+      game.shake(8, 0.16);
+      game.spawnProjectile({
+        owner: f,
+        x: f.x + f.facing * 52,
+        y: WORLD.groundY - 84,
+        vx: f.facing * 960,
+        w: 128,
+        h: 44,
+        life: 1.20,
+        dmg: 112,
+        color: '#88E0FF',
+        accent: '#FFFFFF',
+        kind: 'frostArrow',
+        breakGuard: true,
+      });
+      game.spawnShockwave(f.x + f.facing * 44, WORLD.groundY - 84, '#9BE6FF', 95);
+    }
   }
 
   if (t >= f.stateDur) {
@@ -1288,19 +1457,81 @@ function updateSkill2(f, opp, prev, dt, game) {
   const id = SKILL_ARCHETYPE[f.id] || f.id;
 
   if (id === 'xiangyu') {
-    // 力拔山兮: towering leap slam -> seismic earth fissures & pillar launch
-    if (f.y >= WORLD.groundY - 1 && t > 0.25 && !f.moveHitSet.has(0)) {
-      f.moveHitSet.add(0);
-      f.vx = 0;
-      game.shake(18, 0.38);
-      game.sfx.fissureSlam();
-      game.zoomPulse(1.08, 0.28, f.x, WORLD.groundY - 40);
-      game.spawnShockwave(f.x, WORLD.groundY, '#D48A3B', 260);
-      game.spawnShockwave(f.x, WORLD.groundY, '#E03C28', 180);
-      game.spawnFissure(f.x, 220, '#E07A3C');
-      game.spawnInkBurst(f.x, WORLD.groundY - 12, '#2B2018', 28);
-      const box = { x: f.x - 220, y: WORLD.groundY - 145, w: 440, h: 150 };
-      game.tryHit(f, opp, box, { dmg: 156, knockX: 250, knockY: -510, hitstun: 0.60, hitstop: 0.13, heavy: true, rageGain: 20, breakGuard: true });
+    if (f.id === 'licunxiao') {
+      // 毕燕碎甲 (李存孝): 疾冲贴身铁膝顶空(0.16s) -> 毕燕挝连扣重摔(0.42s)
+      f.vx *= Math.pow(0.10, dt);
+      if (prev < 0.16 && t >= 0.16) {
+        game.sfx.whoosh(false);
+        addSlashArc(f, {
+          x: f.x + f.facing * 26,
+          y: f.y - 68,
+          radius: 120,
+          startAngle: 0.6,
+          endAngle: -1.1,
+          thickness: 24,
+          life: 0.24,
+          kind: 'kickArc',
+          color: '#7CE8FF',
+          accent: '#FFFFFF',
+        });
+        game.spawnSparks(f.x + f.facing * 48, f.y - 68, '#7CE8FF', 10);
+      }
+      if (t >= 0.16 && t <= 0.30 && !f.moveHitSet.has(0)) {
+        const box = { x: f.facing > 0 ? f.x - 10 : f.x - 140, y: f.y - 145, w: 150, h: 135 };
+        if (game.tryHit(f, opp, box, { dmg: 54, knockX: 110, knockY: -260, hitstun: 0.36, hitstop: 0.06, rageGain: 8 })) f.moveHitSet.add(0);
+      }
+      if (prev < 0.44 && t >= 0.44) {
+        f.vx = f.facing * 280;
+        game.sfx.fissureSlam();
+        game.shake(14, 0.28);
+        addSlashArc(f, { radius: 168, startAngle: -1.65, endAngle: 1.2, thickness: 32, life: 0.30, color: '#5CE0FF', accent: '#FFFFFF' });
+        game.spawnShockwave(f.x + f.facing * 65, WORLD.groundY, '#5CE0FF', 175);
+      }
+      if (t >= 0.44 && t <= 0.64 && !f.moveHitSet.has(1)) {
+        const box = { x: f.facing > 0 ? f.x - 20 : f.x - 185, y: f.y - 165, w: 205, h: 160 };
+        if (game.tryHit(f, opp, box, { dmg: 94, knockX: 340, knockY: -320, hitstun: 0.50, hitstop: 0.11, heavy: true, breakGuard: true, rageGain: 12 })) f.moveHitSet.add(1);
+      }
+    } else {
+      // 力拔山兮 (项羽): 收戟沉腰轰出霸王重铁拳震击(0.16s) -> 拔戟高跃重砸裂地(0.28s起跳)
+      if (prev < 0.16 && t >= 0.16) {
+        game.sfx.whoosh(true);
+        game.shake(10, 0.18);
+        addSlashArc(f, {
+          x: f.x + f.facing * 44,
+          y: f.y - 84,
+          radius: 132,
+          startAngle: 0,
+          endAngle: 0,
+          thickness: 40,
+          life: 0.26,
+          kind: 'fistBurst',
+          color: '#FF7836',
+          accent: '#FFF4C8',
+        });
+        game.spawnShockwave(f.x + f.facing * 60, f.y - 80, '#E07A3C', 110);
+      }
+      if (t >= 0.16 && t <= 0.28 && !f.moveHitSet.has(1)) {
+        const box = { x: f.facing > 0 ? f.x : f.x - 155, y: f.y - 140, w: 155, h: 130 };
+        if (game.tryHit(f, opp, box, { dmg: 52, knockX: 110, knockY: -120, hitstun: 0.34, hitstop: 0.06, heavy: true, rageGain: 8 })) f.moveHitSet.add(1);
+      }
+      if (prev < 0.28 && t >= 0.28) {
+        f.vy = -560;
+        f.vx = f.facing * 260;
+        game.sfx.whoosh(true);
+      }
+      if (f.y >= WORLD.groundY - 1 && t > 0.48 && !f.moveHitSet.has(0)) {
+        f.moveHitSet.add(0);
+        f.vx = 0;
+        game.shake(18, 0.38);
+        game.sfx.fissureSlam();
+        game.zoomPulse(1.08, 0.28, f.x, WORLD.groundY - 40);
+        game.spawnShockwave(f.x, WORLD.groundY, '#D48A3B', 260);
+        game.spawnShockwave(f.x, WORLD.groundY, '#E03C28', 180);
+        game.spawnFissure(f.x, 220, '#E07A3C');
+        game.spawnInkBurst(f.x, WORLD.groundY - 12, '#2B2018', 28);
+        const box = { x: f.x - 220, y: WORLD.groundY - 145, w: 440, h: 150 };
+        game.tryHit(f, opp, box, { dmg: 112, knockX: 260, knockY: -490, hitstun: 0.58, hitstop: 0.13, heavy: true, rageGain: 12, breakGuard: true });
+      }
     }
   } else if (id === 'guanyu') {
     // 单刀赴会: spinning jade vortex pulling opponent in then launching away
@@ -1328,35 +1559,65 @@ function updateSkill2(f, opp, prev, dt, game) {
       if (game.tryHit(f, opp, box, { dmg: 98, knockX: 380, knockY: -260, hitstun: 0.46, hitstop: 0.10, heavy: true, rageGain: 12 })) f.moveHitSet.add(1);
     }
   } else if (id === 'yuefei') {
-    // 满江红: rapid 6-hit blazing red-ink spear flurry with plum blossom sparks
-    const hits = [0.12, 0.23, 0.34, 0.45, 0.56, 0.72];
+    // 满江红(岳飞) / 血战小商(杨再兴): 起手鹰爪崩拳(0.12s) + 贴身飞膝(0.26s)破甲，接沥泉神枪梅花连刺！
+    const hits = [0.12, 0.26, 0.40, 0.54, 0.70];
     hits.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 5 ? 290 : 155);
-        game.sfx.whoosh(idx === 5);
-        const isLast = idx === 5;
-        addSlashArc(f, {
-          x: f.x + f.facing * 26,
-          y: f.y - 56 - ((idx % 3) * 24),
-          radius: isLast ? 195 : 152,
-          thickness: isLast ? 34 : 16,
-          life: isLast ? 0.30 : 0.20,
-          kind: 'thrust',
-          color: isLast ? '#D93B33' : (idx % 2 === 0 ? '#4A89C4' : '#C83B33'),
-          accent: '#FFF6DE',
-        });
-        game.spawnPetals(f.x + f.facing * 110, f.y - 78, '#D93B33', isLast ? 14 : 4);
+        f.vx = f.facing * (idx === 4 ? 290 : 175);
+        game.sfx.whoosh(idx === 4);
+        const isLast = idx === 4;
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 42,
+            y: f.y - 84,
+            radius: 112,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 34,
+            life: 0.24,
+            kind: 'fistBurst',
+            color: '#FFE084',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 52, f.y - 84, '#FFE084', 82);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 24,
+            y: f.y - 68,
+            radius: 118,
+            startAngle: 0.65,
+            endAngle: -1.05,
+            thickness: 24,
+            life: 0.24,
+            kind: 'kickArc',
+            color: '#D93B33',
+            accent: '#FFF6DE',
+          });
+        } else {
+          addSlashArc(f, {
+            x: f.x + f.facing * 26,
+            y: f.y - 56 - ((idx % 3) * 24),
+            radius: isLast ? 195 : 156,
+            thickness: isLast ? 34 : 18,
+            life: isLast ? 0.30 : 0.22,
+            kind: 'thrust',
+            color: isLast ? '#D93B33' : (idx % 2 === 0 ? '#4A89C4' : '#C83B33'),
+            accent: '#FFF6DE',
+          });
+        }
+        game.spawnPetals(f.x + f.facing * 95, f.y - 78, '#D93B33', isLast ? 14 : 5);
       }
-      if (t >= ht && t <= ht + 0.09 && !f.moveHitSet.has(idx)) {
+      if (t >= ht && t <= ht + 0.10 && !f.moveHitSet.has(idx)) {
         const box = { x: f.facing > 0 ? f.x : f.x - 178, y: f.y - 140, w: 178, h: 120 };
-        const isLast = idx === 5;
+        const isLast = idx === 4;
         if (game.tryHit(f, opp, box, {
-          dmg: isLast ? 64 : 26,
-          knockX: isLast ? 370 : 62,
-          knockY: isLast ? -230 : 0,
-          hitstun: isLast ? 0.45 : 0.22,
-          hitstop: isLast ? 0.09 : 0.025,
+          dmg: isLast ? 64 : (idx <= 1 ? 32 : 30),
+          knockX: isLast ? 370 : 75,
+          knockY: isLast ? -235 : (idx === 1 ? -110 : 0),
+          hitstun: isLast ? 0.45 : 0.24,
+          hitstop: isLast ? 0.09 : 0.035,
           heavy: isLast,
+          breakGuard: idx === 1,
           rageGain: isLast ? 8 : 3,
         })) {
           f.moveHitSet.add(idx);
@@ -1365,48 +1626,94 @@ function updateSkill2(f, opp, prev, dt, game) {
     });
     f.vx *= Math.pow(0.15, dt);
   } else if (id === 'mulan') {
-    // 万里戎机: rising launcher + spinning dive golden cross crater
+    // 万里戎机: 收刃凌空二连旋风腿踢浮空(0.10s / 0.26s) -> 空中展开双刃十字坠斩裂地(0.46s)！
     if (prev < 0.10 && t >= 0.10) {
-      addSlashArc(f, { radius: 128, startAngle: 1.1, endAngle: -1.65, thickness: 26, life: 0.24, color: '#E34E45' });
+      addSlashArc(f, {
+        x: f.x + f.facing * 24,
+        y: f.y - 68,
+        radius: 128,
+        startAngle: 0.95,
+        endAngle: -1.45,
+        thickness: 26,
+        life: 0.24,
+        kind: 'kickArc',
+        color: '#E34E45',
+        accent: '#FFF4CE',
+      });
       game.spawnPetals(f.x, f.y - 80, '#E34E45', 8);
     }
-    if (t >= 0.10 && t <= 0.28 && !f.moveHitSet.has(0)) {
+    if (t >= 0.10 && t <= 0.24 && !f.moveHitSet.has(0)) {
       const box = { x: f.facing > 0 ? f.x - 15 : f.x - 135, y: f.y - 165, w: 150, h: 165 };
-      if (game.tryHit(f, opp, box, { dmg: 62, knockX: 110, knockY: -410, hitstun: 0.40, hitstop: 0.06, rageGain: 9 })) f.moveHitSet.add(0);
+      if (game.tryHit(f, opp, box, { dmg: 38, knockX: 85, knockY: -340, hitstun: 0.36, hitstop: 0.05, rageGain: 5 })) f.moveHitSet.add(0);
     }
-    if (prev < 0.42 && t >= 0.42) {
-      f.vy = 620;
+    if (prev < 0.26 && t >= 0.26) {
+      game.sfx.whoosh(false);
+      addSlashArc(f, {
+        x: f.x + f.facing * 28,
+        y: f.y - 82,
+        radius: 138,
+        startAngle: -1.35,
+        endAngle: 1.05,
+        thickness: 28,
+        life: 0.25,
+        kind: 'kickArc',
+        color: '#F2D28B',
+        accent: '#E34E45',
+      });
+      game.spawnPetals(f.x + f.facing * 36, f.y - 82, '#F2D28B', 10);
+    }
+    if (t >= 0.26 && t <= 0.40 && !f.moveHitSet.has(3)) {
+      const box = { x: f.facing > 0 ? f.x - 15 : f.x - 140, y: f.y - 175, w: 155, h: 165 };
+      if (game.tryHit(f, opp, box, { dmg: 40, knockX: 110, knockY: -390, hitstun: 0.38, hitstop: 0.055, rageGain: 5 })) f.moveHitSet.add(3);
+    }
+    if (prev < 0.46 && t >= 0.46) {
+      f.vy = 640;
       f.vx = f.facing * 280;
-      addSlashArc(f, { radius: 150, kind: 'cross', thickness: 30, life: 0.32, color: '#F2D28B', accent: '#E34E45' });
+      addSlashArc(f, { radius: 152, kind: 'cross', thickness: 30, life: 0.32, color: '#F2D28B', accent: '#E34E45' });
       game.sfx.whoosh(true);
     }
-    if (f.y >= WORLD.groundY - 1 && t > 0.45 && !f.moveHitSet.has(2)) {
+    if (f.y >= WORLD.groundY - 1 && t > 0.48 && !f.moveHitSet.has(2)) {
       f.moveHitSet.add(2);
       game.spawnFissure(f.x, 120, '#F2D28B');
       game.spawnShockwave(f.x, WORLD.groundY, '#E34E45', 140);
       game.spawnPetals(f.x, WORLD.groundY - 10, '#E34E45', 14);
     }
-    if (t >= 0.42 && t <= 0.64 && !f.moveHitSet.has(1)) {
+    if (t >= 0.46 && t <= 0.68 && !f.moveHitSet.has(1)) {
       const box = { x: f.facing > 0 ? f.x - 25 : f.x - 155, y: f.y - 145, w: 180, h: 160 };
-      if (game.tryHit(f, opp, box, { dmg: 92, knockX: 320, knockY: -180, hitstun: 0.44, hitstop: 0.10, heavy: true, rageGain: 11 })) f.moveHitSet.add(1);
+      if (game.tryHit(f, opp, box, { dmg: 84, knockX: 320, knockY: -185, hitstun: 0.44, hitstop: 0.10, heavy: true, rageGain: 10 })) f.moveHitSet.add(1);
     }
   } else if (id === 'lvbu') {
-    // 无双乱舞: 3-hit furious spinning halberd tempest
+    // 无双乱舞(吕布) / 横行十万(常遇春): 三段狂风攻势，中段穿插凌厉旋风高踢/战靴猛蹬！
     const times = [0.16, 0.40, 0.64];
     times.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 2 ? 320 : 200);
+        f.vx = f.facing * (idx === 2 ? 320 : 210);
         const isLast = idx === 2;
         game.sfx.whoosh(isLast);
-        addSlashArc(f, {
-          radius: 175 + idx * 14,
-          startAngle: idx % 2 === 0 ? -1.65 : 1.15,
-          endAngle: idx % 2 === 0 ? 1.15 : -1.65,
-          thickness: isLast ? 38 : 26,
-          life: 0.30,
-          color: isLast ? '#FF385C' : '#A83268',
-          accent: '#FFE27D',
-        });
+        if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 30,
+            y: f.y - 68,
+            radius: 148,
+            startAngle: f.id === 'changyuchun' ? -0.35 : 0.85,
+            endAngle: f.id === 'changyuchun' ? 0.35 : -1.35,
+            thickness: 28,
+            life: 0.26,
+            kind: 'kickArc',
+            color: f.id === 'changyuchun' ? '#FFA838' : '#FF385C',
+            accent: '#FFE894',
+          });
+        } else {
+          addSlashArc(f, {
+            radius: 175 + idx * 14,
+            startAngle: idx % 2 === 0 ? -1.65 : 1.15,
+            endAngle: idx % 2 === 0 ? 1.15 : -1.65,
+            thickness: isLast ? 38 : 26,
+            life: 0.30,
+            color: isLast ? '#FF385C' : '#A83268',
+            accent: '#FFE27D',
+          });
+        }
         game.spawnSparks(f.x + f.facing * 85, f.y - 78, '#FFE27D', 10);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
@@ -1414,11 +1721,12 @@ function updateSkill2(f, opp, prev, dt, game) {
         const isLast = idx === 2;
         if (game.tryHit(f, opp, box, {
           dmg: isLast ? 78 : 48,
-          knockX: isLast ? 400 : 120,
-          knockY: isLast ? -270 : -40,
-          hitstun: isLast ? 0.48 : 0.28,
-          hitstop: isLast ? 0.11 : 0.05,
-          heavy: isLast,
+          knockX: isLast ? 400 : 140,
+          knockY: isLast ? -270 : -60,
+          hitstun: isLast ? 0.48 : 0.30,
+          hitstop: isLast ? 0.11 : 0.055,
+          heavy: isLast || idx === 1,
+          breakGuard: idx === 1,
           rageGain: 6,
         })) f.moveHitSet.add(idx);
       }
@@ -1456,7 +1764,7 @@ function updateSkill2(f, opp, prev, dt, game) {
       }
     });
   } else if (id === 'baiqi') {
-    // 长平铁围: slam spawning twin crimson sword pillars flanking enemy
+    // 长平合围: 双手反握重剑垂直贯地唤起双侧秦军剑柱夹击
     f.vx *= Math.pow(0.05, dt);
     if (prev < 0.26 && t >= 0.26) {
       game.sfx.fissureSlam();
@@ -1476,12 +1784,27 @@ function updateSkill2(f, opp, prev, dt, game) {
       }
     }
   } else if (id === 'muguiying') {
-    // 破天门阵: wide spinning petal cyclone knocking foes back
+    // 降龙破阵: 梨花旋风枪舞穿插中段灵巧回旋侧鞭腿破甲！
     f.vx *= Math.pow(0.14, dt);
     [0.14, 0.34, 0.54].forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
         game.sfx.whoosh(idx === 2);
-        addSlashArc(f, { radius: 165 + idx * 14, startAngle: -1.7, endAngle: 1.4, thickness: 28, life: 0.28, color: '#F05E7C', accent: '#FFE68A' });
+        if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 26,
+            y: f.y - 70,
+            radius: 142,
+            startAngle: 0.85,
+            endAngle: -1.35,
+            thickness: 26,
+            life: 0.26,
+            kind: 'kickArc',
+            color: '#F05E7C',
+            accent: '#FFE68A',
+          });
+        } else {
+          addSlashArc(f, { radius: 165 + idx * 14, startAngle: -1.7, endAngle: 1.4, thickness: 28, life: 0.28, color: '#F05E7C', accent: '#FFE68A' });
+        }
         game.spawnPetals(f.x, f.y - 78, '#F05E7C', 14);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
@@ -1560,39 +1883,201 @@ function updateSkill2(f, opp, prev, dt, game) {
     }
     f.vx *= Math.pow(0.12, dt);
   } else if (id === 'qijiguang') {
-    // 鸳鸯阵斩: triple advancing odachi draw slashes
+    // 鸳鸯阵斩: 收刀《拳经三十二势》懒扎衣冲拳(0.14s) -> 鸳鸯正蹬破防(0.34s) -> 拔刀倭刀居合疾斩(0.56s)！
     const hits = [0.14, 0.34, 0.56];
     hits.forEach((ht, idx) => {
       if (prev < ht && t >= ht) {
-        f.vx = f.facing * (idx === 2 ? 320 : 210);
+        f.vx = f.facing * (idx === 2 ? 320 : 220);
         const isLast = idx === 2;
         game.sfx.whoosh(isLast);
-        addSlashArc(f, {
-          radius: 175 + idx * 14,
-          startAngle: idx % 2 === 0 ? -1.7 : 1.3,
-          endAngle: idx % 2 === 0 ? 1.2 : -1.6,
-          thickness: isLast ? 36 : 24,
-          life: 0.28,
-          color: isLast ? '#FF7836' : '#4A89C4',
-          accent: '#FFF6DE',
-        });
-        game.spawnSparks(f.x + f.facing * 95, f.y - 78, '#FF9E44', 10);
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 44,
+            y: f.y - 84,
+            radius: 118,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 36,
+            life: 0.25,
+            kind: 'fistBurst',
+            color: '#FF9E44',
+            accent: '#FFF6DE',
+          });
+          game.spawnShockwave(f.x + f.facing * 56, f.y - 84, '#FF9E44', 86);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 30,
+            y: f.y - 62,
+            radius: 132,
+            startAngle: -0.35,
+            endAngle: 0.35,
+            thickness: 26,
+            life: 0.25,
+            kind: 'kickArc',
+            color: '#4A89C4',
+            accent: '#FFF6DE',
+          });
+        } else {
+          addSlashArc(f, {
+            radius: 192,
+            startAngle: -1.7,
+            endAngle: 1.25,
+            thickness: 36,
+            life: 0.30,
+            color: '#FF7836',
+            accent: '#FFF6DE',
+          });
+        }
+        game.spawnSparks(f.x + f.facing * 85, f.y - 78, '#FF9E44', 10);
       }
       if (t >= ht && t <= ht + 0.14 && !f.moveHitSet.has(idx)) {
         const box = { x: f.facing > 0 ? f.x - 15 : f.x - 195, y: f.y - 155, w: 210, h: 150 };
         const isLast = idx === 2;
         if (game.tryHit(f, opp, box, {
-          dmg: isLast ? 74 : 44,
-          knockX: isLast ? 380 : 110,
-          knockY: isLast ? -250 : -30,
-          hitstun: isLast ? 0.46 : 0.26,
-          hitstop: isLast ? 0.10 : 0.045,
-          heavy: isLast,
+          dmg: isLast ? 76 : 44,
+          knockX: isLast ? 380 : 120,
+          knockY: isLast ? -250 : -40,
+          hitstun: isLast ? 0.46 : 0.28,
+          hitstop: isLast ? 0.10 : 0.05,
+          heavy: isLast || idx === 1,
+          breakGuard: idx === 1,
           rageGain: 6,
         })) f.moveHitSet.add(idx);
       }
     });
     f.vx *= Math.pow(0.14, dt);
+  } else if (id === 'zhaokuangyin') {
+    // 太祖长拳 (赵匡胤专属！): 真实背负盘龙金棍 -> 左奔雷冲拳(0.14s) -> 右冲天炮拳上勾(0.36s) -> 腾空二起脚旋风飞踢(0.60s)！
+    const beats = [0.14, 0.36, 0.60];
+    beats.forEach((ht, idx) => {
+      if (prev < ht && t >= ht) {
+        f.vx = f.facing * (idx === 2 ? 320 : 250);
+        if (idx === 2) f.vy = -290;
+        const isKickFinal = idx === 2;
+        game.sfx.whoosh(isKickFinal);
+        game.shake(isKickFinal ? 13 : 8, isKickFinal ? 0.24 : 0.16);
+        if (idx === 0) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 46,
+            y: f.y - 84,
+            radius: 132,
+            startAngle: 0,
+            endAngle: 0,
+            thickness: 38,
+            life: 0.27,
+            kind: 'fistBurst',
+            color: '#FFE26A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 64, f.y - 84, '#FFE26A', 105);
+        } else if (idx === 1) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 46,
+            y: f.y - 102,
+            radius: 140,
+            startAngle: -0.95,
+            endAngle: -0.95,
+            thickness: 42,
+            life: 0.28,
+            kind: 'fistBurst',
+            color: '#FFAE38',
+            accent: '#FFFDF0',
+          });
+          game.spawnShockwave(f.x + f.facing * 58, f.y - 104, '#FFB84A', 120);
+        } else {
+          addSlashArc(f, {
+            x: f.x + f.facing * 32,
+            y: f.y - 78,
+            radius: 158,
+            startAngle: 0.95,
+            endAngle: -1.45,
+            thickness: 32,
+            life: 0.30,
+            kind: 'kickArc',
+            color: '#FFE87A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 70, f.y - 78, '#FFE87A', 150);
+        }
+        game.spawnSparks(f.x + f.facing * 68, f.y - 82, '#FFF2A6', isKickFinal ? 18 : 10);
+        game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+      }
+      if (t >= ht && t <= ht + 0.15 && !f.moveHitSet.has(idx)) {
+        const box = { x: f.facing > 0 ? f.x - 10 : f.x - 175, y: f.y - 160, w: 185, h: 150 };
+        const isLast = idx === 2;
+        if (game.tryHit(f, opp, box, {
+          dmg: isLast ? 66 : (idx === 1 ? 46 : 40),
+          knockX: isLast ? 390 : 120,
+          knockY: isLast ? -270 : (idx === 1 ? -220 : -30),
+          hitstun: isLast ? 0.48 : 0.30,
+          hitstop: isLast ? 0.11 : 0.055,
+          heavy: isLast || idx === 1,
+          breakGuard: isLast,
+          rageGain: 6,
+        })) f.moveHitSet.add(idx);
+      }
+    });
+    f.vx *= Math.pow(0.14, dt);
+  } else if (id === 'liguang') {
+    // 飞将回马 (李广专属！): 轻身后跃空中扭身反手满弓连射两支破甲回马金箭
+    f.vx *= Math.pow(0.20, dt);
+    [0.20, 0.40].forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        f.facing = opp.x >= f.x ? 1 : -1;
+        game.sfx.whoosh(idx === 1);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 44,
+          y: f.y - 84,
+          vx: f.facing * 980,
+          w: 112,
+          h: 40,
+          life: 1.2,
+          dmg: idx === 1 ? 74 : 52,
+          color: '#FFAA48',
+          accent: '#FFFDF0',
+          kind: 'goldArrow',
+          breakGuard: idx === 1,
+        });
+        game.spawnSparks(f.x + f.facing * 46, f.y - 84, '#FFD264', 10);
+      }
+    });
+  } else if (id === 'xuerengui') {
+    // 白袍惊幽 (薛仁贵专属！): 白袍疾闪贯阵突进，方天画戟二连挑飞破甲
+    if (t < 0.24) {
+      if (Math.random() < 0.8) f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.22, maxLife: 0.22 });
+    } else {
+      f.vx *= Math.pow(0.10, dt);
+    }
+    [0.18, 0.44].forEach((ht, idx) => {
+      if (prev < ht && t >= ht) {
+        f.vx = f.facing * (idx === 1 ? 300 : 240);
+        game.sfx.whoosh(idx === 1);
+        addSlashArc(f, {
+          radius: idx === 1 ? 186 : 162,
+          startAngle: idx === 0 ? 1.05 : -1.65,
+          endAngle: idx === 0 ? -1.45 : 1.15,
+          thickness: idx === 1 ? 34 : 24,
+          life: 0.28,
+          color: '#88E0FF',
+          accent: '#FFFFFF',
+        });
+        game.spawnSparks(f.x + f.facing * 80, f.y - 84, '#A8ECFF', 12);
+      }
+      if (t >= ht && t <= ht + 0.15 && !f.moveHitSet.has(idx)) {
+        const box = { x: f.facing > 0 ? f.x - 15 : f.x - 190, y: f.y - 165, w: 205, h: 155 };
+        if (game.tryHit(f, opp, box, {
+          dmg: idx === 1 ? 82 : 56,
+          knockX: idx === 1 ? 370 : 120,
+          knockY: idx === 1 ? -270 : -190,
+          hitstun: idx === 1 ? 0.46 : 0.32,
+          hitstop: idx === 1 ? 0.10 : 0.055,
+          heavy: idx === 1,
+          breakGuard: true,
+          rageGain: 9,
+        })) f.moveHitSet.add(idx);
+      }
+    });
   }
 
   if (t >= f.stateDur) {
@@ -2139,6 +2624,137 @@ function updateUltimate(f, opp, prev, dt, game) {
         rageGain: 0,
       });
     }
+  } else if (id === 'zhaokuangyin') {
+    // 盘龙定九州: 前半段背棍双拳连轰太祖三十二势巨拳罡气(0.28s / 0.58s) -> 终结段拔出盘龙金棍裂地重劈(0.96s)！
+    const stamps = [0.28, 0.58, 0.96];
+    stamps.forEach((st, idx) => {
+      if (prev < st && t >= st) {
+        const isFinal = idx === 2;
+        f.vx = f.facing * (isFinal ? 310 : 210);
+        game.sfx[isFinal ? 'ultFinish' : 'whoosh'](true);
+        game.shake(isFinal ? 18 : 11, isFinal ? 0.34 : 0.22);
+        game.zoomPulse(isFinal ? 1.13 : 1.06, 0.28, f.x + f.facing * 85, f.y - 80);
+        if (!isFinal) {
+          addSlashArc(f, {
+            x: f.x + f.facing * 52,
+            y: f.y - (idx === 1 ? 104 : 84),
+            radius: 175 + idx * 18,
+            startAngle: idx === 1 ? -0.85 : 0,
+            endAngle: idx === 1 ? -0.85 : 0,
+            thickness: 48,
+            life: 0.34,
+            kind: 'fistBurst',
+            color: '#FFE87A',
+            accent: '#FFFFFF',
+          });
+          game.spawnShockwave(f.x + f.facing * 85, f.y - 84, '#FFE87A', 175);
+        } else {
+          addSlashArc(f, {
+            radius: 220,
+            startAngle: -2.0,
+            endAngle: 1.25,
+            thickness: 44,
+            life: 0.42,
+            color: '#FFE26A',
+            accent: '#FFFFFF',
+          });
+          game.spawnFissure(f.x + f.facing * 125, 310, '#FFE26A');
+          game.spawnShockwave(f.x + f.facing * 105, WORLD.groundY, '#E8B428', 270);
+          game.spawnSparks(f.x + f.facing * 120, f.y - 78, '#FFF8D2', 30);
+          game.flashAlpha = 0.42;
+        }
+      }
+      if (t >= st && t <= st + 0.17 && !f.moveHitSet.has(idx)) {
+        const isFinal = idx === 2;
+        const box = { x: f.facing > 0 ? f.x - 30 : f.x - 240, y: f.y - 200, w: 270, h: 205 };
+        if (game.tryHit(f, opp, box, {
+          dmg: isFinal ? 144 : 78,
+          knockX: isFinal ? 490 : 140,
+          knockY: isFinal ? -370 : (idx === 1 ? -180 : -60),
+          hitstun: 0.56,
+          hitstop: isFinal ? 0.15 : 0.065,
+          heavy: true,
+          breakGuard: true,
+          isUlt: true,
+          rageGain: 0,
+        })) f.moveHitSet.add(idx);
+      }
+    });
+    f.vx *= Math.pow(0.08, dt);
+  } else if (id === 'liguang') {
+    // 没羽射石: 猿臂两支破风疾箭封路(0.28s / 0.50s) -> 满月没羽穿石神箭贯场(0.86s)
+    [0.28, 0.50].forEach((vt, idx) => {
+      if (prev < vt && t >= vt) {
+        game.sfx.whoosh(false);
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 52,
+          y: WORLD.groundY - 72 - idx * 24,
+          vx: f.facing * 980,
+          w: 118,
+          h: 40,
+          life: 1.3,
+          dmg: 54,
+          color: '#FFD264',
+          accent: '#FFFFFF',
+          kind: 'goldArrow',
+          isUlt: true,
+        });
+      }
+    });
+    if (prev < 0.86 && t >= 0.86) {
+      game.sfx.ultFinish();
+      game.shake(16, 0.34);
+      game.zoomPulse(1.12, 0.32, f.x + f.facing * 180, f.y - 84);
+      game.spawnProjectile({
+        owner: f,
+        x: f.x + f.facing * 64,
+        y: WORLD.groundY - 88,
+        vx: f.facing * 1120,
+        w: 240,
+        h: 72,
+        life: 1.45,
+        dmg: 168,
+        color: '#FFD264',
+        accent: '#FFFDF0',
+        kind: 'goldArrow',
+        breakGuard: true,
+        isUlt: true,
+      });
+      game.spawnShockwave(f.x + f.facing * 52, WORLD.groundY - 88, '#FFD264', 180);
+      game.flashAlpha = 0.38;
+    }
+    f.vx *= Math.pow(0.08, dt);
+  } else if (id === 'xuerengui') {
+    // 三箭定天山: 背戟拉满震天弓，连发三道递增威力冰蓝破穹神箭！
+    [0.26, 0.54, 0.88].forEach((vt, idx) => {
+      if (prev < vt && t >= vt) {
+        const isFinal = idx === 2;
+        game.sfx[isFinal ? 'ultFinish' : 'whoosh'](true);
+        game.shake(isFinal ? 16 : 9, isFinal ? 0.34 : 0.18);
+        if (isFinal) {
+          game.zoomPulse(1.12, 0.32, f.x + f.facing * 180, f.y - 86);
+          game.flashAlpha = 0.40;
+        }
+        game.spawnProjectile({
+          owner: f,
+          x: f.x + f.facing * 56,
+          y: WORLD.groundY - 64 - idx * 14,
+          vx: f.facing * (960 + idx * 90),
+          w: isFinal ? 235 : 138,
+          h: isFinal ? 72 : 46,
+          life: 1.4,
+          dmg: isFinal ? 156 : 66,
+          color: '#7CE0FF',
+          accent: '#FFFFFF',
+          kind: 'frostArrow',
+          breakGuard: true,
+          isUlt: true,
+        });
+        game.spawnShockwave(f.x + f.facing * 48, WORLD.groundY - 76, '#88E0FF', isFinal ? 210 : 120);
+      }
+    });
+    f.vx *= Math.pow(0.08, dt);
   }
 
   if (t >= f.stateDur) {

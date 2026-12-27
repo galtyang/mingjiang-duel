@@ -808,6 +808,14 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let legSwing = 0;
   let frontLegSwing = null;
   let backLegSwing = null;
+  let frontLegKnee = 0;
+  let backLegKnee = 0;
+  let frontLegInFront = false;
+  let kickGlowColor = null;
+  let weaponMode = 'hand'; // 'hand' | 'back' | 'thrown' | 'bow' | 'cannon'
+  let holdProp = null;     // null | 'gourd' | 'flag'
+  let punchHand = null;    // null | 'left' | 'right' | 'both' | 'uppercut'
+  let punchExtend = 0;
   let headTilt = 0;
   let weaponAngle = -0.35;
   let weaponExtend = 0;
@@ -912,78 +920,100 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const arc = (m && m.arc) || 'mid';
 
     if (arc === 'kick') {
-      // High Whip Kick (凌厉高鞭腿：支撑脚扎地，前腿高抬横扫，躯干自然反倾平衡)
+      // High Whip Kick (凌厉高鞭腿：踢击腿提至裙摆最前层，二段折膝甩直高踢，兵器后撤让出画面!)
       crouch = 4 * wind - 2 * strike;
-      torsoLean = 0.08 * wind - 0.36 * strike + 0.14 * rec;
+      torsoLean = 0.08 * wind - 0.42 * strike + 0.14 * rec;
       torsoTwistX = 0.86 + 0.14 * Math.sin(p * Math.PI);
-      headTilt = 0.18 * strike;
-      frontLegSwing = 0.25 * wind - 1.72 * strike + 0.45 * rec;
-      backLegSwing = 0.14 * strike;
-      weaponAngle = -1.25 - 0.35 * strike;
-      weaponExtend = -8;
-      offArmAngle = 1.65 + 0.85 * strike;
-      offArmShiftX = -4 * strike;
+      headTilt = 0.20 * strike;
+      frontLegSwing = 0.25 * wind - 1.92 * strike + 0.45 * rec;
+      frontLegKnee = 1.05 * wind * (1 - strike) + 0.08 * strike;
+      backLegSwing = 0.24 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.25 - 0.25 * strike;
+      weaponExtend = -18;
+      offArmAngle = 1.95 + 0.65 * strike;
+      offArmShiftX = -10 * strike;
     } else if (arc === 'frontKick') {
-      // Heavy Front Push-Kick (霸王/铁靴正蹬：提膝蓄力后笔直猛踹，逼退破势)
+      // Heavy Front Push-Kick (霸王/铁靴正蹬：先高提屈膝蓄劲，再笔直猛踹前伸，战靴踢至裙前最亮眼!)
       crouch = 8 * wind - 4 * strike;
-      torsoLean = 0.10 * wind - 0.26 * strike + 0.12 * rec;
+      torsoLean = 0.08 * wind - 0.34 * strike + 0.12 * rec;
       torsoTwistX = 0.92;
-      headTilt = 0.12 * strike;
-      frontLegSwing = -0.45 * wind - 0.98 * strike + 0.38 * rec;
-      backLegSwing = 0.22 * strike;
-      weaponAngle = -1.45;
-      weaponExtend = -6;
-      offArmAngle = 1.1 + 1.55 * strike;
+      headTilt = 0.14 * strike;
+      frontLegSwing = -0.95 * wind - 0.68 * strike + 0.38 * rec;
+      frontLegKnee = 1.35 * wind * (1 - strike) + 0.05 * strike;
+      backLegSwing = 0.28 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -18;
+      offArmAngle = 1.3 + 1.35 * strike;
     } else if (arc === 'spinKick') {
-      // Aerial Spinning Roundhouse Kick (腾空旋风扫腿：轻盈离地，腰身疾转横踢)
-      bobY = -Math.sin(p * Math.PI) * 26;
+      // Aerial Spinning Roundhouse Kick (腾空旋风扫腿：凌空离地，前置展腿横扫腿罡!)
+      bobY = -Math.sin(p * Math.PI) * 32;
       crouch = 0;
-      torsoLean = -0.32 * strike + 0.12 * rec;
+      torsoLean = -0.38 * strike + 0.12 * rec;
       torsoTwistX = 0.62 + 0.38 * Math.cos(p * Math.PI * 2);
-      headTilt = 0.16 * strike;
-      frontLegSwing = -1.62 * strike + 0.4 * rec;
-      backLegSwing = 0.52 * strike;
-      weaponAngle = 0.85 - 1.2 * strike;
+      headTilt = 0.18 * strike;
+      frontLegSwing = -1.85 * strike + 0.4 * rec;
+      frontLegKnee = 0.65 * (1 - strike);
+      backLegSwing = 0.58 * strike;
+      backLegKnee = 0.85 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponMode = (id === 'zhaokuangyin' || id === 'mulan') ? 'back' : 'hand';
+      weaponAngle = -2.40;
+      weaponExtend = -16;
       offArmAngle = 2.65 - 1.2 * strike;
     } else if (arc === 'knee') {
-      // Flying Knee Strike (贴身腾空飞膝：前冲跃起高提顶膝，副手回拉擒拿)
-      bobY = -Math.sin(p * Math.PI) * 18;
+      // Flying Knee Strike (贴身腾空飞膝：前冲跃起二段猛折小腿高顶护膝，一眼看清飞膝!)
+      bobY = -Math.sin(p * Math.PI) * 24;
       crouch = 10 * wind - 10 * strike;
-      torsoLean = -0.10 * wind + 0.26 * strike;
+      torsoLean = -0.10 * wind + 0.30 * strike;
       torsoTwistX = 0.90;
       headTilt = -0.10 * strike;
-      frontLegSwing = -1.18 * strike + 0.32 * rec;
-      backLegSwing = 0.58 * strike;
-      weaponAngle = 0.95;
+      frontLegSwing = -1.52 * strike + 0.32 * rec;
+      frontLegKnee = 1.52 * strike;
+      backLegSwing = 0.62 * strike;
+      backLegKnee = 0.72 * strike;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -16;
       offArmAngle = 0.45 + 2.15 * strike;
       offArmShiftX = 8 * (1 - strike) - 6 * strike;
     } else if (arc === 'fist') {
-      // Taizu Long Fist Straight Punch (太祖长拳·奔雷直拳：收棍腰后，拧腰蹬腿轰出重拳)
+      // Straight Power Punch (奔雷直拳/太祖崩拳：兵器真实背负于身后，双手空出拧腰轰出大直拳!)
       crouch = 10 * wind - 2 * strike;
-      torsoLean = -0.16 * wind + 0.42 * strike - 0.10 * rec;
-      torsoTwistX = 0.84 + 0.18 * strike;
+      torsoLean = -0.18 * wind + 0.46 * strike - 0.10 * rec;
+      torsoTwistX = 0.82 + 0.22 * strike;
       headTilt = 0.08 * strike;
-      frontLegSwing = 0.58 * strike;
-      backLegSwing = -0.52 * strike;
-      weaponAngle = 1.85;
-      weaponExtend = -12;
-      offArmAngle = 2.2 * (1 - strike) - 0.08 * strike;
-      offArmShiftX = -6 * wind + 20 * strike - 8 * rec;
-      offArmShiftY = 2 * strike;
+      frontLegSwing = 0.60 * strike;
+      backLegSwing = -0.54 * strike;
+      weaponMode = 'back';
+      punchHand = 'right';
+      punchExtend = strike;
+      weaponAngle = -0.04;
+      weaponExtend = 28 * strike;
+      offArmAngle = 2.15 * (1 - strike) + 1.55 * strike;
+      offArmShiftX = -10 * strike;
     } else if (arc === 'uppercut') {
-      // Taizu Long Fist Skyward Cannon Uppercut (太祖长拳·冲天炮拳：沉腰蓄劲，猛然冲天轰拳)
-      bobY = -Math.sin(strike * Math.PI) * 14;
-      crouch = 16 * wind - 16 * strike;
-      torsoLean = 0.22 * wind - 0.28 * strike + 0.10 * rec;
-      torsoTwistX = 0.86 + 0.14 * strike;
-      headTilt = -0.22 * strike;
-      frontLegSwing = 0.42 * strike;
-      backLegSwing = -0.36 * strike;
-      weaponAngle = 1.65;
-      weaponExtend = -10;
-      offArmAngle = 1.65 * (1 - strike) - 1.32 * strike;
-      offArmShiftX = 12 * strike;
-      offArmShiftY = 6 * wind - 14 * strike;
+      // Skyward Cannon Uppercut (太祖冲天炮拳：背负兵器，沉腰蓄劲后重拳冲天猛轰!)
+      bobY = -Math.sin(strike * Math.PI) * 18;
+      crouch = 18 * wind - 18 * strike;
+      torsoLean = 0.24 * wind - 0.32 * strike + 0.10 * rec;
+      torsoTwistX = 0.84 + 0.16 * strike;
+      headTilt = -0.26 * strike;
+      frontLegSwing = 0.45 * strike;
+      backLegSwing = -0.38 * strike;
+      weaponMode = 'back';
+      punchHand = 'uppercut';
+      punchExtend = strike;
+      weaponAngle = 0.65 * (1 - strike) - 1.25 * strike;
+      weaponExtend = 24 * strike;
+      offArmAngle = 1.95 * (1 - strike) + 1.55 * strike;
+      offArmShiftX = -8 * strike;
+      offArmShiftY = 4 * wind;
     } else if (arc === 'thrust') {
       // Thrust: deep crouch coil -> explosive forward lunge, back arm pulled like bowstring
       crouch = 12 * wind - 4 * strike + 4 * rec;
@@ -1072,20 +1102,414 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       weaponAngle = -1.65 * lift + 2.45 * slam;
       offArmAngle = -1.55 * lift + 2.40 * slam;
       bobY = p < 0.42 ? -lift * 10 : 0;
-    } else if (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult')) {
-      // 赵匡胤 · 太祖长拳：收棍出拳 + 连环崩拳与腾空飞踢！
-      const punchBeat = Math.sin(p * Math.PI * 5);
-      crouch = 8 + (punchBeat > 0 ? 4 : -4);
-      torsoLean = 0.26 + punchBeat * 0.16;
-      torsoTwistX = 0.84 + Math.abs(punchBeat) * 0.18;
-      headTilt = -0.06;
-      frontLegSwing = p > 0.62 && p < 0.85 ? -1.45 : 0.48;
-      backLegSwing = -0.42;
-      weaponAngle = 1.75;
-      weaponExtend = -8;
-      offArmAngle = -0.15 - punchBeat * 0.55;
-      offArmShiftX = 10 + Math.max(0, punchBeat) * 14;
-      if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 10;
+    } else if (id === 'xiangyu' && f.state === 'skill2') {
+      // 项羽 · 力拔山兮：0~0.28 背负破城戟轰出霸王重铁拳 -> 0.28~1 拔戟跃砸裂地！
+      if (p < 0.28) {
+        const fp = Math.min(1, p / 0.20);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 14;
+        torsoLean = 0.42 * fp;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = -0.05;
+        weaponExtend = 30 * fp;
+        offArmAngle = 1.95;
+      } else {
+        const sp = (p - 0.28) / 0.72;
+        torsoLean = sp < 0.4 ? -0.22 : 0.56;
+        weaponAngle = sp < 0.4 ? -2.25 : 0.92;
+        weaponExtend = 24;
+        frontLegSwing = 0.52;
+        backLegSwing = -0.46;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'skill1') {
+      // 赵匡胤 · 盘龙扫宇：前半段盘龙金棍旋风横扫 -> 后半段(p>=0.54)收棍腰后轰出霸气战靴正蹬！
+      if (p < 0.54) {
+        const sp = p / 0.54;
+        torsoLean = 0.30;
+        torsoTwistX = 0.80 + Math.sin(sp * Math.PI * 2) * 0.22;
+        weaponAngle = -2.1 + sp * 3.4;
+        weaponExtend = 34;
+        frontLegSwing = 0.48;
+        backLegSwing = -0.44;
+      } else {
+        const kp = Math.min(1, (p - 0.54) / 0.28);
+        const kickS = 1 - Math.pow(1 - kp, 3);
+        torsoLean = -0.34 * kickS;
+        headTilt = 0.14 * kickS;
+        frontLegSwing = -1.65 * kickS;
+        frontLegKnee = 1.1 * (1 - kickS);
+        backLegSwing = 0.26 * kickS;
+        frontLegInFront = true;
+        kickGlowColor = '#FFE26A';
+        weaponAngle = -2.35;
+        weaponExtend = -18;
+        offArmAngle = 1.85;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'skill2') {
+      // 赵匡胤 · 太祖长拳：全程真实背负盘龙金棍！左奔雷冲拳(0~0.34) -> 右冲天炮拳(0.34~0.60) -> 腾空二起脚飞踢(0.60~1)！
+      weaponMode = 'back';
+      if (p < 0.34) {
+        const fp = Math.min(1, p / 0.22);
+        const s = Math.sin(fp * Math.PI);
+        punchHand = 'left';
+        punchExtend = s;
+        crouch = 12;
+        torsoLean = 0.44 * s;
+        torsoTwistX = 0.84 + 0.20 * s;
+        frontLegSwing = 0.58;
+        backLegSwing = -0.52;
+        offArmAngle = -0.06;
+        offArmShiftX = 24 * s;
+        weaponAngle = 1.65;
+      } else if (p < 0.60) {
+        const up = Math.min(1, (p - 0.34) / 0.22);
+        const s = 1 - Math.pow(1 - up, 3);
+        punchHand = 'uppercut';
+        punchExtend = s;
+        bobY = -Math.sin(up * Math.PI) * 16;
+        crouch = 18 * (1 - s);
+        torsoLean = 0.22 * (1 - s) - 0.32 * s;
+        headTilt = -0.24 * s;
+        frontLegSwing = 0.46;
+        backLegSwing = -0.40;
+        weaponAngle = 0.65 * (1 - s) - 1.28 * s;
+        weaponExtend = 26 * s;
+        offArmAngle = 1.85;
+      } else {
+        const kp = Math.min(1, (p - 0.60) / 0.26);
+        const s = 1 - Math.pow(1 - kp, 3);
+        bobY = -Math.sin(Math.min(1, (p - 0.60) / 0.36) * Math.PI) * 34;
+        torsoLean = -0.40 * s;
+        headTilt = 0.16 * s;
+        frontLegSwing = -1.92 * s;
+        frontLegKnee = 0.75 * (1 - s);
+        backLegSwing = 0.62 * s;
+        backLegKnee = 0.92 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#FFE87A';
+        weaponAngle = 1.45;
+        offArmAngle = 2.45;
+      }
+    } else if (id === 'zhaokuangyin' && f.state === 'ult') {
+      // 赵匡胤 · 盘龙定九州：0~0.58 背棍双拳狂轰太祖三十二势巨拳 -> 0.58~1 拔出盘龙金棍腾空裂地重劈！
+      if (p < 0.58) {
+        weaponMode = 'back';
+        const beat = Math.sin(p * Math.PI * 6);
+        punchHand = beat >= 0 ? 'right' : 'left';
+        punchExtend = Math.abs(beat);
+        crouch = 10;
+        torsoLean = 0.34 + beat * 0.14;
+        torsoTwistX = 0.82 + Math.abs(beat) * 0.20;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = beat >= 0 ? -0.10 : 1.55;
+        weaponExtend = beat >= 0 ? 28 * Math.abs(beat) : 0;
+        offArmAngle = beat < 0 ? -0.10 : 1.75;
+        offArmShiftX = beat < 0 ? 24 * Math.abs(beat) : -6;
+      } else {
+        const sp = (p - 0.58) / 0.42;
+        bobY = -Math.sin(sp * Math.PI) * 26;
+        torsoLean = sp < 0.38 ? -0.26 : 0.60;
+        weaponAngle = sp < 0.38 ? -2.35 : 0.96;
+        weaponExtend = 34;
+        frontLegSwing = 0.58;
+        backLegSwing = -0.50;
+      }
+    } else if (id === 'xinqiji' && f.state === 'skill1') {
+      // 辛弃疾 · 醉里挑灯：0~0.36 左手举青铜酒葫芦仰头豪饮(酒液倾洒!) -> 0.36~1 醉步前冲右手斜挑龙泉剑刺出暖金剑气！
+      if (p < 0.36) {
+        const dp = Math.min(1, p / 0.24);
+        holdProp = 'gourd';
+        crouch = 4 * dp;
+        torsoLean = -0.20 * dp;
+        headTilt = -0.36 * dp;
+        frontLegSwing = 0.22;
+        backLegSwing = -0.26;
+        weaponAngle = 0.95; // 右手垂剑蓄势
+        weaponExtend = -4;
+        offArmAngle = -0.95 * dp; // 左手高举酒葫芦至嘴边仰饮
+        offArmShiftX = 14 * dp;
+        offArmShiftY = -8 * dp;
+      } else {
+        const sp = Math.min(1, (p - 0.36) / 0.36);
+        const s = 1 - Math.pow(1 - sp, 3);
+        crouch = 8 * (1 - s);
+        torsoLean = -0.12 + 0.48 * s;
+        headTilt = 0.08 * s;
+        frontLegSwing = 0.56 * s;
+        backLegSwing = -0.48 * s;
+        weaponAngle = 0.95 - 2.25 * s; // 由下至上潇洒斜挑刺出剑芒!
+        weaponExtend = 48 * Math.sin(Math.min(1, sp) * Math.PI);
+        offArmAngle = 2.35; // 左手甩袖平衡
+        offArmShiftX = -10 * s;
+      }
+    } else if (id === 'guanyu' && f.state === 'skill1') {
+      // 关羽 · 拖刀计：0~0.34 佯退回望、青龙偃月刀低垂斜拖身后 -> 0.34~1 跨步回身力劈半月青龙斩！
+      if (p < 0.34) {
+        const rp = Math.min(1, p / 0.25);
+        crouch = 8 * rp;
+        torsoLean = -0.16 * rp;
+        headTilt = 0.10 * rp;
+        frontLegSwing = -0.24 * rp;
+        backLegSwing = 0.32 * rp;
+        weaponAngle = 2.35; // 刀身低垂拖于身后!
+        weaponExtend = -12;
+        offArmAngle = -0.35; // 左手轻扬戒备
+      } else {
+        const sp = Math.min(1, (p - 0.34) / 0.36);
+        const s = 1 - Math.pow(1 - sp, 3);
+        crouch = 12 * s;
+        torsoLean = -0.16 + 0.64 * s;
+        frontLegSwing = 0.62 * s;
+        backLegSwing = -0.52 * s;
+        weaponAngle = -2.25 + 3.15 * s;
+        weaponExtend = 44 * Math.sin(sp * Math.PI);
+      }
+    } else if (id === 'hanxin' && f.state === 'skill1') {
+      // 韩信 · 十面埋伏：右手按剑于腰稳立，左手高举金色汉军令旗凌空一点召唤伏兵剑柱！
+      holdProp = 'flag';
+      const fp = Math.min(1, p / 0.38);
+      const wave = fp < 0.55 ? -1.45 : (-1.45 + ((fp - 0.55) / 0.45) * 1.15);
+      torsoLean = fp < 0.55 ? -0.10 : 0.14;
+      headTilt = -0.08;
+      frontLegSwing = 0.28;
+      backLegSwing = -0.24;
+      weaponAngle = 0.82; // 右手从容按剑于腰侧
+      weaponExtend = -6;
+      offArmAngle = wave;
+      offArmShiftX = 12;
+      offArmShiftY = -6;
+    } else if (id === 'liguang' || (id === 'xuerengui' && (f.state === 'skill1' || f.state === 'ult'))) {
+      // 李广(全技) & 薛仁贵(龙门破阵/三箭定天山)：双手真实拉满雕弓/震天弓搭箭齐射！(薛仁贵背负方天画戟)
+      weaponMode = 'bow';
+      const drawPulse = Math.sin(p * Math.PI * (f.state === 'ult' ? 3 : 2));
+      const isBackflip = id === 'liguang' && f.state === 'skill2';
+      bobY = isBackflip ? -Math.sin(p * Math.PI) * 28 : 0;
+      torsoLean = isBackflip ? -0.22 : -0.06;
+      headTilt = 0.04;
+      frontLegSwing = isBackflip ? 0.58 : 0.42;
+      backLegSwing = isBackflip ? -0.55 : -0.38;
+      weaponAngle = -0.08;
+      weaponExtend = 12 + Math.max(0, drawPulse) * 10;
+      offArmAngle = -0.05;
+    } else if (id === 'qijiguang' && f.state === 'skill1') {
+      // 戚继光 · 火龙出水：架起青铜龙首火龙筒喷射大明烈焰火箭，右手压刀稳盘！
+      weaponMode = 'cannon';
+      crouch = 10;
+      torsoLean = -0.12;
+      frontLegSwing = 0.48;
+      backLegSwing = -0.44;
+      weaponAngle = 0.86;
+      weaponExtend = -6;
+      offArmAngle = -0.08;
+      offArmShiftX = 10;
+    } else if (id === 'qijiguang' && f.state === 'skill2') {
+      // 戚继光 · 鸳鸯阵斩：0~0.28 收刀《拳经》冲拳 -> 0.28~0.54 鸳鸯正蹬 -> 0.54~1 拔刀居合斩！
+      if (p < 0.28) {
+        const fp = Math.min(1, p / 0.20);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 12;
+        torsoLean = 0.40 * fp;
+        frontLegSwing = 0.52;
+        backLegSwing = -0.46;
+        weaponAngle = -0.05;
+        weaponExtend = 26 * fp;
+      } else if (p < 0.54) {
+        const kp = Math.min(1, (p - 0.28) / 0.22);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        torsoLean = -0.32 * s;
+        frontLegSwing = -1.62 * s;
+        frontLegKnee = 1.05 * (1 - s);
+        backLegSwing = 0.25 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#4A89C4';
+        weaponAngle = 1.5;
+        offArmAngle = 1.85;
+      } else {
+        const sp = (p - 0.54) / 0.46;
+        torsoLean = 0.42;
+        weaponAngle = -1.95 + sp * 3.1;
+        weaponExtend = 38 * Math.sin(sp * Math.PI);
+        frontLegSwing = 0.56;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'mulan' && f.state === 'skill1') {
+      // 花木兰 · 疾风掠影：0~0.52 低身反握双刃穿阵 -> 0.52~1 收刃前置凌厉高鞭腿！
+      if (p < 0.52) {
+        crouch = 14;
+        torsoLean = 0.52;
+        frontLegSwing = 0.62;
+        backLegSwing = -0.58;
+        weaponAngle = 2.45;
+        offArmAngle = 2.55;
+      } else {
+        const kp = Math.min(1, (p - 0.52) / 0.30);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        torsoLean = -0.44 * s;
+        headTilt = 0.18 * s;
+        frontLegSwing = -1.96 * s;
+        frontLegKnee = 0.85 * (1 - s);
+        backLegSwing = 0.26 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#E34E45';
+        weaponAngle = 1.5;
+        offArmAngle = 2.25;
+      }
+    } else if (id === 'mulan' && f.state === 'skill2') {
+      // 花木兰 · 万里戎机：0~0.52 收刃凌空二连旋风腿 -> 0.52~1 空中展开双刃俯冲十字坠斩！
+      if (p < 0.52) {
+        weaponMode = 'back';
+        const kp = (p / 0.52);
+        torsoLean = -0.36;
+        torsoTwistX = 0.62 + 0.38 * Math.cos(kp * Math.PI * 4);
+        frontLegSwing = -1.86;
+        frontLegKnee = 0.25 + 0.35 * Math.sin(kp * Math.PI * 4);
+        backLegSwing = 0.65;
+        backLegKnee = 0.88;
+        frontLegInFront = true;
+        kickGlowColor = '#E34E45';
+        weaponAngle = 1.5;
+        offArmAngle = 2.4;
+      } else {
+        const dp = (p - 0.52) / 0.48;
+        torsoLean = 0.54;
+        weaponAngle = -1.6 + dp * 2.8;
+        weaponExtend = 34;
+        frontLegSwing = 0.45;
+        backLegSwing = -0.45;
+      }
+    } else if (id === 'yuefei' && f.state === 'skill1') {
+      // 岳飞 · 回马枪：0~0.36 佯败低身倒拖沥泉枪 -> 0.36~1 猛然回身双手挺枪直刺！
+      if (p < 0.36) {
+        crouch = 12;
+        torsoLean = 0.46;
+        frontLegSwing = 0.56;
+        backLegSwing = -0.56;
+        weaponAngle = 2.65;
+        weaponExtend = -10;
+      } else {
+        const sp = Math.min(1, (p - 0.36) / 0.32);
+        const s = Math.sin(sp * Math.PI);
+        torsoLean = 0.42 * s;
+        weaponAngle = -0.02;
+        weaponExtend = 64 * s;
+        frontLegSwing = 0.62;
+        backLegSwing = -0.52;
+      }
+    } else if (id === 'yuefei' && f.state === 'skill2') {
+      // 岳飞 · 满江红：0~0.24 背枪岳家崩拳 -> 0.24~0.44 贴身腾空飞膝 -> 0.44~1 拔枪梅花疾刺！
+      if (p < 0.24) {
+        const fp = Math.min(1, p / 0.18);
+        weaponMode = 'back';
+        punchHand = 'right';
+        punchExtend = Math.sin(fp * Math.PI);
+        crouch = 12;
+        torsoLean = 0.42 * fp;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+        weaponAngle = -0.04;
+        weaponExtend = 26 * fp;
+      } else if (p < 0.44) {
+        const kp = Math.min(1, (p - 0.24) / 0.18);
+        const s = 1 - Math.pow(1 - kp, 3);
+        weaponMode = 'back';
+        bobY = -Math.sin(kp * Math.PI) * 24;
+        torsoLean = 0.28 * s;
+        frontLegSwing = -1.52 * s;
+        frontLegKnee = 1.54 * s;
+        backLegSwing = 0.60 * s;
+        backLegKnee = 0.72 * s;
+        frontLegInFront = true;
+        kickGlowColor = '#D93B33';
+        weaponAngle = 1.5;
+      } else {
+        const sp = (p - 0.44) / 0.56;
+        torsoLean = 0.36;
+        weaponAngle = -0.10 + Math.sin(sp * Math.PI * 6) * 0.22;
+        weaponExtend = 30 + Math.abs(Math.sin(sp * Math.PI * 6)) * 34;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'qinqiong' && f.state === 'skill1') {
+      // 秦琼 · 撒手锏：0~0.24 蓄力高举金锏 -> 0.24~0.84 真实脱手掷出(主手空出前指!) -> 0.84~1 接锏收势
+      if (p < 0.24) {
+        const wp = p / 0.24;
+        torsoLean = -0.22 * wp;
+        weaponAngle = -2.25;
+        weaponExtend = -8;
+      } else {
+        if (p < 0.86) weaponMode = 'thrown';
+        torsoLean = 0.38;
+        weaponAngle = -0.08;
+        weaponExtend = 24;
+        frontLegSwing = 0.54;
+        backLegSwing = -0.48;
+      }
+    } else if (id === 'baiqi' && f.state === 'skill2') {
+      // 白起 · 长平合围：双手反握玄铁重剑高举过顶 -> 轰然垂直贯插入地！
+      const slam = p < 0.30 ? 0 : Math.min(1, (p - 0.30) / 0.16);
+      crouch = 22 * slam;
+      torsoLean = -0.22 * (1 - slam) + 0.54 * slam;
+      weaponAngle = -1.57 * (1 - slam) + 1.57 * slam;
+      weaponExtend = 10;
+      frontLegSwing = 0.52;
+      backLegSwing = -0.46;
+    } else if ((id === 'lvbu' || id === 'changyuchun' || id === 'muguiying') && f.state === 'skill2' && p >= 0.34 && p < 0.58) {
+      // 吕布/常遇春/穆桂英 skill2 中段穿插清晰前置高鞭腿/战靴正蹬！
+      const kp = Math.min(1, (p - 0.34) / 0.18);
+      const s = 1 - Math.pow(1 - kp, 3);
+      torsoLean = -0.38 * s;
+      frontLegSwing = (id === 'changyuchun' ? -1.62 : -1.88) * s;
+      frontLegKnee = 0.85 * (1 - s);
+      backLegSwing = 0.28 * s;
+      frontLegInFront = true;
+      kickGlowColor = pal.glow || '#FFE484';
+      weaponAngle = -2.35;
+      weaponExtend = -16;
+      offArmAngle = 1.9;
+    } else if (id === 'licunxiao' && f.state === 'skill2' && p < 0.40) {
+      // 李存孝 · 毕燕碎甲：起手疾冲前置铁膝顶空！
+      const kp = Math.min(1, p / 0.24);
+      const s = 1 - Math.pow(1 - kp, 3);
+      bobY = -Math.sin(Math.min(1, p / 0.40) * Math.PI) * 24;
+      torsoLean = 0.30 * s;
+      frontLegSwing = -1.52 * s;
+      frontLegKnee = 1.54 * s;
+      backLegSwing = 0.60 * s;
+      backLegKnee = 0.72 * s;
+      frontLegInFront = true;
+      kickGlowColor = '#7CE8FF';
+      weaponAngle = -2.30;
+      weaponExtend = -14;
+    } else if (id === 'yangzaixing' && f.state === 'skill2' && p >= 0.22 && p < 0.44) {
+      // 杨再兴 · 血战小商：中段贴身前置飞膝破防！
+      const kp = Math.min(1, (p - 0.22) / 0.18);
+      const s = 1 - Math.pow(1 - kp, 3);
+      bobY = -Math.sin(kp * Math.PI) * 22;
+      torsoLean = 0.28 * s;
+      frontLegSwing = -1.50 * s;
+      frontLegKnee = 1.52 * s;
+      backLegSwing = 0.56 * s;
+      frontLegInFront = true;
+      kickGlowColor = '#FF5238';
+      weaponAngle = -2.30;
+      weaponExtend = -14;
+    } else if ((id === 'huoqubing' || id === 'lvbu' || id === 'yangzaixing') && f.state === 'skill1') {
+      // 霍去病/吕布/杨再兴 s1：压低身位平端长矛/画戟/铁枪水平疾冲突刺！
+      crouch = 12;
+      torsoLean = 0.46;
+      frontLegSwing = 0.60;
+      backLegSwing = -0.54;
+      weaponAngle = -0.04;
+      weaponExtend = 42 + Math.sin(p * Math.PI * 3) * 18;
+      offArmAngle = 1.95;
     } else {
       torsoLean = 0.32;
       torsoTwistX = 0.88 + Math.sin(p * Math.PI * 3) * 0.14;
@@ -1157,19 +1581,30 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   // 1. Flowing back cape / cloak / sash behind character
   if (!isGhost) {
     drawBackCape(ctx, id, pal, crouch, bobY, sway, time);
-    if (id === 'mulan') {
+    // 当出拳/空手飞踢/薛仁贵拉弓时，将主兵器真实斜背于背后（清晰可见，彻底解放双手打拳！）
+    if (weaponMode === 'back' || (id === 'xuerengui' && weaponMode === 'bow')) {
+      ctx.save();
+      ctx.translate(-4, -84 + crouch + bobY * 0.4);
+      ctx.rotate(-2.28 + torsoLean * 0.6);
+      ctx.translate(-34, 0);
+      drawWeapon(ctx, id, pal, 0, time, sway * 0.3, f.data.weaponSkin);
+      ctx.restore();
+    }
+    if (id === 'mulan' && weaponMode === 'hand') {
       drawMulanOffhandBlade(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
     } else if (id === 'qinqiong') {
       drawQinqiongOffhandMace(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
     }
   }
 
-  // 2. Back leg & front leg (independent stance strides)
+  // 2. Back leg & front leg (踢腿/正蹬/飞膝时，前腿推迟至躯干与战裙最前层绘制，绝不被裙摆遮挡！)
   const hipY = -48 + crouch + bobY * 0.3;
   const bLeg = backLegSwing !== null ? backLegSwing : -legSwing;
   const fLeg = frontLegSwing !== null ? frontLegSwing : legSwing;
-  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12);
-  drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12);
+  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12, backLegKnee, null);
+  if (!frontLegInFront) {
+    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, null);
+  }
 
   // 3. Torso group (with dynamic torso lean & waist twist)
   ctx.save();
@@ -1440,12 +1875,12 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
 
   const stepIdx = (f.comboStep || 0) % 6;
   const curArc = (f.currentMove && f.currentMove.arc) || "mid";
-  const isFistMove = (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"))
-    || (id === "zhaokuangyin" && (f.state === "skill2" || f.state === "ult"));
-  const isKickMove = f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee");
+  const isFistMove = !!punchHand || (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"));
+  const isKickMove = frontLegInFront || (f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee"));
   const isDingLift = id === "xiangyu" && f.state === "ult";
-  const isThrowPose = !isGhost && !f.backView && (
+  const isThrowPose = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && (
     (f.state === "skill1" || f.state === "skill2") && throwSkillHeroes.includes(id)
+    && id !== "xinqiji" && id !== "hanxin" && id !== "liguang" && id !== "xuerengui" && id !== "qijiguang" && id !== "mulan" && id !== "baiqi"
   );
 
   // 主手肩-肘-腕三段发力计算
@@ -1501,9 +1936,14 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
       wristTwist = (pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38)) + swordNaturalTilt * 0.5;
       if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
-      frontUpperAng = frontAng - 0.42;
-      frontElbow = 0.72;
+    } else if (arcA === "fist" || arcA === "uppercut") {
+      // 真·奔雷直拳/冲天炮拳：主手彻底伸直狠狠轰向前方/冲天上勾！
+      frontUpperAng = frontAng;
+      frontElbow = arcA === "uppercut" ? -0.24 : 0.06;
+      wristTwist = 0;
+    } else if (arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
+      frontUpperAng = frontAng - 0.15;
+      frontElbow = 0.65;
       wristTwist = -0.25 + swordNaturalTilt;
     } else {
       const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
@@ -1513,16 +1953,47 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     }
   } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
     const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (id === "xiangyu" && f.state === "ult") {
+    if (weaponMode === "bow") {
+      // 拉满雕弓/震天弓：主手大幅拉肘回扣弓弦至耳侧！
+      frontUpperAng = -0.26;
+      frontElbow = 2.15;
+      wristTwist = 0;
+    } else if (punchHand === "right" || punchHand === "uppercut") {
+      frontUpperAng = frontAng;
+      frontElbow = punchHand === "uppercut" ? -0.22 : 0.06;
+      wristTwist = 0;
+    } else if (punchHand === "left") {
+      // 左手轰拳时，右手收于腰肋紧握蓄劲！
+      frontUpperAng = 1.48;
+      frontElbow = -1.32;
+      wristTwist = 0;
+    } else if (id === "xiangyu" && f.state === "ult") {
       frontUpperAng = frontAng - 0.18;
       frontElbow = 0.22;
       wristTwist = 0.15;
+    } else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "cannon") {
+      // 辛弃疾饮酒、韩信挥旗、戚继光架火龙筒：右手稳持佩剑/刀于身侧，绝不乱转！
+      frontUpperAng = frontAng;
+      frontElbow = 0.28;
+      wristTwist = swordNaturalTilt * 0.6;
+    } else if (frontLegInFront || weaponMode === "back" || weaponMode === "thrown") {
+      frontUpperAng = frontAng;
+      frontElbow = weaponMode === "thrown" ? 0.10 : 0.58;
+      wristTwist = 0;
     } else {
-      frontUpperAng = frontAng - 0.26;
-      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
-      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48 + swordNaturalTilt * 0.4;
-      if (f.state !== "ult" || id !== "zhaokuangyin") {
-        weaponSpin = ps * Math.PI * 4.0;
+      frontUpperAng = frontAng - 0.22;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 3) * 0.14;
+      wristTwist = Math.sin(ps * Math.PI * 3) * 0.32 + swordNaturalTilt * 0.4;
+      // 仅真正的旋风舞兵技能才开启兵器转花，彻底告别全员乱转电风扇！
+      const isWhirlSkill = (
+        (id === "guanyu" && f.state === "skill2") ||
+        (id === "lvbu" && f.state === "skill2") ||
+        (id === "muguiying" && f.state === "skill2") ||
+        (id === "huoqubing" && f.state === "skill2") ||
+        (id === "zhaokuangyin" && f.state === "skill1" && ps < 0.54)
+      );
+      if (isWhirlSkill) {
+        weaponSpin = ps * Math.PI * 3.5;
       }
     }
   } else if (f.state === "charge") {
@@ -1539,10 +2010,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     wristTwist = Math.sin(time * 3.2) * 0.16 + swordNaturalTilt;
   }
 
-  const fShX = 8 + weaponExtend * 0.14;
+  const fShX = 8 + (punchHand === "right" || punchHand === "uppercut" ? punchExtend * 14 : weaponExtend * 0.14);
   const fShY = -39;
-  const fUpperLen = 21;
-  const fForeLen = 21;
+  const fUpperLen = punchHand === "right" || punchHand === "uppercut" ? 23 : 21;
+  const fForeLen = punchHand === "right" || punchHand === "uppercut" ? 24 : 21;
   const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
   const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
   const fForeAng = frontUpperAng + frontElbow;
@@ -1558,20 +2029,23 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const isGuanYuCalm = id === "guanyu" && (f.state === "idle" || f.state === "walk");
   const isZhaoFistStance = id === "zhaokuangyin" && (f.state === "idle" || f.state === "walk");
 
-  // 仅沙场枪阵4将在平时双手托枪；其余重兵仅在蓄力/重击/收招重砸发力瞬间自然双手合握
-  const isTwoHandPolearm = !isGhost && !f.backView && isSpearTwoHand && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+  // 仅手握长兵且非特殊道具/拳腿模式时启用双手共握
+  const canTwoHand = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && !isDingLift && !isThrowPose;
+  const isTwoHandPolearm = canTwoHand && isSpearTwoHand && Math.abs(weaponSpin) < 0.15 && (
     f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
   );
-  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
+  const isTwoHandGrip = isTwoHandPolearm || (canTwoHand && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
     f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
+    || (id === "baiqi" && f.state === "skill2")
   ));
 
   let offHandPose = "open";
-  if (isFistMove || isDingLift || isZhaoFistStance) offHandPose = "fist";
+  if (isFistMove || isDingLift || isZhaoFistStance || weaponMode === "back") offHandPose = "fist";
   else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
+  else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "bow" || weaponMode === "cannon") offHandPose = "grip";
   else if (isThrowPose) offHandPose = "blade";
   else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) offHandPose = "fist";
-  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
+  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3))) offHandPose = "fist";
   else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
   else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手潇洒剑指护身
 
@@ -1587,6 +2061,36 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
     offUpperAng = ik.upperA;
     offElbow = ik.elbowB;
+  } else if (weaponMode === "bow") {
+    // 拉满弓：副手笔直伸向前方稳托弓把！
+    offSx = -4;
+    offSy = -40;
+    offUpperAng = -0.06;
+    offElbow = 0.04;
+  } else if (weaponMode === "cannon") {
+    // 戚继光火龙出水：副手平举托住青铜龙首火龙筒！
+    offSx = -4;
+    offSy = -38;
+    offUpperAng = -0.05;
+    offElbow = 0.08;
+  } else if (holdProp === "gourd") {
+    // 辛弃疾醉里挑灯：副手高举青铜酒葫芦倾口至嘴角仰饮！
+    offSx = -6;
+    offSy = -40;
+    offUpperAng = -0.78;
+    offElbow = -0.52;
+  } else if (holdProp === "flag") {
+    // 韩信十面埋伏：副手高举汉军金色令旗凌空挥指！
+    offSx = -6;
+    offSy = -40;
+    offUpperAng = offArmAngle !== null ? offArmAngle : -1.15;
+    offElbow = -0.22;
+  } else if (punchHand === "left") {
+    // 太祖长拳左奔雷冲拳：副手彻底伸直狠狠轰向前方！
+    offSx = -4 + punchExtend * 14;
+    offSy = -39;
+    offUpperAng = -0.06;
+    offElbow = 0.05;
   } else if (isGuanYuCalm) {
     // 关羽武圣气度：单手斜提青龙刀，左手从容抬至胸前轻捋长须！
     offUpperAng = 0.88 + Math.sin(time * 2.2) * 0.05;
@@ -1622,13 +2126,23 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block";
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block"
+    || !!holdProp || weaponMode === "bow" || weaponMode === "cannon" || weaponMode === "back";
+
+  // 计算副手真实手腕坐标（供左拳罡气、酒葫芦、令旗、拉弓、火龙筒精准锚定！）
+  const offUpperLen = punchHand === "left" ? 23 : 21;
+  const offForeLen = punchHand === "left" ? 24 : 20;
+  const offElX = offSx + Math.cos(offUpperAng) * offUpperLen;
+  const offElY = offSy + Math.sin(offUpperAng) * offUpperLen;
+  const offForeAng = offUpperAng + offElbow;
+  const offWrX = offElX + Math.cos(offForeAng) * offForeLen;
+  const offWrY = offElY + Math.sin(offForeAng) * offForeLen;
 
   // 若副手处于身体后侧，优先画在躯干后层，呈现真实三维前后遮挡感！
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      21, 20, isHeavy ? 13 : 11,
+      offUpperLen, offForeLen, isHeavy ? 13 : 11,
       pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
       id === "licunxiao" && !isGhost,
@@ -1853,66 +2367,263 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.restore();
 
-  // 4b. 若副手处于前伸出拳/格挡/飞刀/双手共握兵器，绘制在躯干前层
+  // 4b. 若副手处于前伸出拳/格挡/飞刀/双手共握兵器/持酒葫芦/令旗/拉弓/火龙筒，绘制在躯干前层
   if (offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      21, 20, isHeavy ? 13 : 11,
+      offUpperLen, offForeLen, isHeavy ? 13 : 11,
       pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
-      id === "licunxiao" && !isGhost && !isTwoHandGrip,
+      id === "licunxiao" && !isGhost && !isTwoHandGrip && weaponMode === "hand",
       isThrowPose && t < 0.38, false
     );
   }
 
-  // 5a. 绘制连续近侧手臂 + 内侧掌心肉垫（托住剑柄/长杆底面）
+  // 4c. 历史典故专属手持道具（辛弃疾青铜酒葫芦仰饮倾酒 / 韩信汉军金边令旗 / 戚继光龙首火龙筒 / 李广&薛仁贵满弓搭箭）
+  if (!isGhost && !f.backView) {
+    if (holdProp === "gourd") {
+      // 辛弃疾 · 醉里挑灯：左手举起暖棕青铜酒葫芦倾口至嘴边，泼洒晶亮金珀酒液弧线！
+      ctx.save();
+      ctx.translate(offWrX + 3, offWrY - 3);
+      ctx.rotate(-2.15);
+      // 下腹葫芦身
+      const gg = ctx.createRadialGradient(-2, 6, 1, 0, 8, 12);
+      gg.addColorStop(0, '#F5C468');
+      gg.addColorStop(0.55, '#B86E22');
+      gg.addColorStop(1, '#4C280C');
+      ctx.fillStyle = gg;
+      ctx.strokeStyle = '#1E1108';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 8.2, 9.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 上腹葫芦身 + 束腰红绳
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 5.4, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#D93B2B';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 1.2); ctx.lineTo(5.5, 1.2);
+      ctx.stroke();
+      // 葫芦嘴 + 倾注金珀酒线与酒花
+      ctx.fillStyle = '#FFE488';
+      ctx.fillRect(-2.2, -12, 4.4, 3.5);
+      ctx.strokeStyle = 'rgba(255, 224, 118, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.quadraticCurveTo(3, -18, 1, -24);
+      ctx.stroke();
+      ctx.fillStyle = '#FFF6C8';
+      ctx.beginPath();
+      ctx.arc(3, -21, 2.2, 0, Math.PI * 2);
+      ctx.arc(-2, -19, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (holdProp === "flag") {
+      // 韩信 · 十面埋伏：左手高举鎏金顶饰「汉」字青金三角令旗！
+      ctx.save();
+      ctx.translate(offWrX, offWrY);
+      ctx.rotate(offForeAng + 1.35);
+      ctx.strokeStyle = '#E8C268';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 18); ctx.lineTo(0, -56);
+      ctx.stroke();
+      // 旗面
+      const waveF = Math.sin(time * 18) * 5;
+      ctx.fillStyle = '#1E5E7A';
+      ctx.strokeStyle = '#FFE278';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -54);
+      ctx.lineTo(38, -42 + waveF);
+      ctx.lineTo(0, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE888';
+      ctx.font = '900 13px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('汉', 13, -39 + waveF * 0.4);
+      ctx.restore();
+    } else if (weaponMode === "cannon") {
+      // 戚继光 · 火龙出水：左手稳稳架起大明青铜龙首火龙筒喷涌烈焰！
+      ctx.save();
+      ctx.translate(offWrX + 6, offWrY);
+      ctx.rotate(-0.04);
+      ctx.fillStyle = '#2B3646';
+      ctx.strokeStyle = '#E6B856';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-18, -7, 46, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+      // 鎏金龙首筒口
+      ctx.fillStyle = '#C93A2B';
+      ctx.beginPath();
+      ctx.moveTo(26, -9); ctx.lineTo(36, -6); ctx.lineTo(32, 0); ctx.lineTo(36, 6); ctx.lineTo(26, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 筒口喷火
+      const fl = 1 + Math.sin(time * 36) * 0.25;
+      ctx.fillStyle = 'rgba(255, 166, 48, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(34, -5); ctx.lineTo(54 * fl, 0); ctx.lineTo(34, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (weaponMode === "bow") {
+      // 李广 & 薛仁贵：双手真实平举雕弓/冰银震天弓，满弦搭箭蓄势！
+      const isIce = id === "xuerengui";
+      const bowX = offWrX + 6;
+      const bowY = offWrY;
+      ctx.save();
+      // 满月弯弓体
+      ctx.strokeStyle = isIce ? '#D8F2FF' : '#E8B84E';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bowX - 16, bowY - 40);
+      ctx.quadraticCurveTo(bowX + 16, bowY, bowX - 16, bowY + 40);
+      ctx.stroke();
+      ctx.strokeStyle = isIce ? '#4298C8' : '#7A3E14';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // 拉满至右手手腕的发光弓弦
+      ctx.strokeStyle = isIce ? '#A8ECFF' : '#FFF4C8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bowX - 16, bowY - 40);
+      ctx.lineTo(fWrX, fWrY);
+      ctx.lineTo(bowX - 16, bowY + 40);
+      ctx.stroke();
+      // 搭在弦上的发光长箭
+      ctx.strokeStyle = isIce ? '#FFFFFF' : '#FFE488';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(fWrX, fWrY);
+      ctx.lineTo(bowX + 28, bowY);
+      ctx.stroke();
+      ctx.fillStyle = isIce ? '#7CE0FF' : '#FF7836';
+      ctx.beginPath();
+      ctx.moveTo(bowX + 36, bowY);
+      ctx.lineTo(bowX + 24, bowY - 5);
+      ctx.lineTo(bowX + 24, bowY + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 4d. 若左拳出击（如太祖长拳左奔雷直拳），放大立体左拳锋并缠绕炽金破空气罩！
+  if (!isGhost && !f.backView && punchHand === "left") {
+    ctx.save();
+    ctx.translate(offWrX + 4, offWrY);
+    ctx.rotate(offForeAng);
+    const pg = ctx.createRadialGradient(8, 0, 2, 10, 0, 24);
+    pg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
+    pg.addColorStop(0.5, pal.glow ? `${pal.glow}BB` : 'rgba(255, 224, 102, 0.72)');
+    pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.ellipse(10, 0, 24, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.scale(1.36, 1.36);
+    drawRealisticHand(0, 0, 0, "fist", false);
+    ctx.restore();
+  }
+
+  // 5a. 绘制连续近侧手臂 + 按 weaponMode 决定是握兵还是空手重拳！
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
     fUpperLen, fForeLen, isHeavy ? 13.5 : 11.5,
     pal.primary, pal.accent || "#E5BE6E",
     "none", false, false, false
   );
-  if (!isGhost) {
+
+  if (weaponMode === "hand") {
+    if (!isGhost) {
+      ctx.save();
+      ctx.translate(fWrX, fWrY);
+      ctx.rotate(weaponFinalAng);
+      ctx.fillStyle = skinBase;
+      ctx.strokeStyle = skinOutline;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5b. 在真实手腕中心绘制兵器（短兵剑格紧贴虎口、剑首露尾；含掌中转花光环）
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
+      ctx.save();
+      ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
+      ctx.globalAlpha = 0.34;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.rotate(weaponFinalAng);
+    if (!isGhost) {
+      // 短兵剑/刀精准偏移使护手紧抵虎口、剑尾露于小指外侧；长柄保持平衡握持
+      const gripOffset = isShortSword ? -22 : -26;
+      ctx.translate(gripOffset + gripSlide, 0);
+      drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
+    }
+    ctx.restore();
+
+    // 5c. 顶层解剖级五指自然扣压在剑柄/长杆上方（主手 + 双持长柄副手双双扣握！）
+    if (!isGhost) {
+      drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+      if (isTwoHandGrip) {
+        drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+      }
+    }
+  } else if (weaponMode === "cannon") {
+    // 戚继光火龙出水：右手稳按佩刀于腰侧
     ctx.save();
     ctx.translate(fWrX, fWrY);
     ctx.rotate(weaponFinalAng);
-    ctx.fillStyle = skinBase;
-    ctx.strokeStyle = skinOutline;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (!isGhost) {
+      ctx.translate(-22, 0);
+      drawWeapon(ctx, id, pal, 0, time, sway, f.data.weaponSkin);
+    }
     ctx.restore();
-  }
-
-  // 5b. 在真实手腕中心绘制兵器（短兵剑格紧贴虎口、剑首露尾；含掌中转花光环）
-  ctx.save();
-  ctx.translate(fWrX, fWrY);
-  if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
-    ctx.save();
-    ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
-    ctx.globalAlpha = 0.34;
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.rotate(weaponFinalAng);
-  if (!isGhost) {
-    // 短兵剑/刀精准偏移使护手紧抵虎口、剑尾露于小指外侧；长柄保持平衡握持
-    const gripOffset = isShortSword ? -22 : -26;
-    ctx.translate(gripOffset + gripSlide, 0);
-    drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
-  }
-  ctx.restore();
-
-  // 5c. 顶层解剖级五指自然扣压在剑柄/长杆上方（主手 + 双持长柄副手双双扣握！）
-  if (!isGhost) {
-    drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
-    if (isTwoHandGrip) {
-      drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+    if (!isGhost) drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+  } else if (!isGhost) {
+    // 兵器收背(back) / 撒手锏脱手(thrown) / 拉弓(bow)：绘制空手真拳/拉弦手/掷出掌！
+    const isRightPowerPunch = punchHand === "right" || punchHand === "uppercut";
+    if (isRightPowerPunch) {
+      ctx.save();
+      ctx.translate(fWrX + 3, fWrY);
+      ctx.rotate(fForeAng);
+      // 炽热拳锋破空气罩（一眼看清真铁拳重轰！）
+      const pg = ctx.createRadialGradient(9, 0, 2, 11, 0, 26);
+      pg.addColorStop(0, 'rgba(255, 253, 232, 0.96)');
+      pg.addColorStop(0.52, pal.glow ? `${pal.glow}CC` : 'rgba(255, 224, 102, 0.78)');
+      pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(11, 0, 26, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.scale(1.40, 1.40);
+      drawRealisticHand(0, 0, 0, "fist", false);
+      ctx.restore();
+    } else {
+      const freePose = weaponMode === "thrown" ? "open" : weaponMode === "bow" ? "grip" : "fist";
+      drawRealisticHand(fWrX, fWrY, fForeAng, freePose, false);
     }
   }
 
@@ -1951,13 +2662,22 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
 
   ctx.restore(); // torso
+
+  // 6. 踢腿/正蹬/旋风腿/飞膝时，将踢击前腿绘于战裙与躯干最前层，彻底不被裙摆遮挡、一眼看清真腿法！
+  if (frontLegInFront) {
+    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, kickGlowColor);
+  }
+
   ctx.restore(); // fighter root
 }
 
-function drawLeg(ctx, ox, oy, swing, color, ink, w) {
+function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = null) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(swing);
+  // 踢腿/正蹬瞬间微幅拉长腿部透视，视觉张力与发力感翻倍！
+  const stretch = kickGlow && kneeBend < 0.8 ? 1.18 : 1.0;
+  if (stretch !== 1.0) ctx.scale(1, stretch);
   const thighW = w * 0.58;
   const calfW = w * 0.40;
   // Contoured dark-gold armored thigh (立体受光护腿)
@@ -1978,54 +2698,88 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w) {
   ctx.fill();
   ctx.stroke();
 
+  // 二段解剖膝关节：以 (0, 22) 为轴自然屈折小腿与战靴（飞膝/正蹬提膝/高鞭腿清晰立体！）
+  ctx.save();
+  ctx.translate(0, 22);
+  if (kneeBend) ctx.rotate(kneeBend);
+
   // Tapered armored shin greave with leather cross-straps (玄铁护胫绑腿)
-  const shG = ctx.createLinearGradient(-calfW, 22, calfW, 41);
+  const shG = ctx.createLinearGradient(-calfW, 0, calfW, 20);
   shG.addColorStop(0, '#161210');
   shG.addColorStop(0.65, '#2E2620');
   shG.addColorStop(1, '#4A3B28');
   ctx.fillStyle = shG;
+  ctx.strokeStyle = 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.moveTo(-calfW, 22);
-  ctx.lineTo(calfW, 22);
-  ctx.lineTo(calfW * 0.84, 41);
-  ctx.lineTo(-calfW * 0.84, 41);
+  ctx.moveTo(-calfW, 0);
+  ctx.lineTo(calfW, 0);
+  ctx.lineTo(calfW * 0.84, 20);
+  ctx.lineTo(-calfW * 0.84, 20);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(218, 178, 96, 0.34)';
   ctx.lineWidth = 1.0;
   ctx.beginPath();
-  ctx.moveTo(-calfW * 0.85, 29); ctx.lineTo(calfW * 0.85, 32);
-  ctx.moveTo(-calfW * 0.85, 35); ctx.lineTo(calfW * 0.85, 38);
+  ctx.moveTo(-calfW * 0.85, 7); ctx.lineTo(calfW * 0.85, 10);
+  ctx.moveTo(-calfW * 0.85, 13); ctx.lineTo(calfW * 0.85, 16);
   ctx.stroke();
 
-  // Sculpted gilded knee guard (鎏金护膝)
-  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.3);
+  // Upturned Chinese armored war boot (玄铁战靴)
+  const btG = ctx.createLinearGradient(-calfW, 18, calfW + 12, 28);
+  btG.addColorStop(0, '#100D0B');
+  btG.addColorStop(0.65, '#241E1A');
+  btG.addColorStop(1, '#4A3A28');
+  ctx.fillStyle = btG;
+  ctx.strokeStyle = kickGlow || 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = kickGlow ? 1.8 : 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-calfW * 0.95, 18);
+  ctx.lineTo(calfW * 0.95, 18);
+  ctx.quadraticCurveTo(calfW + 10, 19, calfW + 13, 25);
+  ctx.quadraticCurveTo(calfW + 9, 29, -calfW * 0.95, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 踢腿时战靴足尖迸发清晰腿风劲光（正蹬/鞭腿/旋风腿一眼锁定！）
+  if (kickGlow && kneeBend < 0.95) {
+    ctx.save();
+    const kg = ctx.createRadialGradient(calfW + 6, 24, 1, calfW + 4, 24, 20);
+    kg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
+    kg.addColorStop(0.5, `${kickGlow}BB`);
+    kg.addColorStop(1, 'rgba(255, 224, 102, 0)');
+    ctx.fillStyle = kg;
+    ctx.beginPath();
+    ctx.ellipse(calfW + 6, 24, 18, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore(); // shin + boot
+
+  // Sculpted gilded knee guard (鎏金护膝：飞膝撞击时迸发强光!)
+  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.35);
   knG.addColorStop(0, '#FFEAB0');
   knG.addColorStop(0.55, '#B8924A');
   knG.addColorStop(1, '#4C3614');
   ctx.fillStyle = knG;
   ctx.beginPath();
-  ctx.ellipse(2, 22, calfW * 1.18, 4.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 22, calfW * 1.22, 4.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(18, 12, 6, 0.8)';
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = kickGlow && kneeBend >= 0.95 ? '#FFFDF0' : 'rgba(18, 12, 6, 0.8)';
+  ctx.lineWidth = kickGlow && kneeBend >= 0.95 ? 2.0 : 1.1;
   ctx.stroke();
-
-  // Upturned Chinese armored war boot (玄铁战靴)
-  const btG = ctx.createLinearGradient(-calfW, 39, calfW + 12, 49);
-  btG.addColorStop(0, '#100D0B');
-  btG.addColorStop(0.65, '#241E1A');
-  btG.addColorStop(1, '#4A3A28');
-  ctx.fillStyle = btG;
-  ctx.beginPath();
-  ctx.moveTo(-calfW * 0.95, 39);
-  ctx.lineTo(calfW * 0.95, 39);
-  ctx.quadraticCurveTo(calfW + 10, 40, calfW + 12, 46);
-  ctx.quadraticCurveTo(calfW + 9, 50, -calfW * 0.95, 49);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (kickGlow && kneeBend >= 0.95) {
+    const kng = ctx.createRadialGradient(4, 24, 2, 4, 24, 20);
+    kng.addColorStop(0, 'rgba(255, 253, 232, 0.92)');
+    kng.addColorStop(0.5, `${kickGlow}AA`);
+    kng.addColorStop(1, 'rgba(255, 224, 102, 0)');
+    ctx.fillStyle = kng;
+    ctx.beginPath();
+    ctx.arc(4, 24, 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -4188,9 +4942,110 @@ export function drawSlashArc(ctx, arc) {
   ctx.save();
   ctx.translate(arc.x, arc.y);
   ctx.scale(arc.facing, 1);
-  ctx.globalAlpha = ratio * 0.92;
+  ctx.globalAlpha = ratio * 0.94;
 
-  if (arc.kind === 'thrust') {
+  if (arc.kind === 'fistBurst') {
+    // 专属拳法罡气冲击波（太祖长拳 / 戚家拳经 / 岳家崩拳 / 霸王重铁拳）：立体拳印轮廓 + 多重音爆环 + 破空拳风！
+    const prog = 1 - ratio;
+    const travel = arc.radius * (0.28 + prog * 0.78);
+    const ang = arc.startAngle || 0;
+    ctx.rotate(ang);
+    // 1. 破空拳风锥状高速气流线
+    ctx.strokeStyle = arc.color || '#FFE26A';
+    ctx.lineWidth = Math.max(2, 4.5 * ratio);
+    ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const ly = i * (arc.thickness * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(travel * 0.12, ly * 0.55);
+      ctx.lineTo(travel * 0.92, ly);
+      ctx.stroke();
+    }
+    // 2. 音爆双层冲击圆环（垂直于出拳方向的椭圆波纹）
+    ctx.strokeStyle = arc.accent || '#FFFDF0';
+    ctx.lineWidth = Math.max(2.5, 6 * ratio);
+    ctx.beginPath();
+    ctx.ellipse(travel * 0.58, 0, 12 + prog * 14, arc.thickness * (0.62 + prog * 0.48), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = arc.color || '#FFE26A';
+    ctx.lineWidth = Math.max(1.8, 3.5 * ratio);
+    ctx.beginPath();
+    ctx.ellipse(travel * 0.86, 0, 9 + prog * 10, arc.thickness * (0.42 + prog * 0.36), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // 3. 立体鎏金巨型拳印核心（带四指节沟槽与拇指扣压造型，一眼认出是拳！）
+    const fw = Math.max(26, arc.thickness * 0.95) * (0.85 + prog * 0.42);
+    const fh = fw * 0.78;
+    ctx.save();
+    ctx.translate(travel, 0);
+    const fg = ctx.createRadialGradient(fw * 0.16, 0, 2, 0, 0, fw * 0.82);
+    fg.addColorStop(0, '#FFFFFF');
+    fg.addColorStop(0.45, arc.color || '#FFE26A');
+    fg.addColorStop(1, 'rgba(232, 130, 32, 0.12)');
+    ctx.fillStyle = fg;
+    ctx.strokeStyle = '#FFF9DF';
+    ctx.lineWidth = 2.6 * ratio + 0.8;
+    ctx.beginPath();
+    ctx.roundRect(-fw * 0.55, -fh * 0.5, fw, fh, fh * 0.34);
+    ctx.fill();
+    ctx.stroke();
+    // 四指指节棱线与拇指横扣线，清晰构成铁拳轮廓
+    ctx.strokeStyle = 'rgba(120, 62, 12, 0.65)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(fw * 0.14, -fh * 0.42); ctx.lineTo(fw * 0.14, fh * 0.38);
+    ctx.moveTo(-fw * 0.08, -fh * 0.42); ctx.lineTo(-fw * 0.08, fh * 0.38);
+    ctx.moveTo(-fw * 0.28, -fh * 0.42); ctx.lineTo(-fw * 0.28, fh * 0.38);
+    ctx.moveTo(-fw * 0.38, fh * 0.12); ctx.quadraticCurveTo(fw * 0.02, fh * 0.26, fw * 0.28, fh * 0.06);
+    ctx.stroke();
+    ctx.restore();
+  } else if (arc.kind === 'kickArc') {
+    // 专属腿法月牙腿罡（旋风腿 / 高鞭腿 / 铁靴正蹬 / 腾空飞膝）：双层弧形气流腿风 + 战靴破风尾纹！
+    const prog = 1 - ratio;
+    const r = arc.radius * (0.90 + prog * 0.22);
+    const isLinearPush = Math.abs(arc.endAngle - arc.startAngle) < 0.85;
+    if (isLinearPush) {
+      // 霸王/鸳鸯正蹬：向前迸发双层弧形冲击气盾 + 笔直破风尾流
+      const pushX = r * (0.35 + prog * 0.65);
+      ctx.strokeStyle = arc.color || '#FFE484';
+      ctx.lineWidth = Math.max(4, arc.thickness * 0.52 * ratio);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(pushX - 28, 0, 44 + prog * 18, -0.92, 0.92);
+      ctx.stroke();
+      ctx.strokeStyle = arc.accent || '#FFFFFF';
+      ctx.lineWidth = Math.max(2, arc.thickness * 0.22 * ratio);
+      ctx.beginPath();
+      ctx.arc(pushX - 18, 0, 36 + prog * 14, -0.78, 0.78);
+      ctx.stroke();
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(10, k * 14);
+        ctx.lineTo(pushX + 12, k * 10);
+        ctx.stroke();
+      }
+    } else {
+      // 高鞭腿 / 旋风腿 / 飞膝：凌厉宽幅双层月牙腿风扫影！
+      const ccw = arc.startAngle > arc.endAngle;
+      ctx.strokeStyle = arc.color || '#FFE484';
+      ctx.lineWidth = Math.max(5, arc.thickness * 0.85 * ratio);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+      // 内层白金风涡细弧
+      ctx.strokeStyle = arc.accent || '#FFFFFF';
+      ctx.lineWidth = Math.max(2.5, arc.thickness * 0.34 * ratio);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+      // 外缘破风气丝
+      ctx.globalAlpha = ratio * 0.55;
+      ctx.lineWidth = Math.max(1.5, 3 * ratio);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.09, arc.startAngle, arc.endAngle, ccw);
+      ctx.stroke();
+    }
+  } else if (arc.kind === 'thrust') {
     const len = arc.radius * (1.25 - ratio * 0.25);
     const g = ctx.createLinearGradient(0, 0, len, 0);
     g.addColorStop(0, 'rgba(255,255,255,0)');
@@ -4523,6 +5378,49 @@ export function drawProjectile(ctx, p, time) {
     ctx.moveTo(p.w * 0.36, -13);
     ctx.lineTo(p.w * 0.62, 0);
     ctx.lineTo(p.w * 0.36, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (p.kind === 'goldArrow' || p.kind === 'frostArrow') {
+    // 李广射石神箭 / 薛仁贵寒星破甲箭：高速破风羽箭 + 炽亮尾流 + 棱形锋利箭簇！
+    const isFrost = p.kind === 'frostArrow';
+    const tailG = ctx.createLinearGradient(-p.w * 0.75, 0, p.w * 0.45, 0);
+    tailG.addColorStop(0, 'rgba(255,255,255,0)');
+    tailG.addColorStop(0.55, isFrost ? 'rgba(124, 224, 255, 0.72)' : 'rgba(255, 206, 84, 0.72)');
+    tailG.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = tailG;
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.75, 0);
+    ctx.lineTo(p.w * 0.42, -p.h * 0.24);
+    ctx.lineTo(p.w * 0.62, 0);
+    ctx.lineTo(p.w * 0.42, p.h * 0.24);
+    ctx.closePath();
+    ctx.fill();
+    // 羽箭箭杆
+    ctx.strokeStyle = isFrost ? '#E8FAFF' : '#FFF4C8';
+    ctx.lineWidth = Math.max(3, p.h * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.48, 0);
+    ctx.lineTo(p.w * 0.48, 0);
+    ctx.stroke();
+    // 雕羽箭尾
+    ctx.fillStyle = isFrost ? '#52C4F0' : '#D93B2B';
+    ctx.beginPath();
+    ctx.moveTo(-p.w * 0.46, 0);
+    ctx.lineTo(-p.w * 0.62, -p.h * 0.28);
+    ctx.lineTo(-p.w * 0.34, -p.h * 0.12);
+    ctx.lineTo(-p.w * 0.34, p.h * 0.12);
+    ctx.lineTo(-p.w * 0.62, p.h * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    // 锋利箭簇
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = isFrost ? '#5CE0FF' : '#FF9E36';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.w * 0.36, -p.h * 0.22);
+    ctx.lineTo(p.w * 0.68, 0);
+    ctx.lineTo(p.w * 0.36, p.h * 0.22);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
