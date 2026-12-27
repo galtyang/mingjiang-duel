@@ -12413,20 +12413,34 @@ class GameRenderer {
     if (isPortraitFullBattle) {
       const p1x = game.fighters[0]?.x ?? 360;
       const p2x = game.fighters[1]?.x ?? 920;
-      const span = Math.abs(p1x - p2x) + 340;
+      const span = Math.abs(p1x - p2x) + 320;
       const minScale = stageW / WORLD.width;
       const maxScale = viewH / WORLD.height;
       const targetScale = Math.max(minScale, Math.min(maxScale, stageW / span));
-      if (!this._portraitCamScale) this._portraitCamScale = targetScale;
+      if (!this._portraitCamScale || !Number.isFinite(this._portraitCamScale)) this._portraitCamScale = targetScale;
       this._portraitCamScale += (targetScale - this._portraitCamScale) * 0.16;
       scale = this._portraitCamScale;
-      const targetCamX = (game.cineCam && game.cineCam.zoom > 1.001) ? game.cineCam.x : (p1x + p2x) * 0.5;
+      const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
+      const targetCamX = Number.isFinite(rawTargetX) ? rawTargetX : 640;
+      if (!Number.isFinite(this._portraitCamX)) this._portraitCamX = targetCamX;
       this._portraitCamX += (targetCamX - this._portraitCamX) * 0.18;
       const visW = stageW / scale;
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
       oy = (viewH - WORLD.height * scale) * 0.48;
+      if (oy > 0) {
+        ctx.fillStyle = st.skyTop || '#241812';
+        ctx.fillRect(stageX, 0, stageW, oy + 4);
+        const worldBottomY = oy + WORLD.height * scale;
+        if (worldBottomY < viewH) {
+          const gGrad = ctx.createLinearGradient(0, worldBottomY - 4, 0, viewH);
+          gGrad.addColorStop(0, st.groundTop || '#3A2E22');
+          gGrad.addColorStop(1, st.groundBottom || '#16100C');
+          ctx.fillStyle = gGrad;
+          ctx.fillRect(stageX, worldBottomY - 4, stageW, viewH - worldBottomY + 4);
+        }
+      }
     }
     this._worldTransform = { scale, ox, oy };
     ctx.save();
@@ -12571,7 +12585,9 @@ class GameRenderer {
       ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
       ctx.restore();
     }
-    this.transform = { scale, ox, oy };
+    if (!isPortraitFullBattle) {
+      this.transform = { scale, ox, oy };
+    }
   }
   screenToWorld(x, y) {
     const t = this.transform || { scale: 1, ox: 0, oy: 0 };
