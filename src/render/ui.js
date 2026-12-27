@@ -1583,7 +1583,8 @@ export class GameRenderer {
     const showT = game.selectShowcaseTime || 0;
     const enterEase = 1 - Math.pow(1 - Math.min(1, showT / 0.36), 3);
 
-    const cardY = 94, cardH = 196;
+    const cardY = 94, cardH = 234;
+    const upperH = 184;
     ctx.save();
     ctx.fillStyle = 'rgba(20, 14, 10, 0.92)';
     ctx.strokeStyle = activeGen.palette.accent || '#D4A544';
@@ -1595,7 +1596,7 @@ export class GameRenderer {
     // Left: Dynamic Ancient Hero Showcase Bust (未获取皮肤彻底封印，不绘制任何原图与剪影!)
     const isPrevUnlocked = game.getUnlockedSkins(activeId).includes(previewSkinIdx);
     ctx.save();
-    this._drawRoundRect(ctx, pad + 6, cardY + 6, 144, cardH - 12, 10);
+    this._drawRoundRect(ctx, pad + 6, cardY + 6, 144, upperH - 12, 10);
     ctx.clip();
     if (!isPrevUnlocked) {
       this._drawSealedVault(
@@ -1603,22 +1604,22 @@ export class GameRenderer {
         pad + 6,
         cardY + 6,
         144,
-        cardH - 12,
+        upperH - 12,
         '真容未启',
         previewSkinIdx === 3 ? '绝境爬塔解封' : '每日挑战解封',
         true
       );
     } else {
-      const bustBg = ctx.createRadialGradient(pad + 78, cardY + 95, 8, pad + 78, cardY + 95, 95);
+      const bustBg = ctx.createRadialGradient(pad + 78, cardY + 90, 8, pad + 78, cardY + 90, 92);
       bustBg.addColorStop(0, 'rgba(54, 34, 22, 0.92)');
       bustBg.addColorStop(1, 'rgba(12, 10, 10, 0.98)');
       ctx.fillStyle = bustBg;
-      ctx.fillRect(pad + 6, cardY + 6, 144, cardH - 12);
-      drawHeroShowcaseBust(ctx, activeGen, pad + 70, cardY + 124, 0.94 * (0.86 + 0.14 * enterEase), game.globalTime, 1);
+      ctx.fillRect(pad + 6, cardY + 6, 144, upperH - 12);
+      drawHeroShowcaseBust(ctx, activeGen, pad + 70, cardY + 118, 0.92 * (0.86 + 0.14 * enterEase), game.globalTime, 1);
     }
     ctx.restore();
 
-    // Right: Crisp Large Hero Info, Stage Affinity, & Quick Skin Pills
+    // Right: Crisp Large Hero Info, Stage Affinity, Radar & Quick Skin Pills
     const rx = pad + 160;
     const rw = innerW - 168;
     const arch = activeGen.archetype && ARCHETYPES[activeGen.archetype];
@@ -1659,26 +1660,23 @@ export class GameRenderer {
     ctx.font = `700 10.5px ${FONT_SANS}`;
     ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 74);
 
-    // Draw 6-axis Hexagon Radar Chart cleanly on right without touching bio or skin pills
+    // Historical courtesy title on left of hexagon radar
+    if (activeGen.courtesy) {
+      ctx.fillStyle = '#C9B99B';
+      ctx.font = `600 10.5px ${FONT_SERIF}`;
+      ctx.fillText(`「${activeGen.courtesy}」`, rx, cardY + 93);
+    }
+
+    // Draw 6-axis Hexagon Radar Chart cleanly on right without touching top badge or skin buttons
     if (activeGen.radar) {
-      this._drawHexRadar(ctx, rx + rw - 38, cardY + 84, 20, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+      this._drawHexRadar(ctx, rx + rw - 36, cardY + 77, 18.5, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
     }
 
-    // Short bio (2 compact lines on left, well above skin pills)
-    ctx.fillStyle = '#B8A88E';
-    ctx.font = `500 10px ${FONT_SANS}`;
-    const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 12), rx, cardY + 90);
-    if (bio.length > 12) {
-      const line2 = bio.length > 24 ? `${bio.slice(12, 23)}…` : bio.slice(12, 24);
-      ctx.fillText(line2, rx, cardY + 104);
-    }
-
-    // Quick 4-skin 2x2 selector grid inside right panel (sy = cardY + 122 .. 182，完整显示皮肤全称不截断!)
+    // Quick 4-skin 2x2 selector grid inside right panel (sy = cardY + 120 .. 180，完整显示皮肤全称不截断!)
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
     const sw = Math.floor((rw - 5) / 2);
-    const sh = 28;
+    const sh = 27;
     [0, 1, 2, 3].forEach((si) => {
       const sInfo = getSkinInfo(activeId, si);
       const unl = unlockedSkins.includes(si);
@@ -1687,7 +1685,7 @@ export class GameRenderer {
       const sCol = si % 2;
       const sRow = Math.floor(si / 2);
       const sx = rx + sCol * (sw + 5);
-      const sy = cardY + 122 + sRow * (sh + 4);
+      const sy = cardY + 120 + sRow * (sh + 4);
       ctx.save();
       ctx.fillStyle = isPrev ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
       ctx.strokeStyle = isEq ? '#8FF0A4' : isPrev ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
@@ -1712,6 +1710,28 @@ export class GameRenderer {
           game.setSelectPreviewSkin(si);
         });
       }
+    });
+
+    // Bottom Full-Width Hero Biography Strip (通栏完整显示全部武将简介，零省略号!)
+    const bioTop = cardY + upperH;
+    ctx.strokeStyle = 'rgba(212, 165, 68, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad + 10, bioTop);
+    ctx.lineTo(pad + innerW - 10, bioTop);
+    ctx.stroke();
+
+    const bio = activeGen.bio || '';
+    ctx.fillStyle = '#D8CBB2';
+    ctx.font = `500 11px ${FONT_SANS}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const bioLines = this._wrapTextLines(ctx, bio, innerW - 22, 3);
+    const bioLineH = bioLines.length >= 3 ? 13.5 : 16;
+    const bioBlockH = bioLines.length * bioLineH;
+    const bioStartY = bioTop + Math.max(4, Math.floor((cardH - upperH - bioBlockH) * 0.5));
+    bioLines.forEach((ln, li) => {
+      ctx.fillText(ln, pad + 11, bioStartY + li * bioLineH);
     });
     ctx.restore();
 
@@ -2254,22 +2274,17 @@ export class GameRenderer {
     const beatsName = arch && ARCHETYPES[arch.beats] ? ARCHETYPES[arch.beats].name : '';
     ctx.fillText(`${activeGen.era || ''} · ${activeGen.courtesy} · ${activeGen.weaponName}${beatsName ? ` · 克${beatsName}` : ''}`, px + 146, py + 84);
     ctx.fillStyle = '#C9BBA0';
-    ctx.font = `500 14px ${FONT_SANS}`;
-    // Smart Chinese wrap: break after punctuation if near limit so line 2 never starts with comma/period
-    const bioLines = [];
-    let cur = '';
-    for (let i = 0; i < activeGen.bio.length; i++) {
-      const ch = activeGen.bio[i];
-      cur += ch;
-      const next = activeGen.bio[i + 1] || '';
-      if (cur.length >= 16 && (ch === '。' || ch === '，' || (cur.length >= 20 && !'，。'.includes(next)))) {
-        bioLines.push(cur);
-        cur = '';
-      }
+    ctx.font = `500 13.5px ${FONT_SANS}`;
+    const bioMaxW = Math.max(240, pw - 162);
+    let bioLines = this._wrapTextLines(ctx, activeGen.bio || '', bioMaxW, 3);
+    if (bioLines.length >= 3) {
+      ctx.font = `500 12.5px ${FONT_SANS}`;
+      bioLines = this._wrapTextLines(ctx, activeGen.bio || '', bioMaxW, 3);
     }
-    if (cur) bioLines.push(cur);
-    bioLines.slice(0, 2).forEach((ln, li) => {
-      ctx.fillText(ln, px + 146, py + 112 + li * 20);
+    const bioStep = bioLines.length >= 3 ? 16 : 19;
+    const bioStart = bioLines.length >= 3 ? py + 104 : py + 110;
+    bioLines.forEach((ln, li) => {
+      ctx.fillText(ln, px + 146, bioStart + li * bioStep);
     });
 
     // 主劣战场与连携特色展示（不暴露原始攻速/血量/减伤数字）
@@ -3239,34 +3254,72 @@ export class GameRenderer {
     const f = cutIn.fighter;
     const p = cutIn.timer / cutIn.maxTimer;
     const alpha = Math.min(1, p * 3.2);
+    const dir = f.slot === 0 ? 1 : -1;
     ctx.save();
     ctx.globalAlpha = alpha;
-    // Diagonal ink banner band
-    ctx.fillStyle = 'rgba(18, 12, 10, 0.88)';
+    // Diagonal ink banner band (pure calligraphy + vermilion seal, zero portrait!)
+    ctx.fillStyle = 'rgba(16, 11, 9, 0.84)';
     ctx.beginPath();
-    ctx.moveTo(0, 210);
-    ctx.lineTo(WORLD.width, 165);
-    ctx.lineTo(WORLD.width, 390);
-    ctx.lineTo(0, 435);
+    ctx.moveTo(0, 224);
+    ctx.lineTo(WORLD.width, 182);
+    ctx.lineTo(WORLD.width, 368);
+    ctx.lineTo(0, 410);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = f.data.palette.glow;
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = f.data.palette.glow || '#E8C268';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
 
-    // Portrait zoomed inside cut-in
-    const dir = f.slot === 0 ? 1 : -1;
-    const px = f.slot === 0 ? 280 : 1000;
-    drawGeneralPortrait(ctx, f.data, px, 300, 96, dir);
+    // Dynamic ink-gold speed slashes
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(244, 206, 114, 0.24)';
+    ctx.lineWidth = 2;
+    for (let i = -3; i <= 3; i++) {
+      const sy = 296 + i * 24;
+      ctx.beginPath();
+      ctx.moveTo(0, sy + 20);
+      ctx.lineTo(WORLD.width, sy - 20);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Vermilion classical seal emblem (名将朱砂字印，完全不渲染人物头像)
+    const sealText = f.data.titleSeal || (f.data.name ? f.data.name[0] : '武');
+    const sealX = f.slot === 0 ? 316 : 964;
+    const sealY = 294;
+    ctx.save();
+    ctx.translate(sealX, sealY);
+    ctx.rotate(dir * -0.06);
+    ctx.fillStyle = '#B82924';
+    ctx.strokeStyle = '#FFE496';
+    ctx.lineWidth = 3;
+    this._drawRoundRect(ctx, -38, -38, 76, 76, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 150, 0.55)';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, -32, -32, 64, 64, 6);
+    ctx.stroke();
+    ctx.fillStyle = '#FFF5DC';
+    ctx.font = `900 44px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sealText, 0, 2);
+    ctx.restore();
 
     // Ultimate calligraphy
     ctx.textAlign = 'center';
-    ctx.fillStyle = f.data.palette.accent;
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.90)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = f.data.palette.accent || '#FFE69A';
     ctx.font = `900 72px ${FONT_SERIF}`;
-    ctx.fillText(f.data.skills.ult.name, 640, 280);
+    ctx.fillText(f.data.skills.ult.name, 640, 274);
+    ctx.shadowBlur = 0;
     ctx.fillStyle = '#FFF2D6';
-    ctx.font = `600 26px ${FONT_SERIF}`;
-    ctx.fillText(`“${f.data.skills.ult.quote}”`, 640, 344);
+    ctx.font = `600 25px ${FONT_SERIF}`;
+    ctx.fillText(`“${f.data.skills.ult.quote}”`, 640, 338);
     ctx.restore();
   }
 
