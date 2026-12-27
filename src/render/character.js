@@ -7,25 +7,73 @@ import { getHeroArtImage, HERO_FACE_FOCUS } from '../data/artAssets.js';
 let _portraitPixelCanvas = null;
 let _portraitPixelCtx = null;
 
+// 暗金国潮矿物质重彩材质转换：将高饱和卡通色压沉为深玄墨+古铜鎏金质感，保留人物色彩辨识度
+function _parseHexRGB(hex) {
+  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return null;
+  const h = hex.length === 4
+    ? `${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+    : hex.slice(1, 7);
+  if (h.length !== 6) return null;
+  const n = parseInt(h, 16);
+  if (Number.isNaN(n)) return null;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function _mixHex(hexA, hexB, t) {
+  const a = _parseHexRGB(hexA);
+  const b = _parseHexRGB(hexB);
+  if (!a || !b) return hexA || hexB || '#261C15';
+  const r = Math.round(a[0] + (b[0] - a[0]) * t);
+  const g = Math.round(a[1] + (b[1] - a[1]) * t);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
+}
+
+function _toDarkGoldPalette(pal) {
+  if (!pal) return pal;
+  if (pal._darkGoldStyled) return pal;
+  const primary = _mixHex(pal.primary || '#382B22', '#17110D', 0.42);
+  const secondary = _mixHex(pal.secondary || '#2A1F18', '#120D0A', 0.48);
+  const accent = _mixHex(pal.accent || '#D8AE58', '#C99B44', 0.36);
+  const trim = _mixHex(pal.trim || accent, '#B88438', 0.32);
+  const glow = _mixHex(pal.glow || '#E6BD68', '#F2CC74', 0.28);
+  const ink = '#100B08';
+  return {
+    ...pal,
+    primary,
+    secondary,
+    accent,
+    trim,
+    glow,
+    ink,
+    _darkGoldStyled: true,
+  };
+}
+
 export function drawFighter(ctx, f, time) {
-  const pal = f.data.palette;
+  const pal = _toDarkGoldPalette(f.data.palette);
 
   // Draw afterimages behind fighter
   for (const img of f.afterimages) {
-    const a = (img.life / img.maxLife) * 0.32;
+    const a = (img.life / img.maxLife) * 0.30;
     ctx.save();
     ctx.globalAlpha = a;
     _drawBody(ctx, f, img.x, img.y, img.facing, time, true);
     ctx.restore();
   }
 
-  // Ground contact shadow
+  // Ground contact ink shadow + subtle dark-gold floor aura (让角色稳稳扎根在地面，告别漂浮贴纸感)
   const elev = Math.max(0, WORLD.groundY - f.y);
-  const shScale = Math.max(0.45, 1 - elev / 420);
+  const shScale = Math.max(0.42, 1 - elev / 420);
+  const shW = (f.id === 'xiangyu' ? 62 : 52) * shScale;
   ctx.save();
-  ctx.fillStyle = 'rgba(18, 12, 8, 0.38)';
+  const shG = ctx.createRadialGradient(f.x, WORLD.groundY + 3, 4, f.x, WORLD.groundY + 3, shW);
+  shG.addColorStop(0, 'rgba(6, 4, 3, 0.72)');
+  shG.addColorStop(0.55, 'rgba(12, 8, 5, 0.42)');
+  shG.addColorStop(1, 'rgba(12, 8, 5, 0)');
+  ctx.fillStyle = shG;
   ctx.beginPath();
-  ctx.ellipse(f.x, WORLD.groundY + 3, (f.id === 'xiangyu' ? 54 : 44) * shScale, 12 * shScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(f.x, WORLD.groundY + 3, shW, 15 * shScale, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -732,17 +780,17 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     return;
   }
   const id = f.id;
-  const pal = f.data.palette;
+  const pal = isGhost ? f.data.palette : _toDarkGoldPalette(f.data.palette);
   const isUltimate = !!(f.data && (f.data.isUltimate || f.data.skinIdx === 3));
   const isHeavy = id === 'xiangyu' || id === 'lvbu' || id === 'changyuchun';
   const isScholar = id === 'hanxin' || id === 'xinqiji' || id === 'zhaokuangyin' || id === 'guanyu';
   const isAgile = id === 'mulan' || id === 'muguiying' || id === 'huoqubing' || id === 'liguang' || id === 'baiqi';
-  const scale = id === 'xiangyu' ? 1.11 : id === 'licunxiao' ? 1.02 : isHeavy ? 1.06 : isAgile ? 0.94 : 1.0;
+  const scale = id === 'xiangyu' ? 1.12 : id === 'licunxiao' ? 1.04 : isHeavy ? 1.07 : isAgile ? 0.96 : 1.02;
 
   ctx.save();
   ctx.translate(x, y);
-  // 修长挺拔的国漫武侠身材比例（告别矮胖 Q 版门童感）
-  ctx.scale(facing * scale * 0.94, scale * 1.10);
+  // 修长挺拔的 6.5 头身暗金国漫武侠比例（告别矮胖卡通感）
+  ctx.scale(facing * scale * 0.92, scale * 1.16);
 
   if (isUltimate && !isGhost) {
     drawUltimateAura(ctx, pal, time, 1.08, -2, -54);
@@ -1588,39 +1636,55 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     );
   }
 
-  // Layered flowing battle skirt / scholarly robe / agile tassets (curved silhouette)
-  ctx.fillStyle = id === 'guanyu' ? pal.primary : pal.secondary;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
+  // Layered flowing battle skirt / scholarly robe / agile tassets (暗金厚涂布褶与金属镶边，告别扁平梯形塑料裙)
   const skirtW = isScholar ? 24 : isHeavy ? 25 : 20;
+  const skirtH = isScholar ? 36 : 28;
+  const skirtBase = id === 'guanyu' ? pal.primary : pal.secondary;
+  const skirtG = ctx.createLinearGradient(-skirtW, -4, skirtW, skirtH);
+  skirtG.addColorStop(0, _mixHex(skirtBase, '#090706', 0.48));
+  skirtG.addColorStop(0.52, skirtBase);
+  skirtG.addColorStop(1, _mixHex(skirtBase, '#D4A544', 0.16));
+  ctx.fillStyle = isGhost ? skirtBase : skirtG;
+  ctx.strokeStyle = isGhost ? ink : 'rgba(14, 10, 8, 0.85)';
+  ctx.lineWidth = 1.45;
+  ctx.beginPath();
   ctx.moveTo(-skirtW * 0.85, -5);
   ctx.quadraticCurveTo(0, -1, skirtW * 0.85, -5);
-  ctx.quadraticCurveTo(skirtW + 8, 12, skirtW + 9 + sway * 0.22, isScholar ? 34 : 26);
-  ctx.quadraticCurveTo(0, isScholar ? 30 : 21, -skirtW - 9 + sway * 0.28, isScholar ? 36 : 27);
-  ctx.quadraticCurveTo(-skirtW - 6, 12, -skirtW * 0.85, -5);
+  ctx.quadraticCurveTo(skirtW + 7, 13, skirtW + 8 + sway * 0.22, skirtH - 2);
+  ctx.quadraticCurveTo(skirtW * 0.3, skirtH - 6, 0 + sway * 0.18, skirtH + 1);
+  ctx.quadraticCurveTo(-skirtW * 0.35, skirtH - 5, -skirtW - 8 + sway * 0.28, skirtH);
+  ctx.quadraticCurveTo(-skirtW - 5, 13, -skirtW * 0.85, -5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Flowing skirt trim
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = 1.9;
-  ctx.beginPath();
-  ctx.moveTo(-skirtW - 3 + sway * 0.16, isScholar ? 26 : 19);
-  ctx.quadraticCurveTo(0, isScholar ? 24 : 17, skirtW + 3 + sway * 0.16, isScholar ? 26 : 19);
-  ctx.stroke();
+  if (!isGhost) {
+    // 垂坠布褶暗影与鎏金双道底边滚纹
+    ctx.strokeStyle = 'rgba(8, 6, 5, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-skirtW * 0.36, -1); ctx.quadraticCurveTo(-skirtW * 0.42, 14, -skirtW * 0.48 + sway * 0.14, skirtH - 4);
+    ctx.moveTo(skirtW * 0.28, -1); ctx.quadraticCurveTo(skirtW * 0.35, 14, skirtW * 0.40 + sway * 0.14, skirtH - 5);
+    ctx.stroke();
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-skirtW - 3 + sway * 0.16, skirtH - 7);
+    ctx.quadraticCurveTo(0, skirtH - 10, skirtW + 3 + sway * 0.16, skirtH - 7);
+    ctx.stroke();
+  }
 
-  // Unified Anatomical Torso (sloped shoulders smoothly flowing into arms, no detached boxy shoulder balls)
+  // Unified Anatomical Torso (暗金厚涂甲胄立体受光 + 山文/鱼鳞暗纹 + 右侧鎏金轮廓受光)
   const chestW = isHeavy ? 27 : isAgile ? 19 : isScholar ? 21 : 22;
-  const waistW = isHeavy ? 20 : isAgile ? 14 : 16;
-  const torsoG = ctx.createLinearGradient(-chestW, -50, chestW, 0);
-  torsoG.addColorStop(0, pal.primary);
-  torsoG.addColorStop(0.55, pal.primary);
-  torsoG.addColorStop(1, 'rgba(12, 10, 14, 0.32)');
-  ctx.fillStyle = pal.primary;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
+  const waistW = isHeavy ? 19 : isAgile ? 13.5 : 15.5;
+  const torsoG = ctx.createLinearGradient(-chestW, -48, chestW, 2);
+  torsoG.addColorStop(0, _mixHex(pal.primary, '#0A0807', 0.52));
+  torsoG.addColorStop(0.45, pal.primary);
+  torsoG.addColorStop(0.82, _mixHex(pal.primary, pal.accent || '#D8AE58', 0.22));
+  torsoG.addColorStop(1, _mixHex(pal.primary, '#090706', 0.38));
+  ctx.fillStyle = isGhost ? pal.primary : torsoG;
+  ctx.strokeStyle = isGhost ? ink : 'rgba(14, 10, 8, 0.88)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(-9, -53);
   ctx.quadraticCurveTo(-chestW * 0.65, -52, -chestW, -44);
@@ -1630,26 +1694,58 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.quadraticCurveTo(chestW * 0.65, -52, 9, -53);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = torsoG;
-  ctx.fill();
   ctx.stroke();
 
-  // Subtle integrated collar/shoulder seam highlight (no blocky oval pauldrons)
-  ctx.strokeStyle = 'rgba(255, 240, 210, 0.22)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-chestW + 4, -44);
-  ctx.quadraticCurveTo(0, -51, chestW - 4, -44);
-  ctx.stroke();
+  if (!isGhost) {
+    // 暗金鱼鳞/山文札甲细纹 + 立体受光胸肌/护心高光 + 右缘暖鎏金轮廓光 (Rim Light)
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(232, 194, 114, 0.16)';
+    ctx.lineWidth = 1.05;
+    for (let ay = -42; ay <= -10; ay += 7) {
+      ctx.beginPath();
+      ctx.moveTo(-chestW, ay);
+      ctx.quadraticCurveTo(0, ay + 4, chestW, ay);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(8, 5, 4, 0.30)';
+    ctx.lineWidth = 1.0;
+    for (let ax = -18; ax <= 18; ax += 9) {
+      ctx.beginPath();
+      ctx.moveTo(ax, -44);
+      ctx.lineTo(ax * 0.78, -6);
+      ctx.stroke();
+    }
+    // 右侧受光面暗金微光
+    const rimChest = ctx.createLinearGradient(0, -48, chestW, -22);
+    rimChest.addColorStop(0, 'rgba(255, 224, 148, 0)');
+    rimChest.addColorStop(1, 'rgba(255, 218, 128, 0.24)');
+    ctx.fillStyle = rimChest;
+    ctx.fillRect(-chestW, -54, chestW * 2, 56);
+    ctx.restore();
+
+    // 领口与右侧鎏金高光边
+    ctx.strokeStyle = 'rgba(248, 220, 152, 0.44)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-chestW + 5, -45);
+    ctx.quadraticCurveTo(0, -51, chestW - 4, -44);
+    ctx.quadraticCurveTo(chestW - 2, -24, waistW - 1, -4);
+    ctx.stroke();
+  }
 
   // Distinctive chest details per general & archetype
   if (id === 'yuefei') {
-    ctx.fillStyle = pal.accent;
+    const mG = ctx.createRadialGradient(2, -29, 1, 4, -27, 9);
+    mG.addColorStop(0, '#FFF5D0');
+    mG.addColorStop(0.55, pal.accent);
+    mG.addColorStop(1, '#6E5220');
+    ctx.fillStyle = mG;
     ctx.beginPath();
-    ctx.arc(4, -27, 9, 0, Math.PI * 2);
+    ctx.arc(4, -27, 8.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#FFF7DE';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255, 236, 178, 0.75)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = pal.secondary;
     ctx.beginPath();
@@ -1658,32 +1754,36 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   } else if (id === 'xiangyu') {
     // Gold beast belt & X-straps + huge crimson霸王 shoulder mantle
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(-22, -44); ctx.lineTo(18, -8);
     ctx.moveTo(22, -44); ctx.lineTo(-18, -8);
     ctx.stroke();
-    ctx.fillStyle = pal.secondary;
+    const shP = ctx.createLinearGradient(-26, -54, 26, -34);
+    shP.addColorStop(0, '#2A1812');
+    shP.addColorStop(0.5, pal.secondary);
+    shP.addColorStop(1, '#583A20');
+    ctx.fillStyle = shP;
     ctx.beginPath();
-    ctx.ellipse(-22, -45, 16, 11, -0.32, 0, Math.PI * 2);
-    ctx.ellipse(22, -45, 16, 11, 0.32, 0, Math.PI * 2);
+    ctx.ellipse(-22, -45, 15, 10, -0.32, 0, Math.PI * 2);
+    ctx.ellipse(22, -45, 15, 10, 0.32, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
   } else if (id === 'licunxiao') {
     // White-tiger fur shoulder mantle + silver-cyan tiger-crest chest mirror
-    ctx.fillStyle = '#EEF5FC';
+    ctx.fillStyle = '#C8CFD8';
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.ellipse(-18, -46, 13, 9, -0.25, 0, Math.PI * 2);
     ctx.ellipse(18, -46, 13, 9, 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     // Tiger-stripe accents on fur collar
-    ctx.strokeStyle = '#2B3B4E';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1E2836';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(-22, -49); ctx.lineTo(-16, -43);
     ctx.moveTo(22, -49); ctx.lineTo(16, -43);
@@ -1691,15 +1791,15 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     // Frost-cyan chest mirror
     ctx.fillStyle = pal.accent;
     ctx.beginPath();
-    ctx.arc(2, -28, 7.5, 0, Math.PI * 2);
+    ctx.arc(2, -28, 7.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#E8F8FF';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#DDEBF4';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
   } else if (isScholar) {
     // Overlapping scholarly/imperial lapel + jade sash
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(-11, -48);
     ctx.quadraticCurveTo(0, -28, 12, -8);
@@ -1715,25 +1815,40 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.roundRect(-waistW, -10, waistW * 2, 7.5, 3);
     ctx.fill();
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, -31, 6.5, 0, Math.PI * 2);
+    ctx.arc(0, -31, 6.2, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Sculpted belt buckle
-  ctx.fillStyle = pal.accent;
+  // Sculpted gilded war-belt & lion buckle (鎏金战带与立体兽面腰扣)
+  const beltG = ctx.createLinearGradient(-waistW, -12, waistW, -2);
+  beltG.addColorStop(0, '#1A130D');
+  beltG.addColorStop(0.5, '#3E2D1A');
+  beltG.addColorStop(1, '#1A130D');
+  ctx.fillStyle = beltG;
   ctx.beginPath();
-  ctx.roundRect(-8, -11, 16, 10, 3);
+  ctx.roundRect(-waistW - 1, -11, (waistW + 1) * 2, 9, 3);
   ctx.fill();
+  const buckG = ctx.createLinearGradient(-7, -11, 7, -1);
+  buckG.addColorStop(0, '#FFF0BA');
+  buckG.addColorStop(0.5, pal.accent || '#D8AE58');
+  buckG.addColorStop(1, '#6C4B1B');
+  ctx.fillStyle = buckG;
+  ctx.beginPath();
+  ctx.roundRect(-7.5, -11.5, 15, 10, 3);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 12, 6, 0.75)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
 
-  // 4. Head, headgear, face & hair/beard (英武修长头身比 0.78x + dynamic headTilt follow-through)
+  // 4. Head, headgear, face & hair/beard (英武 6.5 头身精炼比例 0.74x0.70 + dynamic headTilt)
   ctx.save();
   ctx.translate(0, -49);
   if (headTilt !== 0) {
     ctx.rotate(headTilt);
   }
-  ctx.scale(0.80, 0.76);
+  ctx.scale(0.74, 0.70);
   ctx.translate(0, 49);
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.restore();
@@ -1843,12 +1958,16 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(swing);
-  const thighW = w * 0.62;
-  const calfW = w * 0.42;
-  // Contoured thigh (broad upper thigh tapering to knee)
-  ctx.fillStyle = color;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
+  const thighW = w * 0.58;
+  const calfW = w * 0.40;
+  // Contoured dark-gold armored thigh (立体受光护腿)
+  const thG = ctx.createLinearGradient(-thighW, 0, thighW, 24);
+  thG.addColorStop(0, _mixHex(color, '#080605', 0.55));
+  thG.addColorStop(0.55, color);
+  thG.addColorStop(1, _mixHex(color, '#D8AE58', 0.16));
+  ctx.fillStyle = thG;
+  ctx.strokeStyle = 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(-thighW, 0);
   ctx.quadraticCurveTo(thighW * 1.1, 2, thighW, 18);
@@ -1859,26 +1978,46 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w) {
   ctx.fill();
   ctx.stroke();
 
-  // Tapered shin / puttee
-  ctx.fillStyle = '#2E2722';
+  // Tapered armored shin greave with leather cross-straps (玄铁护胫绑腿)
+  const shG = ctx.createLinearGradient(-calfW, 22, calfW, 41);
+  shG.addColorStop(0, '#161210');
+  shG.addColorStop(0.65, '#2E2620');
+  shG.addColorStop(1, '#4A3B28');
+  ctx.fillStyle = shG;
   ctx.beginPath();
   ctx.moveTo(-calfW, 22);
   ctx.lineTo(calfW, 22);
-  ctx.lineTo(calfW * 0.85, 41);
-  ctx.lineTo(-calfW * 0.85, 41);
+  ctx.lineTo(calfW * 0.84, 41);
+  ctx.lineTo(-calfW * 0.84, 41);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-
-  // Sculpted knee guard
-  ctx.fillStyle = '#B89552';
+  ctx.strokeStyle = 'rgba(218, 178, 96, 0.34)';
+  ctx.lineWidth = 1.0;
   ctx.beginPath();
-  ctx.ellipse(2, 22, calfW * 1.15, 4.8, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(-calfW * 0.85, 29); ctx.lineTo(calfW * 0.85, 32);
+  ctx.moveTo(-calfW * 0.85, 35); ctx.lineTo(calfW * 0.85, 38);
   ctx.stroke();
 
-  // Upturned Chinese war boot
-  ctx.fillStyle = '#181412';
+  // Sculpted gilded knee guard (鎏金护膝)
+  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.3);
+  knG.addColorStop(0, '#FFEAB0');
+  knG.addColorStop(0.55, '#B8924A');
+  knG.addColorStop(1, '#4C3614');
+  ctx.fillStyle = knG;
+  ctx.beginPath();
+  ctx.ellipse(2, 22, calfW * 1.18, 4.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(18, 12, 6, 0.8)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Upturned Chinese armored war boot (玄铁战靴)
+  const btG = ctx.createLinearGradient(-calfW, 39, calfW + 12, 49);
+  btG.addColorStop(0, '#100D0B');
+  btG.addColorStop(0.65, '#241E1A');
+  btG.addColorStop(1, '#4A3A28');
+  ctx.fillStyle = btG;
   ctx.beginPath();
   ctx.moveTo(-calfW * 0.95, 39);
   ctx.lineTo(calfW * 0.95, 39);
@@ -1907,10 +2046,14 @@ function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
     ctx.fill();
     ctx.stroke();
   } else if (id === 'licunxiao') {
-    // Snow-white tiger-striped flying-tiger cloak
-    ctx.fillStyle = '#EEF5FC';
-    ctx.strokeStyle = pal.ink;
-    ctx.lineWidth = 2.2;
+    // Silver-frost tiger-striped flying-tiger cloak (冷银暗墨虎纹披风，融入暗金画风)
+    const ltG = ctx.createLinearGradient(-56, -90, 4, -8);
+    ltG.addColorStop(0, '#4E5A68');
+    ltG.addColorStop(0.55, '#8A96A4');
+    ltG.addColorStop(1, '#262E38');
+    ctx.fillStyle = ltG;
+    ctx.strokeStyle = 'rgba(14, 10, 8, 0.82)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(-12, -90 + crouch + bobY);
     ctx.quadraticCurveTo(-52 + wave * 0.7, -50 + crouch, -58 + wave, -10);
@@ -1919,9 +2062,9 @@ function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Tiger-stripe ink marks on white cloak
-    ctx.strokeStyle = '#2B3B4E';
-    ctx.lineWidth = 2.2;
+    // Tiger-stripe ink marks on silver cloak
+    ctx.strokeStyle = '#18202B';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(-36 + wave * 0.5, -46 + crouch); ctx.lineTo(-24 + wave * 0.4, -40 + crouch);
     ctx.moveTo(-44 + wave * 0.7, -30 + crouch); ctx.lineTo(-30 + wave * 0.5, -24 + crouch);
@@ -2135,14 +2278,15 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
     }
   }
 
-  // Sculpted 3/4 Heroic Face Contour (6 截然不同的真实历史骨相轮廓!)
-  const faceG = ctx.createRadialGradient(5, -4, 2, -1, 2, 22);
-  faceG.addColorStop(0, skinCol);
-  faceG.addColorStop(0.70, skinCol);
-  faceG.addColorStop(1, trait.mark === 'crimsonFace' ? '#702418' : trait.jaw === 'gauntElder' ? 'rgba(92, 62, 48, 0.96)' : 'rgba(128, 82, 60, 0.94)');
+  // Sculpted 3/4 Heroic Face Contour (6 截然不同的真实历史骨相轮廓 + 暗金油画厚涂立体明暗!)
+  const faceG = ctx.createRadialGradient(6, -5, 1.5, -2, 3, 22);
+  faceG.addColorStop(0, _mixHex(skinCol, '#FFF0D6', 0.14));
+  faceG.addColorStop(0.58, skinCol);
+  faceG.addColorStop(0.86, trait.mark === 'crimsonFace' ? '#7E2B1C' : _mixHex(skinCol, '#482818', 0.42));
+  faceG.addColorStop(1, trait.mark === 'crimsonFace' ? '#4C180E' : '#3A2014');
   ctx.fillStyle = isBack ? '#1A1310' : isGhost ? pal.skin : faceG;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = isGhost ? ink : 'rgba(22, 12, 8, 0.72)';
+  ctx.lineWidth = 1.25;
   ctx.beginPath();
   if (trait.jaw === 'ovalJade') {
     // 巾帼纤细鹅蛋/瓜子美人脸：窄额柔颊收尖下巴
@@ -2831,24 +2975,43 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
       ctx.stroke();
     }
   } else if (id === 'qijiguang') {
-    // Ming conical navy-iron helmet with gold rim + crimson top tassel
-    ctx.fillStyle = pal.primary;
-    ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 2.2;
+    // 明代玄铁凤翅笠盔：弧面锻铁金属渐变 + 鎏金眉庇与顿项护颈 + 飘逸赤缨
+    const qhG = ctx.createLinearGradient(-18, -22, 18, -4);
+    qhG.addColorStop(0, '#181E28');
+    qhG.addColorStop(0.55, '#3E4858');
+    qhG.addColorStop(1, '#1A202A');
+    ctx.fillStyle = qhG;
+    ctx.strokeStyle = pal.accent || '#CFA24E';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-20, -4);
-    ctx.lineTo(0, -24);
-    ctx.lineTo(20, -4);
+    ctx.moveTo(-21, -5);
+    ctx.quadraticCurveTo(-11, -18, 0, -23);
+    ctx.quadraticCurveTo(11, -18, 21, -5);
+    ctx.quadraticCurveTo(0, -1, -21, -5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = pal.plume;
+    // 盔脊金属高光与护颈垂甲
+    ctx.strokeStyle = 'rgba(236, 210, 148, 0.55)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(0, -24);
-    ctx.lineTo(-14 + sway * 0.3, -18);
-    ctx.lineTo(-10 + sway * 0.3, -30);
+    ctx.moveTo(0, -22); ctx.lineTo(3, -6);
+    ctx.stroke();
+    ctx.fillStyle = '#252B36';
+    ctx.beginPath();
+    ctx.moveTo(-15, -4); ctx.lineTo(-17, 10); ctx.lineTo(-9, 10); ctx.lineTo(-9, -4);
     ctx.closePath();
     ctx.fill();
+    // 盔顶鎏金尖柱与飘逸红缨
+    ctx.fillStyle = '#D8AE58';
+    ctx.fillRect(-1.8, -28, 3.6, 6);
+    ctx.strokeStyle = pal.plume || '#B8342A';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -26);
+    ctx.quadraticCurveTo(-14 + sway * 0.35, -24, -22 + sway * 0.65, -13);
+    ctx.stroke();
   } else if (id === 'licunxiao') {
     // 飞虎玄金盔 + 烈焰赤翎
     ctx.fillStyle = pal.primary;
@@ -3034,11 +3197,14 @@ function drawQinqiongOffhandMace(ctx, pal, crouch, bobY, mainAngle, extend, sway
 
 function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
   const hasWSkin = !!(weaponSkin && weaponSkin.idx > 0);
+  pal = _toDarkGoldPalette(pal);
   if (hasWSkin) {
     pal = { ...pal, accent: weaponSkin.blade || pal.accent, glow: weaponSkin.edge || pal.glow };
   }
   ctx.save();
   ctx.translate(22 + extend * 0.55, 0);
+  // 全冷兵器统一修长锋利比例（收束卡通膨胀刀头与粗黑塑料感）
+  ctx.scale(1.04, 0.76);
   if (hasWSkin) {
     ctx.shadowColor = weaponSkin.edge || weaponSkin.aura || '#FFE28A';
     ctx.shadowBlur = weaponSkin.idx >= 2 ? 14 : 9;
@@ -3049,7 +3215,7 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
     // Heavy spiked butt-cap (霸王铁鐏)
     ctx.fillStyle = pal.accent;
     ctx.strokeStyle = '#14100E';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(-54, -7);
     ctx.lineTo(-70, 0);
@@ -3059,150 +3225,164 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
     ctx.stroke();
 
     // Thick dark-iron shaft with bronze reinforcement bands
-    ctx.fillStyle = '#2D2420';
-    ctx.fillRect(-54, -5.5, 150, 11);
-    ctx.strokeRect(-54, -5.5, 150, 11);
+    ctx.fillStyle = '#241C18';
+    ctx.fillRect(-54, -5.0, 150, 10);
+    ctx.strokeRect(-54, -5.0, 150, 10);
     ctx.fillStyle = pal.accent;
-    ctx.fillRect(-20, -6.5, 8, 13);
-    ctx.fillRect(36, -6.5, 8, 13);
+    ctx.fillRect(-20, -6.0, 8, 12);
+    ctx.fillRect(36, -6.0, 8, 12);
 
     // Ornate gilded dragon-maw collar
-    ctx.fillStyle = '#D4A544';
+    ctx.fillStyle = '#C89B42';
     ctx.beginPath();
-    ctx.moveTo(80, -11);
-    ctx.lineTo(106, -9);
+    ctx.moveTo(80, -10);
+    ctx.lineTo(106, -8.5);
     ctx.lineTo(110, 0);
-    ctx.lineTo(106, 9);
-    ctx.lineTo(80, 11);
+    ctx.lineTo(106, 8.5);
+    ctx.lineTo(80, 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Huge asymmetric single axe-crescent blade (重斧月牙刃) with molten edge glint
-    const ag = ctx.createLinearGradient(76, -54, 112, -6);
-    ag.addColorStop(0, '#5B504A');
-    ag.addColorStop(0.58, '#C8C0B6');
-    ag.addColorStop(1, '#F5C9A2');
+    // Huge asymmetric single axe-crescent blade (重斧月牙刃) with forged steel sheen
+    const ag = ctx.createLinearGradient(76, -50, 112, -6);
+    ag.addColorStop(0, '#36302C');
+    ag.addColorStop(0.55, '#9A938A');
+    ag.addColorStop(1, '#EAD6B8');
     ctx.fillStyle = ag;
     ctx.beginPath();
-    ctx.moveTo(98, -8);
-    ctx.quadraticCurveTo(118, -36, 92, -56);
-    ctx.quadraticCurveTo(72, -48, 66, -28);
-    ctx.quadraticCurveTo(80, -24, 84, -8);
+    ctx.moveTo(98, -7);
+    ctx.quadraticCurveTo(116, -32, 92, -52);
+    ctx.quadraticCurveTo(74, -44, 68, -26);
+    ctx.quadraticCurveTo(80, -22, 84, -7);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     // Back armor-breaker spur
-    ctx.fillStyle = '#9E948B';
+    ctx.fillStyle = '#847C74';
     ctx.beginPath();
-    ctx.moveTo(88, 7);
-    ctx.lineTo(74, 24);
-    ctx.lineTo(96, 12);
+    ctx.moveTo(88, 6.5);
+    ctx.lineTo(74, 22);
+    ctx.lineTo(96, 11);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     // Broad heavy armor-piercing main spike
-    const sg = ctx.createLinearGradient(104, -10, 160, 10);
-    sg.addColorStop(0, '#8A817A');
-    sg.addColorStop(0.6, '#E0DAD2');
+    const sg = ctx.createLinearGradient(104, -10, 162, 10);
+    sg.addColorStop(0, '#5A534D');
+    sg.addColorStop(0.6, '#C8C2BA');
     sg.addColorStop(1, '#FFF3DF');
     ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.moveTo(104, -11);
-    ctx.lineTo(132, -8);
-    ctx.lineTo(158, 0);
-    ctx.lineTo(132, 8);
-    ctx.lineTo(104, 11);
+    ctx.moveTo(104, -9.5);
+    ctx.lineTo(132, -6.5);
+    ctx.lineTo(162, 0);
+    ctx.lineTo(132, 6.5);
+    ctx.lineTo(104, 9.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     // Glowing center ridge
-    ctx.strokeStyle = 'rgba(224, 92, 52, 0.72)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(224, 112, 58, 0.72)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(106, 0);
-    ctx.lineTo(148, 0);
+    ctx.lineTo(150, 0);
     ctx.stroke();
 
     // Tattered crimson war-pennant tassel
-    ctx.fillStyle = '#C8322B';
+    ctx.fillStyle = '#9C2620';
     ctx.beginPath();
-    ctx.moveTo(84, 9);
-    ctx.quadraticCurveTo(74 + sway * 0.4, 24, 62 + sway * 0.7, 36);
-    ctx.lineTo(76 + sway * 0.5, 29);
-    ctx.lineTo(84 + sway * 0.3, 38);
+    ctx.moveTo(84, 8);
+    ctx.quadraticCurveTo(74 + sway * 0.4, 22, 62 + sway * 0.7, 34);
+    ctx.lineTo(76 + sway * 0.5, 27);
+    ctx.lineTo(84 + sway * 0.3, 36);
     ctx.closePath();
     ctx.fill();
   } else if (id === 'guanyu') {
-    // 青龙偃月刀: Jade-lacquered shaft, dragon-tail cap, sculpted dragon-mouth collar, wide sweeping crescent blade with back-hook
-    // Gold dragon-tail butt cap
+    // 青龙偃月刀: 修长玄铁青龙重刀，古铜龙首吞口 + 精钢寒锋偃月弧刃 + 暗红丝穗（告别卡通大气球刀头！）
     ctx.fillStyle = pal.accent;
-    ctx.strokeStyle = '#13241D';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#111C16';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(-62, 0, 8, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(-64, 0, 7, 5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Sleek dark-jade shaft with gold grip rings
-    ctx.fillStyle = '#20362C';
-    ctx.fillRect(-56, -4.5, 148, 9);
-    ctx.strokeRect(-56, -4.5, 148, 9);
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(-26, -5.2, 6, 10.4);
-    ctx.fillRect(28, -5.2, 6, 10.4);
+    // Dark-jade iron shaft with gilded grip rings
+    const shG = ctx.createLinearGradient(-58, -4, -58, 4);
+    shG.addColorStop(0, '#121E18');
+    shG.addColorStop(0.5, '#2A4236');
+    shG.addColorStop(1, '#0F1813');
+    ctx.fillStyle = shG;
+    ctx.fillRect(-58, -3.8, 154, 7.6);
+    ctx.strokeRect(-58, -3.8, 154, 7.6);
+    ctx.fillStyle = '#CFA24E';
+    ctx.fillRect(-26, -4.6, 5.5, 9.2);
+    ctx.fillRect(30, -4.6, 5.5, 9.2);
 
-    // Sculpted gilded dragon-head collar (青龙吞口)
-    ctx.fillStyle = pal.accent;
+    // Sculpted gilded dragon-head collar (青龙鎏金吞口)
+    const drG = ctx.createLinearGradient(82, -10, 110, 10);
+    drG.addColorStop(0, '#8A6420');
+    drG.addColorStop(0.5, '#E4BE68');
+    drG.addColorStop(1, '#684A16');
+    ctx.fillStyle = drG;
     ctx.beginPath();
-    ctx.moveTo(78, -11);
-    ctx.lineTo(100, -14);
-    ctx.lineTo(110, -4);
-    ctx.lineTo(104, 10);
-    ctx.lineTo(80, 10);
+    ctx.moveTo(82, -8.5);
+    ctx.lineTo(104, -10.5);
+    ctx.lineTo(112, -2);
+    ctx.lineTo(106, 8.5);
+    ctx.lineTo(82, 8.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#2FA37A';
+    ctx.fillStyle = '#38D49E';
     ctx.beginPath();
-    ctx.arc(92, -6, 2.8, 0, Math.PI * 2);
+    ctx.arc(95, -4, 2.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Iconic wide sweeping crescent blade with rear hook (刀背倒钩)
-    const bg = ctx.createLinearGradient(96, -34, 172, 24);
-    bg.addColorStop(0, '#5A8F7D');
-    bg.addColorStop(0.55, '#CBE3DA');
-    bg.addColorStop(1, '#F2FFF9');
+    // Sleek forged-steel crescent guandao blade (修长凌厉玄青锻钢刀身 + 刀背倒钩 + 寒锋刃口)
+    const bg = ctx.createLinearGradient(100, -22, 178, 18);
+    bg.addColorStop(0, '#263C34');
+    bg.addColorStop(0.45, '#6C8F82');
+    bg.addColorStop(0.78, '#D2E6DE');
+    bg.addColorStop(1, '#F6FFFB');
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.moveTo(98, -10);
-    ctx.quadraticCurveTo(126, -38, 152, -30); // curved back spine
-    ctx.lineTo(142, -20); // sharp rear notch/hook
-    ctx.quadraticCurveTo(166, -12, 174, 8); // wide curved tip
-    ctx.quadraticCurveTo(140, 26, 98, 10); // sweeping belly edge
+    ctx.moveTo(102, -7.5);
+    ctx.quadraticCurveTo(132, -23, 156, -17); // sleek curved back spine
+    ctx.lineTo(148, -10); // sharp dragon-claw rear hook
+    ctx.quadraticCurveTo(168, -7, 182, 5); // razor curved tip
+    ctx.quadraticCurveTo(144, 18, 102, 7.5); // sweeping razor belly edge
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#13241D';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#111C16';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Luminous jade-green edge aura line
-    ctx.strokeStyle = 'rgba(74, 214, 162, 0.85)';
-    ctx.lineWidth = 2.4;
+    // Blood groove & luminous cold-steel edge gleam (血槽暗纹 + 寒锋线)
+    ctx.strokeStyle = 'rgba(20, 42, 34, 0.55)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(106, 7);
-    ctx.quadraticCurveTo(140, 22, 170, 7);
+    ctx.moveTo(112, -2);
+    ctx.quadraticCurveTo(142, -5, 166, 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(130, 245, 200, 0.78)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(108, 6);
+    ctx.quadraticCurveTo(144, 15, 178, 5);
     ctx.stroke();
 
-    // Long flowing crimson silk tassel
-    ctx.fillStyle = '#B82B27';
+    // Flowing dark-crimson silk tassel
+    ctx.fillStyle = '#9C2622';
     ctx.beginPath();
-    ctx.moveTo(84, 9);
-    ctx.quadraticCurveTo(70 + sway * 0.4, 26, 66 + sway * 0.8, 42);
-    ctx.lineTo(80 + sway * 0.5, 32);
-    ctx.lineTo(88 + sway * 0.3, 38);
+    ctx.moveTo(86, 8);
+    ctx.quadraticCurveTo(72 + sway * 0.4, 24, 68 + sway * 0.8, 38);
+    ctx.lineTo(80 + sway * 0.5, 29);
+    ctx.lineTo(88 + sway * 0.3, 35);
     ctx.closePath();
     ctx.fill();
   } else if (id === 'yuefei') {
@@ -3777,44 +3957,44 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
     ctx.lineTo(116, 0);
     ctx.stroke();
   } else if (id === 'qijiguang') {
-    // 戚家倭刀: Extra-long, ultra-slender curved Ming odachi/miaodao with ornate golden tsuba guard
-    ctx.fillStyle = '#1E2C42';
-    ctx.strokeStyle = '#121822';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-34, -4, 34, 8);
-    ctx.strokeRect(-34, -4, 34, 8);
-    // Gold diamond wrapping ticks on long hilt
-    ctx.fillStyle = pal.accent;
-    for (let hx = -28; hx <= -8; hx += 10) {
-      ctx.fillRect(hx, -4, 4, 8);
+    // 戚家倭刀/苗刀: 修长冷冽玄钢长刀，鎏金雕纹圆锷 + 暗钢血槽脊 + 银白寒刃
+    ctx.fillStyle = '#18202C';
+    ctx.strokeStyle = '#0D1218';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-36, -3.4, 36, 6.8);
+    ctx.strokeRect(-36, -3.4, 36, 6.8);
+    ctx.fillStyle = '#CFA24E';
+    for (let hx = -30; hx <= -8; hx += 9) {
+      ctx.fillRect(hx, -3.4, 3.2, 6.8);
     }
-    // Ornate golden circular tsuba guard
-    ctx.fillStyle = pal.accent;
+    // 鎏金圆锷护手
+    ctx.fillStyle = '#CFA24E';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 4.2, 11, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    // Extra-long slender curved Ming anti-wokou saber blade (戚家倭刀/苗刀)
-    const og = ctx.createLinearGradient(4, -22, 162, 6);
-    og.addColorStop(0, '#B8C4D4');
-    og.addColorStop(0.55, '#F8FAFC');
-    og.addColorStop(1, '#FFD4BC');
+    // 修长玄钢苗刀弧刃（告别宽胖白片）
+    const og = ctx.createLinearGradient(4, -12, 158, 6);
+    og.addColorStop(0, '#3C4858');
+    og.addColorStop(0.55, '#AEB8C6');
+    og.addColorStop(1, '#F2F7FC');
     ctx.fillStyle = og;
     ctx.strokeStyle = '#121822';
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(4, -4.5);
-    ctx.quadraticCurveTo(86, -24, 162, -16);
-    ctx.quadraticCurveTo(106, -4, 4, 4.5);
+    ctx.moveTo(4, -3.6);
+    ctx.quadraticCurveTo(86, -11.5, 160, -13);
+    ctx.lineTo(150, -4.5);
+    ctx.quadraticCurveTo(86, -2.5, 4, 3.4);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Crisp fiery hamon gleam along edge
-    ctx.strokeStyle = 'rgba(255, 132, 68, 0.85)';
-    ctx.lineWidth = 1.6;
+    // 刃口烧刃寒芒线
+    ctx.strokeStyle = 'rgba(246, 224, 174, 0.82)';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(14, 2);
-    ctx.quadraticCurveTo(92, -6, 156, -15);
+    ctx.moveTo(14, 1.8);
+    ctx.quadraticCurveTo(88, -3.2, 154, -9.5);
     ctx.stroke();
   } else if (id === 'licunxiao') {
     // 禹王槊：粗黑精铁重杆 + 霸道鎏金狼牙巨槊头
@@ -4449,90 +4629,148 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
   if (th) {
     ctx.save();
     ctx.globalAlpha = fade;
+    // 暗金玄墨电影压暗天幕（延伸覆盖竖屏上下视域）
+    ctx.fillStyle = 'rgba(8, 6, 5, 0.56)';
+    ctx.fillRect(0, -420, WORLD.width, WORLD.height + 840);
     ctx.fillStyle = th.bg;
-    ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+    ctx.fillRect(0, -420, WORLD.width, WORLD.height + 840);
 
-    // Giant rotating totem seal + monumental calligraphy watermark in sky
-    const tx = 640, ty = 228;
+    // 锚定双方中心确保竖屏与横屏都能完整看到绝技大字与图腾
+    const focusX = Math.max(240, Math.min(WORLD.width - 240, (f.x + (opp ? opp.x : f.x)) * 0.5));
+    const tx = focusX, ty = gx - 245;
     ctx.save();
     ctx.translate(tx, ty);
     ctx.strokeStyle = th.ring;
-    ctx.globalAlpha = fade * 0.42;
-    ctx.lineWidth = 4;
-    ctx.setLineDash([18, 12]);
+    ctx.globalAlpha = fade * 0.36;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([16, 10]);
     ctx.beginPath();
-    ctx.arc(0, 0, 148 + p * 36, time * 0.9, time * 0.9 + Math.PI * 2);
+    ctx.arc(0, 0, 128 + p * 32, time * 0.9, time * 0.9 + Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.globalAlpha = fade * 0.24;
+    ctx.globalAlpha = fade * 0.20;
     ctx.fillStyle = th.ring;
-    ctx.font = `900 ${th.text.length >= 4 ? 76 : th.text.length === 2 ? 112 : 148}px "Songti SC", serif`;
+    ctx.font = `900 ${th.text.length >= 4 ? 68 : th.text.length === 2 ? 98 : 132}px "Songti SC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(th.text, 0, 4);
     ctx.restore();
+
+    // 电影级暗金水墨斜切原画斩屏 (0 ~ 0.42 阶段：高清写实原画/暗金肖像 + 十字眸芒 + 烫金书法招式名)
+    if (p < 0.44) {
+      const cutIn = Math.min(1, p / 0.10);
+      const cutOut = p < 0.31 ? 1 : Math.max(0, 1 - (p - 0.31) / 0.13);
+      const cutA = cutIn * cutOut;
+      const bandY = gx - 235;
+      const bandH = 128;
+      ctx.save();
+      ctx.globalAlpha = cutA * 0.96;
+
+      // 凌厉斜切水墨玄黑光带
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, bandY - bandH * 0.5 + 14);
+      ctx.lineTo(WORLD.width, bandY - bandH * 0.5 - 14);
+      ctx.lineTo(WORLD.width, bandY + bandH * 0.5 - 14);
+      ctx.lineTo(0, bandY + bandH * 0.5 + 14);
+      ctx.closePath();
+      ctx.clip();
+
+      const bgStrip = ctx.createLinearGradient(0, bandY - bandH * 0.5, 0, bandY + bandH * 0.5);
+      bgStrip.addColorStop(0, '#0C0907');
+      bgStrip.addColorStop(0.5, '#1D1510');
+      bgStrip.addColorStop(1, '#090706');
+      ctx.fillStyle = bgStrip;
+      ctx.fillRect(0, bandY - bandH * 0.7, WORLD.width, bandH * 1.4);
+
+      // 速度线
+      ctx.strokeStyle = `${th.ring}44`;
+      ctx.lineWidth = 2;
+      for (let li = -4; li <= 4; li++) {
+        const ly = bandY + li * 14;
+        ctx.beginPath();
+        ctx.moveTo(focusX - 280, ly + 8);
+        ctx.lineTo(focusX + 280, ly - 8);
+        ctx.stroke();
+      }
+
+      // 左侧/冲刺侧高清写实原画聚焦（前12位用精品原画，后6位用暗金厚涂肖像）
+      const slideOff = (1 - cutIn) * -70 * dir;
+      const artCx = focusX - dir * 74 + slideOff;
+      const artImg = getHeroArtImage(id);
+      if (artImg) {
+        const focus = HERO_FACE_FOCUS[id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+        const iw = artImg.naturalWidth || artImg.width || 336;
+        const ih = artImg.naturalHeight || artImg.height || 448;
+        const cropW = iw * 0.86;
+        const cropH = cropW * 0.62;
+        const sx = Math.max(0, Math.min(iw - cropW, iw * focus.cx - cropW * 0.5));
+        const sy = Math.max(0, Math.min(ih - cropH, ih * focus.cy - cropH * 0.46));
+        const dw = 224 + p * 26;
+        const dh = 148 + p * 16;
+        ctx.save();
+        ctx.translate(artCx, bandY);
+        if (dir < 0) ctx.scale(-1, 1);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(artImg, sx, sy, cropW, cropH, -dw * 0.5, -dh * 0.5, dw, dh);
+        // 两侧羽化融入玄墨光带
+        const feather = ctx.createLinearGradient(-dw * 0.5, 0, dw * 0.5, 0);
+        feather.addColorStop(0, 'rgba(12, 9, 7, 0.95)');
+        feather.addColorStop(0.22, 'rgba(12, 9, 7, 0)');
+        feather.addColorStop(0.76, 'rgba(12, 9, 7, 0)');
+        feather.addColorStop(1, 'rgba(12, 9, 7, 0.96)');
+        ctx.fillStyle = feather;
+        ctx.fillRect(-dw * 0.52, -dh * 0.52, dw * 1.04, dh * 1.04);
+        ctx.restore();
+      } else {
+        drawGeneralPortrait(ctx, f.data, artCx, bandY, 64, dir, false);
+      }
+
+      // 眼神十字神芒一闪
+      if (p > 0.14 && p < 0.34) {
+        const gp = 1 - Math.abs((p - 0.24) / 0.10);
+        ctx.save();
+        ctx.translate(artCx + dir * 10, bandY - 8);
+        ctx.globalAlpha = gp * 0.95;
+        ctx.strokeStyle = '#FFF5D0';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-54 * gp, 0); ctx.lineTo(54 * gp, 0);
+        ctx.moveTo(0, -24 * gp); ctx.lineTo(0, 24 * gp);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 另一侧：烫金书法招式名 + 朱砂名将印章
+      const txtCx = focusX + dir * 82 - slideOff * 0.5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#FFEAB0';
+      ctx.font = '900 34px "Songti SC", "STSong", serif';
+      ctx.fillText(th.sub, txtCx, bandY - 12);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = th.ring;
+      ctx.font = '700 16px "PingFang SC", sans-serif';
+      const ultName = (f.data.skills && f.data.skills.ult && f.data.skills.ult.name) || th.text;
+      ctx.fillText(`【${f.data.name} · ${ultName}】`, txtCx, bandY + 24);
+      ctx.restore();
+
+      // 斜切光带上下鎏金锋利边框
+      ctx.strokeStyle = '#E8C268';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, bandY - bandH * 0.5 + 14); ctx.lineTo(WORLD.width, bandY - bandH * 0.5 - 14);
+      ctx.moveTo(0, bandY + bandH * 0.5 + 14); ctx.lineTo(WORLD.width, bandY + bandH * 0.5 - 14);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
   if (id === 'guanyu') {
-    // 关羽 · 青龙啸天：
-    // 阶段1(0~0.36)：武圣凝神闭目水墨黑金特写光带 + 偃月刀翠玉龙纹觉醒
-    // 阶段2(0.28~0.95)：翠玉青龙真身从偃月刀腾跃咆哮而出，人刀龙合一劈出百丈水墨青龙月牙斩！
-    if (p < 0.42) {
-      const cutP = Math.min(1, p / 0.14);
-      const cutFade = p < 0.30 ? cutP : Math.max(0, 1 - (p - 0.30) / 0.12);
-      const bandY = gx - 230;
-      ctx.save();
-      ctx.globalAlpha = cutFade * 0.94;
-      // 水墨黑金电影裁切横带
-      const bgStrip = ctx.createLinearGradient(0, bandY - 52, 0, bandY + 52);
-      bgStrip.addColorStop(0, 'rgba(6, 24, 18, 0.95)');
-      bgStrip.addColorStop(0.5, 'rgba(14, 52, 38, 0.92)');
-      bgStrip.addColorStop(1, 'rgba(6, 24, 18, 0.95)');
-      ctx.fillStyle = bgStrip;
-      ctx.fillRect(0, bandY - 48, WORLD.width, 96);
-      ctx.strokeStyle = '#6CF7C4';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(0, bandY - 48); ctx.lineTo(WORLD.width, bandY - 48);
-      ctx.moveTo(0, bandY + 48); ctx.lineTo(WORLD.width, bandY + 48);
-      ctx.stroke();
-
-      // 武圣合目凝锋剪影（卧蚕眉 + 丹凤闭目 + 翠光一闪，绝非廉价大头贴图！）
-      const ex = f.x + dir * 24;
-      ctx.save();
-      ctx.translate(ex, bandY);
-      ctx.scale(dir, 1);
-      // 卧蚕浓眉
-      ctx.strokeStyle = '#120C0A';
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-46, -16); ctx.quadraticCurveTo(-18, -28, 18, -14);
-      ctx.moveTo(30, -14);  ctx.quadraticCurveTo(56, -24, 78, -15);
-      ctx.stroke();
-      // 闭目丹凤眼（蓄势瞬间微微睁出一线翡翠神芒）
-      ctx.strokeStyle = p > 0.24 ? '#78FFD2' : '#FFE8A8';
-      ctx.lineWidth = p > 0.24 ? 3.8 : 2.6;
-      ctx.beginPath();
-      ctx.moveTo(-42, 4); ctx.quadraticCurveTo(-12, 12, 16, -2);
-      ctx.moveTo(32, -2); ctx.quadraticCurveTo(56, 10, 76, 2);
-      ctx.stroke();
-      if (p > 0.22) {
-        // 睁目瞬间的十字翡翠神芒
-        const glP = (p - 0.22) / 0.18;
-        ctx.strokeStyle = '#E8FFF6';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-12 - glP * 75, 4); ctx.lineTo(-12 + glP * 95, 4);
-        ctx.moveTo(-12, 4 - glP * 26); ctx.lineTo(-12, 4 + glP * 26);
-        ctx.stroke();
-      }
-      ctx.restore();
-      ctx.restore();
-    }
-
-    // 翠玉青龙真身缠绕偃月刀腾空呼啸而出！
+    // 关羽 · 青龙啸天：翠玉青龙真身从偃月刀腾跃咆哮而出，人刀龙合一劈出百丈水墨青龙月牙斩！
     if (p > 0.24 && p < 0.94) {
       const dp = (p - 0.24) / 0.70;
       const dFade = Math.min(1, dp * 4, (1 - dp) * 2.8);
@@ -5470,107 +5708,96 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
     return;
   }
 
-  if (pixelMode) {
-    const PSIZE = 48;
-    if (!_portraitPixelCanvas) {
-      _portraitPixelCanvas = createOffscreenCanvas(PSIZE, PSIZE);
-      _portraitPixelCtx = _portraitPixelCanvas.getContext('2d');
-      if (_portraitPixelCtx) _portraitPixelCtx.imageSmoothingEnabled = false;
-    }
-    const pctx = _portraitPixelCtx;
-    if (pctx) {
-      pctx.save();
-      pctx.setTransform(1, 0, 0, 1, 0, 0);
-      pctx.clearRect(0, 0, PSIZE, PSIZE);
-      const bg = pctx.createLinearGradient(0, 0, 0, PSIZE);
-      bg.addColorStop(0, '#E8DEC8');
-      bg.addColorStop(1, pal.secondary);
-      pctx.fillStyle = bg;
-      pctx.fillRect(0, 0, PSIZE, PSIZE);
-
-      pctx.translate(PSIZE * 0.5, PSIZE * 0.69);
-      pctx.scale(facing * (PSIZE * 0.5 / 38), PSIZE * 0.5 / 38);
-      pctx.fillStyle = pal.primary;
-      pctx.strokeStyle = pal.ink;
-      pctx.lineWidth = 2.6;
-      pctx.beginPath();
-      pctx.ellipse(0, 12, 30, 22, 0, Math.PI, 0, true);
-      pctx.closePath();
-      pctx.fill();
-      pctx.stroke();
-
-      pctx.save();
-      pctx.translate(0, 48);
-      drawHead(pctx, general.id, pal, pal.ink, 0, 0, false);
-      pctx.restore();
-      pctx.restore();
-
-      const sz = Math.round(radius * 2);
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(_portraitPixelCanvas, cx - radius, cy - radius, sz, sz);
-      ctx.restore();
-      return;
-    }
-  }
-
+  // 无原画兜底（第3排6将等）：暗金玄墨烟云厚涂写实肖像，色温、光影与前12位国潮原画完全统一！
+  const dp = _toDarkGoldPalette(pal);
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  const bg = ctx.createRadialGradient(cx + radius * 0.15, cy - radius * 0.25, radius * 0.08, cx, cy, radius * 1.15);
-  bg.addColorStop(0, '#F4EAD2');
-  bg.addColorStop(0.55, pal.glow || '#C89844');
-  bg.addColorStop(1, pal.secondary || '#1E1510');
+  // 深玄墨 + 暗古铜暖烟云背景（彻底告别刺眼亮白/荧光圆球！）
+  const bg = ctx.createRadialGradient(cx + radius * 0.18 * facing, cy - radius * 0.28, radius * 0.06, cx, cy, radius * 1.15);
+  bg.addColorStop(0, _mixHex(dp.primary || '#3A281A', '#563B20', 0.48));
+  bg.addColorStop(0.52, '#1E1510');
+  bg.addColorStop(1, '#090706');
   ctx.fillStyle = bg;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  const vig = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.05);
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(14, 9, 6, 0.52)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-  ctx.translate(cx, cy + radius * 0.42);
-  ctx.scale(facing * (radius / 36), radius / 36);
-
-  ctx.fillStyle = pal.secondary || pal.primary;
+  // 柔和斜向暗金烽烟光束
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = '#E8BE68';
+  ctx.lineWidth = Math.max(1.2, radius * 0.08);
   ctx.beginPath();
-  ctx.ellipse(-6, 14, 34, 24, 0, Math.PI, 0, true);
+  ctx.moveTo(cx - radius, cy + radius * 0.5);
+  ctx.lineTo(cx + radius * 0.8, cy - radius);
+  ctx.stroke();
+  ctx.restore();
+
+  // 放大肖像占比，呈厚重肩甲 + 聚焦面部写实构图
+  ctx.save();
+  ctx.translate(cx, cy + radius * 0.56);
+  ctx.scale(facing * (radius / 26), radius / 26);
+
+  // 暗金重甲宽肩披风
+  const cloakG = ctx.createLinearGradient(-28, -10, 28, 24);
+  cloakG.addColorStop(0, '#0E0A08');
+  cloakG.addColorStop(0.55, dp.secondary || '#241914');
+  cloakG.addColorStop(1, '#120D0A');
+  ctx.fillStyle = cloakG;
+  ctx.beginPath();
+  ctx.ellipse(-3, 14, 34, 24, 0, Math.PI, 0, true);
   ctx.fill();
 
   const shG = ctx.createLinearGradient(-28, -8, 28, 22);
-  shG.addColorStop(0, pal.secondary || pal.primary);
-  shG.addColorStop(0.5, pal.primary);
-  shG.addColorStop(1, pal.accent || pal.primary);
+  shG.addColorStop(0, _mixHex(dp.primary, '#0A0807', 0.55));
+  shG.addColorStop(0.55, dp.primary);
+  shG.addColorStop(1, _mixHex(dp.accent || '#D8AE58', '#4A3418', 0.35));
   ctx.fillStyle = shG;
-  ctx.strokeStyle = pal.ink || '#16100C';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = 'rgba(14, 9, 6, 0.85)';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(0, 12, 31, 21, 0, Math.PI, 0, true);
+  ctx.ellipse(0, 12, 29, 20, 0, Math.PI, 0, true);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = pal.accent || '#E5BE6E';
-  ctx.lineWidth = 2.4;
+  // 暗金护领与肩甲高光
+  ctx.strokeStyle = dp.accent || '#D8AE58';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.arc(0, 2, 13, 0.25, Math.PI - 0.25);
+  ctx.arc(0, 2, 12, 0.25, Math.PI - 0.25);
   ctx.stroke();
 
+  // 聚焦立体头部（含暗金材质盘头盔冠饰）
   ctx.save();
-  ctx.translate(0, 48);
-  drawHead(ctx, general.id, pal, pal.ink || '#16100C', 0, 0, false);
+  ctx.translate(-1, 50);
+  drawHead(ctx, general.id, dp, '#120C08', 0, 0, false);
+  ctx.restore();
   ctx.restore();
 
+  // 顶部与边缘油画级暗角压边 + 暖金轮廓辉光（视觉完全贴合12张写实原画！）
+  const vig = ctx.createRadialGradient(cx + radius * 0.1 * facing, cy - radius * 0.1, radius * 0.42, cx, cy, radius * 1.04);
+  vig.addColorStop(0, 'rgba(255, 228, 168, 0.06)');
+  vig.addColorStop(0.62, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(6, 4, 3, 0.78)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+  if (general.skinIdx >= 1) {
+    const rim = ctx.createRadialGradient(cx, cy, radius * 0.58, cx, cy, radius);
+    rim.addColorStop(0, 'rgba(0,0,0,0)');
+    rim.addColorStop(1, general.skinIdx >= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0.34)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  }
   ctx.restore();
 }
 
 // High-Detail Dynamic Ancient Chinese Scroll Portrait for Select & Royal Armory
 export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
-  const pal = general.palette;
+  const rawPal = general.palette;
   const isUltimate = !!(general.isUltimate || general.skinIdx === 3);
 
   // 优先渲染精品国潮水墨重彩写实名将原画（彻底告别几何拼接感！）
@@ -5585,7 +5812,7 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     ctx.scale(facing, 1);
 
     if (isUltimate) {
-      drawUltimateAura(ctx, pal, time, scale * 1.12, 0, 0);
+      drawUltimateAura(ctx, rawPal, time, scale * 1.12, 0, 0);
     }
 
     // 居中高清原画（微调垂直居中让面部、冠冕与标志神兵完整呈现）
@@ -5603,7 +5830,7 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     if (general.skinIdx >= 1) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const glow = pal.glow || '#FFE084';
+      const glow = rawPal.glow || '#FFE084';
       const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.1, 0, 0, drawW * 0.62);
       sg.addColorStop(0, 'rgba(0,0,0,0)');
       sg.addColorStop(0.75, `${glow}1E`);
@@ -5616,8 +5843,9 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     return;
   }
 
-  const ink = pal.ink || '#18110E';
-  const glow = pal.glow || pal.accent || '#E5BE6E';
+  const pal = _toDarkGoldPalette(rawPal);
+  const ink = '#100B08';
+  const glow = pal.glow || pal.accent || '#D8AE58';
   const sway = Math.sin(time * 2.5) * 7.5;
   const sway2 = Math.cos(time * 3.1) * 5.5;
   const breath = Math.sin(time * 2.4) * 2.8;
@@ -6221,18 +6449,19 @@ export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 
     ctx.scale(facing * scale * 2.25, scale * 2.25);
     ctx.translate(-2, 70);
   } else {
+    const dp = _toDarkGoldPalette(pal);
     ctx.save();
     ctx.scale(facing * scale * 2.25, scale * 2.25);
-    ctx.fillStyle = pal.primary || '#2A2018';
+    ctx.fillStyle = dp.primary || '#221812';
     ctx.beginPath();
     ctx.ellipse(0, 34, 34, 20, 0, Math.PI, 0);
     ctx.fill();
-    ctx.strokeStyle = pal.accent || '#E5B95C';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = dp.accent || '#D8AE58';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
     ctx.translate(-2, 70);
-    drawHead(ctx, general.id, pal, ink, sway, time, false);
+    drawHead(ctx, general.id, dp, '#120C08', sway, time, false);
   }
 
   // Subtle fierce eye-glint star flash sweeping across eye line (local y ≈ -68 -> screen y ≈ +2)

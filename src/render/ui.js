@@ -196,8 +196,8 @@ export class GameRenderer {
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
     if (isPortraitFullBattle) {
-      // 固定宽视野：横向可见约 600px 世界宽度（较旧版 407px 拓宽近 50%），双方拉扯空间充裕且不忽大忽小
-      scale = Math.min(stageW / 600, viewH / WORLD.height);
+      // 暗金近身搏杀黄金视野：视宽约 470px（既保证拉扯走位，又大幅提升人物近景视觉张力与细节清晰度）
+      scale = Math.min(stageW / 470, viewH / WORLD.height);
       const p1x = game.fighters[0]?.x ?? 485;
       const p2x = game.fighters[1]?.x ?? 795;
       const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
@@ -208,8 +208,8 @@ export class GameRenderer {
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      // 将地面稳稳锚定在竖屏 64% 黄金高度，上方天地开阔、下方触控区自然延展
-      oy = Math.round(viewH * 0.64 - WORLD.groundY * scale);
+      // 将地面稳稳锚定在竖屏 65.5% 黄金高度，上方留出宏大水墨苍穹、下方自然过渡入暗玄墨操控区
+      oy = Math.round(viewH * 0.655 - WORLD.groundY * scale);
     }
     this._worldTransform = { scale, ox, oy };
 
@@ -4377,16 +4377,16 @@ export class GameRenderer {
     const atkLabel = isEn()
       ? (canCounter ? 'CLASH' : chargeReady ? 'HVY' : isCharging ? 'CHG' : 'ATK')
       : (canCounter ? '架开!' : chargeReady ? '重击' : isCharging ? '蓄力' : '斩');
-    const atkBg = (canCounter || chargeReady) ? 'rgba(218, 165, 42, 0.55)' : isCharging ? 'rgba(212, 92, 38, 0.52)' : 'rgba(176, 44, 34, 0.38)';
-    const atkBorder = (canCounter || chargeReady) ? '#FFF6BE' : 'rgba(242, 201, 125, 0.72)';
+    const atkBg = (canCounter || chargeReady) ? 'rgba(186, 134, 34, 0.56)' : isCharging ? 'rgba(176, 72, 26, 0.52)' : 'rgba(128, 28, 22, 0.44)';
+    const atkBorder = (canCounter || chargeReady) ? '#FFF4B8' : 'rgba(228, 186, 104, 0.82)';
     const u = Math.min(stageW / 390, 1.05);
 
     // 1. Transparent floating 360-degree circular joystick (Left/Right move, Up=Jump, Down=Crouch)
     this._drawMoveSlider(ctx, stageX + 20 * u, midY - 46 * u, 118 * u, 118 * u, 24 * u, true, p1.input.left, p1.input.right, true);
 
-    // 2. Transparent Defense (Block/Dodge)
+    // 2. Transparent Defense (Block/Dodge) — 玄铁暗金盾徽
     const mobDefBtns = [
-      { id: 'block', cx: rightX - 138 * u, cy: midY + 74 * u, r: 28 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(30, 56, 88, 0.36)', border: 'rgba(158, 212, 255, 0.72)', shape: 'shield', kind: 'action' },
+      { id: 'block', cx: rightX - 138 * u, cy: midY + 74 * u, r: 28 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(18, 28, 42, 0.44)', border: 'rgba(182, 206, 228, 0.72)', shape: 'shield', kind: 'action' },
     ];
     mobDefBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4394,13 +4394,13 @@ export class GameRenderer {
       this._addScreenTouch(b.id, b.cx, b.cy, b.r + 12 * u, b.kind);
     });
 
-    // 3. Transparent Offense cluster (Attack, S1, S2, centered ULT)
+    // 3. Transparent Offense cluster (玄墨暗金琉璃技能圆钮)
     const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const btns = [
       { id: 'attack', cx: rightX - 58 * u, cy: midY + 24 * u, r: 38 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
-      { id: 's1', cx: rightX - 136 * u, cy: midY - 14 * u, r: 27 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(22, 18, 16, 0.34)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
-      { id: 's2', cx: rightX - 64 * u, cy: midY - 64 * u, r: 27 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(22, 18, 16, 0.34)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
-      { id: 'ult', cx: centerX, cy: midY - 70 * u, r: 31 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.62)' : 'rgba(10, 9, 9, 0.56)', border: rageReady ? '#FFE68A' : 'rgba(180, 156, 112, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
+      { id: 's1', cx: rightX - 136 * u, cy: midY - 14 * u, r: 27 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
+      { id: 's2', cx: rightX - 64 * u, cy: midY - 64 * u, r: 27 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
+      { id: 'ult', cx: centerX, cy: midY - 70 * u, r: 31 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(186, 42, 24, 0.68)' : 'rgba(10, 8, 8, 0.62)', border: rageReady ? '#FFE88E' : 'rgba(196, 164, 104, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
     ];
     btns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4415,7 +4415,7 @@ export class GameRenderer {
     if (pressed) ctx.scale(0.91, 0.91);
     if (pulse || pressed) {
       ctx.strokeStyle = pressed ? '#FFF4C8' : '#FFE68A';
-      ctx.lineWidth = pressed ? 5 : 4;
+      ctx.lineWidth = pressed ? 4.5 : 3.5;
       ctx.globalAlpha = pressed ? 0.85 : 0.45 + Math.sin(time * 10) * 0.3;
       ctx.beginPath();
       ctx.arc(0, 0, r + (pressed ? 4 : 6 + Math.sin(time * 10) * 3), 0, Math.PI * 2);
@@ -4424,10 +4424,22 @@ export class GameRenderer {
     }
     ctx.fillStyle = pressed ? 'rgba(224, 181, 86, 0.38)' : bg;
     ctx.strokeStyle = border;
-    ctx.lineWidth = pressed ? 3.2 : 2.6;
+    ctx.lineWidth = pressed ? 2.8 : 2.1;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+
+    // 玄金双圈细丝内环 + 顶部玻璃柔光弧线
+    ctx.strokeStyle = 'rgba(238, 206, 134, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2, r - 4), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 240, 204, 0.20)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2, r - 2), -Math.PI * 0.82, -Math.PI * 0.18);
     ctx.stroke();
 
     // Bottom-up energy fill meter when charging (黑色圆底按蓄能进度自下而上填满)
@@ -4481,7 +4493,7 @@ export class GameRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(cd.toFixed(1), 0, 1);
     } else {
-      ctx.fillStyle = dimText ? 'rgba(228, 218, 198, 0.55)' : '#FFF5DF';
+      ctx.fillStyle = dimText ? 'rgba(228, 218, 198, 0.55)' : '#FFF4DC';
       ctx.font = `bold ${Math.round(r * (label.length > 1 ? 0.42 : 0.52))}px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
