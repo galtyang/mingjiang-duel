@@ -257,10 +257,10 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
     }
     ctx.restore();
   } else if (weather === 'snowstorm') {
-    // Frost ground sheen
+    // Frost ground sheen (向下延展至 H + 420，消除宽视野底部横线)
     ctx.save();
     ctx.fillStyle = 'rgba(225, 242, 255, 0.16)';
-    ctx.fillRect(0, gY, W, H - gY);
+    ctx.fillRect(0, gY, W, H - gY + 420);
     ctx.restore();
   }
 

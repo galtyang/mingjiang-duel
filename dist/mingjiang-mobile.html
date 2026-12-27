@@ -6938,7 +6938,7 @@ function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = null) {
   } else if (weather === 'snowstorm') {
     ctx.save();
     ctx.fillStyle = 'rgba(225, 242, 255, 0.16)';
-    ctx.fillRect(0, gY, W, H - gY);
+    ctx.fillRect(0, gY, W, H - gY + 420);
     ctx.restore();
   }
   for (const a of ambient) {
