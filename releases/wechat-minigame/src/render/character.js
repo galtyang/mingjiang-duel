@@ -57,17 +57,22 @@ function _toDarkGoldPalette(pal) {
   };
 }
 
-// 带面部肤色保护的离屏皮肤重彩渲染缓存：将新画风原画的铠甲/战袍精准映射到皮肤真实配色，同时完整保留写实五官与笔触光影
+// 带面部肤色保护的离屏皮肤重彩渲染缓存：将新画风原画的铠甲/战袍按单皮肤真实主题做分区材质重塑，同时完整保留写实五官与笔触光影
 const _skinnedArtCache = new Map();
 function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
   const baseImg = getHeroArtImage(id);
-  if (!baseImg || !skinIdx || skinIdx <= 0 || !pal) return baseImg;
-  const key = `${id}|${skinIdx}|${pal.primary || ''}|${pal.secondary || ''}|${pal.accent || ''}|${pal.glow || ''}`;
+  if (!baseImg) return null;
+  const rawW = baseImg.naturalWidth || baseImg.width || 0;
+  const rawH = baseImg.naturalHeight || baseImg.height || 0;
+  if (baseImg.complete === false || rawW <= 0 || rawH <= 0) return null;
+  if (!skinIdx || skinIdx <= 0 || !pal) return baseImg;
+  const theme = pal._skinTheme || (pal._ornament && pal._ornament.back) || 'default';
+  const key = `${id}|${skinIdx}|${theme}|${pal.primary || ''}|${pal.secondary || ''}|${pal.accent || ''}|${pal.glow || ''}`;
   const cached = _skinnedArtCache.get(key);
   if (cached) return cached;
 
-  const iw = baseImg.naturalWidth || baseImg.width || 336;
-  const ih = baseImg.naturalHeight || baseImg.height || 448;
+  const iw = rawW;
+  const ih = rawH;
   const oc = createOffscreenCanvas(iw, ih);
   if (!oc) return baseImg;
   const octx = oc.getContext('2d');
@@ -81,9 +86,13 @@ function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
   const focus = HERO_FACE_FOCUS[id] || { cx: 0.5, cy: 0.34, span: 0.42 };
   const fcx = focus.cx * iw;
   const fcy = focus.cy * ih;
-  const frx = iw * Math.max(0.16, focus.span * 0.44);
-  const fry = ih * Math.max(0.15, focus.span * 0.42);
-  const strength = skinIdx >= 3 ? 0.86 : skinIdx === 2 ? 0.80 : 0.74;
+  const frx = iw * Math.max(0.16, focus.span * 0.43);
+  const fry = ih * Math.max(0.15, focus.span * 0.41);
+  const strength = skinIdx >= 3 ? 0.90 : skinIdx === 2 ? 0.84 : 0.78;
+  const isFireTheme = theme === 'flameWings' || theme === 'bloodAsura';
+  const isFrostTheme = theme === 'frostSnow' || theme === 'moonSword';
+  const isThunderTheme = theme === 'thunderWing' || theme === 'baguaStar';
+  const isDragonTheme = theme === 'jadeDragon' || theme === 'goldDragon';
 
   try {
     const imgData = octx.getImageData(0, 0, iw, ih);
@@ -95,60 +104,73 @@ function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
         const idx = (y * iw + x) * 4;
         const r = d[idx], g = d[idx + 1], b = d[idx + 2];
         const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        if (lum < 0.045) continue; // 保留最深墨色背景与浓重轮廓
+        if (lum < 0.04) continue; // 保留最深墨色背景与浓重轮廓
 
         // 判断是否在面部椭圆保护区内
         const dx = (x - fcx) / frx;
         const faceDist2 = dx * dx + dy2;
-        const isWarmSkin = r > 78 && r > g * 1.04 && g > b * 0.96 && (r - b) > 14 && (r - g) < 92;
-        const isBeardOrHair = faceDist2 < 1.18 && lum < 0.22;
-        if (faceDist2 < 1.05 && (isWarmSkin || isBeardOrHair || (lum > 0.72 && Math.abs(r - g) < 18))) {
-          // 保护人物真实面部五官、肤色与眼白，只叠微弱环境反光
-          const envTint = 0.06;
-          d[idx] = Math.min(255, Math.round(r * (1 - envTint) + gRgb[0] * envTint * 0.85));
-          d[idx + 1] = Math.min(255, Math.round(g * (1 - envTint) + gRgb[1] * envTint * 0.85));
-          d[idx + 2] = Math.min(255, Math.round(b * (1 - envTint) + gRgb[2] * envTint * 0.85));
+        const isWarmSkin = r > 76 && r > g * 1.04 && g > b * 0.95 && (r - b) > 14 && (r - g) < 92;
+        const isBeardOrHair = faceDist2 < 1.16 && lum < 0.22;
+        if (faceDist2 < 1.04 && (isWarmSkin || isBeardOrHair || (lum > 0.72 && Math.abs(r - g) < 18))) {
+          // 保护人物真实面部五官、肤色与眼白，仅叠细腻冷暖主题侧光
+          const envTint = isFrostTheme ? 0.08 : 0.06;
+          d[idx] = Math.min(255, Math.round(r * (1 - envTint) + gRgb[0] * envTint * 0.9));
+          d[idx + 1] = Math.min(255, Math.round(g * (1 - envTint) + gRgb[1] * envTint * 0.9));
+          d[idx + 2] = Math.min(255, Math.round(b * (1 - envTint) + gRgb[2] * envTint * 0.9));
           continue;
         }
-        // 脸外露出手部肤色轻微保护
-        const handProtect = (isWarmSkin && y > fcy + fry * 0.65 && lum > 0.30 && lum < 0.74) ? 0.28 : 1.0;
+        // 脸外露出手部肤色保护
+        const handProtect = (isWarmSkin && y > fcy + fry * 0.65 && lum > 0.30 && lum < 0.74) ? 0.25 : 1.0;
 
-        // 区分原画中铠甲主色、辅色织物与高光金属雕花，精准映射皮肤真实三色
+        // 分区材质重塑：区分高光金属刃缘 / 浮雕铠甲 / 主副织物战袍，并叠加微细主题肌理
         const maxC = Math.max(r, g, b);
         const minC = Math.min(r, g, b);
         const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
-        const isGoldHighlight = lum > 0.52 && (r >= g * 0.92 && r > b * 1.15);
-        const isBrightEdge = lum > 0.76;
+        const isGoldHighlight = lum > 0.50 && (r >= g * 0.90 && r > b * 1.12);
+        const isBrightEdge = lum > 0.74;
+
+        // 依据主题注入细微矿物质/熔岩/冰晶/星辰纹理脉络（打破平涂换色感！）
+        let texBoost = 0;
+        if (y > fcy + fry * 0.35 && lum > 0.16 && lum < 0.78) {
+          if (isFireTheme) {
+            const vein = Math.sin(x * 0.14 + Math.sin(y * 0.09) * 2.4) * Math.cos(y * 0.11 - x * 0.05);
+            if (vein > 0.72) texBoost = (vein - 0.72) * 1.5; // 熔岩暗红裂纹微芒
+          } else if (isFrostTheme) {
+            const crystal = Math.sin((x + y) * 0.19) * Math.sin((x - y) * 0.19);
+            if (crystal > 0.68) texBoost = (crystal - 0.68) * 1.35; // 霜晶折光
+          } else if (isThunderTheme) {
+            const arc = Math.abs(Math.sin(x * 0.11 + y * 0.07 + Math.sin(y * 0.17) * 2.1));
+            if (arc > 0.92) texBoost = (arc - 0.92) * 3.2; // 雷纹星轨丝光
+          } else if (isDragonTheme) {
+            const scale = Math.sin(x * 0.26) * Math.sin(y * 0.26);
+            if (scale > 0.62) texBoost = (scale - 0.62) * 0.85; // 龙鳞浮雕高光
+          }
+        }
 
         let tr, tg, tb;
         if (isBrightEdge) {
-          // 高光反光边缘 -> 皮肤 accent + glow
-          const k = 0.55 + (lum - 0.76) * 1.8;
-          tr = Math.min(255, aRgb[0] * 0.65 + gRgb[0] * 0.35 + (k - 0.55) * 90);
-          tg = Math.min(255, aRgb[1] * 0.65 + gRgb[1] * 0.35 + (k - 0.55) * 90);
-          tb = Math.min(255, aRgb[2] * 0.65 + gRgb[2] * 0.35 + (k - 0.55) * 90);
+          const k = 0.58 + (lum - 0.74) * 1.9;
+          tr = Math.min(255, aRgb[0] * 0.58 + gRgb[0] * 0.42 + (k - 0.58) * 105);
+          tg = Math.min(255, aRgb[1] * 0.58 + gRgb[1] * 0.42 + (k - 0.58) * 105);
+          tb = Math.min(255, aRgb[2] * 0.58 + gRgb[2] * 0.42 + (k - 0.58) * 105);
         } else if (isGoldHighlight) {
-          // 护肩/甲片金属雕花 -> 皮肤 accent
-          const k = 0.45 + lum * 0.92;
-          tr = Math.min(255, aRgb[0] * k);
-          tg = Math.min(255, aRgb[1] * k);
-          tb = Math.min(255, aRgb[2] * k);
+          const k = 0.48 + lum * 0.98;
+          tr = Math.min(255, aRgb[0] * k + gRgb[0] * 0.16);
+          tg = Math.min(255, aRgb[1] * k + gRgb[1] * 0.16);
+          tb = Math.min(255, aRgb[2] * k + gRgb[2] * 0.16);
         } else {
-          // 战袍主体与副袍：依据原画局部色彩倾向平滑分流 primary 与 secondary，保留丰富笔触立体度
-          const useSec = (sat > 0.24 && (y > ih * 0.55 || b > r * 0.95 || g > r * 1.05)) ? 0.58 : 0.20;
+          const useSec = (sat > 0.22 && (y > ih * 0.54 || b > r * 0.94 || g > r * 1.04)) ? 0.64 : 0.18;
           const br = pRgb[0] * (1 - useSec) + sRgb[0] * useSec;
           const bg = pRgb[1] * (1 - useSec) + sRgb[1] * useSec;
           const bb = pRgb[2] * (1 - useSec) + sRgb[2] * useSec;
-          // 暗部沉墨、亮部提彩，还原厚涂矿物质重彩立体明暗
-          const shade = Math.pow(lum, 0.88) * 1.55;
-          tr = Math.min(255, br * shade + aRgb[0] * Math.max(0, lum - 0.48) * 0.52);
-          tg = Math.min(255, bg * shade + aRgb[1] * Math.max(0, lum - 0.48) * 0.52);
-          tb = Math.min(255, bb * shade + aRgb[2] * Math.max(0, lum - 0.48) * 0.52);
+          const shade = Math.pow(lum, 0.85) * 1.62;
+          tr = Math.min(255, br * shade + aRgb[0] * Math.max(0, lum - 0.46) * 0.56 + gRgb[0] * texBoost);
+          tg = Math.min(255, bg * shade + aRgb[1] * Math.max(0, lum - 0.46) * 0.56 + gRgb[1] * texBoost);
+          tb = Math.min(255, bb * shade + aRgb[2] * Math.max(0, lum - 0.46) * 0.56 + gRgb[2] * texBoost);
         }
 
-        // 越靠近边缘背景适当减弱染度，让暗墨底保持干净沉稳
-        const edgeFade = lum < 0.14 ? (lum - 0.045) / 0.095 : 1.0;
-        const alpha = strength * handProtect * edgeFade;
+        const edgeFade = lum < 0.13 ? (lum - 0.04) / 0.09 : 1.0;
+        const alpha = Math.min(1, strength * handProtect * edgeFade);
         d[idx] = Math.round(r * (1 - alpha) + tr * alpha);
         d[idx + 1] = Math.round(g * (1 - alpha) + tg * alpha);
         d[idx + 2] = Math.round(b * (1 - alpha) + tb * alpha);
@@ -159,12 +181,13 @@ function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
     // 安全兜底（极老环境受限时使用混合模式调色）
     octx.save();
     octx.globalCompositeOperation = 'color';
-    octx.globalAlpha = 0.55;
+    octx.globalAlpha = 0.58;
     octx.fillStyle = pal.primary || '#D4A544';
     octx.fillRect(0, 0, iw, ih);
     octx.restore();
   }
 
+  if (_skinnedArtCache.size > 48) _skinnedArtCache.clear();
   _skinnedArtCache.set(key, oc);
   return oc;
 }
@@ -661,179 +684,652 @@ function drawUltimateAura(ctx, pal, time, scale = 1, cx = 0, cy = -44) {
   ctx.restore();
 }
 
-// 专属历史皮肤背饰系统（1阶精雅 / 2阶豪烈 / 3阶终极史诗，绝非简单换色！）
+// 12 套国漫主题后景动态大意象（1阶精雅 / 2阶豪烈 / 3阶终极史诗，54款皮肤各展真容！）
 function drawSkinBackOrnament(ctx, id, pal, time, scale = 1, cx = 0, cy = -52) {
   const skinIdx = pal && pal._skinIdx ? pal._skinIdx : 0;
   if (skinIdx <= 0) return;
-  const orn = pal._ornament || { back: 'sunHalo', flag: '武' };
+  const orn = pal._ornament || { back: 'gateCloud', flag: '武' };
+  const theme = pal._skinTheme || orn.back || 'gateCloud';
   const accent = pal.accent || '#FFE084';
   const glow = pal.glow || accent;
   const isUlt = skinIdx >= 3;
-  const intensity = isUlt ? 1.0 : skinIdx === 2 ? 0.72 : 0.48;
+  const intensity = isUlt ? 1.0 : skinIdx === 2 ? 0.78 : 0.56;
 
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  if (orn.back === 'jadeDragon' || orn.back === 'goldDragon') {
-    // 关羽武圣帝君（翡翠青龙盘肩）/ 赵匡胤黄袍加身（五爪金龙缠身）
-    const isJade = orn.back === 'jadeDragon';
-    const mainC = isJade ? '#28E8A4' : '#FFD454';
-    const coreC = isJade ? '#B8FFE6' : '#FFF8CC';
-    if (isUlt) {
-      // 帝王八卦/日轮圣光环
-      ctx.save();
-      ctx.rotate(time * 0.45);
-      ctx.strokeStyle = mainC;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([12, 6, 4, 6]);
-      ctx.beginPath();
-      ctx.arc(0, -10, 48, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-    // 游动神龙躯干盘绕肩背
+  if (theme === 'jadeDragon' || theme === 'goldDragon') {
+    // 1. 苍龙武圣 / 帝王真龙：帝王圣轮 + 龙头龙须鳞脊游龙盘绕肩背！
+    const isJade = theme === 'jadeDragon';
+    const mainC = isJade ? (pal.glow || '#32F2B4') : (pal.glow || '#FFD454');
+    const coreC = isJade ? '#D6FFF0' : '#FFFBE0';
+    // 背后帝王八卦日轮缓转
     ctx.save();
-    ctx.globalAlpha = 0.85 * intensity;
-    ctx.lineCap = 'round';
+    ctx.translate(0, -10);
+    ctx.rotate(time * (isUlt ? 0.42 : 0.28));
     ctx.strokeStyle = mainC;
-    ctx.lineWidth = isUlt ? 9.5 : 6.5;
+    ctx.globalAlpha = 0.42 * intensity;
+    ctx.lineWidth = isUlt ? 2.4 : 1.6;
+    ctx.setLineDash([12, 6, 3, 6]);
     ctx.beginPath();
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      const a = -2.4 + t * 3.8 + Math.sin(time * 2.2) * 0.12;
-      const r = 34 + Math.sin(t * Math.PI * 3 - time * 4.5) * 6;
-      const px = Math.cos(a) * r;
-      const py = -12 + Math.sin(a) * (r * 0.85);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    ctx.arc(0, 0, isUlt ? 56 : 46, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 游动国漫神龙躯干 + 龙鳞高光 + 威严龙头龙角双须
+    ctx.save();
+    ctx.globalAlpha = 0.92 * intensity;
+    ctx.lineCap = 'round';
+    const pts = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      const a = -2.65 + t * 4.35 + Math.sin(time * 2.0) * 0.14;
+      const r = 38 + Math.sin(t * Math.PI * 3.2 - time * 4.6) * 7.5;
+      pts.push({ x: Math.cos(a) * r, y: -12 + Math.sin(a) * (r * 0.86) });
     }
+    ctx.shadowColor = mainC;
+    ctx.shadowBlur = isUlt ? 14 : 8;
+    ctx.strokeStyle = mainC;
+    ctx.lineWidth = isUlt ? 10.5 : 7.5;
+    ctx.beginPath();
+    pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
     ctx.strokeStyle = coreC;
-    ctx.lineWidth = isUlt ? 3.2 : 2.0;
+    ctx.lineWidth = isUlt ? 3.2 : 2.2;
     ctx.stroke();
-    ctx.restore();
-  } else if (orn.back === 'flameWings' || orn.back === 'thunderWing') {
-    // 项羽霸王赤焰神翼 / 吕布修罗紫雷魔翼
-    const isFire = orn.back === 'flameWings';
-    const c1 = isFire ? '#FF5228' : '#A842FF';
-    const c2 = isFire ? '#FFE074' : '#F4C4FF';
+    // 龙脊锯齿背鳍
+    ctx.fillStyle = coreC;
+    for (let i = 3; i < pts.length - 2; i += 2) {
+      const p = pts[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 3, isUlt ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 昂首龙头 + 龙角 + 飘逸龙须 + 炯炯金眸
+    const head = pts[pts.length - 1];
+    const prev = pts[pts.length - 2];
+    const hang = Math.atan2(head.y - prev.y, head.x - prev.x);
     ctx.save();
-    ctx.globalAlpha = 0.88 * intensity;
+    ctx.translate(head.x, head.y);
+    ctx.rotate(hang);
+    ctx.fillStyle = mainC;
+    ctx.beginPath();
+    ctx.moveTo(12, 0); ctx.lineTo(-4, -7.5); ctx.lineTo(-8, 0); ctx.lineTo(-4, 7.5);
+    ctx.closePath();
+    ctx.fill();
+    // 双鹿角
+    ctx.strokeStyle = coreC;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-3, -5); ctx.lineTo(-11, -13);
+    ctx.moveTo(-3, 5); ctx.lineTo(-11, 13);
+    ctx.stroke();
+    // 飘逸双龙须
+    const wh = Math.sin(time * 6.5) * 4;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(6, -3); ctx.quadraticCurveTo(16, -9 + wh, 22, -6 - wh);
+    ctx.moveTo(6, 3);  ctx.quadraticCurveTo(16, 9 - wh, 22, 6 + wh);
+    ctx.stroke();
+    // 龙眸
+    ctx.fillStyle = '#FFFCE0';
+    ctx.beginPath();
+    ctx.arc(3.5, -2.2, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  } else if (theme === 'flameWings') {
+    // 2. 熔岩焚天 / 赤焰破阵：冲天火焰光轮 + 熊熊跃动烈焰魔翼！
+    ctx.save();
+    const bgF = ctx.createRadialGradient(0, -14, 8, 0, -14, 68);
+    bgF.addColorStop(0, 'rgba(255, 168, 52, 0.42)');
+    bgF.addColorStop(0.55, 'rgba(220, 48, 18, 0.22)');
+    bgF.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bgF;
+    ctx.beginPath();
+    ctx.arc(0, -14, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.92 * intensity;
+    ctx.shadowColor = '#FF6220';
+    ctx.shadowBlur = isUlt ? 16 : 9;
     for (const side of [-1, 1]) {
-      const flap = Math.sin(time * 4.2 + side) * 6;
-      ctx.fillStyle = c1;
-      ctx.strokeStyle = c2;
-      ctx.lineWidth = 1.8;
-      for (let f = 0; f < (isUlt ? 3 : 2); f++) {
+      for (let f = 0; f < (isUlt ? 4 : 3); f++) {
+        const flicker = Math.sin(time * 7.2 + f * 1.4 + side) * 6.5;
+        const reach = 58 - f * 7;
+        const fg = ctx.createLinearGradient(side * 10, -8, side * reach, -36 + f * 14);
+        fg.addColorStop(0, '#FFF098');
+        fg.addColorStop(0.45, '#FF6822');
+        fg.addColorStop(1, 'rgba(184, 22, 12, 0.15)');
+        ctx.fillStyle = fg;
         ctx.beginPath();
         ctx.moveTo(side * 10, -14 + f * 9);
-        ctx.quadraticCurveTo(side * (36 + f * 7), -34 + f * 12 + flap, side * (56 - f * 6), -18 + f * 16 + flap * 1.2);
-        ctx.quadraticCurveTo(side * 32, -8 + f * 10, side * 10, -6 + f * 9);
+        ctx.quadraticCurveTo(side * (reach * 0.68), -38 + f * 12 + flicker, side * reach, -26 + f * 15 + flicker * 1.25);
+        ctx.quadraticCurveTo(side * (reach * 0.56), -10 + f * 10, side * 10, -4 + f * 9);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
       }
     }
     ctx.restore();
-  } else if (orn.back === 'warBanner') {
-    // 岳飞/杨再兴/常遇春：背后斜插高悬「忠/杨/锋」鎏金边大帅旗！
-    const wave = Math.sin(time * 5.2) * 7;
+  } else if (theme === 'frostSnow') {
+    // 3. 朔风飞雪 / 寒霜冰魄：旋转六棱玄冰霜阵 + 极地寒雾
     ctx.save();
-    ctx.globalAlpha = 0.94 * Math.min(1, intensity + 0.2);
-    // 旗杆
-    ctx.strokeStyle = '#6E4622';
-    ctx.lineWidth = 3.2;
+    ctx.translate(0, -14);
+    const hg = ctx.createRadialGradient(0, 0, 8, 0, 0, 62);
+    hg.addColorStop(0, 'rgba(208, 244, 255, 0.34)');
+    hg.addColorStop(0.6, 'rgba(92, 188, 255, 0.16)');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.moveTo(-14, 18); ctx.lineTo(-28, -68);
-    ctx.stroke();
-    // 猎猎飘扬大帅旗
-    ctx.fillStyle = pal.primary;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(-27, -64);
-    ctx.quadraticCurveTo(-48, -68 + wave * 0.5, -62, -56 + wave);
-    ctx.lineTo(-56, -24 + wave * 0.8);
-    ctx.quadraticCurveTo(-40, -32 + wave * 0.4, -22, -26);
-    ctx.closePath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.rotate(time * 0.36);
+    ctx.globalAlpha = 0.85 * intensity;
+    ctx.strokeStyle = '#C8F2FF';
+    ctx.shadowColor = '#70D8FF';
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = isUlt ? 2.2 : 1.6;
+    const rad = isUlt ? 52 : 43;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad * 0.72, 0, Math.PI * 2);
     ctx.stroke();
-    // 旗面鎏金大字
-    ctx.fillStyle = '#FFE892';
-    ctx.font = '900 15px "Songti SC", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(orn.flag || '忠', -42, -44 + wave * 0.5);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      ctx.beginPath();
+      ctx.moveTo(ca * 14, sa * 14);
+      ctx.lineTo(ca * rad, sa * rad);
+      // 冰晶分枝
+      const bx = ca * (rad * 0.68), by = sa * (rad * 0.68);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a + 0.55) * 11, by + Math.sin(a + 0.55) * 11);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(a - 0.55) * 11, by + Math.sin(a - 0.55) * 11);
+      ctx.stroke();
+    }
     ctx.restore();
-  } else if (orn.back === 'silkBlossom') {
-    // 花木兰/穆桂英：敦煌飞天彩帛仙带 + 漫天旋转飞花
-    const sw = Math.sin(time * 3.2) * 9;
+  } else if (theme === 'thunderWing') {
+    // 4. 九幽魔雷 / 紫电鬼神：幽冥魔雾 + 锯齿裂空高频跳动紫电弧！
     ctx.save();
-    ctx.globalAlpha = 0.86 * intensity;
+    const mg = ctx.createRadialGradient(0, -14, 10, 0, -14, 66);
+    mg.addColorStop(0, `${glow}44`);
+    mg.addColorStop(0.6, 'rgba(92, 24, 152, 0.24)');
+    mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(0, -14, 66, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 暗紫光翼底影
+    ctx.globalAlpha = 0.78 * intensity;
+    for (const side of [-1, 1]) {
+      const fl = Math.sin(time * 4.5 + side) * 5;
+      ctx.fillStyle = 'rgba(138, 52, 232, 0.52)';
+      ctx.beginPath();
+      ctx.moveTo(side * 12, -16);
+      ctx.quadraticCurveTo(side * 44, -40 + fl, side * 58, -18 + fl);
+      ctx.quadraticCurveTo(side * 36, -6, side * 12, 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 动态高频锯齿雷电弧
+    const seed = Math.floor(time * 12);
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 12;
+    const boltCount = isUlt ? 6 : 4;
+    for (let b = 0; b < boltCount; b++) {
+      const side = b % 2 === 0 ? -1 : 1;
+      const baseY = -36 + (b * 13);
+      ctx.strokeStyle = b % 2 === 0 ? '#FFF0FF' : glow;
+      ctx.lineWidth = b % 2 === 0 ? 1.8 : 2.4;
+      ctx.beginPath();
+      let px = side * 14, py = baseY;
+      ctx.moveTo(px, py);
+      for (let s = 1; s <= 4; s++) {
+        const jx = Math.sin(seed * 3.7 + b * 7.1 + s * 5.3) * 8;
+        const jy = Math.cos(seed * 2.9 + b * 4.3 + s * 6.1) * 9;
+        px = side * (14 + s * 11) + jx;
+        py = baseY - s * 3 + jy;
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (theme === 'phoenixSilk') {
+    // 5. 霓裳金凰 / 朱雀玄凰：华丽凤凰羽翼扇动 + 敦煌飞天飘带
+    ctx.save();
+    const sw = Math.sin(time * 3.2) * 8;
+    ctx.globalAlpha = 0.90 * intensity;
+    // 凤凰/朱雀层叠尾羽翼
+    for (const side of [-1, 1]) {
+      for (let f = 0; f < (isUlt ? 4 : 3); f++) {
+        const wingAngle = Math.sin(time * 3.4 - f * 0.4) * 5;
+        const fg = ctx.createLinearGradient(side * 8, -12, side * 58, -32 + f * 14);
+        fg.addColorStop(0, accent);
+        fg.addColorStop(0.55, glow);
+        fg.addColorStop(1, 'rgba(255, 210, 150, 0.12)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.moveTo(side * 8, -10 + f * 7);
+        ctx.quadraticCurveTo(side * (38 + f * 4), -40 + f * 12 + wingAngle, side * (60 - f * 6), -24 + f * 16 + wingAngle);
+        ctx.quadraticCurveTo(side * 34, -8 + f * 9, side * 8, -2 + f * 7);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // 敦煌飞天霓裳彩帛（拱起环绕肩头）
     ctx.strokeStyle = glow;
-    ctx.lineWidth = isUlt ? 4.4 : 3.0;
+    ctx.lineWidth = isUlt ? 4.4 : 3.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-24, -18);
-    ctx.bezierCurveTo(-52, -46 + sw, 48, -56 - sw, 26, -16);
+    ctx.moveTo(-36, 12 + sw * 0.5);
+    ctx.bezierCurveTo(-56, -46 + sw, 56, -54 - sw, 36, 12 - sw * 0.5);
     ctx.stroke();
-    for (let p = 0; p < (isUlt ? 6 : 3); p++) {
-      const a = time * 1.4 + p * (Math.PI * 2 / (isUlt ? 6 : 3));
-      const px = Math.cos(a) * 44;
-      const py = -14 + Math.sin(a) * 34;
-      ctx.fillStyle = p % 2 === 0 ? '#FFA6C2' : '#FFF0D8';
+    ctx.strokeStyle = '#FFF7DE';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  } else if (theme === 'baguaStar') {
+    // 6. 星辰八卦 / 太初星相：多层透视旋转星盘 + 二十八宿连星阵纹
+    ctx.save();
+    ctx.translate(0, -14);
+    ctx.globalAlpha = 0.88 * intensity;
+    const rOut = isUlt ? 56 : 46;
+    const rIn = rOut * 0.66;
+    // 外圈星轨正转
+    ctx.save();
+    ctx.rotate(time * 0.35);
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, rOut, 0, Math.PI * 2);
+    ctx.stroke();
+    // 八卦卦象短横
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.ellipse(px, py, 4.2, 2.2, a, 0, Math.PI * 2);
+      ctx.moveTo(-7, -rOut + 5); ctx.lineTo(7, -rOut + 5);
+      ctx.moveTo(-6, -rOut + 10); ctx.lineTo(i % 2 === 0 ? 6 : -1.5, -rOut + 10);
+      if (i % 2 !== 0) { ctx.moveTo(1.5, -rOut + 10); ctx.lineTo(6, -rOut + 10); }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    // 内圈星宿反转连线
+    ctx.save();
+    ctx.rotate(-time * 0.52);
+    ctx.strokeStyle = 'rgba(255, 240, 175, 0.58)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7;
+      const sx = Math.cos(a) * rIn, sy = Math.sin(a) * rIn;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7;
+      ctx.fillStyle = i % 2 === 0 ? '#FFFCE0' : glow;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * rIn, Math.sin(a) * rIn, 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
-  } else if (orn.back === 'swordHalo') {
-    // 白起/辛弃疾：背后悬浮六柄血狱/星河古剑法阵
-    const count = isUlt ? 6 : 4;
+    ctx.restore();
+  } else if (theme === 'moonSword') {
+    // 7. 醉月青莲 / 御剑剑仙：清冷满月高悬 + 悬浮光影飞剑绕身游飞！
     ctx.save();
-    ctx.globalAlpha = 0.86 * intensity;
+    ctx.translate(0, -16);
+    const moonG = ctx.createRadialGradient(0, -6, 6, 0, -6, 52);
+    moonG.addColorStop(0, 'rgba(235, 250, 255, 0.52)');
+    moonG.addColorStop(0.55, `${glow}36`);
+    moonG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = moonG;
+    ctx.beginPath();
+    ctx.arc(0, -6, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    const count = isUlt ? 8 : 5;
+    ctx.globalAlpha = 0.90 * intensity;
     for (let i = 0; i < count; i++) {
-      const a = time * 0.8 + i * (Math.PI * 2 / count);
-      const sx = Math.cos(a) * 44;
-      const sy = -14 + Math.sin(a) * 36;
+      const a = time * 0.95 + i * (Math.PI * 2 / count);
+      const sx = Math.cos(a) * 50;
+      const sy = Math.sin(a) * 38;
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(a + Math.PI * 0.5);
-      ctx.fillStyle = glow;
-      ctx.strokeStyle = '#FFF5D8';
-      ctx.lineWidth = 1.1;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#EAFBFF';
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(0, -14); ctx.lineTo(3.2, 6); ctx.lineTo(0, 11); ctx.lineTo(-3.2, 6);
+      ctx.moveTo(0, -16); ctx.lineTo(3.4, 6); ctx.lineTo(0, 12); ctx.lineTo(-3.4, 6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
     ctx.restore();
-  } else {
-    // 韩信八卦轮 / 戚继光海浪金轮 / 薛仁贵冰晶雪莲轮 / 李存孝虎煞环 / 霍去病秦琼李广万丈金阳轮
+  } else if (theme === 'warBanner') {
+    // 8. 丹心忠魂 / 满江红大纛：猎猎双展大帅战旗 + 残阳烽火光晕
+    const wave = Math.sin(time * 5.6) * 8;
+    const wave2 = Math.cos(time * 4.4) * 5;
     ctx.save();
-    ctx.translate(0, -14);
-    ctx.rotate(time * (isUlt ? 0.65 : 0.35));
-    ctx.globalAlpha = 0.78 * intensity;
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = isUlt ? 2.6 : 1.8;
+    ctx.globalAlpha = 0.95 * Math.min(1, intensity + 0.16);
+    // 背后残阳战光
+    const sg = ctx.createRadialGradient(0, -18, 6, 0, -18, 56);
+    sg.addColorStop(0, `${glow}40`);
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.arc(0, 0, isUlt ? 46 : 38, 0, Math.PI * 2);
+    ctx.arc(0, -18, 56, 0, Math.PI * 2);
+    ctx.fill();
+    // 旗杆 + 缨枪顶
+    ctx.strokeStyle = '#7A4F26';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, 24); ctx.lineTo(-32, -74);
     ctx.stroke();
-    const spokes = orn.back === 'baguaWheel' ? 8 : 6;
-    for (let s = 0; s < spokes; s++) {
-      const a = s * (Math.PI * 2 / spokes);
+    ctx.fillStyle = '#FFE488';
+    ctx.beginPath();
+    ctx.moveTo(-32, -82); ctx.lineTo(-28, -72); ctx.lineTo(-36, -72);
+    ctx.closePath();
+    ctx.fill();
+    // 猎猎翻卷大帅旗
+    ctx.fillStyle = pal.secondary || pal.primary || '#9E221E';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-31, -70);
+    ctx.quadraticCurveTo(-52, -74 + wave * 0.5, -70, -58 + wave);
+    ctx.quadraticCurveTo(-64 + wave2 * 0.4, -40 + wave * 0.85, -62, -24 + wave * 0.75);
+    ctx.quadraticCurveTo(-44, -34 + wave * 0.4, -23, -28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE892';
+    ctx.font = '900 17px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(orn.flag || '忠', -46, -48 + wave * 0.5);
+    ctx.restore();
+  } else if (theme === 'bloodAsura') {
+    // 9. 血玉杀神 / 焚天修罗：猩红血月当空 + 暗红杀气剑意裂空脉冲！
+    ctx.save();
+    ctx.translate(0, -16);
+    const pulse = 1 + Math.sin(time * 4.2) * 0.08;
+    const bm = ctx.createRadialGradient(0, -8, 6, 0, -8, 56 * pulse);
+    bm.addColorStop(0, 'rgba(255, 68, 86, 0.78)');
+    bm.addColorStop(0.48, 'rgba(176, 18, 36, 0.46)');
+    bm.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bm;
+    ctx.beginPath();
+    ctx.arc(0, -8, 56 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    // 修罗裂空杀气环
+    ctx.globalAlpha = 0.86 * intensity;
+    ctx.strokeStyle = '#FF4258';
+    ctx.lineWidth = isUlt ? 2.6 : 1.8;
+    for (let k = 0; k < (isUlt ? 8 : 5); k++) {
+      const a = time * 0.8 + (k * Math.PI * 2) / (isUlt ? 8 : 5);
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 28, Math.sin(a) * 28);
-      ctx.lineTo(Math.cos(a) * (isUlt ? 54 : 44), Math.sin(a) * (isUlt ? 54 : 44));
+      ctx.moveTo(Math.cos(a) * 32, Math.sin(a) * 32 - 6);
+      ctx.lineTo(Math.cos(a + 0.16) * 58, Math.sin(a + 0.16) * 58 - 6);
       ctx.stroke();
     }
     ctx.restore();
+  } else if (theme === 'desertWolf') {
+    // 10. 瀚海天狼 / 烈日封禅：万丈金轮日耀 + 啸月狼影/大漠疾风环
+    ctx.save();
+    ctx.translate(0, -14);
+    const sunG = ctx.createRadialGradient(0, 0, 8, 0, 0, 62);
+    sunG.addColorStop(0, `${accent}72`);
+    sunG.addColorStop(0.55, `${glow}32`);
+    sunG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sunG;
+    ctx.beginPath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(time * 0.42);
+    ctx.globalAlpha = 0.85 * intensity;
+    const rays = isUlt ? 12 : 8;
+    for (let i = 0; i < rays; i++) {
+      const a = (i * Math.PI * 2) / rays;
+      ctx.fillStyle = i % 2 === 0 ? accent : glow;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.08) * 30, Math.sin(a - 0.08) * 30);
+      ctx.lineTo(Math.cos(a) * (isUlt ? 58 : 48), Math.sin(a) * (isUlt ? 58 : 48));
+      ctx.lineTo(Math.cos(a + 0.08) * 30, Math.sin(a + 0.08) * 30);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (theme === 'inkWave') {
+    // 11. 水墨江涛 / 靖海玄浪：国画泼墨惊涛翻卷 + 鎏金波峰
+    ctx.save();
+    ctx.globalAlpha = 0.88 * intensity;
+    for (let w = 0; w < 3; w++) {
+      const ph = time * (2.6 + w * 0.7) + w * 2.1;
+      ctx.strokeStyle = w === 0 ? glow : (w === 1 ? accent : 'rgba(220, 245, 255, 0.72)');
+      ctx.lineWidth = (isUlt ? 5.2 : 3.8) - w * 0.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let x = -58; x <= 58; x += 10) {
+        const wy = 4 - w * 14 + Math.sin(x * 0.09 + ph) * 10;
+        if (x === -58) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+    // 背后水墨大圆晕
+    ctx.strokeStyle = `${glow}88`;
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.arc(0, -14, 46, -Math.PI * 0.82 + Math.sin(time) * 0.15, Math.PI * 0.65);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    // 12. 门神祥云 / 护国宝光（gateCloud）：祥云瑞环 + 金色灵纹护盾光晕
+    ctx.save();
+    ctx.translate(0, -14);
+    ctx.globalAlpha = 0.86 * intensity;
+    const cg = ctx.createRadialGradient(0, 0, 8, 0, 0, 58);
+    cg.addColorStop(0, `${accent}52`);
+    cg.addColorStop(0.65, `${glow}24`);
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(time * 0.30);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = isUlt ? 2.6 : 1.9;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.stroke();
+    // 6 朵传统鎏金祥云环绕旋转
+    for (let c = 0; c < 6; c++) {
+      const a = (c * Math.PI) / 3;
+      const ux = Math.cos(a) * 44, uy = Math.sin(a) * 44;
+      ctx.fillStyle = c % 2 === 0 ? accent : glow;
+      ctx.beginPath();
+      ctx.arc(ux, uy, 6.2, 0, Math.PI * 2);
+      ctx.arc(ux + 5, uy + 2, 4.4, 0, Math.PI * 2);
+      ctx.arc(ux - 5, uy + 2, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
+  ctx.restore();
+}
+
+// 12 套国漫皮肤「前景立体穿梭动态特效」：在立绘与实战人物身前掠过（龙尾光弧 / 火星 / 飘雪 / 紫电 / 飞花金羽 / 御剑 / 星芒 / 墨箔），真正形成 3D 环绕感！
+function drawSkinForegroundFx(ctx, id, pal, time, scale = 1, cx = 0, cy = -44) {
+  const skinIdx = pal && pal._skinIdx ? pal._skinIdx : 0;
+  if (skinIdx <= 0) return;
+  const orn = pal._ornament || { back: 'gateCloud' };
+  const theme = pal._skinTheme || orn.back || 'gateCloud';
+  const accent = pal.accent || '#FFE084';
+  const glow = pal.glow || accent;
+  const isUlt = skinIdx >= 3;
+  const count = isUlt ? 9 : skinIdx === 2 ? 6 : 4;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  if (theme === 'jadeDragon' || theme === 'goldDragon') {
+    // 游龙灵光弧从身前斜向绕出 + 升腾龙灵珠点
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const sw = Math.sin(time * 2.8) * 10;
+    const lg = ctx.createLinearGradient(-48, 22, 48, -14);
+    lg.addColorStop(0, 'rgba(0,0,0,0)');
+    lg.addColorStop(0.5, `${glow}CC`);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = isUlt ? 4.2 : 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-46, 26 + sw * 0.4);
+    ctx.quadraticCurveTo(0, 6 - sw, 48, -12 + sw * 0.5);
+    ctx.stroke();
+    for (let i = 0; i < count; i++) {
+      const p = ((time * 0.72 + i / count) % 1);
+      const px = -42 + p * 84;
+      const py = 30 - p * 62 + Math.sin(time * 4 + i) * 7;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85;
+      ctx.fillStyle = i % 2 === 0 ? '#FFFBE0' : glow;
+      ctx.beginPath();
+      ctx.arc(px, py, isUlt ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (theme === 'flameWings' || theme === 'bloodAsura' || theme === 'warBanner') {
+    // 逆风飞溅的炽热熔岩火星 / 猩红血焰余烬
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < count + 2; i++) {
+      const ph = ((time * (0.85 + (i % 3) * 0.25) + i * 0.23) % 1);
+      const px = -44 + ((i * 29 + ph * 56) % 88);
+      const py = 44 - ph * 96;
+      const al = Math.sin(ph * Math.PI);
+      ctx.globalAlpha = al * 0.92;
+      ctx.fillStyle = i % 2 === 0 ? '#FFE888' : (theme === 'bloodAsura' ? '#FF3858' : '#FF6828');
+      ctx.beginPath();
+      ctx.ellipse(px, py, isUlt ? 3.2 : 2.3, 1.3, -0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (theme === 'frostSnow') {
+    // 凛冽斜飞的晶莹六角雪花与冰屑
+    ctx.save();
+    for (let i = 0; i < count + 3; i++) {
+      const ph = ((time * (0.55 + (i % 3) * 0.18) + i * 0.19) % 1);
+      const px = 48 - ph * 96 + Math.sin(time * 2.5 + i) * 6;
+      const py = -44 + ph * 88;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.90;
+      ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#A8E8FF';
+      ctx.beginPath();
+      ctx.arc(px, py, 1.4 + (i % 3) * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (theme === 'thunderWing') {
+    // 身前瞬间跳动的细锐裂空紫电弧
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const seed = Math.floor(time * 14);
+    ctx.strokeStyle = '#F6D0FF';
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 8;
+    ctx.lineWidth = 1.6;
+    for (let b = 0; b < (isUlt ? 3 : 2); b++) {
+      const sx = -32 + ((seed * 17 + b * 37) % 64);
+      const sy = -28 + ((seed * 13 + b * 29) % 52);
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + Math.sin(seed + b) * 14, sy + 9);
+      ctx.lineTo(sx - Math.cos(seed + b * 2) * 10, sy + 18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (theme === 'phoenixSilk') {
+    // 漫天旋舞的飞花花瓣与鎏金凤羽
+    ctx.save();
+    for (let i = 0; i < count + 2; i++) {
+      const ph = ((time * 0.48 + i * 0.17) % 1);
+      const px = -46 + ph * 92;
+      const py = -34 + Math.sin(ph * Math.PI * 2 + i) * 26 + ph * 34;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(time * 2.6 + i);
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.90;
+      ctx.fillStyle = i % 2 === 0 ? '#FFB8DA' : accent;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.2, 1.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (theme === 'moonSword') {
+    // 身前斜掠的一道青莲寒芒剑气 + 飘零青莲瓣
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const cyc = (time * 0.62) % 1;
+    if (cyc < 0.45) {
+      const sp = cyc / 0.45;
+      ctx.globalAlpha = Math.sin(sp * Math.PI) * 0.82;
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-44 + sp * 30, 26 - sp * 46);
+      ctx.lineTo(14 + sp * 34, -14 - sp * 28);
+      ctx.stroke();
+    }
+    for (let i = 0; i < count; i++) {
+      const a = time * 1.1 + i * (Math.PI * 2 / count);
+      const z = Math.sin(a);
+      if (z <= 0) continue; // 仅绘制环绕到身前的一半轨道，营造真 3D 穿梭感！
+      const sx = Math.cos(a) * 44;
+      const sy = 4 + Math.sin(a * 2) * 14;
+      ctx.globalAlpha = z * 0.88;
+      ctx.fillStyle = '#E8FFFF';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 6, 1.7, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else {
+    // 八卦星盘 / 烈日天狼 / 泼墨惊涛 / 门神祥云：前景飘浮鎏金星尘与灵光斜掠
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < count; i++) {
+      const ph = ((time * 0.52 + i * (1 / count)) % 1);
+      const px = -42 + ((i * 31 + ph * 44) % 84);
+      const py = 36 - ph * 82 + Math.sin(time * 3 + i) * 5;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
+      ctx.fillStyle = i % 2 === 0 ? accent : glow;
+      ctx.beginPath();
+      ctx.arc(px, py, isUlt ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   ctx.restore();
 }
 
@@ -970,6 +1466,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let headTilt = 0;
   let weaponAngle = -0.35;
   let weaponExtend = 0;
+  let weaponSpin = 0;
+  let gripSlide = 0;
   let crouch = 0;
   let offArmAngle = null;
   let offArmShiftX = 0;
@@ -1821,7 +2319,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
 
   const ink = isGhost ? pal.glow : pal.ink;
-  const sway = f.sway * 18;
+  const rawSway = Number.isFinite(f.sway) ? f.sway : (Number.isFinite(f.capeSway) ? f.capeSway : 0);
+  const sway = rawSway * 18;
 
   // 1. Flowing back cape / cloak / sash behind character
   if (!isGhost) {
@@ -2135,26 +2634,24 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let frontUpperAng = frontAng - (isShortSword ? 0.18 : 0.34);
   let frontElbow = isShortSword ? 0.62 : 0.44;
   let wristTwist = idleWristWave + swordNaturalTilt;
-  let weaponSpin = 0;
-  let gripSlide = 0;
 
   if (f.state === "idle" || f.state === "walk") {
     const walkWave = f.state === "walk" ? Math.sin(f.animPhase * 1.1) * 0.10 : 0;
     if (id === "xiangyu" || id === "lvbu" || id === "changyuchun") {
-      // 单手神力派：霸气单手扛肩/斜拎重戟于肩后，解放胸前展现霸主气场
-      frontUpperAng = -0.35 + walkWave;
-      frontElbow = -0.92;
-      wristTwist = -0.68 + idleWristWave * 0.6;
+      // 单手神力派：霸气斜扛重戟/重枪于肩侧 38° 昂首蓄势，整把刃头醒目不冲出上沿
+      frontUpperAng = -0.18 + walkWave;
+      frontElbow = -0.78;
+      wristTwist = -0.42 + idleWristWave * 0.55;
     } else if (id === "guanyu") {
-      // 关羽武圣：单手斜立青龙偃月刀于身前外侧，左手清晰扶须不遮挡！
-      frontUpperAng = 0.28 + walkWave;
-      frontElbow = -0.65;
-      wristTwist = -0.82 + idleWristWave * 0.5;
+      // 关羽武圣：右手斜倚 42° 霸气按提青龙偃月刀于身前外侧（青龙刀头完整醒目显露于肩上，绝不直戳天花板！），左手从容扶须
+      frontUpperAng = 0.42 + walkWave;
+      frontElbow = -0.68;
+      wristTwist = -0.44 + idleWristWave * 0.45;
     } else if (id === "zhaokuangyin") {
       // 赵匡胤：单手斜垂盘龙金棍于身侧，左手前抬太祖长拳起手
-      frontUpperAng = 0.42 + walkWave;
-      frontElbow = 0.26;
-      wristTwist = 0.32 + idleWristWave * 0.6;
+      frontUpperAng = 0.44 + walkWave;
+      frontElbow = 0.24;
+      wristTwist = 0.26 + idleWristWave * 0.55;
     } else if (f.state === "walk") {
       frontUpperAng = frontAng - 0.32 + walkWave;
       frontElbow = (isShortSword ? 0.68 : 0.56) - walkWave * 1.2;
@@ -2913,6 +3410,11 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, kickGlowColor);
   }
 
+  // 7. 高阶皮肤专属前景立体穿梭特效（游龙光弧/火星/飞雪/紫电/飞花/剑气与宝阁立绘100%一致！）
+  if (!isGhost && pal && pal._skinIdx >= 1) {
+    drawSkinForegroundFx(ctx, id, pal, time, 0.96, 0, -50);
+  }
+
   ctx.restore(); // fighter root
 }
 
@@ -3029,7 +3531,13 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = nul
 }
 
 function drawBackCape(ctx, id, pal, crouch, bobY, sway, time) {
-  const wave = Math.sin(time * 5.2) * 8 + sway * 1.4;
+  const safeT = Number.isFinite(time) ? time : 0;
+  const safeSway = Number.isFinite(sway) ? sway : 0;
+  const safeCrouch = Number.isFinite(crouch) ? crouch : 0;
+  const safeBob = Number.isFinite(bobY) ? bobY : 0;
+  crouch = safeCrouch;
+  bobY = safeBob;
+  const wave = Math.sin(safeT * 5.2) * 8 + safeSway * 1.4;
   ctx.save();
   if (id === 'xiangyu') {
     // Huge sweeping crimson霸王 cloak
@@ -4201,12 +4709,12 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
     pal = { ...pal, accent: weaponSkin.blade || pal.accent, glow: weaponSkin.edge || pal.glow };
   }
   ctx.save();
-  ctx.translate(22 + extend * 0.55, 0);
-  // 全冷兵器统一修长锋利比例（收束卡通膨胀刀头与粗黑塑料感）
-  ctx.scale(1.04, 0.76);
+  ctx.translate(20 + extend * 0.55, 0);
+  // 恢复厚重威严的古代冷兵器真实比例（彻底告别纵向压扁成细筷子的观感！）
+  ctx.scale(0.96, 1.04);
   if (hasWSkin) {
     ctx.shadowColor = weaponSkin.edge || weaponSkin.aura || '#FFE28A';
-    ctx.shadowBlur = weaponSkin.idx >= 2 ? 14 : 9;
+    ctx.shadowBlur = weaponSkin.idx >= 2 ? 15 : 10;
   }
 
   if (id === 'xiangyu') {
@@ -4301,64 +4809,65 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
     ctx.closePath();
     ctx.fill();
   } else if (id === 'guanyu') {
-    // 青龙偃月刀: 修长玄铁青龙重刀，古铜龙首吞口 + 精钢寒锋偃月弧刃 + 暗红丝穗（告别卡通大气球刀头！）
+    // 青龙偃月刀: 浑厚玄铁青龙重刀，鎏金缠丝握柄 + 古铜龙首吞口 + 霸气寒锋偃月弧刃
     ctx.fillStyle = pal.accent;
     ctx.strokeStyle = '#111C16';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(-64, 0, 7, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(-52, 0, 8, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Dark-jade iron shaft with gilded grip rings
-    const shG = ctx.createLinearGradient(-58, -4, -58, 4);
+    // 厚实玄青铁杆 + 鎏金缠丝握柄环
+    const shG = ctx.createLinearGradient(-46, -5, -46, 5);
     shG.addColorStop(0, '#121E18');
-    shG.addColorStop(0.5, '#2A4236');
-    shG.addColorStop(1, '#0F1813');
+    shG.addColorStop(0.5, '#345244');
+    shG.addColorStop(1, '#0D1611');
     ctx.fillStyle = shG;
-    ctx.fillRect(-58, -3.8, 154, 7.6);
-    ctx.strokeRect(-58, -3.8, 154, 7.6);
-    ctx.fillStyle = '#CFA24E';
-    ctx.fillRect(-26, -4.6, 5.5, 9.2);
-    ctx.fillRect(30, -4.6, 5.5, 9.2);
+    ctx.fillRect(-46, -4.6, 128, 9.2);
+    ctx.strokeRect(-46, -4.6, 128, 9.2);
+    ctx.fillStyle = '#E0B45A';
+    ctx.fillRect(-20, -5.5, 6.5, 11);
+    ctx.fillRect(14, -5.5, 6.5, 11);
+    ctx.fillRect(54, -5.5, 6.5, 11);
 
-    // Sculpted gilded dragon-head collar (青龙鎏金吞口)
-    const drG = ctx.createLinearGradient(82, -10, 110, 10);
+    // 精雕鎏金青龙吞口
+    const drG = ctx.createLinearGradient(68, -12, 98, 12);
     drG.addColorStop(0, '#8A6420');
-    drG.addColorStop(0.5, '#E4BE68');
+    drG.addColorStop(0.5, '#F0CA72');
     drG.addColorStop(1, '#684A16');
     ctx.fillStyle = drG;
     ctx.beginPath();
-    ctx.moveTo(82, -8.5);
-    ctx.lineTo(104, -10.5);
-    ctx.lineTo(112, -2);
-    ctx.lineTo(106, 8.5);
-    ctx.lineTo(82, 8.5);
+    ctx.moveTo(68, -10);
+    ctx.lineTo(90, -13);
+    ctx.lineTo(100, -2);
+    ctx.lineTo(92, 10.5);
+    ctx.lineTo(68, 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#38D49E';
+    ctx.fillStyle = '#44FFB8';
     ctx.beginPath();
-    ctx.arc(95, -4, 2.2, 0, Math.PI * 2);
+    ctx.arc(82, -4.5, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sleek forged-steel crescent guandao blade (修长凌厉玄青锻钢刀身 + 刀背倒钩 + 寒锋刃口)
-    const bg = ctx.createLinearGradient(100, -22, 178, 18);
-    bg.addColorStop(0, '#263C34');
-    bg.addColorStop(0.45, '#6C8F82');
-    bg.addColorStop(0.78, '#D2E6DE');
-    bg.addColorStop(1, '#F6FFFB');
+    // 霸气宽厚青龙偃月弧刃 + 龙爪倒钩 + 寒锋血槽
+    const bg = ctx.createLinearGradient(88, -28, 166, 22);
+    bg.addColorStop(0, '#223830');
+    bg.addColorStop(0.42, '#6A9284');
+    bg.addColorStop(0.76, '#D8EEE6');
+    bg.addColorStop(1, '#F8FFFD');
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.moveTo(102, -7.5);
-    ctx.quadraticCurveTo(132, -23, 156, -17); // sleek curved back spine
-    ctx.lineTo(148, -10); // sharp dragon-claw rear hook
-    ctx.quadraticCurveTo(168, -7, 182, 5); // razor curved tip
-    ctx.quadraticCurveTo(144, 18, 102, 7.5); // sweeping razor belly edge
+    ctx.moveTo(88, -9.5);
+    ctx.quadraticCurveTo(118, -30, 144, -22);
+    ctx.lineTo(136, -12.5);
+    ctx.quadraticCurveTo(156, -8, 168, 7);
+    ctx.quadraticCurveTo(130, 23, 88, 9.5);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#111C16';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // Blood groove & luminous cold-steel edge gleam (血槽暗纹 + 寒锋线)
@@ -6906,63 +7415,137 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   const skinIdx = general.skinIdx || rawPal._skinIdx || 0;
   const isUltimate = !!(general.isUltimate || skinIdx === 3);
 
-  // 优先渲染带护脸精准皮肤换装的精品国潮水墨重彩写实名将原画（与实战皮肤配色、背饰、神环 100% 统一！）
+  // 优先渲染带护脸主题重塑的国漫动态立绘（4层 Live2D 呼吸微动 + 扫刃流光 + 点睛眸光 + 12套前后双景深皮肤动画！）
   const artImg = !backView ? _getSkinnedHeroArt(id, rawPal, skinIdx) : null;
   if (artImg) {
-    const breathY = Math.sin(time * 2.1) * 2.4;
-    const breathScale = 1 + Math.sin(time * 1.8) * 0.008;
-    const drawW = 152 * scale * breathScale;
-    const drawH = 202 * scale * breathScale;
+    const iw = artImg.naturalWidth || artImg.width || 336;
+    const ih = artImg.naturalHeight || artImg.height || 448;
+    const safeT = Number.isFinite(time) ? time : 0;
+    const breathPhase = safeT * 2.15;
+    const breathY = Math.sin(breathPhase) * 2.2;
+    const drawW = 152 * scale;
+    const drawH = 202 * scale;
+    const topY = -drawH * 0.52;
+    const glow = rawPal.glow || rawPal.accent || '#FFE084';
+    const eyeCol = rawPal._eyeGlow || glow;
+
     ctx.save();
     ctx.translate(cx, cy - 26 * scale + breathY);
     ctx.scale(facing, 1);
 
+    // Layer 1: 后景神环与 12 套单皮肤专属主题大意象（与实战 100% 同步！）
     if (isUltimate) {
-      drawUltimateAura(ctx, rawPal, time, scale * 1.16, 0, -4 * scale);
+      drawUltimateAura(ctx, rawPal, safeT, scale * 1.18, 0, -6 * scale);
     }
-    // 皮肤专属动态背饰（青龙/五爪金龙/赤焰神翼/紫雷魔翼/大帅旗/敦煌彩帛/六剑法阵/八卦轮）与实战 100% 一致！
     if (skinIdx >= 1) {
-      drawSkinBackOrnament(ctx, id, rawPal, time, scale * 1.25, 0, -8 * scale);
+      drawSkinBackOrnament(ctx, id, rawPal, safeT, scale * 1.28, 0, -10 * scale);
     }
 
-    // 居中高清皮肤换装原画（面部真实写实，铠甲战袍按皮肤真容重彩绘制）
+    // Layer 2: 国漫 Live2D 分层弹性呼吸微动（头肩轻抬、胸甲起伏、衣摆随风微荡，告别死板方图平移！）
+    ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(artImg, -drawW * 0.5, -drawH * 0.52, drawW, drawH);
+    const strips = 14;
+    const srcStripH = ih / strips;
+    const dstStripH = drawH / strips;
+    const swayAmp = (skinIdx >= 1 ? 2.4 : 1.5) * scale;
+    for (let s = 0; s < strips; s++) {
+      const frac = s / (strips - 1); // 0=头顶, 0.35=脸/肩, 0.65=胸甲, 1.0=战袍下摆
+      // 头部保持稳重微昂、胸腔呼吸外扩、下摆随风摇曳
+      const chestFactor = Math.exp(-Math.pow((frac - 0.58) / 0.24, 2));
+      const hemFactor = Math.max(0, (frac - 0.45) / 0.55);
+      const sxScale = 1 + Math.sin(breathPhase) * 0.015 * chestFactor + Math.sin(safeT * 1.6 + frac * 2.2) * 0.008 * hemFactor;
+      const dxShift = Math.sin(safeT * 2.4 - frac * 2.6) * swayAmp * hemFactor * hemFactor
+        + Math.sin(safeT * 1.35) * (0.8 * scale) * (1 - frac);
+      const dyLift = Math.sin(breathPhase - frac * 0.65) * (1.4 * scale) * (1 - frac * 0.5);
+      const sy = Math.min(ih - 1, Math.floor(s * srcStripH));
+      const sh = Math.max(1, Math.min(ih - sy, Math.ceil(srcStripH + 1)));
+      const sw = drawW * sxScale;
+      ctx.drawImage(
+        artImg,
+        0, sy, iw, sh,
+        -sw * 0.5 + dxShift, topY + s * dstStripH + dyLift, sw, dstStripH + 1.2
+      );
+    }
 
     // 底部柔和渐隐融合进展示台暗影，避免生硬矩形下边缘
     const fadeBot = ctx.createLinearGradient(0, drawH * 0.16, 0, drawH * 0.48);
     fadeBot.addColorStop(0, 'rgba(14, 10, 8, 0)');
-    fadeBot.addColorStop(1, 'rgba(14, 10, 8, 0.88)');
+    fadeBot.addColorStop(1, 'rgba(14, 10, 8, 0.90)');
     ctx.fillStyle = fadeBot;
-    ctx.fillRect(-drawW * 0.52, drawH * 0.14, drawW * 1.04, drawH * 0.36);
+    ctx.fillRect(-drawW * 0.54, drawH * 0.14, drawW * 1.08, drawH * 0.36);
 
-    // 高阶皮肤同步渲染专属金属氛围光与浮动神纹微尘
+    // Layer 3: 周期性斜向扫刃金属流光（原皮淡金、高阶皮肤按主题寒霜/熔岩/紫电/青龙流光掠过战甲与神兵！）
+    const sheenPeriod = skinIdx >= 2 ? 2.8 : 3.6;
+    const sheenP = (safeT % sheenPeriod) / sheenPeriod;
+    if (sheenP < 0.42) {
+      const sp = sheenP / 0.42;
+      const sweepX = -drawW * 0.72 + sp * (drawW * 1.44);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.48, topY + 2, drawW * 0.96, drawH * 0.92);
+      ctx.clip();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = Math.sin(sp * Math.PI) * (skinIdx >= 3 ? 0.52 : skinIdx >= 1 ? 0.38 : 0.20);
+      ctx.translate(sweepX, -drawH * 0.04);
+      ctx.rotate(-0.42);
+      const shG = ctx.createLinearGradient(-drawW * 0.18, 0, drawW * 0.18, 0);
+      shG.addColorStop(0, 'rgba(255,255,255,0)');
+      shG.addColorStop(0.5, skinIdx >= 1 ? glow : '#FFE8A4');
+      shG.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shG;
+      ctx.fillRect(-drawW * 0.18, -drawH * 0.75, drawW * 0.36, drawH * 1.5);
+      ctx.restore();
+    }
+
+    // 高阶皮肤专属边缘主题光晕 + 精准双眸点睛燃芒（绝不糊脸，只点神采！）
     if (skinIdx >= 1) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const glow = rawPal.glow || '#FFE084';
-      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.14, 0, 0, drawW * 0.64);
+      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.16, 0, 0, drawW * 0.62);
       sg.addColorStop(0, 'rgba(0,0,0,0)');
-      sg.addColorStop(0.72, `${glow}24`);
-      sg.addColorStop(1, `${glow}52`);
+      sg.addColorStop(0.72, `${glow}22`);
+      sg.addColorStop(1, `${glow}54`);
       ctx.fillStyle = sg;
-      ctx.fillRect(-drawW * 0.5, -drawH * 0.52, drawW, drawH);
-      // 2/3阶高阶皮肤在肩甲与头冠处点缀柔和流光星芒
+      ctx.fillRect(-drawW * 0.5, topY, drawW, drawH);
+
+      // 2/3阶皮肤：基于 HERO_FACE_FOCUS 的极克制双眸国漫微芒脉冲
       if (skinIdx >= 2) {
-        const sparkCount = isUltimate ? 8 : 4;
-        for (let k = 0; k < sparkCount; k++) {
-          const ang = time * 1.3 + k * (Math.PI * 2 / sparkCount);
-          const sx = Math.cos(ang) * drawW * 0.36;
-          const sy = -drawH * 0.12 + Math.sin(ang * 1.4) * drawH * 0.28;
-          ctx.fillStyle = k % 2 === 0 ? '#FFF6CE' : glow;
-          ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(time * 3 + k));
+        const focus = HERO_FACE_FOCUS[id] || { cx: 0.5, cy: 0.32, span: 0.42 };
+        const exCenter = (focus.cx - 0.5) * drawW;
+        const eyCenter = topY + (focus.cy - 0.015) * drawH + Math.sin(breathPhase) * (0.9 * scale);
+        const eyeHalfGap = drawW * focus.span * 0.135;
+        const glint = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(safeT * 3.1), 2);
+        ctx.globalAlpha = glint * (isUltimate ? 0.85 : 0.62);
+        for (const dir of [-1, 1]) {
+          const ex = exCenter + dir * eyeHalfGap;
+          const eg = ctx.createRadialGradient(ex, eyCenter, 0.4, ex, eyCenter, (isUltimate ? 7.2 : 5.2) * scale);
+          eg.addColorStop(0, '#FFFFFF');
+          eg.addColorStop(0.35, eyeCol);
+          eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eg;
           ctx.beginPath();
-          ctx.arc(sx, sy, (isUltimate ? 2.6 : 1.9) * scale, 0, Math.PI * 2);
+          ctx.arc(ex, eyCenter, (isUltimate ? 7.2 : 5.2) * scale, 0, Math.PI * 2);
           ctx.fill();
+          // 细锐横向星芒眼风
+          if (isUltimate) {
+            ctx.strokeStyle = eyeCol;
+            ctx.lineWidth = 1.1 * scale;
+            ctx.beginPath();
+            ctx.moveTo(ex - 9 * scale, eyCenter);
+            ctx.lineTo(ex + 9 * scale, eyCenter);
+            ctx.stroke();
+          }
         }
       }
       ctx.restore();
     }
+    ctx.restore(); // end art layers
+
+    // Layer 4: 12 套皮肤专属前景立体穿梭特效（游龙灵弧/火星/飞雪/紫电/飞花金羽/御剑寒芒从人物胸前掠过！）
+    if (skinIdx >= 1) {
+      drawSkinForegroundFx(ctx, id, rawPal, safeT, scale * 1.32, 0, -4 * scale);
+    }
+
     ctx.restore();
     return;
   }

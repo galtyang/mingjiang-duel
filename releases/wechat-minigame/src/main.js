@@ -240,17 +240,36 @@ export function bootGame() {
   });
 
   let last = nowMs();
+  let lastScreen = game.screen;
   function loop(ts) {
-    const dt = (ts - last) / 1000;
-    last = ts;
-    syncTouchToFighter();
-    if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
-      const localSlot = game.room.role === 'guest' ? 1 : 0;
-      game.room.sendInput(game.fighters[localSlot].input, ts);
-    }
-    game.update(dt);
-    renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
     raf(loop);
+    const rawDt = (ts - last) / 1000;
+    last = ts;
+    const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
+    if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
+      if (activeTouches.size > 0 || sliderPointerId !== null) {
+        activeTouches.clear();
+        sliderPointerId = null;
+        renderer.moveKnobX = 0;
+        renderer.moveKnobY = 0;
+      }
+      lastScreen = game.screen;
+    }
+    try {
+      syncTouchToFighter();
+      if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
+        const localSlot = game.room.role === 'guest' ? 1 : 0;
+        game.room.sendInput(game.fighters[localSlot].input, ts);
+      }
+      game.update(dt);
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) console.error('[game.update]', err);
+    }
+    try {
+      renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) console.error('[renderer.render]', err);
+    }
   }
 
   raf(loop);

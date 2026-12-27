@@ -1096,96 +1096,97 @@ GENERALS.forEach((g) => {
 export const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 
 // 2 daily-tower skins + 1 Ultimate Gauntlet (6-win tower) exclusive skin per general
+// 每款皮肤绑定独立国漫动态主题（theme）、双眸燃芒色（eyeGlow）与实效短句（fxDesc），彻底告别简单改色！
 export const GENERAL_SKINS = {
   xiangyu: [
-    { name: '江东墨霸', palette: { primary: '#141B24', secondary: '#244A68', accent: '#E8C563', trim: '#1C3044', glow: '#4AA8E8', plume: '#5AC4FF' } },
-    { name: '赤焰破釜', palette: { primary: '#3A1412', secondary: '#D93B20', accent: '#FFE066', trim: '#6B1A12', glow: '#FF7032', plume: '#FF9E36' } },
-    { name: '焚天魔神', palette: { primary: '#14080E', secondary: '#8E1024', accent: '#FFE878', trim: '#FF3858', glow: '#FF2E62', plume: '#FF9448' } },
+    { name: '江东墨霸', theme: 'inkWave',    eyeGlow: '#66D0FF', fxDesc: '江东墨涛翻涌 · 宣纸金箔飘飞', palette: { primary: '#141B24', secondary: '#244A68', accent: '#E8C563', trim: '#1C3044', glow: '#4AA8E8', plume: '#5AC4FF' } },
+    { name: '赤焰破釜', theme: 'flameWings', eyeGlow: '#FF8638', fxDesc: '破釜焚船烈焰 · 熔岩火星冲霄', palette: { primary: '#3A1412', secondary: '#D93B20', accent: '#FFE066', trim: '#6B1A12', glow: '#FF7032', plume: '#FF9E36' } },
+    { name: '焚天魔神', theme: 'bloodAsura', eyeGlow: '#FF3858', fxDesc: '焚天血月魔焰 · 修罗裂甲霸威', palette: { primary: '#14080E', secondary: '#8E1024', accent: '#FFE878', trim: '#FF3858', glow: '#FF2E62', plume: '#FF9448' } },
   ],
   guanyu: [
-    { name: '白马义从', palette: { primary: '#D4DCE4', secondary: '#2E5B4C', accent: '#E6B84C', trim: '#D93B33', glow: '#64E6B8', plume: '#F2F6F8' } },
-    { name: '丹心赤龙', palette: { primary: '#6E1E1A', secondary: '#2B1412', accent: '#F2C04B', trim: '#FF5C42', glow: '#FF5E42', plume: '#FFD060' } },
-    { name: '武圣帝君', palette: { primary: '#0C3A2C', secondary: '#C89218', accent: '#FFF4A8', trim: '#48FFD0', glow: '#44FFC0', plume: '#FFE878' } },
+    { name: '白马义从', theme: 'frostSnow',  eyeGlow: '#82F2E0', fxDesc: '白马踏雪寒芒 · 银霜六棱冰晶', palette: { primary: '#D4DCE4', secondary: '#2E5B4C', accent: '#E6B84C', trim: '#D93B33', glow: '#64E6B8', plume: '#F2F6F8' } },
+    { name: '丹心赤龙', theme: 'warBanner',  eyeGlow: '#FF6B42', fxDesc: '丹心赤龙大纛 · 残阳烈焰余烬', palette: { primary: '#6E1E1A', secondary: '#2B1412', accent: '#F2C04B', trim: '#FF5C42', glow: '#FF5E42', plume: '#FFD060' } },
+    { name: '武圣帝君', theme: 'jadeDragon', eyeGlow: '#48FFD0', fxDesc: '翡翠青龙绕身 · 丹凤圣瞳金轮', palette: { primary: '#0C3A2C', secondary: '#C89218', accent: '#FFF4A8', trim: '#48FFD0', glow: '#44FFC0', plume: '#FFE878' } },
   ],
   yuefei: [
-    { name: '霜雪忠魂', palette: { primary: '#E8F0F8', secondary: '#2A4E78', accent: '#8CC8FF', trim: '#4A89C4', glow: '#78D0FF', plume: '#FFFFFF' } },
-    { name: '残阳江红', palette: { primary: '#3A1D1D', secondary: '#B8332E', accent: '#F2C45A', trim: '#FF6A48', glow: '#FF6848', plume: '#FFD480' } },
-    { name: '岳王忠烈', palette: { primary: '#122442', secondary: '#EAEFF6', accent: '#FFE888', trim: '#52D0FF', glow: '#58DAFF', plume: '#FFFFFF' } },
+    { name: '霜雪忠魂', theme: 'frostSnow',  eyeGlow: '#82D4FF', fxDesc: '漫天朔雪凝霜 · 寒冰枪意护体', palette: { primary: '#E8F0F8', secondary: '#2A4E78', accent: '#8CC8FF', trim: '#4A89C4', glow: '#78D0FF', plume: '#FFFFFF' } },
+    { name: '残阳江红', theme: 'warBanner',  eyeGlow: '#FF7448', fxDesc: '满江红旗猎猎 · 残阳烽火漫卷', palette: { primary: '#3A1D1D', secondary: '#B8332E', accent: '#F2C45A', trim: '#FF6A48', glow: '#FF6848', plume: '#FFD480' } },
+    { name: '岳王忠烈', theme: 'goldDragon', eyeGlow: '#66E2FF', fxDesc: '精忠真龙护岳 · 天星忠魂神环', palette: { primary: '#122442', secondary: '#EAEFF6', accent: '#FFE888', trim: '#52D0FF', glow: '#58DAFF', plume: '#FFFFFF' } },
   ],
   mulan: [
-    { name: '朔风雪刃', palette: { primary: '#2B3E52', secondary: '#1E2A38', accent: '#E8F0F8', trim: '#6AC4E8', glow: '#6CE0FF', plume: '#D8F2FF' } },
-    { name: '霓裳金凰', palette: { primary: '#B87B22', secondary: '#382214', accent: '#FFF0A0', trim: '#FF7058', glow: '#FFB836', plume: '#FFE68A' } },
-    { name: '九天玄凰', palette: { primary: '#481238', secondary: '#F8E4C8', accent: '#FFE68A', trim: '#FF78C8', glow: '#FF86D0', plume: '#FFEAF6' } },
+    { name: '朔风雪刃', theme: 'frostSnow',   eyeGlow: '#78E8FF', fxDesc: '朔风雪刃飘零 · 寒梅霜花旋舞', palette: { primary: '#2B3E52', secondary: '#1E2A38', accent: '#E8F0F8', trim: '#6AC4E8', glow: '#6CE0FF', plume: '#D8F2FF' } },
+    { name: '霓裳金凰', theme: 'phoenixSilk', eyeGlow: '#FFC848', fxDesc: '金凰展翼吐焰 · 霓裳彩帛纷飞', palette: { primary: '#B87B22', secondary: '#382214', accent: '#FFF0A0', trim: '#FF7058', glow: '#FFB836', plume: '#FFE68A' } },
+    { name: '九天玄凰', theme: 'phoenixSilk', eyeGlow: '#FF8AD8', fxDesc: '九天玄凰神羽 · 敦煌飞花仙袂', palette: { primary: '#481238', secondary: '#F8E4C8', accent: '#FFE68A', trim: '#FF78C8', glow: '#FF86D0', plume: '#FFEAF6' } },
   ],
   lvbu: [
-    { name: '虎牢鬼帝', palette: { primary: '#121218', secondary: '#3B2858', accent: '#B8A0FF', trim: '#7850E8', glow: '#9B6BFF', plume: '#D0B0FF' } },
-    { name: '赤兔焚天', palette: { primary: '#4A1214', secondary: '#B8261E', accent: '#FFD04A', trim: '#FF7028', glow: '#FF5E28', plume: '#FFB84A' } },
-    { name: '九幽鬼神', palette: { primary: '#120A1E', secondary: '#5E1888', accent: '#FFE484', trim: '#D458FF', glow: '#D966FF', plume: '#F2B8FF' } },
+    { name: '虎牢鬼帝', theme: 'thunderWing', eyeGlow: '#B078FF', fxDesc: '虎牢紫电裂空 · 幽冥魔雾翻腾', palette: { primary: '#121218', secondary: '#3B2858', accent: '#B8A0FF', trim: '#7850E8', glow: '#9B6BFF', plume: '#D0B0FF' } },
+    { name: '赤兔焚天', theme: 'flameWings',  eyeGlow: '#FF6832', fxDesc: '赤兔烈焰魔翼 · 焚天熔火流光', palette: { primary: '#4A1214', secondary: '#B8261E', accent: '#FFD04A', trim: '#FF7028', glow: '#FF5E28', plume: '#FFB84A' } },
+    { name: '九幽鬼神', theme: 'thunderWing', eyeGlow: '#DF74FF', fxDesc: '九幽魔雷神翼 · 灭世紫霆电弧', palette: { primary: '#120A1E', secondary: '#5E1888', accent: '#FFE484', trim: '#D458FF', glow: '#D966FF', plume: '#F2B8FF' } },
   ],
   huoqubing: [
-    { name: '瀚海玉狼', palette: { primary: '#1E3438', secondary: '#2A6B6E', accent: '#9AFCE0', trim: '#4EC4B8', glow: '#5CE6C8', plume: '#B8FFF0' } },
-    { name: '烈日封禅', palette: { primary: '#4A2C12', secondary: '#C87624', accent: '#FFF2A6', trim: '#FF9E36', glow: '#FFC438', plume: '#FFE68A' } },
-    { name: '天狼冠军', palette: { primary: '#0E2434', secondary: '#D49A28', accent: '#FFF6BA', trim: '#52F0FF', glow: '#58F6FF', plume: '#E4FCFF' } },
+    { name: '瀚海玉狼', theme: 'desertWolf', eyeGlow: '#66F0D4', fxDesc: '瀚海玉狼虚影 · 漠北碧风疾卷', palette: { primary: '#1E3438', secondary: '#2A6B6E', accent: '#9AFCE0', trim: '#4EC4B8', glow: '#5CE6C8', plume: '#B8FFF0' } },
+    { name: '烈日封禅', theme: 'desertWolf', eyeGlow: '#FFD048', fxDesc: '封狼烈日金轮 · 万丈曜光掠沙', palette: { primary: '#4A2C12', secondary: '#C87624', accent: '#FFF2A6', trim: '#FF9E36', glow: '#FFC438', plume: '#FFE68A' } },
+    { name: '天狼冠军', theme: 'baguaStar',  eyeGlow: '#66F6FF', fxDesc: '天狼星轨神环 · 冠军曜星破胡', palette: { primary: '#0E2434', secondary: '#D49A28', accent: '#FFF6BA', trim: '#52F0FF', glow: '#58F6FF', plume: '#E4FCFF' } },
   ],
   baiqi: [
-    { name: '玄冥鬼斩', palette: { primary: '#141B24', secondary: '#1F3A56', accent: '#8CC4E8', trim: '#4A89C4', glow: '#5EA8F0', plume: '#9CD4FF' } },
-    { name: '血玉秦皇', palette: { primary: '#3A1218', secondary: '#8E1E28', accent: '#FFE084', trim: '#FF4048', glow: '#FF3848', plume: '#FF7880' } },
-    { name: '修罗武安', palette: { primary: '#0D0910', secondary: '#6E0E1E', accent: '#F2D078', trim: '#FF2A48', glow: '#FF3256', plume: '#FF8A9A' } },
+    { name: '玄冥鬼斩', theme: 'moonSword',  eyeGlow: '#68B4FF', fxDesc: '玄冥寒月剑阵 · 幽蓝飞剑游走', palette: { primary: '#141B24', secondary: '#1F3A56', accent: '#8CC4E8', trim: '#4A89C4', glow: '#5EA8F0', plume: '#9CD4FF' } },
+    { name: '血玉秦皇', theme: 'bloodAsura', eyeGlow: '#FF4050', fxDesc: '秦皇血月悬空 · 血玉暗纹脉动', palette: { primary: '#3A1218', secondary: '#8E1E28', accent: '#FFE084', trim: '#FF4048', glow: '#FF3848', plume: '#FF7880' } },
+    { name: '修罗武安', theme: 'bloodAsura', eyeGlow: '#FF3860', fxDesc: '修罗煞海剑意 · 猩红杀气冲霄', palette: { primary: '#0D0910', secondary: '#6E0E1E', accent: '#F2D078', trim: '#FF2A48', glow: '#FF3256', plume: '#FF8A9A' } },
   ],
   muguiying: [
-    { name: '月下桂影', palette: { primary: '#2B3054', secondary: '#E8E4F0', accent: '#FFE68A', trim: '#9B8CE8', glow: '#B89EFF', plume: '#E0D4FF' } },
-    { name: '朱雀挂帅', palette: { primary: '#B8341E', secondary: '#FFE4C4', accent: '#FFD04A', trim: '#FF7836', glow: '#FF8444', plume: '#FFD480' } },
-    { name: '天波神将', palette: { primary: '#2A1844', secondary: '#F2D69A', accent: '#FFF4A8', trim: '#C878FF', glow: '#D48EFF', plume: '#FFF2C8' } },
+    { name: '月下桂影', theme: 'moonSword',   eyeGlow: '#C4A8FF', fxDesc: '清月桂花飞影 · 星辉银丝绕身', palette: { primary: '#2B3054', secondary: '#E8E4F0', accent: '#FFE68A', trim: '#9B8CE8', glow: '#B89EFF', plume: '#E0D4FF' } },
+    { name: '朱雀挂帅', theme: 'phoenixSilk', eyeGlow: '#FF8A44', fxDesc: '朱雀火羽展翅 · 挂帅赤帛飞扬', palette: { primary: '#B8341E', secondary: '#FFE4C4', accent: '#FFD04A', trim: '#FF7836', glow: '#FF8444', plume: '#FFD480' } },
+    { name: '天波神将', theme: 'phoenixSilk', eyeGlow: '#DA96FF', fxDesc: '天波紫金神羽 · 破阵霓光仙带', palette: { primary: '#2A1844', secondary: '#F2D69A', accent: '#FFF4A8', trim: '#C878FF', glow: '#D48EFF', plume: '#FFF2C8' } },
   ],
   qinqiong: [
-    { name: '玉面门神', palette: { primary: '#D8E0E8', secondary: '#2A5478', accent: '#FFD04A', trim: '#6CC4FF', glow: '#6CE0FF', plume: '#FFFFFF' } },
-    { name: '紫电金锏', palette: { primary: '#2A1B38', secondary: '#8A2A58', accent: '#FFE68A', trim: '#D958FF', glow: '#D86AFF', plume: '#FFE084' } },
-    { name: '护国天尊', palette: { primary: '#2E1E0C', secondary: '#D49824', accent: '#FFF6AE', trim: '#FFE066', glow: '#FFD448', plume: '#FFF8D8' } },
+    { name: '玉面门神', theme: 'gateCloud',   eyeGlow: '#78E4FF', fxDesc: '祥云瑞光护门 · 玉面宝盾灵纹', palette: { primary: '#D8E0E8', secondary: '#2A5478', accent: '#FFD04A', trim: '#6CC4FF', glow: '#6CE0FF', plume: '#FFFFFF' } },
+    { name: '紫电金锏', theme: 'thunderWing', eyeGlow: '#DF72FF', fxDesc: '紫霄奔雷电弧 · 金锏霆光炸裂', palette: { primary: '#2A1B38', secondary: '#8A2A58', accent: '#FFE68A', trim: '#D958FF', glow: '#D86AFF', plume: '#FFE084' } },
+    { name: '护国天尊', theme: 'gateCloud',   eyeGlow: '#FFE058', fxDesc: '护国金光祥云 · 门神天尊法轮', palette: { primary: '#2E1E0C', secondary: '#D49824', accent: '#FFF6AE', trim: '#FFE066', glow: '#FFD448', plume: '#FFF8D8' } },
   ],
   xinqiji: [
-    { name: '醉月青莲', palette: { primary: '#1D2B42', secondary: '#D8E8F0', accent: '#88E0FF', trim: '#46C4D8', glow: '#66E6FF', plume: '#C8F4FF' } },
-    { name: '烽火连营', palette: { primary: '#422018', secondary: '#D95820', accent: '#FFE07A', trim: '#FF9E36', glow: '#FF9436', plume: '#FFD47A' } },
-    { name: '稼轩剑仙', palette: { primary: '#0E2430', secondary: '#E8F6F8', accent: '#FFE888', trim: '#48F2D8', glow: '#52FFE0', plume: '#D8FFF8' } },
+    { name: '醉月青莲', theme: 'moonSword',  eyeGlow: '#74ECFF', fxDesc: '醉月清辉映莲 · 青莲剑影随风', palette: { primary: '#1D2B42', secondary: '#D8E8F0', accent: '#88E0FF', trim: '#46C4D8', glow: '#66E6FF', plume: '#C8F4FF' } },
+    { name: '烽火连营', theme: 'flameWings', eyeGlow: '#FF983A', fxDesc: '连营烽火冲天 · 挑灯火星漫卷', palette: { primary: '#422018', secondary: '#D95820', accent: '#FFE07A', trim: '#FF9E36', glow: '#FF9436', plume: '#FFD47A' } },
+    { name: '稼轩剑仙', theme: 'moonSword',  eyeGlow: '#5CFFE4', fxDesc: '太虚御剑青莲 · 剑仙灵剑凌空', palette: { primary: '#0E2430', secondary: '#E8F6F8', accent: '#FFE888', trim: '#48F2D8', glow: '#52FFE0', plume: '#D8FFF8' } },
   ],
   hanxin: [
-    { name: '玄谋星盘', palette: { primary: '#181E38', secondary: '#2A3468', accent: '#FFE07A', trim: '#7898FF', glow: '#78A8FF', plume: '#C4D4FF' } },
-    { name: '汉王拜将', palette: { primary: '#581A1A', secondary: '#F0DEC0', accent: '#F2C04B', trim: '#D94A38', glow: '#F2A92E', plume: '#FFE68A' } },
-    { name: '太初星相', palette: { primary: '#0A1428', secondary: '#203C68', accent: '#FFF09A', trim: '#58E4FF', glow: '#62EEFF', plume: '#D2F8FF' } },
+    { name: '玄谋星盘', theme: 'baguaStar', eyeGlow: '#84B4FF', fxDesc: '玄谋星轨慢转 · 兵仙奇门阵纹', palette: { primary: '#181E38', secondary: '#2A3468', accent: '#FFE07A', trim: '#7898FF', glow: '#78A8FF', plume: '#C4D4FF' } },
+    { name: '汉王拜将', theme: 'inkWave',   eyeGlow: '#FFB83A', fxDesc: '登坛拜将墨卷 · 鎏金汉风翻涌', palette: { primary: '#581A1A', secondary: '#F0DEC0', accent: '#F2C04B', trim: '#D94A38', glow: '#F2A92E', plume: '#FFE68A' } },
+    { name: '太初星相', theme: 'baguaStar', eyeGlow: '#6AF2FF', fxDesc: '太初八卦天盘 · 二十八宿星连', palette: { primary: '#0A1428', secondary: '#203C68', accent: '#FFF09A', trim: '#58E4FF', glow: '#62EEFF', plume: '#D2F8FF' } },
   ],
   qijiguang: [
-    { name: '靖海玄浪', palette: { primary: '#122630', secondary: '#1D5868', accent: '#A8F0E8', trim: '#38C8C0', glow: '#48E0D4', plume: '#C8FFF8' } },
-    { name: '炎虎镇倭', palette: { primary: '#3A1812', secondary: '#B83418', accent: '#FFE066', trim: '#FF8444', glow: '#FF7032', plume: '#FFC44A' } },
-    { name: '镇海龙王', palette: { primary: '#0A1E30', secondary: '#1C567A', accent: '#FFE878', trim: '#48F0D8', glow: '#44FFE0', plume: '#C4FFF8' } },
+    { name: '靖海玄浪', theme: 'inkWave',    eyeGlow: '#52EAD8', fxDesc: '沧溟墨浪惊涛 · 靖海碧波翻卷', palette: { primary: '#122630', secondary: '#1D5868', accent: '#A8F0E8', trim: '#38C8C0', glow: '#48E0D4', plume: '#C8FFF8' } },
+    { name: '炎虎镇倭', theme: 'flameWings', eyeGlow: '#FF7838', fxDesc: '炎虎赤焰啸海 · 龙筒烈火纷飞', palette: { primary: '#3A1812', secondary: '#B83418', accent: '#FFE066', trim: '#FF8444', glow: '#FF7032', plume: '#FFC44A' } },
+    { name: '镇海龙王', theme: 'jadeDragon', eyeGlow: '#50FFE4', fxDesc: '镇海沧龙盘身 · 惊涛御水神环', palette: { primary: '#0A1E30', secondary: '#1C567A', accent: '#FFE878', trim: '#48F0D8', glow: '#44FFE0', plume: '#C4FFF8' } },
   ],
   licunxiao: [
-    { name: '太保赤虎', palette: { primary: '#461412', secondary: '#C83222', accent: '#FFE074', trim: '#FF8438', glow: '#FF6A2E', plume: '#FFB84A' } },
-    { name: '冥王破军', palette: { primary: '#14121E', secondary: '#3E2258', accent: '#D8B8FF', trim: '#9860FF', glow: '#A46BFF', plume: '#C8A0FF' } },
-    { name: '霸王无双', palette: { primary: '#1A0C10', secondary: '#B81C24', accent: '#FFF088', trim: '#FF5428', glow: '#FF4E2E', plume: '#FFD866' } },
+    { name: '太保赤虎', theme: 'flameWings',  eyeGlow: '#FF7232', fxDesc: '赤虎烈焰啸阵 · 猛将灼气冲天', palette: { primary: '#461412', secondary: '#C83222', accent: '#FFE074', trim: '#FF8438', glow: '#FF6A2E', plume: '#FFB84A' } },
+    { name: '冥王破军', theme: 'thunderWing', eyeGlow: '#AF74FF', fxDesc: '冥王破军紫雷 · 暗影雷弧跳动', palette: { primary: '#14121E', secondary: '#3E2258', accent: '#D8B8FF', trim: '#9860FF', glow: '#A46BFF', plume: '#C8A0FF' } },
+    { name: '霸王无双', theme: 'bloodAsura',  eyeGlow: '#FF5436', fxDesc: '无双血虎霸气 · 裂地熔岩煞纹', palette: { primary: '#1A0C10', secondary: '#B81C24', accent: '#FFF088', trim: '#FF5428', glow: '#FF4E2E', plume: '#FFD866' } },
   ],
   xuerengui: [
-    { name: '安东金甲', palette: { primary: '#382B18', secondary: '#D49E32', accent: '#FFF2A8', trim: '#FFE066', glow: '#FFD048', plume: '#FFF6D0' } },
-    { name: '天山玄龙', palette: { primary: '#142434', secondary: '#244A6E', accent: '#B8ECFF', trim: '#52C8FF', glow: '#5CE0FF', plume: '#E6F8FF' } },
-    { name: '白衣神王', palette: { primary: '#E8F2FC', secondary: '#245488', accent: '#FFE878', trim: '#78DCFF', glow: '#84E6FF', plume: '#FFFFFF' } },
+    { name: '安东金甲', theme: 'gateCloud',  eyeGlow: '#FFD854', fxDesc: '安东鎏金祥云 · 曜金护体宝辉', palette: { primary: '#382B18', secondary: '#D49E32', accent: '#FFF2A8', trim: '#FFE066', glow: '#FFD048', plume: '#FFF6D0' } },
+    { name: '天山玄龙', theme: 'jadeDragon', eyeGlow: '#66E4FF', fxDesc: '天山冰蓝玄龙 · 寒渊龙气盘绕', palette: { primary: '#142434', secondary: '#244A6E', accent: '#B8ECFF', trim: '#52C8FF', glow: '#5CE0FF', plume: '#E6F8FF' } },
+    { name: '白衣神王', theme: 'frostSnow',  eyeGlow: '#92ECFF', fxDesc: '天山飞雪白袍 · 冰晶神环御风', palette: { primary: '#E8F2FC', secondary: '#245488', accent: '#FFE878', trim: '#78DCFF', glow: '#84E6FF', plume: '#FFFFFF' } },
   ],
   yangzaixing: [
-    { name: '血染商桥', palette: { primary: '#4A0E12', secondary: '#B82228', accent: '#FFE48C', trim: '#FF4838', glow: '#FF4838', plume: '#FF8272' } },
-    { name: '忠魂金枪', palette: { primary: '#243044', secondary: '#E8EEF2', accent: '#FFE074', trim: '#78C4FF', glow: '#7CD0FF', plume: '#FFFFFF' } },
-    { name: '战神不灭', palette: { primary: '#380C12', secondary: '#F2E6D2', accent: '#FFE878', trim: '#FF4848', glow: '#FF5248', plume: '#FFE898' } },
+    { name: '血染商桥', theme: 'bloodAsura', eyeGlow: '#FF5040', fxDesc: '商桥血月孤胆 · 炽烈忠血煞芒', palette: { primary: '#4A0E12', secondary: '#B82228', accent: '#FFE48C', trim: '#FF4838', glow: '#FF4838', plume: '#FF8272' } },
+    { name: '忠魂金枪', theme: 'warBanner',  eyeGlow: '#82D4FF', fxDesc: '岳家银枪忠纛 · 凛冽铁骑战风', palette: { primary: '#243044', secondary: '#E8EEF2', accent: '#FFE074', trim: '#78C4FF', glow: '#7CD0FF', plume: '#FFFFFF' } },
+    { name: '战神不灭', theme: 'warBanner',  eyeGlow: '#FF584C', fxDesc: '不灭战魂大纛 · 赤金战火长燃', palette: { primary: '#380C12', secondary: '#F2E6D2', accent: '#FFE878', trim: '#FF4848', glow: '#FF5248', plume: '#FFE898' } },
   ],
   changyuchun: [
-    { name: '开平玄铠', palette: { primary: '#181E28', secondary: '#2C425E', accent: '#F0C454', trim: '#5CA8E8', glow: '#66B8FF', plume: '#B8E0FF' } },
-    { name: '十万赤龙', palette: { primary: '#4E1410', secondary: '#D93B20', accent: '#FFF08A', trim: '#FF8A32', glow: '#FF7A2E', plume: '#FFD866' } },
-    { name: '鄂王神威', palette: { primary: '#22140C', secondary: '#D48A1C', accent: '#FFF4A8', trim: '#FF6A28', glow: '#FF8A32', plume: '#FFE688' } },
+    { name: '开平玄铠', theme: 'gateCloud',  eyeGlow: '#72C0FF', fxDesc: '开平玄铁战云 · 锋芒护体灵光', palette: { primary: '#181E28', secondary: '#2C425E', accent: '#F0C454', trim: '#5CA8E8', glow: '#66B8FF', plume: '#B8E0FF' } },
+    { name: '十万赤龙', theme: 'flameWings', eyeGlow: '#FF8432', fxDesc: '十万先锋赤焰 · 破阵烈火羽芒', palette: { primary: '#4E1410', secondary: '#D93B20', accent: '#FFF08A', trim: '#FF8A32', glow: '#FF7A2E', plume: '#FFD866' } },
+    { name: '鄂王神威', theme: 'goldDragon', eyeGlow: '#FF9A3C', fxDesc: '鄂王炽金真龙 · 破敌龙威神环', palette: { primary: '#22140C', secondary: '#D48A1C', accent: '#FFF4A8', trim: '#FF6A28', glow: '#FF8A32', plume: '#FFE688' } },
   ],
   liguang: [
-    { name: '飞将银鳞', palette: { primary: '#C8D2DC', secondary: '#2E4458', accent: '#FFE488', trim: '#74C8FF', glow: '#7AD4FF', plume: '#FFFFFF' } },
-    { name: '没羽金弓', palette: { primary: '#3E2612', secondary: '#C86E22', accent: '#FFF2A6', trim: '#FFA436', glow: '#FFC442', plume: '#FFE88A' } },
-    { name: '穿石天弓', palette: { primary: '#121E2A', secondary: '#D8A236', accent: '#FFF4B0', trim: '#66E0FF', glow: '#70E8FF', plume: '#E8F8FF' } },
+    { name: '飞将银鳞', theme: 'frostSnow',  eyeGlow: '#84DAFF', fxDesc: '塞北银鳞飞雪 · 霜羽箭意绕身', palette: { primary: '#C8D2DC', secondary: '#2E4458', accent: '#FFE488', trim: '#74C8FF', glow: '#7AD4FF', plume: '#FFFFFF' } },
+    { name: '没羽金弓', theme: 'desertWolf', eyeGlow: '#FFC848', fxDesc: '没羽落日金轮 · 胡沙穿石光矢', palette: { primary: '#3E2612', secondary: '#C86E22', accent: '#FFF2A6', trim: '#FFA436', glow: '#FFC442', plume: '#FFE88A' } },
+    { name: '穿石天弓', theme: 'baguaStar',  eyeGlow: '#78ECFF', fxDesc: '穿石星矢阵轮 · 天穹流星贯日', palette: { primary: '#121E2A', secondary: '#D8A236', accent: '#FFF4B0', trim: '#66E0FF', glow: '#70E8FF', plume: '#E8F8FF' } },
   ],
   zhaokuangyin: [
-    { name: '陈桥紫金', palette: { primary: '#321E48', secondary: '#B88424', accent: '#FFF0A0', trim: '#D988FF', glow: '#E6A0FF', plume: '#FFE898' } },
-    { name: '太祖玄龙', palette: { primary: '#161A22', secondary: '#B88A20', accent: '#FFE878', trim: '#FFAE38', glow: '#FFD04A', plume: '#FFF2A8' } },
-    { name: '天命真龙', palette: { primary: '#26123C', secondary: '#E8B832', accent: '#FFF8C4', trim: '#FFD858', glow: '#FFE066', plume: '#FFF8DC' } },
+    { name: '陈桥紫金', theme: 'thunderWing', eyeGlow: '#E8A4FF', fxDesc: '陈桥紫气东来 · 紫金雷云龙兴', palette: { primary: '#321E48', secondary: '#B88424', accent: '#FFF0A0', trim: '#D988FF', glow: '#E6A0FF', plume: '#FFE898' } },
+    { name: '太祖玄龙', theme: 'goldDragon',  eyeGlow: '#FFD44C', fxDesc: '太祖玄金盘龙 · 帝王真龙护驾', palette: { primary: '#161A22', secondary: '#B88A20', accent: '#FFE878', trim: '#FFAE38', glow: '#FFD04A', plume: '#FFF2A8' } },
+    { name: '天命真龙', theme: 'goldDragon',  eyeGlow: '#FFE670', fxDesc: '五爪天命金龙 · 九霄御龙圣环', palette: { primary: '#26123C', secondary: '#E8B832', accent: '#FFF8C4', trim: '#FFD858', glow: '#FFE066', plume: '#FFF8DC' } },
   ],
 };
 
@@ -1274,11 +1275,20 @@ export const WEAPON_SKINS = {
 export function getSkinInfo(generalId, skinIdx = 0) {
   const g = GENERAL_MAP[generalId];
   const tier = SKIN_TIERS[skinIdx] || SKIN_TIERS[0];
-  if (!g) return { name: '原皮', palette: {}, tier };
-  if (skinIdx === 0) return { name: '原皮', palette: g.palette, tier };
+  if (!g) return { name: '原皮', theme: null, eyeGlow: null, fxDesc: '名将传世原貌 · 国潮厚涂水墨', palette: {}, tier };
+  if (skinIdx === 0) return { name: '原皮', theme: null, eyeGlow: null, fxDesc: '名将传世原貌 · 国潮厚涂水墨', palette: g.palette, tier };
   const list = GENERAL_SKINS[generalId] || [];
   const s = list[skinIdx - 1];
-  return s ? { name: s.name, palette: { ...g.palette, ...s.palette }, tier } : { name: '原皮', palette: g.palette, tier: SKIN_TIERS[0] };
+  return s
+    ? {
+      name: s.name,
+      theme: s.theme || null,
+      eyeGlow: s.eyeGlow || (s.palette && s.palette.glow) || '#FFE68A',
+      fxDesc: s.fxDesc || '国漫高阶战甲 · 专属流光特效',
+      palette: { ...g.palette, ...s.palette },
+      tier,
+    }
+    : { name: '原皮', theme: null, eyeGlow: null, fxDesc: '名将传世原貌 · 国潮厚涂水墨', palette: g.palette, tier: SKIN_TIERS[0] };
 }
 
 export function getWeaponSkinInfo(generalId, weaponIdx = 0) {
@@ -1307,28 +1317,49 @@ const HERO_SKIN_ORNAMENTS = {
   xiangyu:      { back: 'flameWings',  crown: 'overlordHorn', flag: '霸' },
   lvbu:         { back: 'thunderWing', crown: 'demonPlume',   flag: '无' },
   yuefei:       { back: 'warBanner',   crown: 'marshalGold',  flag: '忠' },
-  mulan:        { back: 'silkBlossom', crown: 'phoenixCrown', flag: '花' },
-  muguiying:    { back: 'silkBlossom', crown: 'phoenixCrown', flag: '帅' },
+  mulan:        { back: 'phoenixSilk', crown: 'phoenixCrown', flag: '花' },
+  muguiying:    { back: 'phoenixSilk', crown: 'phoenixCrown', flag: '帅' },
   zhaokuangyin: { back: 'goldDragon',  crown: 'songImperial', flag: '宋' },
-  baiqi:        { back: 'swordHalo',   crown: 'overlordHorn', flag: '秦' },
-  huoqubing:    { back: 'sunHalo',     crown: 'marshalGold',  flag: '汉' },
-  hanxin:       { back: 'baguaWheel',  crown: 'marshalGold',  flag: '兵' },
-  xinqiji:      { back: 'swordHalo',   crown: 'scholarCrown', flag: '词' },
-  qijiguang:    { back: 'waveHalo',    crown: 'marshalGold',  flag: '戚' },
-  qinqiong:     { back: 'sunHalo',     crown: 'tangWing',     flag: '唐' },
-  licunxiao:    { back: 'tigerAura',   crown: 'overlordHorn', flag: '虎' },
-  xuerengui:    { back: 'frostHalo',   crown: 'tangWing',     flag: '薛' },
+  baiqi:        { back: 'bloodAsura',  crown: 'overlordHorn', flag: '秦' },
+  huoqubing:    { back: 'desertWolf',  crown: 'marshalGold',  flag: '汉' },
+  hanxin:       { back: 'baguaStar',   crown: 'marshalGold',  flag: '兵' },
+  xinqiji:      { back: 'moonSword',   crown: 'scholarCrown', flag: '词' },
+  qijiguang:    { back: 'inkWave',     crown: 'marshalGold',  flag: '戚' },
+  qinqiong:     { back: 'gateCloud',   crown: 'tangWing',     flag: '唐' },
+  licunxiao:    { back: 'bloodAsura',  crown: 'overlordHorn', flag: '虎' },
+  xuerengui:    { back: 'frostSnow',   crown: 'tangWing',     flag: '薛' },
   yangzaixing:  { back: 'warBanner',   crown: 'marshalGold',  flag: '杨' },
   changyuchun:  { back: 'warBanner',   crown: 'overlordHorn', flag: '锋' },
-  liguang:      { back: 'sunHalo',     crown: 'marshalGold',  flag: '飞' },
+  liguang:      { back: 'desertWolf',  crown: 'marshalGold',  flag: '飞' },
 };
 
 export function applyGeneralSkin(general, skinIdx = 0) {
-  if (!general || !skinIdx) return general ? { ...general, skinIdx: 0, isUltimate: false } : general;
+  if (!general || !skinIdx) {
+    return general
+      ? { ...general, skinIdx: 0, isUltimate: false, skinTheme: null, skinFxDesc: '名将传世原貌 · 国潮厚涂水墨' }
+      : general;
+  }
   const info = getSkinInfo(general.id, skinIdx);
-  const orn = HERO_SKIN_ORNAMENTS[general.id] || { back: 'sunHalo', crown: 'marshalGold', flag: general.titleSeal || '武' };
-  const richPal = { ...info.palette, _skinIdx: skinIdx, _ornament: orn };
-  return { ...general, skinIdx, isUltimate: skinIdx === 3, skinTier: info.tier, skinName: info.name, palette: richPal };
+  const baseOrn = HERO_SKIN_ORNAMENTS[general.id] || { back: 'gateCloud', crown: 'marshalGold', flag: general.titleSeal || '武' };
+  const theme = info.theme || baseOrn.back;
+  const orn = { ...baseOrn, back: theme };
+  const richPal = {
+    ...info.palette,
+    _skinIdx: skinIdx,
+    _skinTheme: theme,
+    _eyeGlow: info.eyeGlow || info.palette.glow || '#FFE68A',
+    _ornament: orn,
+  };
+  return {
+    ...general,
+    skinIdx,
+    isUltimate: skinIdx === 3,
+    skinTier: info.tier,
+    skinName: info.name,
+    skinTheme: theme,
+    skinFxDesc: info.fxDesc,
+    palette: richPal,
+  };
 }
 
 export function applyWeaponSkin(general, weaponIdx = 0) {

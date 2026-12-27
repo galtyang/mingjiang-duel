@@ -406,8 +406,12 @@ export class GameRenderer {
           ? game.cineCam.x
           : (p1x + p2x) * 0.5;
       const targetCamX = Number.isFinite(rawTargetX) ? rawTargetX : 640;
-      if (!Number.isFinite(this._portraitCamX)) this._portraitCamX = targetCamX;
-      this._portraitCamX += (targetCamX - this._portraitCamX) * (isReturning ? 0.34 : 0.18);
+      if (game._resetPortraitCam || !Number.isFinite(this._portraitCamX)) {
+        this._portraitCamX = targetCamX;
+        game._resetPortraitCam = false;
+      } else {
+        this._portraitCamX += (targetCamX - this._portraitCamX) * (isReturning ? 0.34 : 0.18);
+      }
       const visW = stageW / scale;
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
@@ -427,7 +431,8 @@ export class GameRenderer {
     const applyBattleCam = (targetCtx, quantize = false) => {
       if (game.screen !== 'battle') return;
       if (game.cineCam && game.cineCam.zoom > 1.001) {
-        targetCtx.translate(WORLD.width * 0.5, WORLD.height * 0.5);
+        // 以 cineCam 自身焦点为缩放中心，杜绝第 1 帧缩放启动时整个画面突兀上下跳动
+        targetCtx.translate(game.cineCam.x, game.cineCam.y);
         targetCtx.scale(game.cineCam.zoom, game.cineCam.zoom);
         targetCtx.translate(-game.cineCam.x, -game.cineCam.y);
       } else if (game.zoom > 1.001) {
@@ -3558,24 +3563,32 @@ export class GameRenderer {
         // 聚焦眼部与英武上半身的高清皮肤原画（带猛烈滑入惯性！）
         const slideOffset = (1 - slamEase) * (isFirst ? -120 : 120);
         if (artImg) {
-          const focus = HERO_FACE_FOCUS[gen.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
-          const iw = artImg.naturalWidth || artImg.width || 336;
-          const ih = artImg.naturalHeight || artImg.height || 448;
-          const boxW = isPort ? W : W * 0.58;
-          const boxH = isPort ? (bandBot - bandTop) * 0.56 : (bandBot - bandTop);
-          const bx = isPort ? x0 : (isFirst ? x0 : cx - slant * 0.6);
-          const by = isPort ? (isFirst ? bandTop : bandMid - slant * 0.45) : bandTop;
-          // 放大聚焦面部与肩甲
-          const cropW = iw * 0.86;
-          const cropH = cropW * (boxH / boxW);
-          const sx = Math.max(0, Math.min(iw - cropW, iw * focus.cx - cropW * 0.5));
-          const sy = Math.max(0, Math.min(ih - cropH, ih * (focus.cy + 0.02) - cropH * 0.45));
-          ctx.save();
-          ctx.translate(bx + boxW * 0.5 + slideOffset, by + boxH * 0.5);
-          if (!isFirst) ctx.scale(-1, 1);
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(artImg, sx, sy, cropW, cropH, -boxW * 0.54, -boxH * 0.54, boxW * 1.08, boxH * 1.08);
-          ctx.restore();
+          const iw = artImg.naturalWidth || artImg.width || 0;
+          const ih = artImg.naturalHeight || artImg.height || 0;
+          if (artImg.complete !== false && iw > 0 && ih > 0) {
+            const focus = HERO_FACE_FOCUS[gen.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+            const boxW = Math.max(10, isPort ? W : W * 0.58);
+            const boxH = Math.max(10, isPort ? (bandBot - bandTop) * 0.56 : (bandBot - bandTop));
+            const bx = isPort ? x0 : (isFirst ? x0 : cx - slant * 0.6);
+            const by = isPort ? (isFirst ? bandTop : bandMid - slant * 0.45) : bandTop;
+            // 放大聚焦面部与肩甲，并严格钳制源矩形位于 [0, iw]×[0, ih] 内防 iOS Safari IndexSizeError
+            let cropW = iw * 0.86;
+            let cropH = cropW * (boxH / boxW);
+            if (cropH > ih) {
+              cropH = ih;
+              cropW = Math.min(iw, cropH * (boxW / boxH));
+            }
+            cropW = Math.max(1, Math.min(iw, cropW));
+            cropH = Math.max(1, Math.min(ih, cropH));
+            const sx = Math.max(0, Math.min(iw - cropW, iw * focus.cx - cropW * 0.5));
+            const sy = Math.max(0, Math.min(ih - cropH, ih * (focus.cy + 0.02) - cropH * 0.45));
+            ctx.save();
+            ctx.translate(bx + boxW * 0.5 + slideOffset, by + boxH * 0.5);
+            if (!isFirst) ctx.scale(-1, 1);
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(artImg, sx, sy, cropW, cropH, -boxW * 0.54, -boxH * 0.54, boxW * 1.08, boxH * 1.08);
+            ctx.restore();
+          }
         }
         // 内侧暗墨压边，保证毛笔大名清晰锐利
         const sideShade = ctx.createLinearGradient(isFirst ? x0 : x0 + W, 0, isFirst ? x0 + W * 0.55 : x0 + W * 0.45, 0);
@@ -6032,30 +6045,42 @@ export class GameRenderer {
           currentMove: previewGen.combos[1],
         };
         if (isBustView) {
-          drawHeroShowcaseBust(ctx, previewGen, stCx - 24, stY + Math.round(stH * 0.66), 1.98 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
-          // 右下同步内嵌「实战实穿」同源全身动态对照小窗（所见即所得，点击一键切全身演示！）
-          const miniW = 94, miniH = 114;
+          drawHeroShowcaseBust(ctx, previewGen, stCx - 28, stY + Math.round(stH * 0.66), 1.98 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
+          // 右下同步内嵌「实战实穿」同源全身动态对照小窗（扩宽留足兵刃空间、整把武器完整入框绝不截断刀头，且自带循环亮兵演武！）
+          const miniW = 114, miniH = 132;
           const miniX = stX + stW - miniW - 10;
-          const miniY = stY + stH - miniH - 48;
+          const miniY = stY + stH - miniH - 46;
           ctx.save();
-          ctx.fillStyle = 'rgba(14, 10, 8, 0.84)';
+          const mBg = ctx.createLinearGradient(miniX, miniY, miniX, miniY + miniH);
+          mBg.addColorStop(0, 'rgba(22, 16, 12, 0.90)');
+          mBg.addColorStop(1, 'rgba(10, 7, 5, 0.94)');
+          ctx.fillStyle = mBg;
           ctx.strokeStyle = activeTier.color;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.6;
           this._drawRoundRect(ctx, miniX, miniY, miniW, miniH, 10);
           ctx.fill();
           ctx.stroke();
           ctx.beginPath();
           this._drawRoundRect(ctx, miniX + 1.5, miniY + 1.5, miniW - 3, miniH - 3, 9);
           ctx.clip();
+          // 底部暗金微光圆台
+          ctx.fillStyle = 'rgba(224, 178, 86, 0.14)';
+          ctx.beginPath();
+          ctx.ellipse(miniX + miniW * 0.50, miniY + miniH - 25, 34, 6.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // 每 3.6 秒柔和循环一次专属亮兵起手式，让小窗不再呆站罚站
+          const demoCycle = now % 3.6;
+          const demoState = demoCycle > 2.35 ? 'entrancePose' : 'idle';
+          const demoTime = demoCycle > 2.35 ? (demoCycle - 2.35) : now;
           ctx.save();
-          ctx.translate(miniX + miniW * 0.5, miniY + miniH - 22);
-          ctx.scale(0.56, 0.56);
-          drawFighter(ctx, { ...previewFighter, facing: -1, backView: false, state: 'idle' }, now);
+          ctx.translate(miniX + miniW * 0.54, miniY + miniH - 25);
+          ctx.scale(0.45, 0.45);
+          drawFighter(ctx, { ...previewFighter, facing: -1, backView: false, state: demoState, stateTime: demoTime }, now);
           ctx.restore();
-          ctx.fillStyle = 'rgba(16, 11, 8, 0.86)';
+          ctx.fillStyle = 'rgba(16, 11, 8, 0.88)';
           ctx.fillRect(miniX, miniY + miniH - 20, miniW, 20);
           ctx.fillStyle = '#FFE89E';
-          ctx.font = `700 10px ${FONT_SANS}`;
+          ctx.font = `700 10.5px ${FONT_SANS}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('实战实穿 ↗', miniX + miniW * 0.5, miniY + miniH - 10);
@@ -6063,8 +6088,8 @@ export class GameRenderer {
           this._addBtn('skin_mini_full_preview', miniX, miniY, miniW, miniH, () => game.setSkinPreviewView('full'));
         } else {
           ctx.save();
-          ctx.translate(stCx, pedY - 6);
-          ctx.scale(1.48, 1.48);
+          ctx.translate(stCx, pedY - 8);
+          ctx.scale(1.26, 1.26);
           drawFighter(ctx, previewFighter, now);
           ctx.restore();
         }
@@ -6163,20 +6188,22 @@ export class GameRenderer {
       );
     } else if (isArmorTab) {
       if (isBustView) {
-        // Bust mode: show general's heroic quote + Flip button
-        ctx.fillStyle = 'rgba(24, 16, 11, 0.84)';
-        ctx.strokeStyle = 'rgba(224, 178, 86, 0.35)';
+        // Bust mode: 高阶皮肤优先展示专属国漫动态实效短句，原皮展示名将经典名言
+        ctx.fillStyle = 'rgba(24, 16, 11, 0.86)';
+        ctx.strokeStyle = activeIdx >= 1 ? `${activeTier.color}99` : 'rgba(224, 178, 86, 0.35)';
         ctx.lineWidth = 1.2;
         this._drawRoundRect(ctx, stX + 14, stY + stH - 42, stW - 96, 30, 8);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#F0D9A8';
-        ctx.font = `600 11.5px ${FONT_SANS}`;
+        ctx.fillStyle = activeIdx >= 1 ? '#FFE8A0' : '#F0D9A8';
+        ctx.font = `700 11.5px ${FONT_SANS}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const q = previewGen.skills && previewGen.skills.ult && previewGen.skills.ult.quote
-          ? `「${previewGen.skills.ult.quote}」`
-          : `「${previewGen.courtesy} · ${previewGen.weaponName}」`;
+        const q = activeIdx >= 1 && previewGen.skinFxDesc
+          ? `✦ ${previewGen.skinFxDesc}`
+          : (previewGen.skills && previewGen.skills.ult && previewGen.skills.ult.quote
+            ? `「${previewGen.skills.ult.quote}」`
+            : `「${previewGen.courtesy} · ${previewGen.weaponName}」`);
         ctx.fillText(q, stX + 14 + (stW - 96) * 0.5, stY + stH - 27);
 
         const fx = stX + stW - 74, fy = stY + stH - 42;

@@ -565,12 +565,58 @@ export const WEATHER_TYPES = {
 
 export const WEATHER_LIST = ['sunny', 'cloudy', 'rainstorm', 'snowstorm'];
 
+// 19 座古战场真实地理气候映射：大漠/焦土绝不下雪与暴雨，江南/海疆/春晓绝不下暴雪，塞北雪原/寒谷绝不下夏季暴雨
+export const STAGE_ALLOWED_WEATHERS = {
+  // 大漠与烈焰焦土：晴空烈阳 / 阴云压城
+  qilian:    ['sunny', 'cloudy'],
+  longcheng: ['sunny', 'cloudy'],
+  julu:      ['sunny', 'cloudy'],
+  // 春秋中原、江南水乡、浙东海疆、长江水战：晴空 / 阴云 / 狂风暴雨
+  hulao:     ['sunny', 'cloudy', 'rainstorm'],
+  xiangfan:  ['rainstorm', 'cloudy', 'sunny'],
+  zhuxian:   ['sunny', 'cloudy', 'rainstorm'],
+  tianmen:   ['cloudy', 'sunny', 'rainstorm'],
+  xuanwu:    ['sunny', 'cloudy', 'rainstorm'],
+  beigu:     ['cloudy', 'rainstorm', 'sunny'],
+  taizhou:   ['rainstorm', 'cloudy', 'sunny'],
+  chibi:     ['cloudy', 'rainstorm', 'sunny'],
+  jinyang:   ['sunny', 'cloudy', 'rainstorm'],
+  caishi:    ['rainstorm', 'cloudy', 'sunny'],
+  chenqiao:  ['sunny', 'cloudy', 'rainstorm'],
+  // 塞北长城、天山雪岭、隆冬古道、寒谷：凛冽暴雪 / 阴云压城 / 寒冬晴空
+  yanyun:    ['snowstorm', 'cloudy', 'sunny'],
+  tianshan:  ['snowstorm', 'cloudy', 'sunny'],
+  xiaoshang: ['snowstorm', 'cloudy', 'sunny'],
+  gaixia:    ['cloudy', 'snowstorm', 'sunny'],
+  changping: ['cloudy', 'snowstorm', 'sunny'],
+};
+
+STAGES.forEach((s) => {
+  s.allowedWeathers = STAGE_ALLOWED_WEATHERS[s.id] || ['sunny', 'cloudy'];
+});
+
+export function getStageAllowedWeathers(stage) {
+  if (!stage) return ['sunny', 'cloudy'];
+  const list = stage.allowedWeathers || STAGE_ALLOWED_WEATHERS[stage.id];
+  return (list && list.length > 0) ? list : ['sunny', 'cloudy'];
+}
+
 export function getStageDefaultWeather(stage) {
   if (!stage) return 'sunny';
-  if (stage.weather && WEATHER_TYPES[stage.weather]) return stage.weather;
-  if (stage.particleType === 'rain' || stage.particleType === 'spray') return 'rainstorm';
-  if (stage.particleType === 'snow') return 'snowstorm';
-  if (stage.season === 'scorched' || stage.season === 'bleak_winter' || stage.season === 'night') return 'cloudy';
-  return 'sunny';
+  const allowed = getStageAllowedWeathers(stage);
+  let pref = 'sunny';
+  if (stage.weather && WEATHER_TYPES[stage.weather]) pref = stage.weather;
+  else if (stage.particleType === 'rain' || stage.particleType === 'spray') pref = 'rainstorm';
+  else if (stage.particleType === 'snow') pref = 'snowstorm';
+  else if (stage.season === 'scorched' || stage.season === 'bleak_winter' || stage.season === 'night') pref = 'cloudy';
+  return allowed.includes(pref) ? pref : allowed[0];
+}
+
+export function clampWeatherForStage(stage, weatherId) {
+  const allowed = getStageAllowedWeathers(stage);
+  if (!weatherId || weatherId === 'auto' || !allowed.includes(weatherId)) {
+    return getStageDefaultWeather(stage);
+  }
+  return weatherId;
 }
 

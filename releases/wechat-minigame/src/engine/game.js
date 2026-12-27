@@ -1,7 +1,7 @@
 // Main game coordinator: handles screens, Best-of-3 round flow, particles, hitstop, cut-ins, projectiles
 
 import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
-import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather } from '../data/stages.js';
+import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } from '../data/stages.js';
 import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
 import { BotAI } from '../ai/bot.js';
 import { SoundEffects } from '../audio/sfx.js';
@@ -188,6 +188,13 @@ export class DuelGame {
     if (!STAGE_MAP[id]) return;
     this.stageId = id;
     this.stageRandom = false;
+    if (this.weatherId !== 'auto') {
+      const allowed = getStageAllowedWeathers(this.stage);
+      if (!allowed.includes(this.weatherId)) {
+        this.weatherId = 'auto';
+      }
+    }
+    this.weather = clampWeatherForStage(this.stage, this.weatherId);
     this._seedAmbient();
     this.sfx.click();
   }
@@ -220,6 +227,10 @@ export class DuelGame {
     if (this.stageRandom) {
       const pick = STAGES[Math.floor(Math.random() * STAGES.length)];
       this.stageId = pick.id;
+      if (this.weatherId !== 'auto' && !getStageAllowedWeathers(this.stage).includes(this.weatherId)) {
+        this.weatherId = 'auto';
+      }
+      this.weather = clampWeatherForStage(this.stage, this.weatherId);
       this._seedAmbient();
     }
     this.sfx.click();
@@ -233,10 +244,11 @@ export class DuelGame {
   }
 
   cycleWeather() {
-    const order = ['auto', ...WEATHER_LIST];
+    const allowed = this.stageRandom ? WEATHER_LIST : getStageAllowedWeathers(this.stage);
+    const order = ['auto', ...allowed];
     const idx = order.indexOf(this.weatherId);
     this.weatherId = order[(idx + 1) % order.length];
-    this.weather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
+    this.weather = clampWeatherForStage(this.stage, this.weatherId);
     this._seedAmbient();
     this.sfx.click();
   }
@@ -765,11 +777,12 @@ export class DuelGame {
 
   skipEntrance() {
     if (this.phase !== 'entrance') return;
-    this.fighters[0].x = this.isPortraitMode ? 485 : 360;
-    this.fighters[1].x = this.isPortraitMode ? 795 : 920;
+    this.fighters[0].x = this.isPortraitMode ? 520 : 360;
+    this.fighters[1].x = this.isPortraitMode ? 760 : 920;
     this.fighters[0].state = 'idle';
     this.fighters[1].state = 'idle';
     this.cineCam = null;
+    this._resetPortraitCam = true;
     this.entranceAct = 'done';
     this.phase = 'intro';
     this.phaseTimer = 0.72;
@@ -786,11 +799,15 @@ export class DuelGame {
 
   _startRound() {
     const isEntrance = this.round === 1;
-    const p1Start = this.isPortraitMode ? 485 : 360;
-    const p2Start = this.isPortraitMode ? 795 : 920;
-    resetFighterForRound(this.fighters[0], isEntrance ? (this.isPortraitMode ? 410 : 180) : p1Start, 1);
-    resetFighterForRound(this.fighters[1], isEntrance ? (this.isPortraitMode ? 870 : 1100) : p2Start, -1);
-    const startWeather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
+    // 竖屏可视区中心 640、单屏宽约 470（安全可见区间 [450, 830]），确保入场第 1 帧起双方完整立于屏内绝不出界！
+    const p1Start = this.isPortraitMode ? 520 : 360;
+    const p2Start = this.isPortraitMode ? 760 : 920;
+    const p1Init = isEntrance ? (this.isPortraitMode ? 475 : 260) : p1Start;
+    const p2Init = isEntrance ? (this.isPortraitMode ? 805 : 1020) : p2Start;
+    resetFighterForRound(this.fighters[0], p1Init, 1);
+    resetFighterForRound(this.fighters[1], p2Init, -1);
+    this._resetPortraitCam = true;
+    const startWeather = clampWeatherForStage(this.stage, this.weatherId);
     this.weather = startWeather;
     this.weatherShiftTimer = 15 + Math.random() * 7;
     this.weatherBanner = null;
@@ -1546,19 +1563,19 @@ export class DuelGame {
       this.phaseTimer -= dt;
       const el = this.introElapsed;
 
-      const p1Spot = this.isPortraitMode ? 495 : 360;
-      const p2Spot = this.isPortraitMode ? 785 : 920;
-      const p1Far = this.isPortraitMode ? 410 : 180;
-      const p2Far = this.isPortraitMode ? 870 : 1100;
+      const p1Spot = this.isPortraitMode ? 520 : 360;
+      const p2Spot = this.isPortraitMode ? 760 : 920;
+      const p1Far = this.isPortraitMode ? 475 : 260;
+      const p2Far = this.isPortraitMode ? 805 : 1020;
 
       if (el < 1.30) {
-        // 第1段（0.00~1.30s）：侍魂2 宽银幕古战场静谧风声全景 + 镜头缓慢微推
+        // 第1段（0.00~1.30s）：侍魂2 宽银幕古战场静谧风声全景 + 镜头缓慢微推（双雄从第1帧即清晰立于战场内！）
         this.entranceAct = 'establishing';
         const p = el / 1.30;
         this.cineCam = {
-          zoom: 1.0 + p * (this.isPortraitMode ? 0.06 : 0.10),
+          zoom: 1.0 + p * (this.isPortraitMode ? 0.04 : 0.08),
           x: 640,
-          y: 416,
+          y: 440,
         };
         p1.x = p1Far; p2.x = p2Far;
         p1.facing = 1; p2.facing = -1;
@@ -1594,8 +1611,8 @@ export class DuelGame {
           }
           p1.animPhase += dt * 3.8; p2.animPhase += dt * 3.8;
         }
-        const zoomIn = (this.isPortraitMode ? 1.06 : 1.10) + Math.min(1, p * 1.4) * (this.isPortraitMode ? 0.10 : 0.16);
-        this.cineCam = { zoom: zoomIn, x: 640, y: 416 };
+        const zoomIn = (this.isPortraitMode ? 1.04 : 1.08) + Math.min(1, p * 1.4) * (this.isPortraitMode ? 0.08 : 0.14);
+        this.cineCam = { zoom: zoomIn, x: 640, y: 440 };
       } else if (el < 4.10) {
         // 第3段（2.90~4.10s）：侍魂2 标志性墨锋斜切双雄眼神杀气特写对峙！
         if (this.entranceAct !== 'eyeClash') {
@@ -1608,14 +1625,14 @@ export class DuelGame {
         p1.facing = 1; p2.facing = -1;
         p1.state = 'entrancePose'; p1.stateTime += dt * 0.4;
         p2.state = 'entrancePose'; p2.stateTime += dt * 0.4;
-        this.cineCam = { zoom: this.isPortraitMode ? 1.12 : 1.20, x: 640, y: 416 };
+        this.cineCam = { zoom: this.isPortraitMode ? 1.09 : 1.16, x: 640, y: 440 };
       } else {
         // 第4段（4.10~5.85s）：刀光收归真实战场，丝滑拉回1.0x，双雄嘴边短促喝阵
         this.entranceAct = 'banter';
         const bp = Math.min(1, (el - 4.10) / 0.45);
         const pull = 1 - Math.pow(1 - bp, 3);
-        const z0 = this.isPortraitMode ? 1.10 : 1.16;
-        this.cineCam = bp < 1 ? { zoom: z0 - (z0 - 1.0) * pull, x: 640, y: 416 } : null;
+        const z0 = this.isPortraitMode ? 1.08 : 1.14;
+        this.cineCam = bp < 1 ? { zoom: z0 - (z0 - 1.0) * pull, x: 640, y: 440 } : null;
         p1.x = p1Spot; p2.x = p2Spot;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
@@ -1651,13 +1668,16 @@ export class DuelGame {
     } else if (this.phase === 'fighting') {
       this.timer = Math.max(0, this.timer - dt);
       this.matchElapsed += dt;
-      // Dynamic mid-battle weather shift! (一场战斗最多变化一次)
+      // Dynamic mid-battle weather shift! (一场战斗最多变化一次，且严格适配当前古战场真实地理气候！)
       if ((this.weatherShiftCount || 0) < 1) {
         this.weatherShiftTimer -= dt;
         if (this.weatherShiftTimer <= 0) {
-          const candidates = WEATHER_LIST.filter((w) => w !== this.weather);
-          const nextW = candidates[Math.floor(Math.random() * candidates.length)] || 'sunny';
-          this._shiftWeather(nextW, true);
+          const allowed = getStageAllowedWeathers(this.stage);
+          const candidates = allowed.filter((w) => w !== this.weather);
+          if (candidates.length > 0) {
+            const nextW = candidates[Math.floor(Math.random() * candidates.length)];
+            this._shiftWeather(nextW, true);
+          }
           this.weatherShiftCount = (this.weatherShiftCount || 0) + 1;
         }
       }

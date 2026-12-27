@@ -2,9 +2,34 @@
 
 export const isWeChat = typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
 
+function _patchRoundRect(ctx) {
+  if (!ctx || typeof ctx.roundRect === 'function') return ctx;
+  ctx.roundRect = function roundRectPolyfill(x, y, w, h, radii = 0) {
+    const r = Math.max(0, Math.min(Array.isArray(radii) ? (radii[0] || 0) : (Number(radii) || 0), Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    this.moveTo(x + r, y);
+    this.lineTo(x + w - r, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r);
+    this.lineTo(x + w, y + h - r);
+    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    this.lineTo(x + r, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r);
+    this.lineTo(x, y + r);
+    this.quadraticCurveTo(x, y, x + r, y);
+    this.closePath();
+    return this;
+  };
+  return ctx;
+}
+
+if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype && typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
+  _patchRoundRect(CanvasRenderingContext2D.prototype);
+}
+
 export function createMainCanvas() {
   if (isWeChat) {
-    return wx.createCanvas();
+    const c = wx.createCanvas();
+    try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    return c;
   }
   const existing = document.getElementById('gameCanvas');
   if (existing) return existing;
@@ -23,6 +48,7 @@ export function createOffscreenCanvas(w, h) {
   }
   c.width = w;
   c.height = h;
+  try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
   return c;
 }
 
