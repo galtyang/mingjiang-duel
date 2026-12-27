@@ -1013,6 +1013,17 @@ export function updateFighter(f, opp, dt, game) {
     f.x = clampWall(f.x - sign * push);
     opp.x = clampWall(opp.x + sign * push);
   }
+  // In portrait full-screen mode, keep both fighters within max frame span (335px) so neither goes off-screen
+  if (game.isPortraitMode && game.phase === 'fighting') {
+    const maxSpan = 335;
+    const span = opp.x - f.x;
+    if (Math.abs(span) > maxSpan) {
+      const sign = span >= 0 ? 1 : -1;
+      const excess = (Math.abs(span) - maxSpan) * 0.5;
+      f.x = clampWall(f.x + sign * excess);
+      opp.x = clampWall(opp.x - sign * excess);
+    }
+  }
 }
 
 function updateSkill1(f, opp, prev, dt, game) {

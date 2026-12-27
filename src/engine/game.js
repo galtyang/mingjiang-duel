@@ -41,6 +41,8 @@ export class DuelGame {
     // Persistent skin unlocks & selections: { [generalId]: { unlocked: [0], selected: 0 } }
     this.skinData = loadLocal('mingjiang_skins', {});
     this.weaponSkinData = loadLocal('mingjiang_weapon_skins', {});
+    this.isPortraitMode = true;
+    this.selectPreviewSkinIdx = null;
     this.skinPreviewGeneralId = this.p1Id;
     this.skinPreviewIdx = this.getSelectedSkin(this.p1Id);
     this.weaponPreviewIdx = this.getSelectedWeaponSkin(this.p1Id);
@@ -163,6 +165,7 @@ export class DuelGame {
     if (!GENERAL_MAP[id]) return;
     this.p1Id = id;
     this.p1Random = false;
+    this.selectPreviewSkinIdx = null;
     this.selectShowcaseTime = 0;
     this.selectShowcaseId = id;
     this.sfx.click();
@@ -172,8 +175,14 @@ export class DuelGame {
     if (!GENERAL_MAP[id]) return;
     this.p2Id = id;
     this.p2Random = false;
+    this.selectPreviewSkinIdx = null;
     this.selectShowcaseTime = 0;
     this.selectShowcaseId = id;
+    this.sfx.click();
+  }
+
+  setSelectPreviewSkin(idx) {
+    this.selectPreviewSkinIdx = Math.max(0, Math.min(3, idx));
     this.sfx.click();
   }
 
@@ -728,8 +737,8 @@ export class DuelGame {
 
   skipEntrance() {
     if (this.phase !== 'entrance') return;
-    this.fighters[0].x = 360;
-    this.fighters[1].x = 920;
+    this.fighters[0].x = this.isPortraitMode ? 485 : 360;
+    this.fighters[1].x = this.isPortraitMode ? 795 : 920;
     this.fighters[0].state = 'idle';
     this.fighters[1].state = 'idle';
     this.cineCam = null;
@@ -749,8 +758,10 @@ export class DuelGame {
 
   _startRound() {
     const isEntrance = this.round === 1;
-    resetFighterForRound(this.fighters[0], isEntrance ? 140 : 360, 1);
-    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : 920, -1);
+    const p1Start = this.isPortraitMode ? 485 : 360;
+    const p2Start = this.isPortraitMode ? 795 : 920;
+    resetFighterForRound(this.fighters[0], isEntrance ? 140 : p1Start, 1);
+    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : p2Start, -1);
     const startWeather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
     this.weather = startWeather;
     this.weatherShiftTimer = 15 + Math.random() * 7;

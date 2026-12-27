@@ -58,6 +58,7 @@ export class GameRenderer {
     this.activeIds = activeIds;
     // Title / Select / Lobby / Result are ALWAYS portrait; during battle the user can toggle 横屏/竖屏!
     this.isPortrait = game.screen !== 'battle' || this.battleOrientation === 'portrait';
+    game.isPortraitMode = this.isPortrait;
     this.safe = getSafeAreaInsets();
 
     // Full-bleed dark ambient backdrop (edge-to-edge on phones, framed sidebars on wide screens)
@@ -127,16 +128,9 @@ export class GameRenderer {
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
     if (isPortraitFullBattle) {
-      const p1x = game.fighters[0]?.x ?? 360;
-      const p2x = game.fighters[1]?.x ?? 920;
-      const span = Math.abs(p1x - p2x) + 320;
-      const minScale = stageW / WORLD.width;
-      const maxScale = viewH / WORLD.height;
-      const targetScale = Math.max(minScale, Math.min(maxScale, stageW / span));
-      if (!this._portraitCamScale || !Number.isFinite(this._portraitCamScale)) this._portraitCamScale = targetScale;
-      this._portraitCamScale += (targetScale - this._portraitCamScale) * 0.16;
-      scale = this._portraitCamScale;
-
+      scale = viewH / WORLD.height;
+      const p1x = game.fighters[0]?.x ?? 485;
+      const p2x = game.fighters[1]?.x ?? 795;
       const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
       const targetCamX = Number.isFinite(rawTargetX) ? rawTargetX : 640;
       if (!Number.isFinite(this._portraitCamX)) this._portraitCamX = targetCamX;
@@ -145,20 +139,7 @@ export class GameRenderer {
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      oy = (viewH - WORLD.height * scale) * 0.48;
-
-      if (oy > 0) {
-        ctx.fillStyle = st.skyTop || '#241812';
-        ctx.fillRect(stageX, 0, stageW, oy + 4);
-        const worldBottomY = oy + WORLD.height * scale;
-        if (worldBottomY < viewH) {
-          const gGrad = ctx.createLinearGradient(0, worldBottomY - 4, 0, viewH);
-          gGrad.addColorStop(0, st.groundTop || '#3A2E22');
-          gGrad.addColorStop(1, st.groundBottom || '#16100C');
-          ctx.fillStyle = gGrad;
-          ctx.fillRect(stageX, worldBottomY - 4, stageW, viewH - worldBottomY + 4);
-        }
-      }
+      oy = 0;
     }
     this._worldTransform = { scale, ox, oy };
 
@@ -537,13 +518,12 @@ export class GameRenderer {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Top live stage panorama (scaled to fill width cleanly)
-    const sceneH = Math.round(H * 0.36);
+    // Full-screen seamless live battlefield panorama across entire portrait screen
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, sceneH);
+    ctx.rect(0, 0, W, H);
     ctx.clip();
-    const bgScale = sceneH / WORLD.height * 1.18;
+    const bgScale = H / WORLD.height;
     const bgOx = (W - WORLD.width * bgScale) * 0.5;
     ctx.translate(bgOx, 0);
     ctx.scale(bgScale, bgScale);
@@ -552,13 +532,14 @@ export class GameRenderer {
     drawFighter(ctx, game.fighters[1], game.globalTime);
     ctx.restore();
 
-    // Smooth dark gradient transition from live battlefield into title & controls
-    const scrim = ctx.createLinearGradient(0, 0, 0, sceneH + 30);
-    scrim.addColorStop(0, 'rgba(16, 11, 8, 0.25)');
-    scrim.addColorStop(0.65, 'rgba(18, 12, 9, 0.38)');
-    scrim.addColorStop(1, '#140E0B');
+    // Soft atmospheric ink vignette so title & cards read crisply without hard seams
+    const scrim = ctx.createLinearGradient(0, 0, 0, H);
+    scrim.addColorStop(0, 'rgba(16, 10, 7, 0.22)');
+    scrim.addColorStop(0.35, 'rgba(16, 10, 7, 0.42)');
+    scrim.addColorStop(0.75, 'rgba(14, 9, 6, 0.72)');
+    scrim.addColorStop(1, 'rgba(10, 7, 5, 0.88)');
     ctx.fillStyle = scrim;
-    ctx.fillRect(0, 0, W, sceneH + 30);
+    ctx.fillRect(0, 0, W, H);
 
     // Top-right Language & Mute controls (big touch-friendly buttons)
     ctx.save();
@@ -943,7 +924,8 @@ export class GameRenderer {
 
     // 4. Active Hero Dynamic Ancient Portrait Card (y = 94 .. 296)
     const activeId = (game.mode === 'tower' || game.selectTarget === 0) ? game.p1Id : game.p2Id;
-    const activeGen = game.getGeneralWithSkin(activeId);
+    const previewSkinIdx = game.selectPreviewSkinIdx != null ? game.selectPreviewSkinIdx : game.getSelectedSkin(activeId);
+    const activeGen = game.getGeneralWithSkin(activeId, previewSkinIdx);
     if (game.selectShowcaseId !== activeId) {
       game.selectShowcaseId = activeId;
       game.selectShowcaseTime = 0;
@@ -980,82 +962,87 @@ export class GameRenderer {
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#FFF5DF';
     ctx.font = `900 24px ${FONT_SERIF}`;
-    ctx.fillText(activeGen.name, rx, cardY + 12);
+    ctx.fillText(activeGen.name, rx, cardY + 10);
 
     if (arch) {
       ctx.save();
       ctx.fillStyle = arch.color;
-      this._drawRoundRect(ctx, rx + 90, cardY + 14, 48, 22, 6);
+      this._drawRoundRect(ctx, rx + 90, cardY + 12, 48, 22, 6);
       ctx.fill();
       ctx.fillStyle = '#140E0A';
       ctx.font = `800 12px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(arch.name, rx + 114, cardY + 25);
+      ctx.fillText(arch.name, rx + 114, cardY + 23);
       ctx.restore();
     }
 
     ctx.fillStyle = activeGen.palette.accent || '#E5C478';
-    ctx.font = `700 12.5px ${FONT_SANS}`;
-    ctx.fillText(`${activeGen.era || ''} · ${activeGen.weaponName}`, rx, cardY + 42);
+    ctx.font = `700 12px ${FONT_SANS}`;
+    ctx.fillText(`${activeGen.era || ''} · ${activeGen.weaponName}`, rx, cardY + 38);
 
     // Home & Weak Stage Affinity
     const homeSt = STAGE_MAP[activeGen.homeStage];
     const weakSt = STAGE_MAP[activeGen.weakStage];
     ctx.fillStyle = '#FFE078';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
-    ctx.fillText(`★主: ${homeSt ? homeSt.name : ''}  |  ▼劣: ${weakSt ? weakSt.name : ''}`, rx, cardY + 62);
+    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.fillText(`★主:${homeSt ? homeSt.name : ''} | ▼劣:${weakSt ? weakSt.name : ''}`, rx, cardY + 56);
 
-    // Synergy tag & Combo count (取代具体数值)
+    // Synergy tag & Combo count
     const synInfo = activeGen.synergyType && SYNERGY_TYPES[activeGen.synergyType];
     const hitCount = (activeGen.combos && activeGen.combos.length) || 4;
     ctx.fillStyle = synInfo ? synInfo.color : '#D8C8A8';
-    ctx.font = `700 11px ${FONT_SANS}`;
-    ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 80);
+    ctx.font = `700 10.5px ${FONT_SANS}`;
+    ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 74);
 
-    // Draw 6-axis Hexagon Radar Chart (六边形六维雷达图)
+    // Draw 6-axis Hexagon Radar Chart cleanly on right without touching bio or skin pills
     if (activeGen.radar) {
-      this._drawHexRadar(ctx, rx + rw - 54, cardY + 114, 34, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+      this._drawHexRadar(ctx, rx + rw - 42, cardY + 104, 26, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
     }
 
-    // Short bio (wrapped cleanly on left of radar)
+    // Short bio (2 compact lines on left, well above skin pills)
     ctx.fillStyle = '#B8A88E';
-    ctx.font = `500 10.5px ${FONT_SANS}`;
+    ctx.font = `500 10px ${FONT_SANS}`;
     const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 12), rx, cardY + 100);
-    if (bio.length > 12) ctx.fillText(bio.slice(12, 24), rx, cardY + 116);
-    if (bio.length > 24) ctx.fillText(bio.slice(24, 35), rx, cardY + 132);
+    ctx.fillText(bio.slice(0, 11), rx, cardY + 96);
+    if (bio.length > 11) {
+      const line2 = bio.length > 22 ? `${bio.slice(11, 21)}…` : bio.slice(11, 22);
+      ctx.fillText(line2, rx, cardY + 112);
+    }
 
-    // Quick 3-skin selector row inside right panel (y = cardY + 142 .. 184)
+    // Quick 4-skin selector row inside right panel (sy = cardY + 148 .. 182, zero overlap!)
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
-    [0, 1, 2].forEach((si) => {
+    [0, 1, 2, 3].forEach((si) => {
       const sInfo = getSkinInfo(activeId, si);
       const unl = unlockedSkins.includes(si);
-      const act = selSkin === si;
-      const sw = Math.floor((rw - 8) / 3);
-      const sx = rx + si * (sw + 4);
-      const sy = cardY + 144;
+      const isEq = selSkin === si;
+      const isPrev = previewSkinIdx === si;
+      const sw = Math.floor((rw - 9) / 4);
+      const sx = rx + si * (sw + 3);
+      const sy = cardY + 148;
       ctx.save();
-      ctx.fillStyle = act ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
-      ctx.strokeStyle = act ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
-      ctx.lineWidth = act ? 1.8 : 1.1;
-      this._drawRoundRect(ctx, sx, sy, sw, 36, 6);
+      ctx.fillStyle = isPrev ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
+      ctx.strokeStyle = isEq ? '#8FF0A4' : isPrev ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
+      ctx.lineWidth = isPrev ? 1.8 : 1.1;
+      this._drawRoundRect(ctx, sx, sy, sw, 34, 6);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = act ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      const sn = sInfo.name.slice(0, 4);
-      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 18);
+      ctx.fillStyle = isPrev ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
+      ctx.font = `700 9.5px ${FONT_SANS}`;
+      const sn = sInfo.name.slice(0, 3);
+      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 17);
       ctx.restore();
       if (unl) {
-        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 36, () => game.setSelectedSkin(activeId, si));
+        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 34, () => {
+          game.setSelectedSkin(activeId, si);
+          game.setSelectPreviewSkin(si);
+        });
       } else {
-        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 36, () => {
-          game.openSkins(activeId);
-          game.setSkinPreviewSkin(si);
+        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 34, () => {
+          game.setSelectPreviewSkin(si);
         });
       }
     });
@@ -2412,10 +2399,11 @@ export class GameRenderer {
         ctx.restore();
 
         const drawBanterCard = (fighter, text, isLeft, active, fadeProg) => {
-          const bw = 548, bh = 96;
-          const bx = isLeft ? 48 : WORLD.width - 48 - bw;
-          const by = 182;
-          const slide = (1 - Math.min(1, fadeProg)) * (isLeft ? -28 : 28);
+          const bw = 490, bh = 88;
+          const anchorX = fighter ? fighter.x : (isLeft ? 360 : 920);
+          const bx = Math.max(24, Math.min(WORLD.width - 24 - bw, anchorX - bw * 0.5));
+          const by = WORLD.groundY - 292;
+          const slide = (1 - Math.min(1, fadeProg)) * (isLeft ? -22 : 22);
           ctx.save();
           ctx.globalAlpha = Math.min(1, fadeProg);
           ctx.translate(slide, 0);
@@ -4681,7 +4669,7 @@ export class GameRenderer {
     // Stat polygon
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
-      const val = Math.max(0.35, Math.min(1, (radarObj[keys[i]] || 75) / 100));
+      const val = Math.max(0.15, Math.min(1, (radarObj[keys[i]] || 75) / 100));
       const a = -Math.PI * 0.5 + (i * Math.PI) / 3;
       const px = cx + Math.cos(a) * r * val;
       const py = cy + Math.sin(a) * r * val;

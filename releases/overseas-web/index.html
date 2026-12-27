@@ -1429,24 +1429,24 @@ const SYNERGY_TYPES = {
   bleedBurst: { id: 'bleedBurst', name: '杀神裂伤', desc: '小技挂6秒裂伤 → 绝技引爆全额裂伤+38%伤', color: '#FF6B78' },
 };
 const COMBO_PROFILES = {
-  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'low', 'high', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 96, 攻速: 68, 守御: 88, 身法: 66, 破阵: 94, 气势: 84 } },
-  licunxiao:   { hits: 4, mults: [0.86, 0.98, 1.14, 1.52], arcs: ['high', 'mid', 'low', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 95, 攻速: 72, 守御: 86, 身法: 70, 破阵: 92, 气势: 80 } },
-  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'high', 'mid', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 92, 攻速: 74, 守御: 84, 身法: 72, 破阵: 93, 气势: 80 } },
-  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'cross', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 90, 攻速: 78, 守御: 86, 身法: 74, 破阵: 84, 气势: 86 } },
-  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'high', 'cross', 'mid', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 94, 攻速: 82, 守御: 78, 身法: 82, 破阵: 86, 气势: 78 } },
-  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 86, 攻速: 80, 守御: 88, 身法: 78, 破阵: 82, 气势: 86 } },
-  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'low', 'cross', 'high', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 85, 攻速: 78, 守御: 90, 身法: 74, 破阵: 85, 气势: 84 } },
-  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'high', 'low', 'cross', 'sweep'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 86, 攻速: 80, 守御: 86, 身法: 76, 破阵: 82, 气势: 88 } },
-  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'high', 'thrust', 'cross', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 88, 攻速: 84, 守御: 76, 身法: 84, 破阵: 86, 气势: 80 } },
-  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 84, 攻速: 82, 守御: 80, 身法: 84, 破阵: 82, 气势: 86 } },
-  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'high', 'cross', 'low', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 80, 攻速: 88, 守御: 78, 身法: 88, 破阵: 84, 气势: 82 } },
-  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 76, 攻速: 86, 守御: 76, 身法: 90, 破阵: 80, 气势: 92 } },
-  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'thrust', 'cross', 'high', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 86, 攻速: 84, 守御: 78, 身法: 82, 破阵: 88, 气势: 82 } },
-  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 82, 攻速: 84, 守御: 78, 身法: 84, 破阵: 80, 气势: 90 } },
-  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'thrust', 'cross', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 80, 攻速: 85, 守御: 88, 身法: 80, 破阵: 82, 气势: 85 } },
-  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'thrust', 'cross', 'low', 'mid', 'high', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 78, 攻速: 94, 守御: 74, 身法: 94, 破阵: 78, 气势: 82 } },
-  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 82, 攻速: 92, 守御: 72, 身法: 94, 破阵: 80, 气势: 82 } },
-  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'mid', 'high', 'thrust', 'low', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 80, 攻速: 92, 守御: 72, 身法: 92, 破阵: 80, 气势: 84 } },
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'low', 'high', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
+  licunxiao:   { hits: 4, mults: [0.86, 0.98, 1.14, 1.52], arcs: ['high', 'mid', 'low', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 97, 攻速: 48, 守御: 84, 身法: 44, 破阵: 95, 气势: 78 } },
+  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'high', 'mid', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 93, 攻速: 52, 守御: 78, 身法: 48, 破阵: 96, 气势: 80 } },
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'cross', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'high', 'cross', 'mid', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'low', 'cross', 'high', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
+  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'high', 'low', 'cross', 'sweep'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 82, 攻速: 74, 守御: 86, 身法: 58, 破阵: 70, 气势: 94 } },
+  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'high', 'thrust', 'cross', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 90, 攻速: 84, 守御: 44, 身法: 86, 破阵: 88, 气势: 66 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'high', 'cross', 'low', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'thrust', 'cross', 'high', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'thrust', 'cross', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'thrust', 'cross', 'low', 'mid', 'high', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'mid', 'high', 'thrust', 'low', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
 };
 GENERALS.forEach((g) => {
   const prof = COMBO_PROFILES[g.id];
@@ -3730,6 +3730,16 @@ function updateFighter(f, opp, dt, game) {
     f.x = clampWall(f.x - sign * push);
     opp.x = clampWall(opp.x + sign * push);
   }
+  if (game.isPortraitMode && game.phase === 'fighting') {
+    const maxSpan = 335;
+    const span = opp.x - f.x;
+    if (Math.abs(span) > maxSpan) {
+      const sign = span >= 0 ? 1 : -1;
+      const excess = (Math.abs(span) - maxSpan) * 0.5;
+      f.x = clampWall(f.x + sign * excess);
+      opp.x = clampWall(opp.x - sign * excess);
+    }
+  }
 }
 function updateSkill1(f, opp, prev, dt, game) {
   const t = f.stateTime;
@@ -5231,6 +5241,8 @@ class DuelGame {
     this.selectTarget = 0; // 0 picking P1, 1 picking P2 (in pvp)
     this.skinData = loadLocal('mingjiang_skins', {});
     this.weaponSkinData = loadLocal('mingjiang_weapon_skins', {});
+    this.isPortraitMode = true;
+    this.selectPreviewSkinIdx = null;
     this.skinPreviewGeneralId = this.p1Id;
     this.skinPreviewIdx = this.getSelectedSkin(this.p1Id);
     this.weaponPreviewIdx = this.getSelectedWeaponSkin(this.p1Id);
@@ -5338,6 +5350,7 @@ class DuelGame {
     if (!GENERAL_MAP[id]) return;
     this.p1Id = id;
     this.p1Random = false;
+    this.selectPreviewSkinIdx = null;
     this.selectShowcaseTime = 0;
     this.selectShowcaseId = id;
     this.sfx.click();
@@ -5346,8 +5359,13 @@ class DuelGame {
     if (!GENERAL_MAP[id]) return;
     this.p2Id = id;
     this.p2Random = false;
+    this.selectPreviewSkinIdx = null;
     this.selectShowcaseTime = 0;
     this.selectShowcaseId = id;
+    this.sfx.click();
+  }
+  setSelectPreviewSkin(idx) {
+    this.selectPreviewSkinIdx = Math.max(0, Math.min(3, idx));
     this.sfx.click();
   }
   setStage(id) {
@@ -5849,8 +5867,8 @@ class DuelGame {
   }
   skipEntrance() {
     if (this.phase !== 'entrance') return;
-    this.fighters[0].x = 360;
-    this.fighters[1].x = 920;
+    this.fighters[0].x = this.isPortraitMode ? 485 : 360;
+    this.fighters[1].x = this.isPortraitMode ? 795 : 920;
     this.fighters[0].state = 'idle';
     this.fighters[1].state = 'idle';
     this.cineCam = null;
@@ -5868,8 +5886,10 @@ class DuelGame {
   }
   _startRound() {
     const isEntrance = this.round === 1;
-    resetFighterForRound(this.fighters[0], isEntrance ? 140 : 360, 1);
-    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : 920, -1);
+    const p1Start = this.isPortraitMode ? 485 : 360;
+    const p2Start = this.isPortraitMode ? 795 : 920;
+    resetFighterForRound(this.fighters[0], isEntrance ? 140 : p1Start, 1);
+    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : p2Start, -1);
     const startWeather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
     this.weather = startWeather;
     this.weatherShiftTimer = 15 + Math.random() * 7;
@@ -12356,6 +12376,7 @@ class GameRenderer {
     this.moveSlider = null;
     this.activeIds = activeIds;
     this.isPortrait = game.screen !== 'battle' || this.battleOrientation === 'portrait';
+    game.isPortraitMode = this.isPortrait;
     this.safe = getSafeAreaInsets();
     const st = game.stage;
     const bg = ctx.createLinearGradient(0, 0, 0, viewH);
@@ -12411,15 +12432,9 @@ class GameRenderer {
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
     if (isPortraitFullBattle) {
-      const p1x = game.fighters[0]?.x ?? 360;
-      const p2x = game.fighters[1]?.x ?? 920;
-      const span = Math.abs(p1x - p2x) + 320;
-      const minScale = stageW / WORLD.width;
-      const maxScale = viewH / WORLD.height;
-      const targetScale = Math.max(minScale, Math.min(maxScale, stageW / span));
-      if (!this._portraitCamScale || !Number.isFinite(this._portraitCamScale)) this._portraitCamScale = targetScale;
-      this._portraitCamScale += (targetScale - this._portraitCamScale) * 0.16;
-      scale = this._portraitCamScale;
+      scale = viewH / WORLD.height;
+      const p1x = game.fighters[0]?.x ?? 485;
+      const p2x = game.fighters[1]?.x ?? 795;
       const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
       const targetCamX = Number.isFinite(rawTargetX) ? rawTargetX : 640;
       if (!Number.isFinite(this._portraitCamX)) this._portraitCamX = targetCamX;
@@ -12428,19 +12443,7 @@ class GameRenderer {
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      oy = (viewH - WORLD.height * scale) * 0.48;
-      if (oy > 0) {
-        ctx.fillStyle = st.skyTop || '#241812';
-        ctx.fillRect(stageX, 0, stageW, oy + 4);
-        const worldBottomY = oy + WORLD.height * scale;
-        if (worldBottomY < viewH) {
-          const gGrad = ctx.createLinearGradient(0, worldBottomY - 4, 0, viewH);
-          gGrad.addColorStop(0, st.groundTop || '#3A2E22');
-          gGrad.addColorStop(1, st.groundBottom || '#16100C');
-          ctx.fillStyle = gGrad;
-          ctx.fillRect(stageX, worldBottomY - 4, stageW, viewH - worldBottomY + 4);
-        }
-      }
+      oy = 0;
     }
     this._worldTransform = { scale, ox, oy };
     ctx.save();
@@ -12769,12 +12772,11 @@ class GameRenderer {
     bg.addColorStop(1, '#0D0907');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    const sceneH = Math.round(H * 0.36);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, sceneH);
+    ctx.rect(0, 0, W, H);
     ctx.clip();
-    const bgScale = sceneH / WORLD.height * 1.18;
+    const bgScale = H / WORLD.height;
     const bgOx = (W - WORLD.width * bgScale) * 0.5;
     ctx.translate(bgOx, 0);
     ctx.scale(bgScale, bgScale);
@@ -12782,12 +12784,13 @@ class GameRenderer {
     drawFighter(ctx, game.fighters[0], game.globalTime);
     drawFighter(ctx, game.fighters[1], game.globalTime);
     ctx.restore();
-    const scrim = ctx.createLinearGradient(0, 0, 0, sceneH + 30);
-    scrim.addColorStop(0, 'rgba(16, 11, 8, 0.25)');
-    scrim.addColorStop(0.65, 'rgba(18, 12, 9, 0.38)');
-    scrim.addColorStop(1, '#140E0B');
+    const scrim = ctx.createLinearGradient(0, 0, 0, H);
+    scrim.addColorStop(0, 'rgba(16, 10, 7, 0.22)');
+    scrim.addColorStop(0.35, 'rgba(16, 10, 7, 0.42)');
+    scrim.addColorStop(0.75, 'rgba(14, 9, 6, 0.72)');
+    scrim.addColorStop(1, 'rgba(10, 7, 5, 0.88)');
     ctx.fillStyle = scrim;
-    ctx.fillRect(0, 0, W, sceneH + 30);
+    ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.fillStyle = 'rgba(26, 18, 13, 0.86)';
     ctx.strokeStyle = 'rgba(229, 190, 110, 0.72)';
@@ -13127,7 +13130,8 @@ class GameRenderer {
       });
     }
     const activeId = (game.mode === 'tower' || game.selectTarget === 0) ? game.p1Id : game.p2Id;
-    const activeGen = game.getGeneralWithSkin(activeId);
+    const previewSkinIdx = game.selectPreviewSkinIdx != null ? game.selectPreviewSkinIdx : game.getSelectedSkin(activeId);
+    const activeGen = game.getGeneralWithSkin(activeId, previewSkinIdx);
     if (game.selectShowcaseId !== activeId) {
       game.selectShowcaseId = activeId;
       game.selectShowcaseTime = 0;
@@ -13159,70 +13163,75 @@ class GameRenderer {
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#FFF5DF';
     ctx.font = `900 24px ${FONT_SERIF}`;
-    ctx.fillText(activeGen.name, rx, cardY + 12);
+    ctx.fillText(activeGen.name, rx, cardY + 10);
     if (arch) {
       ctx.save();
       ctx.fillStyle = arch.color;
-      this._drawRoundRect(ctx, rx + 90, cardY + 14, 48, 22, 6);
+      this._drawRoundRect(ctx, rx + 90, cardY + 12, 48, 22, 6);
       ctx.fill();
       ctx.fillStyle = '#140E0A';
       ctx.font = `800 12px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(arch.name, rx + 114, cardY + 25);
+      ctx.fillText(arch.name, rx + 114, cardY + 23);
       ctx.restore();
     }
     ctx.fillStyle = activeGen.palette.accent || '#E5C478';
-    ctx.font = `700 12.5px ${FONT_SANS}`;
-    ctx.fillText(`${activeGen.era || ''} · ${activeGen.weaponName}`, rx, cardY + 42);
+    ctx.font = `700 12px ${FONT_SANS}`;
+    ctx.fillText(`${activeGen.era || ''} · ${activeGen.weaponName}`, rx, cardY + 38);
     const homeSt = STAGE_MAP[activeGen.homeStage];
     const weakSt = STAGE_MAP[activeGen.weakStage];
     ctx.fillStyle = '#FFE078';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
-    ctx.fillText(`★主: ${homeSt ? homeSt.name : ''}  |  ▼劣: ${weakSt ? weakSt.name : ''}`, rx, cardY + 62);
+    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.fillText(`★主:${homeSt ? homeSt.name : ''} | ▼劣:${weakSt ? weakSt.name : ''}`, rx, cardY + 56);
     const synInfo = activeGen.synergyType && SYNERGY_TYPES[activeGen.synergyType];
     const hitCount = (activeGen.combos && activeGen.combos.length) || 4;
     ctx.fillStyle = synInfo ? synInfo.color : '#D8C8A8';
-    ctx.font = `700 11px ${FONT_SANS}`;
-    ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 80);
+    ctx.font = `700 10.5px ${FONT_SANS}`;
+    ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 74);
     if (activeGen.radar) {
-      this._drawHexRadar(ctx, rx + rw - 54, cardY + 114, 34, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+      this._drawHexRadar(ctx, rx + rw - 42, cardY + 104, 26, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
     }
     ctx.fillStyle = '#B8A88E';
-    ctx.font = `500 10.5px ${FONT_SANS}`;
+    ctx.font = `500 10px ${FONT_SANS}`;
     const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 12), rx, cardY + 100);
-    if (bio.length > 12) ctx.fillText(bio.slice(12, 24), rx, cardY + 116);
-    if (bio.length > 24) ctx.fillText(bio.slice(24, 35), rx, cardY + 132);
+    ctx.fillText(bio.slice(0, 11), rx, cardY + 96);
+    if (bio.length > 11) {
+      const line2 = bio.length > 22 ? `${bio.slice(11, 21)}…` : bio.slice(11, 22);
+      ctx.fillText(line2, rx, cardY + 112);
+    }
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
-    [0, 1, 2].forEach((si) => {
+    [0, 1, 2, 3].forEach((si) => {
       const sInfo = getSkinInfo(activeId, si);
       const unl = unlockedSkins.includes(si);
-      const act = selSkin === si;
-      const sw = Math.floor((rw - 8) / 3);
-      const sx = rx + si * (sw + 4);
-      const sy = cardY + 144;
+      const isEq = selSkin === si;
+      const isPrev = previewSkinIdx === si;
+      const sw = Math.floor((rw - 9) / 4);
+      const sx = rx + si * (sw + 3);
+      const sy = cardY + 148;
       ctx.save();
-      ctx.fillStyle = act ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
-      ctx.strokeStyle = act ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
-      ctx.lineWidth = act ? 1.8 : 1.1;
-      this._drawRoundRect(ctx, sx, sy, sw, 36, 6);
+      ctx.fillStyle = isPrev ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
+      ctx.strokeStyle = isEq ? '#8FF0A4' : isPrev ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
+      ctx.lineWidth = isPrev ? 1.8 : 1.1;
+      this._drawRoundRect(ctx, sx, sy, sw, 34, 6);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = act ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
-      ctx.font = `700 10.5px ${FONT_SANS}`;
-      const sn = sInfo.name.slice(0, 4);
-      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 18);
+      ctx.fillStyle = isPrev ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
+      ctx.font = `700 9.5px ${FONT_SANS}`;
+      const sn = sInfo.name.slice(0, 3);
+      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 17);
       ctx.restore();
       if (unl) {
-        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 36, () => game.setSelectedSkin(activeId, si));
+        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 34, () => {
+          game.setSelectedSkin(activeId, si);
+          game.setSelectPreviewSkin(si);
+        });
       } else {
-        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 36, () => {
-          game.openSkins(activeId);
-          game.setSkinPreviewSkin(si);
+        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 34, () => {
+          game.setSelectPreviewSkin(si);
         });
       }
     });
@@ -14404,10 +14413,11 @@ class GameRenderer {
         ctx.fillText(`战前寒暄 · ${game.stage.name}`, WORLD.width * 0.5, WORLD.height - 24);
         ctx.restore();
         const drawBanterCard = (fighter, text, isLeft, active, fadeProg) => {
-          const bw = 548, bh = 96;
-          const bx = isLeft ? 48 : WORLD.width - 48 - bw;
-          const by = 182;
-          const slide = (1 - Math.min(1, fadeProg)) * (isLeft ? -28 : 28);
+          const bw = 490, bh = 88;
+          const anchorX = fighter ? fighter.x : (isLeft ? 360 : 920);
+          const bx = Math.max(24, Math.min(WORLD.width - 24 - bw, anchorX - bw * 0.5));
+          const by = WORLD.groundY - 292;
+          const slide = (1 - Math.min(1, fadeProg)) * (isLeft ? -22 : 22);
           ctx.save();
           ctx.globalAlpha = Math.min(1, fadeProg);
           ctx.translate(slide, 0);
@@ -16380,7 +16390,7 @@ class GameRenderer {
     }
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
-      const val = Math.max(0.35, Math.min(1, (radarObj[keys[i]] || 75) / 100));
+      const val = Math.max(0.15, Math.min(1, (radarObj[keys[i]] || 75) / 100));
       const a = -Math.PI * 0.5 + (i * Math.PI) / 3;
       const px = cx + Math.cos(a) * r * val;
       const py = cy + Math.sin(a) * r * val;
