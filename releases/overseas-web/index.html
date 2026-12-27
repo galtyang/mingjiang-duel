@@ -12822,7 +12822,7 @@ class GameRenderer {
     ctx.fillText(game.sfx.muted ? t('muted') : t('sound'), W - 43, 31);
     ctx.restore();
     this._addBtn('mute_title', W - 72, 14, 58, 34, () => game.sfx.toggleMute());
-    const titleY = Math.max(220, sceneH - 12);
+    const titleY = Math.max(185, Math.round(H * 0.27));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

@@ -577,7 +577,7 @@ export class GameRenderer {
     this._addBtn('mute_title', W - 72, 14, 58, 34, () => game.sfx.toggleMute());
 
     // 2. Heroic Calligraphy Title & Seal (y = sceneH - 36 .. sceneH + 62)
-    const titleY = Math.max(220, sceneH - 12);
+    const titleY = Math.max(185, Math.round(H * 0.27));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
