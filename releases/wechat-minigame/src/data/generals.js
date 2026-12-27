@@ -1302,10 +1302,33 @@ export function getWeaponSkinInfo(generalId, weaponIdx = 0) {
   return w ? { idx: weaponIdx, ...w, tier } : getWeaponSkinInfo(generalId, 0);
 }
 
+const HERO_SKIN_ORNAMENTS = {
+  guanyu:       { back: 'jadeDragon',  crown: 'emperorMian',  flag: '义' },
+  xiangyu:      { back: 'flameWings',  crown: 'overlordHorn', flag: '霸' },
+  lvbu:         { back: 'thunderWing', crown: 'demonPlume',   flag: '无' },
+  yuefei:       { back: 'warBanner',   crown: 'marshalGold',  flag: '忠' },
+  mulan:        { back: 'silkBlossom', crown: 'phoenixCrown', flag: '花' },
+  muguiying:    { back: 'silkBlossom', crown: 'phoenixCrown', flag: '帅' },
+  zhaokuangyin: { back: 'goldDragon',  crown: 'songImperial', flag: '宋' },
+  baiqi:        { back: 'swordHalo',   crown: 'overlordHorn', flag: '秦' },
+  huoqubing:    { back: 'sunHalo',     crown: 'marshalGold',  flag: '汉' },
+  hanxin:       { back: 'baguaWheel',  crown: 'marshalGold',  flag: '兵' },
+  xinqiji:      { back: 'swordHalo',   crown: 'scholarCrown', flag: '词' },
+  qijiguang:    { back: 'waveHalo',    crown: 'marshalGold',  flag: '戚' },
+  qinqiong:     { back: 'sunHalo',     crown: 'tangWing',     flag: '唐' },
+  licunxiao:    { back: 'tigerAura',   crown: 'overlordHorn', flag: '虎' },
+  xuerengui:    { back: 'frostHalo',   crown: 'tangWing',     flag: '薛' },
+  yangzaixing:  { back: 'warBanner',   crown: 'marshalGold',  flag: '杨' },
+  changyuchun:  { back: 'warBanner',   crown: 'overlordHorn', flag: '锋' },
+  liguang:      { back: 'sunHalo',     crown: 'marshalGold',  flag: '飞' },
+};
+
 export function applyGeneralSkin(general, skinIdx = 0) {
   if (!general || !skinIdx) return general ? { ...general, skinIdx: 0, isUltimate: false } : general;
   const info = getSkinInfo(general.id, skinIdx);
-  return { ...general, skinIdx, isUltimate: skinIdx === 3, skinTier: info.tier, skinName: info.name, palette: info.palette };
+  const orn = HERO_SKIN_ORNAMENTS[general.id] || { back: 'sunHalo', crown: 'marshalGold', flag: general.titleSeal || '武' };
+  const richPal = { ...info.palette, _skinIdx: skinIdx, _ornament: orn };
+  return { ...general, skinIdx, isUltimate: skinIdx === 3, skinTier: info.tier, skinName: info.name, palette: richPal };
 }
 
 export function applyWeaponSkin(general, weaponIdx = 0) {

@@ -57,6 +57,7 @@ export class DuelGame {
     const towerSave = loadLocal('mingjiang_tower', { bestStreak: 0, lastClearDate: '' });
     this.towerBest = towerSave.bestStreak || 0;
     this.towerLastClearDate = towerSave.lastClearDate || '';
+    this.gauntletLastClearDate = towerSave.gauntletClearDate || '';
     this.towerCleared = false;
     this.towerFloor = 1;
     this.towerWins = 0;
@@ -439,6 +440,10 @@ export class DuelGame {
     return !!this.towerLastClearDate && this.towerLastClearDate === this._getTodayKey();
   }
 
+  isGauntletClearedToday() {
+    return !!this.gauntletLastClearDate && this.gauntletLastClearDate === this._getTodayKey();
+  }
+
   getDailyGeneral(excludeId = this.p1Id) {
     const key = this._getTodayKey();
     const parts = key.split('-').map(Number);
@@ -537,12 +542,19 @@ export class DuelGame {
       this.sfx.click();
       return;
     }
+    if (mode === 'gauntlet' && this.isGauntletClearedToday()) {
+      this.sfx.click();
+      return;
+    }
     this.mode = (mode === 'pvp' || mode === 'tower' || mode === 'gauntlet') ? mode : 'ai';
     this.sfx.click();
   }
 
   openSelect() {
     if (this.mode === 'tower' && this.isTowerClearedToday()) {
+      this.mode = 'ai';
+    }
+    if (this.mode === 'gauntlet' && this.isGauntletClearedToday()) {
       this.mode = 'ai';
     }
     this.screen = 'select';
@@ -570,6 +582,10 @@ export class DuelGame {
   }
 
   startGauntlet() {
+    if (this.isGauntletClearedToday()) {
+      this.sfx.click();
+      return false;
+    }
     this.mode = 'gauntlet';
     this.gauntletFloor = 1;
     this.gauntletReviveUsed = false;
@@ -585,6 +601,7 @@ export class DuelGame {
     }
     this.gauntletQueue = pool.slice(0, 6);
     this.startMatch();
+    return true;
   }
 
   nextGauntletFloor() {
@@ -612,7 +629,7 @@ export class DuelGame {
   }
 
   startMatch() {
-    if (this.mode === 'tower' && this.isTowerClearedToday()) {
+    if ((this.mode === 'tower' && this.isTowerClearedToday()) || (this.mode === 'gauntlet' && this.isGauntletClearedToday())) {
       this.mode = 'ai';
       this.sfx.click();
       return;
@@ -1289,13 +1306,13 @@ export class DuelGame {
         this.towerWins += 1;
         if (this.towerWins > this.towerBest) {
           this.towerBest = this.towerWins;
-          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate });
+          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate, gauntletClearDate: this.gauntletLastClearDate });
         }
         if (this.towerWins >= 2) {
           this.towerCleared = true;
           const wasClearedToday = this.isTowerClearedToday();
           this.towerLastClearDate = this._getTodayKey();
-          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate });
+          saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate, gauntletClearDate: this.gauntletLastClearDate });
           if (!wasClearedToday) {
             const unlocked = this.getUnlockedSkins(this.p1Id);
             const nextLocked = [1, 2].find((idx) => !unlocked.includes(idx));
@@ -1322,6 +1339,8 @@ export class DuelGame {
         }
       } else if (this.mode === 'gauntlet' && winner.slot === 0 && this.gauntletFloor >= 6) {
         this.gauntletCleared = true;
+        this.gauntletLastClearDate = this._getTodayKey();
+        saveLocal('mingjiang_tower', { bestStreak: this.towerBest, lastClearDate: this.towerLastClearDate, gauntletClearDate: this.gauntletLastClearDate });
         const unlocked = this.getUnlockedSkins(this.p1Id);
         if (!unlocked.includes(3)) {
           if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
