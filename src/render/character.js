@@ -1141,10 +1141,28 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let weaponSpin = 0;
   let gripSlide = 0;
 
-  if (f.state === "walk") {
-    frontUpperAng = frontAng - 0.32 + Math.sin(f.animPhase * 1.1) * 0.10;
-    frontElbow = (isShortSword ? 0.68 : 0.56) - Math.sin(f.animPhase * 1.1) * 0.12;
-    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+  if (f.state === "idle" || f.state === "walk") {
+    const walkWave = f.state === "walk" ? Math.sin(f.animPhase * 1.1) * 0.10 : 0;
+    if (id === "xiangyu" || id === "lvbu" || id === "changyuchun") {
+      // 单手神力派：霸气单手扛肩/斜拎重戟于肩后，解放胸前展现霸主气场
+      frontUpperAng = -0.35 + walkWave;
+      frontElbow = -0.92;
+      wristTwist = -0.68 + idleWristWave * 0.6;
+    } else if (id === "guanyu") {
+      // 关羽武圣：单手斜立青龙偃月刀于身前外侧，左手清晰扶须不遮挡！
+      frontUpperAng = 0.28 + walkWave;
+      frontElbow = -0.65;
+      wristTwist = -0.82 + idleWristWave * 0.5;
+    } else if (id === "zhaokuangyin") {
+      // 赵匡胤：单手斜垂盘龙金棍于身侧，左手前抬太祖长拳起手
+      frontUpperAng = 0.42 + walkWave;
+      frontElbow = 0.26;
+      wristTwist = 0.32 + idleWristWave * 0.6;
+    } else if (f.state === "walk") {
+      frontUpperAng = frontAng - 0.32 + walkWave;
+      frontElbow = (isShortSword ? 0.68 : 0.56) - walkWave * 1.2;
+      wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+    }
   } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
     const m = f.currentMove;
     const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);

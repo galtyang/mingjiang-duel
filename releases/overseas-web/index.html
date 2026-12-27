@@ -9474,10 +9474,25 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let wristTwist = idleWristWave + swordNaturalTilt;
   let weaponSpin = 0;
   let gripSlide = 0;
-  if (f.state === "walk") {
-    frontUpperAng = frontAng - 0.32 + Math.sin(f.animPhase * 1.1) * 0.10;
-    frontElbow = (isShortSword ? 0.68 : 0.56) - Math.sin(f.animPhase * 1.1) * 0.12;
-    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+  if (f.state === "idle" || f.state === "walk") {
+    const walkWave = f.state === "walk" ? Math.sin(f.animPhase * 1.1) * 0.10 : 0;
+    if (id === "xiangyu" || id === "lvbu" || id === "changyuchun") {
+      frontUpperAng = -0.35 + walkWave;
+      frontElbow = -0.92;
+      wristTwist = -0.68 + idleWristWave * 0.6;
+    } else if (id === "guanyu") {
+      frontUpperAng = 0.28 + walkWave;
+      frontElbow = -0.65;
+      wristTwist = -0.82 + idleWristWave * 0.5;
+    } else if (id === "zhaokuangyin") {
+      frontUpperAng = 0.42 + walkWave;
+      frontElbow = 0.26;
+      wristTwist = 0.32 + idleWristWave * 0.6;
+    } else if (f.state === "walk") {
+      frontUpperAng = frontAng - 0.32 + walkWave;
+      frontElbow = (isShortSword ? 0.68 : 0.56) - walkWave * 1.2;
+      wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+    }
   } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
     const m = f.currentMove;
     const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
@@ -14116,7 +14131,7 @@ class GameRenderer {
     ctx.font = `700 10.5px ${FONT_SANS}`;
     ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 74);
     if (activeGen.radar) {
-      this._drawHexRadar(ctx, rx + rw - 42, cardY + 104, 26, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+      this._drawHexRadar(ctx, rx + rw - 38, cardY + 84, 20, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
     }
     ctx.fillStyle = '#B8A88E';
     ctx.font = `500 10px ${FONT_SANS}`;

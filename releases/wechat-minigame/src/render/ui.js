@@ -1137,7 +1137,7 @@ export class GameRenderer {
 
     // Draw 6-axis Hexagon Radar Chart cleanly on right without touching bio or skin pills
     if (activeGen.radar) {
-      this._drawHexRadar(ctx, rx + rw - 42, cardY + 104, 26, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+      this._drawHexRadar(ctx, rx + rw - 38, cardY + 84, 20, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
     }
 
     // Short bio (2 compact lines on left, well above skin pills)
