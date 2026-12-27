@@ -69,8 +69,8 @@ export class DuelGame {
     this.lastUnlockedSkin = null;
 
     this.fighters = [
-      createFighter(this.getGeneralWithSkin(this.p1Id), 0, 255, 1),
-      createFighter(GENERAL_MAP[this.p2Id], 1, 1025, -1),
+      createFighter(this.getGeneralWithSkin(this.p1Id), 0, 495, 1),
+      createFighter(GENERAL_MAP[this.p2Id], 1, 785, -1),
     ];
 
     // Match/round state
@@ -1419,11 +1419,16 @@ export class DuelGame {
       this.phaseTimer -= dt;
       const el = this.introElapsed;
 
+      const p1Spot = this.isPortraitMode ? 495 : 360;
+      const p2Spot = this.isPortraitMode ? 785 : 920;
+      const p1Far = this.isPortraitMode ? 410 : 160;
+      const p2Far = this.isPortraitMode ? 870 : 1120;
+
       if (el < 2.10) {
         // Act 1: Stage establishing architectural close-up
         this.entranceAct = 'establishing';
         this.cineCam = null;
-        p1.x = 140; p2.x = 1140;
+        p1.x = p1Far; p2.x = p2Far;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
         p1.animPhase += dt * 2.5; p2.animPhase += dt * 2.5;
@@ -1431,15 +1436,14 @@ export class DuelGame {
         // Act 2: Live-arena camera zoomed onto sidelines, panning smoothly from left crowd/civilians to right!
         this.entranceAct = 'spectators';
         const prog = Math.min(1, (el - 2.10) / 2.30);
-        // Smooth S-curve pan across live battlefield sidelines (235 -> 1045)
         const panEase = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
         this.cineCam = {
-          zoom: 1.78,
-          x: 235 + (1045 - 235) * panEase,
+          zoom: this.isPortraitMode ? 1.32 : 1.78,
+          x: (this.isPortraitMode ? 470 : 235) + ((this.isPortraitMode ? 810 : 1045) - (this.isPortraitMode ? 470 : 235)) * panEase,
           y: 422,
         };
         this.crowdExcite = [0.95, 0.95];
-        p1.x = 140; p2.x = 1140;
+        p1.x = p1Far; p2.x = p2Far;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
         p1.animPhase += dt * 3; p2.animPhase += dt * 3;
@@ -1448,7 +1452,7 @@ export class DuelGame {
         this.entranceAct = 'faceoff';
         const p = Math.min(1, (el - 4.40) / 0.95);
         const ease = 1 - Math.pow(1 - p, 3);
-        p1.x = 160 + (360 - 160) * ease;
+        p1.x = p1Far + (p1Spot - p1Far) * ease;
         p1.facing = 1;
         if (p < 1) {
           p1.state = 'walk';
@@ -1458,10 +1462,10 @@ export class DuelGame {
           p1.state = 'idle';
           p1.animPhase += dt * 4.0;
         }
-        p2.x = 1120; p2.facing = -1; p2.state = 'idle';
+        p2.x = p2Far; p2.facing = -1; p2.state = 'idle';
         this.cineCam = {
-          zoom: 2.02,
-          x: p1.x + 115,
+          zoom: this.isPortraitMode ? 1.48 : 2.02,
+          x: p1.x + (this.isPortraitMode ? 50 : 115),
           y: 420,
         };
       } else if (el < 8.00) {
@@ -1469,8 +1473,8 @@ export class DuelGame {
         this.entranceAct = 'faceoff';
         const p = Math.min(1, (el - 6.20) / 0.95);
         const ease = 1 - Math.pow(1 - p, 3);
-        p1.x = 360; p1.facing = 1; p1.state = 'idle'; p1.animPhase += dt * 3.4;
-        p2.x = 1120 - (1120 - 920) * ease;
+        p1.x = p1Spot; p1.facing = 1; p1.state = 'idle'; p1.animPhase += dt * 3.4;
+        p2.x = p2Far - (p2Far - p2Spot) * ease;
         p2.facing = -1;
         if (p < 1) {
           p2.state = 'walk';
@@ -1481,8 +1485,8 @@ export class DuelGame {
           p2.animPhase += dt * 4.0;
         }
         this.cineCam = {
-          zoom: 2.02,
-          x: p2.x - 115,
+          zoom: this.isPortraitMode ? 1.48 : 2.02,
+          x: p2.x - (this.isPortraitMode ? 50 : 115),
           y: 420,
         };
       } else if (el < 9.40) {
@@ -1493,16 +1497,16 @@ export class DuelGame {
           this.sfx.drumStart();
           this.crowdExcite = [1.0, 1.0];
         }
-        p1.x = 360; p2.x = 920;
+        p1.x = p1Spot; p2.x = p2Spot;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
         p1.animPhase += dt * 3.6; p2.animPhase += dt * 3.6;
-        this.cineCam = { zoom: 1.12, x: 640, y: 418 };
+        this.cineCam = { zoom: this.isPortraitMode ? 1.02 : 1.12, x: 640, y: 418 };
       } else {
         // Act 5: Full 1.0x live arena with clear pre-battle banter!
         this.entranceAct = 'banter';
         this.cineCam = null;
-        p1.x = 360; p2.x = 920;
+        p1.x = p1Spot; p2.x = p2Spot;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
         p1.animPhase += dt * 3.4; p2.animPhase += dt * 3.4;
