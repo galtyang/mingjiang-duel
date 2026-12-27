@@ -967,12 +967,13 @@ export class DuelGame {
   }
 
   spawnCallout(x, y, text, color = '#E8C563', size = 22) {
+    if (!text) return;
+    while (this.callouts.length >= 2) this.callouts.shift();
     let ox = x;
     let oy = y;
     for (const c of this.callouts) {
-      if (Math.abs(c.x - ox) < 64 && Math.abs(c.y - oy) < 36) {
-        ox += (this.callouts.length % 2 === 0 ? 38 : -38);
-        oy -= 30;
+      if (Math.abs(c.x - ox) < 72 && Math.abs(c.y - oy) < 40) {
+        oy -= 34;
       }
     }
     this.callouts.push({
@@ -981,9 +982,9 @@ export class DuelGame {
       text,
       color,
       size,
-      vy: -68,
-      life: 0.78,
-      maxLife: 0.78,
+      vy: -64,
+      life: 0.62,
+      maxLife: 0.62,
     });
   }
 
@@ -1005,7 +1006,7 @@ export class DuelGame {
         defender.rage = Math.min(defender.maxRage, defender.rage + 10);
         this.sfx.evade();
         this.spawnShockwave(defender.x, defender.y - 70, '#E8DCBC', 85);
-        this.spawnCallout(defender.x, defender.y - 160, '残影闪避 +10怒', '#EAF5FF', 22);
+        this.spawnCallout(defender.x, defender.y - 155, '闪避', '#EAF5FF', 22);
       }
       return false;
     }
@@ -1029,7 +1030,7 @@ export class DuelGame {
       attacker.vx = -pushDir * 190;
       this.spawnSparks(hitX, hitY, '#FFF2A6', 22);
       this.spawnShockwave(hitX, hitY, '#FFE484', 120);
-      this.spawnCallout(hitX, hitY - 46, '完美格挡! 速按架开', '#FFE484', 28);
+      this.spawnCallout(hitX, hitY - 46, '完美格挡', '#FFE484', 26);
       vibrate('medium');
       return true;
     }
@@ -1060,7 +1061,6 @@ export class DuelGame {
       this.hitstop = Math.max(this.hitstop, 0.045);
       this.spawnSparks(hitX, hitY, '#F2C97D', 10);
       this.spawnShockwave(hitX, hitY, '#A7C5DC', 68);
-      this.spawnCallout(hitX, hitY - 30, `格挡成功! 速按架开`, '#FFE89A', 22);
       return true;
     }
 
@@ -1075,31 +1075,31 @@ export class DuelGame {
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
 
-    // 6-Type Small Skill -> Ultimate Synergy Link (小技能命中触发对应流派印记/增益，联动大招)
+    // 6-Type Small Skill -> Ultimate Synergy Link (精简为2字状态短词)
     if (!isUltStrike && (attacker.state === 'skill1' || attacker.state === 'skill2' || opts.isSkill)) {
       const syn = attacker.data.synergyType || 'armorBreak';
       attacker.ultLinkTimer = 6.0;
       if (syn === 'stunSureHit') {
-        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 20);
+        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '震慑', '#FFE484', 22);
         defender.stunMarkTimer = 6.0;
       } else if (syn === 'armorBreak') {
-        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技破防!', '#FF9E64', 20);
+        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '破甲', '#FF9E64', 22);
         defender.armorBreakTimer = 6.0;
       } else if (syn === 'rageSteal') {
         const stolen = Math.min(defender.rage, 18);
         defender.rage = Math.max(0, defender.rage - 18);
         attacker.rage = Math.min(attacker.maxRage, attacker.rage + Math.max(6, Math.round(stolen * 0.6)));
-        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 奇谋夺怒 · 绝技返怒!', '#7CE8FF', 20);
+        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '夺怒', '#7CE8FF', 22);
         defender.rageMarkTimer = 6.0;
       } else if (syn === 'lifeDrain') {
-        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 武圣血契 · 绝技饮血!', '#7CF096', 20);
+        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '血契', '#7CF096', 22);
         defender.bloodMarkTimer = 6.0;
       } else if (syn === 'windShadow') {
-        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 178, '✦ 疾风迅影 · 绝技双斩!', '#D8A6FF', 20);
+        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 165, '疾风', '#D8A6FF', 22);
         attacker.windTimer = 6.0;
         attacker.cd.dash = 0;
       } else if (syn === 'bleedBurst') {
-        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 杀神裂伤 · 绝技引爆!', '#FF6B78', 20);
+        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '裂伤', '#FF6B78', 22);
         defender.bleedTimer = 6.0;
       }
     }
@@ -1136,27 +1136,26 @@ export class DuelGame {
 
     this.hitstop = Math.max(this.hitstop, opts.hitstop ?? 0.05);
 
-    const prefix = wasGuardBroken
-      ? '破防! '
-      : opts.isCounter
-        ? '反击! '
-        : counter.status === 'advantage' && (opts.heavy || opts.isUlt)
-          ? '克制! '
-          : '';
-    const color = opts.isCounter ? '#FFE484' : wasGuardBroken ? '#FF9060' : opts.heavy ? '#FF7058' : '#FFF1C9';
-    const size = opts.isCounter || wasGuardBroken ? 30 : opts.heavy ? 27 : 21;
-    this.spawnCallout(hitX, hitY - 34, `${prefix}-${dmg}`, color, size);
+    // 仅在打出特殊效果（破防/弹反/克制）或高连招时显示极简提示，不再显示具体掉血数值
+    if (wasGuardBroken) {
+      this.spawnCallout(hitX, hitY - 40, '破防!', '#FF9060', 28);
+    } else if (opts.isCounter) {
+      this.spawnCallout(hitX, hitY - 40, '弹反!', '#FFE484', 28);
+    } else if (counter.status === 'advantage' && (opts.heavy || opts.isUlt)) {
+      this.spawnCallout(hitX, hitY - 40, '克制!', '#FFE084', 24);
+    } else if (attacker.comboCounter >= 3 && (attacker.comboCounter === 3 || attacker.comboCounter === 5 || attacker.comboCounter >= 7)) {
+      this.spawnCallout(hitX, hitY - 44, `${attacker.comboCounter}连击!`, '#FFE484', 24);
+    }
 
     // Extra dazzling impact ring & directional streak burst on heavy/ult/counter hits
     if (opts.heavy || opts.isCounter || opts.isUlt) {
       this.spawnShockwave(hitX, hitY, opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
     }
 
-    // Lifesteal sustain (e.g. 白起 杀神斩 以战养战)
+    // Lifesteal sustain (保留回血与花瓣特效，不再飘数字)
     if (opts.lifesteal && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
       const heal = Math.max(1, Math.round(dmg * opts.lifesteal));
       attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
-      this.spawnCallout(attacker.x, attacker.y - 145, `+${heal}`, '#74F0A8', 20);
       this.spawnPetals(attacker.x, attacker.y - 80, '#74F0A8', 6);
     }
 

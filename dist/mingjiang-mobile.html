@@ -3021,7 +3021,7 @@ function startHeavyAttack(f, chargeTime, game) {
   f.comboStep = 0;
   f.vx = f.facing * (full ? 360 : 280);
   game.sfx.whoosh(true);
-  game.spawnCallout(f.x, f.y - 165, full ? '蓄力重斩 · 破防!' : '重击 · 破防', full ? '#FFE484' : '#FF8C52', full ? 28 : 24);
+  game.spawnCallout(f.x, f.y - 165, full ? '蓄力破防' : '破防重击', full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
   if (full) {
     game.spawnShockwave(f.x, f.y - 70, '#FFE484', 120);
   }
@@ -3041,7 +3041,7 @@ function startCounter(f, opp, game) {
   game.zoomPulse(1.09, 0.28, (f.x + opp.x) * 0.5, f.y - 80);
   game.flashAlpha = Math.max(game.flashAlpha, 0.28);
   game.spawnShockwave(f.x, f.y - 70, '#FFE484', 150);
-  game.spawnCallout(f.x, f.y - 165, '格挡反击!', '#FFE484', 32);
+  game.spawnCallout(f.x, f.y - 165, '弹反!', '#FFE484', 28);
 }
 function triggerWeaponDeflect(f, opp, game) {
   f.counterReady = 0;
@@ -3084,7 +3084,7 @@ function triggerWeaponDeflect(f, opp, game) {
   game.spawnShockwave(midX, midY, '#FFFFFF', 110);
   game.spawnDust(f.x, WORLD.groundY, 8, -sepDir);
   game.spawnDust(opp.x, WORLD.groundY, 10, sepDir);
-  game.spawnCallout(midX, midY - 46, '架开兵刃!', '#FFE68A', 34);
+  game.spawnCallout(midX, midY - 46, '架开!', '#FFE68A', 34);
 }
 function startSkill(f, slot, opponent, game) {
   const id = SKILL_ARCHETYPE[f.id] || f.id;
@@ -3104,75 +3104,63 @@ function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 520;
       game.sfx.whoosh(true);
       game.spawnDust(f.x, WORLD.groundY, 10, -f.facing);
-      game.spawnCallout(f.x, f.y - 168, '破釜沉舟 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'guanyu') {
       f.stateDur = 0.84;
       f.vx = -f.facing * 290;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '拖刀计 · 蓄势', f.data.skills.s1.color, 26);
     } else if (id === 'yuefei') {
       f.stateDur = 0.70;
       f.invuln = 0.30;
       f.vx = f.facing * 560;
       game.sfx.dash();
-      game.spawnCallout(f.x, f.y - 168, '回马枪 · 穿阵', f.data.skills.s1.color, 26);
     } else if (id === 'mulan') {
       f.stateDur = 0.56;
       f.invuln = 0.36;
       f.vx = f.facing * 720;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 75, '#E65248', 12);
-      game.spawnCallout(f.x, f.y - 168, '疾风掠影 · 穿影', f.data.skills.s1.color, 26);
     } else if (id === 'lvbu') {
       f.stateDur = 0.72;
       f.superArmor = true;
       f.vx = f.facing * 600;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x, f.y - 70, '#FF385C', 10);
-      game.spawnCallout(f.x, f.y - 168, '戟破千军 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'huoqubing') {
       f.stateDur = 0.66;
       f.invuln = 0.34;
       f.vx = f.facing * 700;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 78, '#FF9E36', 10);
-      game.spawnCallout(f.x, f.y - 168, '千里奔袭 · 破阵', f.data.skills.s1.color, 26);
     } else if (id === 'baiqi') {
       f.stateDur = 0.74;
       f.superArmor = true;
       f.vx = f.facing * 310;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '杀神斩 · 吸血', f.data.skills.s1.color, 26);
     } else if (id === 'muguiying') {
       f.stateDur = 0.56;
       f.vx = -f.facing * 120;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 45, f.y - 82, '#F05E7C', 12);
-      game.spawnCallout(f.x, f.y - 168, '梨花枪影 · 三连弹', f.data.skills.s1.color, 26);
     } else if (id === 'qinqiong') {
       f.stateDur = 0.62;
       f.superArmor = true;
       f.vx = f.facing * 180;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 40, f.y - 82, '#FFD04A', 12);
-      game.spawnCallout(f.x, f.y - 168, '撒手锏 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'xinqiji') {
       f.stateDur = 0.56;
       f.vx = f.facing * 120;
       game.sfx.whoosh(false);
       game.spawnSparks(f.x + f.facing * 44, f.y - 80, '#E89238', 10);
-      game.spawnCallout(f.x, f.y - 168, '醉里挑灯 · 剑波', f.data.skills.s1.color, 26);
     } else if (id === 'hanxin') {
       f.stateDur = 0.58;
       f.vx = -f.facing * 80;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '十面埋伏 · 伏击', f.data.skills.s1.color, 26);
     } else if (id === 'qijiguang') {
       f.stateDur = 0.58;
       f.vx = -f.facing * 100;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 50, f.y - 84, '#FF8444', 12);
-      game.spawnCallout(f.x, f.y - 168, '火龙出水 · 爆裂', f.data.skills.s1.color, 26);
     }
   } else if (slot === 's2') {
     f.state = 'skill2';
@@ -3184,73 +3172,61 @@ function startSkill(f, slot, opponent, game) {
       f.vy = -590;
       f.vx = f.facing * 290;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '力拔山兮 · 裂地', f.data.skills.s2.color, 26);
     } else if (id === 'guanyu') {
       f.stateDur = 0.86;
       f.vx = f.facing * 240;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '单刀赴会 · 旋龙', f.data.skills.s2.color, 26);
     } else if (id === 'yuefei') {
       f.stateDur = 0.94;
       f.vx = f.facing * 150;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 40, f.y - 80, '#C83B33', 10);
-      game.spawnCallout(f.x, f.y - 168, '满江红 · 六连', f.data.skills.s2.color, 26);
     } else if (id === 'mulan') {
       f.stateDur = 0.82;
       f.vy = -500;
       f.vx = f.facing * 250;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '万里戎机 · 升坠', f.data.skills.s2.color, 26);
     } else if (id === 'lvbu') {
       f.stateDur = 0.88;
       f.superArmor = true;
       f.vx = f.facing * 260;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '无双乱舞 · 三岚', f.data.skills.s2.color, 26);
     } else if (id === 'huoqubing') {
       f.stateDur = 0.82;
       f.vy = -480;
       f.vx = f.facing * 300;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '横扫漠北 · 金旋', f.data.skills.s2.color, 26);
     } else if (id === 'baiqi') {
       f.stateDur = 0.84;
       f.superArmor = true;
       f.vx = f.facing * 120;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '长平铁围 · 剑柱', f.data.skills.s2.color, 26);
     } else if (id === 'muguiying') {
       f.stateDur = 0.82;
       f.vx = f.facing * 200;
       game.sfx.whoosh(true);
       game.spawnPetals(f.x, f.y - 75, '#F05E7C', 16);
-      game.spawnCallout(f.x, f.y - 168, '破天门阵 · 旋风', f.data.skills.s2.color, 26);
     } else if (id === 'qinqiong') {
       f.stateDur = 0.82;
       f.superArmor = true;
       f.vy = -420;
       f.vx = f.facing * 220;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '门神镇岳 · 金雷', f.data.skills.s2.color, 26);
     } else if (id === 'xinqiji') {
       f.stateDur = 0.80;
       f.invuln = 0.22;
       f.vx = f.facing * 420;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 75, '#46D4C4', 10);
-      game.spawnCallout(f.x, f.y - 168, '破阵子 · 三突', f.data.skills.s2.color, 26);
     } else if (id === 'hanxin') {
       f.stateDur = 0.72;
       f.invuln = 0.34;
       f.vx = f.facing * 640;
       game.sfx.evade();
-      game.spawnCallout(f.x, f.y - 168, '背水一战 · 破军', f.data.skills.s2.color, 26);
     } else if (id === 'qijiguang') {
       f.stateDur = 0.84;
       f.vx = f.facing * 260;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '鸳鸯阵斩 · 三连', f.data.skills.s2.color, 26);
     }
   } else if (slot === 'ult') {
     f.state = 'ult';
@@ -3279,26 +3255,24 @@ function startSkill(f, slot, opponent, game) {
       }
       if (syn === 'rageSteal') {
         f.rage = Math.min(f.maxRage, f.rage + 30);
-        game.spawnCallout(f.x, f.y - 195, '★ 兵仙奇谋 · 返怒30+30%伤!', '#7CE8FF', 26);
+        game.spawnCallout(f.x, f.y - 185, '兵仙连携!', '#7CE8FF', 26);
       } else if (syn === 'lifeDrain') {
         const heal = Math.round(f.maxHp * 0.14);
         f.hp = Math.min(f.maxHp, f.hp + heal);
-        game.spawnCallout(f.x, f.y - 195, `★ 武圣饮血 · 回血+${heal}!`, '#7CF096', 26);
+        game.spawnCallout(f.x, f.y - 185, '饮血连携!', '#7CF096', 26);
       } else if (syn === 'windShadow') {
-        game.spawnCallout(f.x, f.y - 195, '★ 飞将疾风 · 瞬影双斩 +32%!', '#D8A6FF', 26);
+        game.spawnCallout(f.x, f.y - 185, '疾风连携!', '#D8A6FF', 26);
       } else if (syn === 'bleedBurst') {
         if (opponent && opponent.bleedTimer > 0) {
           const burst = Math.round(opponent.bleedTimer * 26);
           opponent.hp = Math.max(1, opponent.hp - burst);
           opponent.bleedTimer = 0;
         }
-        game.spawnCallout(f.x, f.y - 195, '★ 杀神裂伤 · 引爆裂伤 +38%!', '#FF6B78', 26);
+        game.spawnCallout(f.x, f.y - 185, '杀神连携!', '#FF6B78', 26);
       } else if (syn === 'stunSureHit') {
-        const msg = f.id === 'xiangyu' ? '★ 霸王连携 · 必中天威 +35%!' : '★ 震慑连携 · 绝技必中 +35%!';
-        game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 26);
+        game.spawnCallout(f.x, f.y - 185, f.id === 'xiangyu' ? '霸王连携!' : '震慑连携!', '#FFE484', 26);
       } else {
-        const msg = f.id === 'muguiying' ? '★ 梨花天门 · 破甲重创 +35%!' : '★ 破甲连携 · 绝技破防 +35%!';
-        game.spawnCallout(f.x, f.y - 195, msg, '#FF9E64', 26);
+        game.spawnCallout(f.x, f.y - 185, '破甲连携!', '#FF9E64', 26);
       }
     } else {
       f.ultSynergyType = null;
@@ -3389,7 +3363,6 @@ function updateFighter(f, opp, dt, game) {
         f.vx = dir * (f.data.stats.speed * 2.55);
         game.sfx.evade();
         game.spawnDust(f.x, WORLD.groundY, 5, -dir);
-        game.spawnCallout(f.x, f.y - 148, '闪身退', '#DCEEFF', 18);
       } else {
         f.invuln = 0.22;
         f.stateDur = 0.24;
@@ -3411,7 +3384,7 @@ function updateFighter(f, opp, dt, game) {
       f.vx = f.facing * 920;
       game.sfx.dash();
       game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
-      game.spawnCallout(f.x, f.y - 155, '★ 影袭绕背!', f.data.palette.glow || '#FFE484', 22);
+      game.spawnCallout(f.x, f.y - 155, '绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;
@@ -6114,12 +6087,13 @@ class DuelGame {
     });
   }
   spawnCallout(x, y, text, color = '#E8C563', size = 22) {
+    if (!text) return;
+    while (this.callouts.length >= 2) this.callouts.shift();
     let ox = x;
     let oy = y;
     for (const c of this.callouts) {
-      if (Math.abs(c.x - ox) < 64 && Math.abs(c.y - oy) < 36) {
-        ox += (this.callouts.length % 2 === 0 ? 38 : -38);
-        oy -= 30;
+      if (Math.abs(c.x - ox) < 72 && Math.abs(c.y - oy) < 40) {
+        oy -= 34;
       }
     }
     this.callouts.push({
@@ -6128,9 +6102,9 @@ class DuelGame {
       text,
       color,
       size,
-      vy: -68,
-      life: 0.78,
-      maxLife: 0.78,
+      vy: -64,
+      life: 0.62,
+      maxLife: 0.62,
     });
   }
   tryHit(attacker, defender, box, opts) {
@@ -6147,7 +6121,7 @@ class DuelGame {
         defender.rage = Math.min(defender.maxRage, defender.rage + 10);
         this.sfx.evade();
         this.spawnShockwave(defender.x, defender.y - 70, '#E8DCBC', 85);
-        this.spawnCallout(defender.x, defender.y - 160, '残影闪避 +10怒', '#EAF5FF', 22);
+        this.spawnCallout(defender.x, defender.y - 155, '闪避', '#EAF5FF', 22);
       }
       return false;
     }
@@ -6168,7 +6142,7 @@ class DuelGame {
       attacker.vx = -pushDir * 190;
       this.spawnSparks(hitX, hitY, '#FFF2A6', 22);
       this.spawnShockwave(hitX, hitY, '#FFE484', 120);
-      this.spawnCallout(hitX, hitY - 46, '完美格挡! 速按架开', '#FFE484', 28);
+      this.spawnCallout(hitX, hitY - 46, '完美格挡', '#FFE484', 26);
       vibrate('medium');
       return true;
     }
@@ -6196,7 +6170,6 @@ class DuelGame {
       this.hitstop = Math.max(this.hitstop, 0.045);
       this.spawnSparks(hitX, hitY, '#F2C97D', 10);
       this.spawnShockwave(hitX, hitY, '#A7C5DC', 68);
-      this.spawnCallout(hitX, hitY - 30, `格挡成功! 速按架开`, '#FFE89A', 22);
       return true;
     }
     const wasGuardBroken = defender.state === 'block' && effectiveBreakGuard;
@@ -6211,26 +6184,26 @@ class DuelGame {
       const syn = attacker.data.synergyType || 'armorBreak';
       attacker.ultLinkTimer = 6.0;
       if (syn === 'stunSureHit') {
-        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 20);
+        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '震慑', '#FFE484', 22);
         defender.stunMarkTimer = 6.0;
       } else if (syn === 'armorBreak') {
-        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技破防!', '#FF9E64', 20);
+        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '破甲', '#FF9E64', 22);
         defender.armorBreakTimer = 6.0;
       } else if (syn === 'rageSteal') {
         const stolen = Math.min(defender.rage, 18);
         defender.rage = Math.max(0, defender.rage - 18);
         attacker.rage = Math.min(attacker.maxRage, attacker.rage + Math.max(6, Math.round(stolen * 0.6)));
-        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 奇谋夺怒 · 绝技返怒!', '#7CE8FF', 20);
+        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '夺怒', '#7CE8FF', 22);
         defender.rageMarkTimer = 6.0;
       } else if (syn === 'lifeDrain') {
-        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 武圣血契 · 绝技饮血!', '#7CF096', 20);
+        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '血契', '#7CF096', 22);
         defender.bloodMarkTimer = 6.0;
       } else if (syn === 'windShadow') {
-        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 178, '✦ 疾风迅影 · 绝技双斩!', '#D8A6FF', 20);
+        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 165, '疾风', '#D8A6FF', 22);
         attacker.windTimer = 6.0;
         attacker.cd.dash = 0;
       } else if (syn === 'bleedBurst') {
-        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 杀神裂伤 · 绝技引爆!', '#FF6B78', 20);
+        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '裂伤', '#FF6B78', 22);
         defender.bleedTimer = 6.0;
       }
     }
@@ -6264,23 +6237,21 @@ class DuelGame {
       vibrate('light');
     }
     this.hitstop = Math.max(this.hitstop, opts.hitstop ?? 0.05);
-    const prefix = wasGuardBroken
-      ? '破防! '
-      : opts.isCounter
-        ? '反击! '
-        : counter.status === 'advantage' && (opts.heavy || opts.isUlt)
-          ? '克制! '
-          : '';
-    const color = opts.isCounter ? '#FFE484' : wasGuardBroken ? '#FF9060' : opts.heavy ? '#FF7058' : '#FFF1C9';
-    const size = opts.isCounter || wasGuardBroken ? 30 : opts.heavy ? 27 : 21;
-    this.spawnCallout(hitX, hitY - 34, `${prefix}-${dmg}`, color, size);
+    if (wasGuardBroken) {
+      this.spawnCallout(hitX, hitY - 40, '破防!', '#FF9060', 28);
+    } else if (opts.isCounter) {
+      this.spawnCallout(hitX, hitY - 40, '弹反!', '#FFE484', 28);
+    } else if (counter.status === 'advantage' && (opts.heavy || opts.isUlt)) {
+      this.spawnCallout(hitX, hitY - 40, '克制!', '#FFE084', 24);
+    } else if (attacker.comboCounter >= 3 && (attacker.comboCounter === 3 || attacker.comboCounter === 5 || attacker.comboCounter >= 7)) {
+      this.spawnCallout(hitX, hitY - 44, `${attacker.comboCounter}连击!`, '#FFE484', 24);
+    }
     if (opts.heavy || opts.isCounter || opts.isUlt) {
       this.spawnShockwave(hitX, hitY, opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
     }
     if (opts.lifesteal && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
       const heal = Math.max(1, Math.round(dmg * opts.lifesteal));
       attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
-      this.spawnCallout(attacker.x, attacker.y - 145, `+${heal}`, '#74F0A8', 20);
       this.spawnPetals(attacker.x, attacker.y - 80, '#74F0A8', 6);
     }
     if (!defender.superArmor || defender.hp <= 0) {
@@ -9596,21 +9567,126 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     id === 'licunxiao' && !isGhost && !isTwoHandGrip,
     isThrowPose && t < 0.38
   );
-  ctx.save();
+  const idleWristWave = f.state === 'idle' ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
+  let frontUpperAng = frontAng - 0.34;
+  let frontElbow = 0.44;
+  let wristTwist = idleWristWave;
+  let weaponSpin = 0;
+  let gripSlide = 0;
+  if (f.state === 'walk') {
+    frontUpperAng = frontAng - 0.38 + Math.sin(f.animPhase * 1.1) * 0.10;
+    frontElbow = 0.56 - Math.sin(f.animPhase * 1.1) * 0.12;
+    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18;
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    const m = f.currentMove;
+    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
+    const pa = Math.min(1, t / durA);
+    const arcA = (m && m.arc) || 'mid';
+    if (arcA === 'sweep') {
+      frontUpperAng = frontAng - 0.25;
+      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
+      weaponSpin = pa * Math.PI * 2.0;
+      wristTwist = Math.sin(pa * Math.PI) * 0.42;
+    } else if (arcA === 'thrust') {
+      const ext = Math.sin(pa * Math.PI);
+      frontUpperAng = frontAng - 0.45 * (1 - ext);
+      frontElbow = 0.75 * (1 - ext) + 0.06;
+      gripSlide = ext * 18;
+      wristTwist = (pa < 0.28 ? -0.22 : 0.14 * ext);
+    } else if (arcA === 'low' || arcA === 'cross') {
+      frontUpperAng = frontAng - 0.28;
+      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
+      wristTwist = pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38);
+      if (arcA === 'cross' && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === 'fist' || arcA === 'uppercut' || arcA === 'kick' || arcA === 'frontKick' || arcA === 'spinKick' || arcA === 'knee') {
+      frontUpperAng = frontAng - 0.42;
+      frontElbow = 0.72;
+      wristTwist = -0.25;
+    } else {
+      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
+      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
+      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
+      wristTwist = snap;
+    }
+  } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
+    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
+    if (id === 'xiangyu' && f.state === 'ult') {
+      frontUpperAng = frontAng - 0.18;
+      frontElbow = 0.22;
+      wristTwist = 0.15;
+    } else {
+      frontUpperAng = frontAng - 0.26;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
+      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48;
+      if (f.state !== 'ult' || id !== 'zhaokuangyin') {
+        weaponSpin = ps * Math.PI * 4.0;
+      }
+    }
+  } else if (f.state === 'charge') {
+    frontUpperAng = frontAng - 0.48;
+    frontElbow = 0.82;
+    wristTwist = -0.42;
+  } else if (f.state === 'block') {
+    frontUpperAng = frontAng - 0.52;
+    frontElbow = 0.88;
+    wristTwist = 0.28;
+  } else if (f.state === 'victory') {
+    frontUpperAng = frontAng - 0.22;
+    frontElbow = 0.28;
+    wristTwist = Math.sin(time * 3.2) * 0.16;
+  }
+  const fShX = 10 + weaponExtend * 0.16;
+  const fShY = -37;
+  const fUpperLen = 17;
+  const fForeLen = 18;
+  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
+  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
+  const fForeAng = frontUpperAng + frontElbow;
+  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
+  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
+  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
   drawContinuousArm(
-    frontShX - Math.cos(frontAng) * 8,
-    frontShY - Math.sin(frontAng) * 8,
-    frontAng - 0.14, 0.18,
-    17, 18, isHeavy ? 14 : 12,
+    fShX, fShY, frontUpperAng, frontElbow,
+    fUpperLen, fForeLen, isHeavy ? 14 : 12,
     pal.primary, pal.accent || '#E5BE6E',
-    'grip', false, false
+    'open', false, false
   );
-  ctx.translate(frontShX, frontShY);
-  ctx.rotate(frontAng);
+  ctx.save();
+  ctx.translate(fWrX, fWrY);
+  if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
+    ctx.save();
+    ctx.strokeStyle = pal.glow || pal.accent || '#FFE484';
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.rotate(weaponFinalAng);
   if (!isGhost) {
+    ctx.translate(-26 + gripSlide, 0);
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
+  if (!isGhost) {
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    ctx.rotate(fForeAng + wristTwist * 0.55);
+    ctx.fillStyle = pal.skin || '#DDA982';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-2, -4.4, 8.8, 8.8, 3.2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(1.2, -4.2); ctx.lineTo(1.2, 4.2);
+    ctx.moveTo(4.0, -4.2); ctx.lineTo(4.0, 4.2);
+    ctx.moveTo(-1.0, -3.5); ctx.quadraticCurveTo(3.5, -6.2, 6.2, -2.0);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (f.backView && !isGhost) {
     const waveB = Math.sin(time * 3.8) * 5;
     ctx.save();

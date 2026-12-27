@@ -236,7 +236,7 @@ export function startHeavyAttack(f, chargeTime, game) {
   f.comboStep = 0;
   f.vx = f.facing * (full ? 360 : 280);
   game.sfx.whoosh(true);
-  game.spawnCallout(f.x, f.y - 165, full ? '蓄力重斩 · 破防!' : '重击 · 破防', full ? '#FFE484' : '#FF8C52', full ? 28 : 24);
+  game.spawnCallout(f.x, f.y - 165, full ? '蓄力破防' : '破防重击', full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
   if (full) {
     game.spawnShockwave(f.x, f.y - 70, '#FFE484', 120);
   }
@@ -257,7 +257,7 @@ export function startCounter(f, opp, game) {
   game.zoomPulse(1.09, 0.28, (f.x + opp.x) * 0.5, f.y - 80);
   game.flashAlpha = Math.max(game.flashAlpha, 0.28);
   game.spawnShockwave(f.x, f.y - 70, '#FFE484', 150);
-  game.spawnCallout(f.x, f.y - 165, '格挡反击!', '#FFE484', 32);
+  game.spawnCallout(f.x, f.y - 165, '弹反!', '#FFE484', 28);
 }
 
 // Weapon Deflect / Clash Break: rapidly press Attack after blocking to cross-clash & push both generals apart to reset neutral!
@@ -309,7 +309,7 @@ export function triggerWeaponDeflect(f, opp, game) {
   game.spawnShockwave(midX, midY, '#FFFFFF', 110);
   game.spawnDust(f.x, WORLD.groundY, 8, -sepDir);
   game.spawnDust(opp.x, WORLD.groundY, 10, sepDir);
-  game.spawnCallout(midX, midY - 46, '架开兵刃!', '#FFE68A', 34);
+  game.spawnCallout(midX, midY - 46, '架开!', '#FFE68A', 34);
 }
 
 export function startSkill(f, slot, opponent, game) {
@@ -332,20 +332,17 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 520;
       game.sfx.whoosh(true);
       game.spawnDust(f.x, WORLD.groundY, 10, -f.facing);
-      game.spawnCallout(f.x, f.y - 168, '破釜沉舟 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'guanyu') {
       // 拖刀计: deliberate retreat glint bait -> explosive lunging crescent crit
       f.stateDur = 0.84;
       f.vx = -f.facing * 290;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '拖刀计 · 蓄势', f.data.skills.s1.color, 26);
     } else if (id === 'yuefei') {
       // 回马枪: swift cross-up dash BEHIND opponent + armor-piercing thrust
       f.stateDur = 0.70;
       f.invuln = 0.30;
       f.vx = f.facing * 560;
       game.sfx.dash();
-      game.spawnCallout(f.x, f.y - 168, '回马枪 · 穿阵', f.data.skills.s1.color, 26);
     } else if (id === 'mulan') {
       // 疾风掠影: ultra-fast invincible petal-dash cleaving through projectiles
       f.stateDur = 0.56;
@@ -353,7 +350,6 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 720;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 75, '#E65248', 12);
-      game.spawnCallout(f.x, f.y - 168, '疾风掠影 · 穿影', f.data.skills.s1.color, 26);
     } else if (id === 'lvbu') {
       // 戟破千军: armored blitz charge + massive halberd cleave
       f.stateDur = 0.72;
@@ -361,7 +357,6 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 600;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x, f.y - 70, '#FF385C', 10);
-      game.spawnCallout(f.x, f.y - 168, '戟破千军 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'huoqubing') {
       // 千里奔袭: high-speed invincible cavalry charge + return pierce
       f.stateDur = 0.66;
@@ -369,21 +364,18 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 700;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 78, '#FF9E36', 10);
-      game.spawnCallout(f.x, f.y - 168, '千里奔袭 · 破阵', f.data.skills.s1.color, 26);
     } else if (id === 'baiqi') {
       // 杀神斩: heavy armor-breaking lifesteal greatsword cleave
       f.stateDur = 0.74;
       f.superArmor = true;
       f.vx = f.facing * 310;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '杀神斩 · 吸血', f.data.skills.s1.color, 26);
     } else if (id === 'muguiying') {
       // 梨花枪影: fires 3 fast pear-blossom spear energy bolts
       f.stateDur = 0.56;
       f.vx = -f.facing * 120;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 45, f.y - 82, '#F05E7C', 12);
-      game.spawnCallout(f.x, f.y - 168, '梨花枪影 · 三连弹', f.data.skills.s1.color, 26);
     } else if (id === 'qinqiong') {
       // 撒手锏: lunging hurled golden tiger-mace strike (remote guard-break)
       f.stateDur = 0.62;
@@ -391,27 +383,23 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 180;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 40, f.y - 82, '#FFD04A', 12);
-      game.spawnCallout(f.x, f.y - 168, '撒手锏 · 破防', f.data.skills.s1.color, 26);
     } else if (id === 'xinqiji') {
       // 醉里挑灯: swift warm-amber lantern sword energy wave
       f.stateDur = 0.56;
       f.vx = f.facing * 120;
       game.sfx.whoosh(false);
       game.spawnSparks(f.x + f.facing * 44, f.y - 80, '#E89238', 10);
-      game.spawnCallout(f.x, f.y - 168, '醉里挑灯 · 剑波', f.data.skills.s1.color, 26);
     } else if (id === 'hanxin') {
       // 十面埋伏: summons ambush jade-gold sword pillars around opponent
       f.stateDur = 0.58;
       f.vx = -f.facing * 80;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '十面埋伏 · 伏击', f.data.skills.s1.color, 26);
     } else if (id === 'qijiguang') {
       // 火龙出水: Ming rocket firebolt projectile
       f.stateDur = 0.58;
       f.vx = -f.facing * 100;
       game.sfx.whoosh(true);
       game.spawnSparks(f.x + f.facing * 50, f.y - 84, '#FF8444', 12);
-      game.spawnCallout(f.x, f.y - 168, '火龙出水 · 爆裂', f.data.skills.s1.color, 26);
     }
   } else if (slot === 's2') {
     f.state = 'skill2';
@@ -424,55 +412,47 @@ export function startSkill(f, slot, opponent, game) {
       f.vy = -590;
       f.vx = f.facing * 290;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '力拔山兮 · 裂地', f.data.skills.s2.color, 26);
     } else if (id === 'guanyu') {
       // 单刀赴会: wide spinning jade vortex pulling opponent in + heavy cleave
       f.stateDur = 0.86;
       f.vx = f.facing * 240;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '单刀赴会 · 旋龙', f.data.skills.s2.color, 26);
     } else if (id === 'yuefei') {
       // 满江红: blazing 6-hit red-ink spear flurry with crimson plum sparks
       f.stateDur = 0.94;
       f.vx = f.facing * 150;
       game.sfx.whoosh(false);
       game.spawnPetals(f.x + f.facing * 40, f.y - 80, '#C83B33', 10);
-      game.spawnCallout(f.x, f.y - 168, '满江红 · 六连', f.data.skills.s2.color, 26);
     } else if (id === 'mulan') {
       // 万里戎机: rising launcher + spinning golden cross crater dive
       f.stateDur = 0.82;
       f.vy = -500;
       f.vx = f.facing * 250;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '万里戎机 · 升坠', f.data.skills.s2.color, 26);
     } else if (id === 'lvbu') {
       // 无双乱舞: 3-hit furious spinning halberd tempest
       f.stateDur = 0.88;
       f.superArmor = true;
       f.vx = f.facing * 260;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '无双乱舞 · 三岚', f.data.skills.s2.color, 26);
     } else if (id === 'huoqubing') {
       // 横扫漠北: soaring desert-gold whirlwind lance combo
       f.stateDur = 0.82;
       f.vy = -480;
       f.vx = f.facing * 300;
       game.sfx.whoosh(false);
-      game.spawnCallout(f.x, f.y - 168, '横扫漠北 · 金旋', f.data.skills.s2.color, 26);
     } else if (id === 'baiqi') {
       // 长平铁围: slam spawning twin crimson sword pillars flanking enemy
       f.stateDur = 0.84;
       f.superArmor = true;
       f.vx = f.facing * 120;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '长平铁围 · 剑柱', f.data.skills.s2.color, 26);
     } else if (id === 'muguiying') {
       // 破天门阵: wide spinning petal cyclone knocking foes back
       f.stateDur = 0.82;
       f.vx = f.facing * 200;
       game.sfx.whoosh(true);
       game.spawnPetals(f.x, f.y - 75, '#F05E7C', 16);
-      game.spawnCallout(f.x, f.y - 168, '破天门阵 · 旋风', f.data.skills.s2.color, 26);
     } else if (id === 'qinqiong') {
       // 门神镇岳: heavy twin-mace thunder ground slam
       f.stateDur = 0.82;
@@ -480,7 +460,6 @@ export function startSkill(f, slot, opponent, game) {
       f.vy = -420;
       f.vx = f.facing * 220;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '门神镇岳 · 金雷', f.data.skills.s2.color, 26);
     } else if (id === 'xinqiji') {
       // 破阵子: 50-rider swift cyan-gold afterimage triple thrust
       f.stateDur = 0.80;
@@ -488,20 +467,17 @@ export function startSkill(f, slot, opponent, game) {
       f.vx = f.facing * 420;
       game.sfx.evade();
       game.spawnPetals(f.x, f.y - 75, '#46D4C4', 10);
-      game.spawnCallout(f.x, f.y - 168, '破阵子 · 三突', f.data.skills.s2.color, 26);
     } else if (id === 'hanxin') {
       // 背水一战: invincible forward dash slash + azure wave
       f.stateDur = 0.72;
       f.invuln = 0.34;
       f.vx = f.facing * 640;
       game.sfx.evade();
-      game.spawnCallout(f.x, f.y - 168, '背水一战 · 破军', f.data.skills.s2.color, 26);
     } else if (id === 'qijiguang') {
       // 鸳鸯阵斩: triple advancing odachi draw-slashes
       f.stateDur = 0.84;
       f.vx = f.facing * 260;
       game.sfx.whoosh(true);
-      game.spawnCallout(f.x, f.y - 168, '鸳鸯阵斩 · 三连', f.data.skills.s2.color, 26);
     }
   } else if (slot === 'ult') {
     f.state = 'ult';
@@ -530,26 +506,24 @@ export function startSkill(f, slot, opponent, game) {
       }
       if (syn === 'rageSteal') {
         f.rage = Math.min(f.maxRage, f.rage + 30);
-        game.spawnCallout(f.x, f.y - 195, '★ 兵仙奇谋 · 返怒30+30%伤!', '#7CE8FF', 26);
+        game.spawnCallout(f.x, f.y - 185, '兵仙连携!', '#7CE8FF', 26);
       } else if (syn === 'lifeDrain') {
         const heal = Math.round(f.maxHp * 0.14);
         f.hp = Math.min(f.maxHp, f.hp + heal);
-        game.spawnCallout(f.x, f.y - 195, `★ 武圣饮血 · 回血+${heal}!`, '#7CF096', 26);
+        game.spawnCallout(f.x, f.y - 185, '饮血连携!', '#7CF096', 26);
       } else if (syn === 'windShadow') {
-        game.spawnCallout(f.x, f.y - 195, '★ 飞将疾风 · 瞬影双斩 +32%!', '#D8A6FF', 26);
+        game.spawnCallout(f.x, f.y - 185, '疾风连携!', '#D8A6FF', 26);
       } else if (syn === 'bleedBurst') {
         if (opponent && opponent.bleedTimer > 0) {
           const burst = Math.round(opponent.bleedTimer * 26);
           opponent.hp = Math.max(1, opponent.hp - burst);
           opponent.bleedTimer = 0;
         }
-        game.spawnCallout(f.x, f.y - 195, '★ 杀神裂伤 · 引爆裂伤 +38%!', '#FF6B78', 26);
+        game.spawnCallout(f.x, f.y - 185, '杀神连携!', '#FF6B78', 26);
       } else if (syn === 'stunSureHit') {
-        const msg = f.id === 'xiangyu' ? '★ 霸王连携 · 必中天威 +35%!' : '★ 震慑连携 · 绝技必中 +35%!';
-        game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 26);
+        game.spawnCallout(f.x, f.y - 185, f.id === 'xiangyu' ? '霸王连携!' : '震慑连携!', '#FFE484', 26);
       } else {
-        const msg = f.id === 'muguiying' ? '★ 梨花天门 · 破甲重创 +35%!' : '★ 破甲连携 · 绝技破防 +35%!';
-        game.spawnCallout(f.x, f.y - 195, msg, '#FF9E64', 26);
+        game.spawnCallout(f.x, f.y - 185, '破甲连携!', '#FF9E64', 26);
       }
     } else {
       f.ultSynergyType = null;
@@ -659,7 +633,6 @@ export function updateFighter(f, opp, dt, game) {
         f.vx = dir * (f.data.stats.speed * 2.55);
         game.sfx.evade();
         game.spawnDust(f.x, WORLD.groundY, 5, -dir);
-        game.spawnCallout(f.x, f.y - 148, '闪身退', '#DCEEFF', 18);
       } else {
         f.invuln = 0.22;
         f.stateDur = 0.24;
@@ -682,7 +655,7 @@ export function updateFighter(f, opp, dt, game) {
       f.vx = f.facing * 920;
       game.sfx.dash();
       game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
-      game.spawnCallout(f.x, f.y - 155, '★ 影袭绕背!', f.data.palette.glow || '#FFE484', 22);
+      game.spawnCallout(f.x, f.y - 155, '绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;

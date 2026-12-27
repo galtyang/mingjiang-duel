@@ -1246,24 +1246,142 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     isThrowPose && t < 0.38
   );
 
-  // 5. Front continuous arm + iconic historical weapon + gripping fingers
-  ctx.save();
-  drawContinuousArm(
-    frontShX - Math.cos(frontAng) * 8,
-    frontShY - Math.sin(frontAng) * 8,
-    frontAng - 0.14, 0.18,
-    17, 18, isHeavy ? 14 : 12,
-    pal.primary, pal.accent || '#E5BE6E',
-    'grip', false, false
-  );
-  ctx.translate(frontShX, frontShY);
-  ctx.rotate(frontAng);
+  // 5. Front dynamic 3-joint arm (肩 -> 动态屈肘 -> 独立手腕甩动/翻转/转花) + real over-grip fingers
+  const idleWristWave = f.state === 'idle' ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
+  let frontUpperAng = frontAng - 0.34;
+  let frontElbow = 0.44;
+  let wristTwist = idleWristWave;
+  let weaponSpin = 0;
+  let gripSlide = 0;
 
-  // Weapon
+  if (f.state === 'walk') {
+    frontUpperAng = frontAng - 0.38 + Math.sin(f.animPhase * 1.1) * 0.10;
+    frontElbow = 0.56 - Math.sin(f.animPhase * 1.1) * 0.12;
+    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18;
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    const m = f.currentMove;
+    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
+    const pa = Math.min(1, t / durA);
+    const arcA = (m && m.arc) || 'mid';
+    if (arcA === 'sweep') {
+      // 掌中高速旋枪/转棍/挽剑花，潇洒收锋
+      frontUpperAng = frontAng - 0.25;
+      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
+      weaponSpin = pa * Math.PI * 2.0;
+      wristTwist = Math.sin(pa * Math.PI) * 0.42;
+    } else if (arcA === 'thrust') {
+      // 曲肘蓄势 -> 展臂滑把前送
+      const ext = Math.sin(pa * Math.PI);
+      frontUpperAng = frontAng - 0.45 * (1 - ext);
+      frontElbow = 0.75 * (1 - ext) + 0.06;
+      gripSlide = ext * 18;
+      wristTwist = (pa < 0.28 ? -0.22 : 0.14 * ext);
+    } else if (arcA === 'low' || arcA === 'cross') {
+      // 反手撩斩/交叉挽花：手腕灵巧翻转
+      frontUpperAng = frontAng - 0.28;
+      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
+      wristTwist = pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38);
+      if (arcA === 'cross' && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === 'fist' || arcA === 'uppercut' || arcA === 'kick' || arcA === 'frontKick' || arcA === 'spinKick' || arcA === 'knee') {
+      // 拳脚出招时持兵手自然曲肘护身收锋
+      frontUpperAng = frontAng - 0.42;
+      frontElbow = 0.72;
+      wristTwist = -0.25;
+    } else {
+      // 常规劈砍/重砸：引势腕滞 -> 爆发甩腕超前 -> 收势回弹
+      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
+      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
+      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
+      wristTwist = snap;
+    }
+  } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
+    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
+    if (id === 'xiangyu' && f.state === 'ult') {
+      frontUpperAng = frontAng - 0.18;
+      frontElbow = 0.22;
+      wristTwist = 0.15;
+    } else {
+      frontUpperAng = frontAng - 0.26;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
+      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48;
+      if (f.state !== 'ult' || id !== 'zhaokuangyin') {
+        weaponSpin = ps * Math.PI * 4.0;
+      }
+    }
+  } else if (f.state === 'charge') {
+    frontUpperAng = frontAng - 0.48;
+    frontElbow = 0.82;
+    wristTwist = -0.42;
+  } else if (f.state === 'block') {
+    frontUpperAng = frontAng - 0.52;
+    frontElbow = 0.88;
+    wristTwist = 0.28;
+  } else if (f.state === 'victory') {
+    frontUpperAng = frontAng - 0.22;
+    frontElbow = 0.28;
+    wristTwist = Math.sin(time * 3.2) * 0.16;
+  }
+
+  const fShX = 10 + weaponExtend * 0.16;
+  const fShY = -37;
+  const fUpperLen = 17;
+  const fForeLen = 18;
+  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
+  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
+  const fForeAng = frontUpperAng + frontElbow;
+  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
+  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
+  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
+
+  // 5a. Draw continuous front arm (palm base under weapon)
+  drawContinuousArm(
+    fShX, fShY, frontUpperAng, frontElbow,
+    fUpperLen, fForeLen, isHeavy ? 14 : 12,
+    pal.primary, pal.accent || '#E5BE6E',
+    'open', false, false
+  );
+
+  // 5b. Draw weapon pivoted right at the actual wrist center (with flourish motion blur ring when spinning!)
+  ctx.save();
+  ctx.translate(fWrX, fWrY);
+  if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
+    ctx.save();
+    ctx.strokeStyle = pal.glow || pal.accent || '#FFE484';
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.rotate(weaponFinalAng);
   if (!isGhost) {
+    // Offset by -26 along weapon axis because drawWeapon assumes handle grip sits near x=26
+    ctx.translate(-26 + gripSlide, 0);
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
+
+  // 5c. Draw top-layer curled fingers & thumb gripping OVER the weapon shaft so the weapon truly sits IN the hand!
+  if (!isGhost) {
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    ctx.rotate(fForeAng + wristTwist * 0.55);
+    ctx.fillStyle = pal.skin || '#DDA982';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-2, -4.4, 8.8, 8.8, 3.2);
+    ctx.fill();
+    ctx.stroke();
+    // Knuckle & thumb wrap lines
+    ctx.beginPath();
+    ctx.moveTo(1.2, -4.2); ctx.lineTo(1.2, 4.2);
+    ctx.moveTo(4.0, -4.2); ctx.lineTo(4.0, 4.2);
+    ctx.moveTo(-1.0, -3.5); ctx.quadraticCurveTo(3.5, -6.2, 6.2, -2.0);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Back-view dorsal cloak & embroidered emblem when rotated behind in Royal Armory
   if (f.backView && !isGhost) {
