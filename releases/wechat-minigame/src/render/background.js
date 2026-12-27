@@ -37,29 +37,30 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
   const weather = (sceneCtx && sceneCtx.weather)
     || (stage.particleType === 'rain' ? 'rainstorm' : stage.particleType === 'snow' ? 'snowstorm' : 'sunny');
 
-  // Sky gradient wash
-  const sky = ctx.createLinearGradient(0, 0, 0, gY);
+  // Sky gradient wash (向上延展至 -420 以无缝适配竖屏宽视野)
+  const sky = ctx.createLinearGradient(0, -320, 0, gY);
   sky.addColorStop(0, stage.skyTop);
-  sky.addColorStop(0.58, stage.skyMid);
+  sky.addColorStop(0.28, stage.skyTop);
+  sky.addColorStop(0.68, stage.skyMid);
   sky.addColorStop(1, stage.skyBottom);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, gY + 20);
+  ctx.fillRect(0, -420, W, gY + 440);
 
   // Weather sky atmosphere tint & signature sky elements
   if (weather === 'rainstorm') {
     ctx.save();
     ctx.fillStyle = 'rgba(14, 24, 34, 0.44)';
-    ctx.fillRect(0, 0, W, gY + 20);
+    ctx.fillRect(0, -420, W, gY + 440);
     ctx.restore();
   } else if (weather === 'cloudy') {
     ctx.save();
     ctx.fillStyle = 'rgba(30, 38, 46, 0.34)';
-    ctx.fillRect(0, 0, W, gY + 20);
+    ctx.fillRect(0, -420, W, gY + 440);
     ctx.restore();
   } else if (weather === 'snowstorm') {
     ctx.save();
     ctx.fillStyle = 'rgba(176, 208, 232, 0.22)';
-    ctx.fillRect(0, 0, W, gY + 20);
+    ctx.fillRect(0, -420, W, gY + 440);
     ctx.restore();
   }
 
@@ -187,13 +188,13 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
     drawStageCrowdVignette(ctx, stage, time);
   }
 
-  // Battleground stone/earth deck with soft continuous depth gradient
-  const ground = ctx.createLinearGradient(0, gY - 8, 0, H);
+  // Battleground stone/earth deck with soft continuous depth gradient (向下无缝延展至 H+420)
+  const ground = ctx.createLinearGradient(0, gY - 8, 0, H + 320);
   ground.addColorStop(0, stage.groundTop);
-  ground.addColorStop(0.55, stage.groundBottom);
+  ground.addColorStop(0.45, stage.groundBottom);
   ground.addColorStop(1, '#261E19');
   ctx.fillStyle = ground;
-  ctx.fillRect(0, gY, W, H - gY);
+  ctx.fillRect(0, gY, W, H - gY + 420);
 
   // Soft horizon atmospheric blend (replaces hard 4px line so landmarks & ground fuse naturally)
   const hBlend = ctx.createLinearGradient(0, gY - 22, 0, gY + 28);
@@ -210,15 +211,15 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
   ctx.lineWidth = 1.6;
   for (let i = -3; i <= 15; i++) {
     const topX = i * 96 + 20;
-    const botX = 640 + (topX - 640) * 1.48;
+    const botX = 640 + (topX - 640) * 1.95;
     ctx.beginPath();
     ctx.moveTo(topX, gY + 4);
-    ctx.lineTo(botX, H);
+    ctx.lineTo(botX, H + 420);
     ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(255, 248, 228, 0.07)';
   ctx.lineWidth = 1.4;
-  for (let y = gY + 38; y < H; y += 48) {
+  for (let y = gY + 38; y < H + 420; y += 48) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(W, y);
@@ -319,7 +320,7 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
   if (weather === 'rainstorm' && sceneCtx && sceneCtx.lightningAlpha > 0.01) {
     ctx.save();
     ctx.fillStyle = `rgba(220, 244, 255, ${sceneCtx.lightningAlpha * 0.45})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -420, W, H + 840);
     ctx.restore();
   }
 
@@ -328,16 +329,16 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
   if (pat) {
     ctx.save();
     ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -420, W, H + 840);
     ctx.restore();
   }
 
   // Atmospheric vignette
-  const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.26, W * 0.5, H * 0.5, W * 0.68);
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.28, W * 0.5, H * 0.5, W * 0.78);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(18, 13, 10, 0.42)');
+  vig.addColorStop(1, 'rgba(18, 13, 10, 0.36)');
   ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, -420, W, H + 840);
 }
 
 function drawMountainRange(ctx, W, gY, color, alpha, baseH, amp, seed) {

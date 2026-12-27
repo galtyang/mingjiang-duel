@@ -128,7 +128,8 @@ export class GameRenderer {
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
     if (isPortraitFullBattle) {
-      scale = viewH / WORLD.height;
+      // 固定宽视野：横向可见约 600px 世界宽度（较旧版 407px 拓宽近 50%），双方拉扯空间充裕且不忽大忽小
+      scale = Math.min(stageW / 600, viewH / WORLD.height);
       const p1x = game.fighters[0]?.x ?? 485;
       const p2x = game.fighters[1]?.x ?? 795;
       const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
@@ -139,7 +140,8 @@ export class GameRenderer {
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      oy = 0;
+      // 将地面稳稳锚定在竖屏 64% 黄金高度，上方天地开阔、下方触控区自然延展
+      oy = Math.round(viewH * 0.64 - WORLD.groundY * scale);
     }
     this._worldTransform = { scale, ox, oy };
 

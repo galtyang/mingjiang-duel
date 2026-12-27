@@ -860,10 +860,300 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.rotate(torsoLean);
   if (torsoTwistX !== 1) ctx.scale(torsoTwistX, 1);
 
+  // 解剖级真人手部绘制函数（彻底告别一切 roundRect 方块手与粗黑框，采用暖肤色明暗渐变与真实五指曲线）
+  const skinBase = pal.skin || '#DDA982';
+  const skinOutline = 'rgba(72, 42, 26, 0.78)';
+  const drawRealisticHand = (hx, hy, ang, pose, withThrowKnife = false) => {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(ang);
+    const hg = ctx.createRadialGradient(4, -2, 1, 5, 1, 13);
+    hg.addColorStop(0, '#F6D8BC');
+    hg.addColorStop(0.55, skinBase);
+    hg.addColorStop(1, 'rgba(138, 86, 58, 0.96)');
+    ctx.fillStyle = isGhost ? skinBase : hg;
+    ctx.strokeStyle = isGhost ? ink : skinOutline;
+    ctx.lineWidth = 1.05;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (pose === 'fist') {
+      // 真人紧握拳头：饱满拳峰 + 弧形卷曲指节 + 斜扣大拇指
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -3.8);
+      ctx.quadraticCurveTo(4.8, -5.6, 8.8, -3.4);
+      ctx.quadraticCurveTo(10.6, -0.4, 9.2, 3.6);
+      ctx.quadraticCurveTo(5.2, 5.4, -1.5, 3.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 卷曲指节与斜扣拇指柔和阴影线
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.55)';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(2.4, -3.4); ctx.quadraticCurveTo(5.6, -1.0, 4.0, 2.8);
+      ctx.moveTo(5.8, -2.8); ctx.quadraticCurveTo(7.4, 0.2, 6.2, 3.0);
+      ctx.stroke();
+    } else if (pose === 'blade') {
+      // 武术剑指 / 拈飞刀手型：食中二指修长并拢，无名指小指自然屈扣
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -3.6);
+      ctx.quadraticCurveTo(3.5, -5.0, 7.2, -3.4);
+      ctx.quadraticCurveTo(11.5, -3.2, 14.8, -2.0);
+      ctx.quadraticCurveTo(15.2, -0.4, 14.2, 0.5);
+      ctx.lineTo(7.6, 1.2);
+      ctx.quadraticCurveTo(8.0, 4.2, 4.0, 4.6);
+      ctx.quadraticCurveTo(1.0, 4.4, -1.5, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 拇指轻压无名指节
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.50)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(2.5, 0.4); ctx.quadraticCurveTo(5.4, 2.2, 7.0, 1.2);
+      ctx.moveTo(8.0, -1.4); ctx.lineTo(13.6, -1.0);
+      ctx.stroke();
+      if (withThrowKnife) {
+        ctx.fillStyle = '#E8F6FF';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(9, -1.5);
+        ctx.lineTo(25, -4.5);
+        ctx.lineTo(14, 1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (pose === 'grip') {
+      // 真实扣握兵柄的五指（4根独立圆润弯曲手指 + 斜压拇指，彻底告别方块手）
+      const fingerY = [-3.4, -1.2, 1.1, 3.2];
+      const fingerL = [7.4, 8.2, 7.8, 6.4];
+      for (let fi = 0; fi < 4; fi++) {
+        ctx.beginPath();
+        ctx.ellipse(2.6, fingerY[fi], fingerL[fi] * 0.52, 1.45, 0.06, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 饱满斜压大拇指
+      ctx.beginPath();
+      ctx.moveTo(-1.8, -2.4);
+      ctx.quadraticCurveTo(1.8, -5.8, 5.8, -3.6);
+      ctx.quadraticCurveTo(6.6, -2.2, 4.6, -1.4);
+      ctx.quadraticCurveTo(1.2, -1.8, -1.8, -0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // 自然舒展真人手掌（真实掌丘 + 独立拇指 + 错落微弯四指，无积木感）
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -3.4);
+      ctx.quadraticCurveTo(2.6, -4.8, 5.2, -3.6);
+      ctx.quadraticCurveTo(8.0, -3.2, 8.6, 0.4);
+      ctx.quadraticCurveTo(7.4, 4.4, 3.4, 4.6);
+      ctx.quadraticCurveTo(0.4, 4.4, -1.5, 3.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 独立自然微弯拇指
+      ctx.beginPath();
+      ctx.moveTo(0.8, -3.2);
+      ctx.quadraticCurveTo(4.2, -7.2, 7.2, -5.2);
+      ctx.quadraticCurveTo(7.6, -3.8, 5.2, -3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 错落有致的四根自然收细手指
+      const fDefs = [
+        { y: -2.4, len: 6.4, ang: -0.10 },
+        { y: -0.7, len: 7.4, ang: -0.02 },
+        { y:  1.1, len: 6.8, ang:  0.06 },
+        { y:  2.7, len: 5.4, ang:  0.14 },
+      ];
+      for (const fd of fDefs) {
+        ctx.save();
+        ctx.translate(6.8, fd.y);
+        ctx.rotate(fd.ang);
+        ctx.beginPath();
+        ctx.moveTo(0, -1.1);
+        ctx.quadraticCurveTo(fd.len * 0.6, -1.2, fd.len, -0.4);
+        ctx.quadraticCurveTo(fd.len + 0.8, 0.2, fd.len, 0.9);
+        ctx.quadraticCurveTo(fd.len * 0.6, 1.2, 0, 1.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  };
+
+  // 真人比例流畅单轮廓手臂（大臂21 + 小臂21，带立体渐变与无黑框柔和织锦袖口）
+  const drawContinuousArm = (sx, sy, upperAng, elbowBend, upperLen, foreLen, baseW, sleeveCol, cuffCol, handPose, withBiyanClaw = false, withThrowKnife = false, isFarSide = false) => {
+    const ex = sx + Math.cos(upperAng) * upperLen;
+    const ey = sy + Math.sin(upperAng) * upperLen;
+    const foreAng = upperAng + elbowBend;
+    const wx = ex + Math.cos(foreAng) * foreLen;
+    const wy = ey + Math.sin(foreAng) * foreLen;
+
+    const nx1 = -Math.sin(upperAng), ny1 = Math.cos(upperAng);
+    const nx2 = -Math.sin(foreAng), ny2 = Math.cos(foreAng);
+    const midAng = upperAng + elbowBend * 0.5;
+    const nmx = -Math.sin(midAng), nmy = Math.cos(midAng);
+
+    const rSh = baseW * 0.52;
+    const rEl = baseW * 0.42;
+    const rWr = baseW * 0.30;
+
+    ctx.save();
+    // 流畅人体衣袖轮廓（肩 -> 肘 -> 腕连续收细，无积木分节）
+    const armGrad = ctx.createLinearGradient(sx, sy, wx, wy);
+    armGrad.addColorStop(0, sleeveCol);
+    armGrad.addColorStop(0.7, sleeveCol);
+    armGrad.addColorStop(1, isFarSide ? 'rgba(18, 12, 10, 0.55)' : 'rgba(28, 20, 16, 0.25)');
+    ctx.fillStyle = sleeveCol;
+    ctx.strokeStyle = isFarSide ? 'rgba(20, 14, 12, 0.72)' : ink;
+    ctx.lineWidth = isFarSide ? 1.45 : 1.75;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
+    ctx.quadraticCurveTo(ex + nmx * rEl * 1.12, ey + nmy * rEl * 1.12, wx + nx2 * rWr, wy + ny2 * rWr);
+    ctx.lineTo(wx - nx2 * rWr, wy - ny2 * rWr);
+    ctx.quadraticCurveTo(ex - nmx * rEl * 0.92, ey - nmy * rEl * 0.92, sx - nx1 * rSh, sy - ny1 * rSh);
+    ctx.closePath();
+    ctx.fill();
+    if (!isGhost) {
+      ctx.fillStyle = armGrad;
+      ctx.fill();
+    }
+    ctx.stroke();
+
+    // 柔和肘弯衣褶（极细柔线，绝非关节积木块）
+    ctx.strokeStyle = 'rgba(20, 14, 10, 0.26)';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(ex - nmx * (rEl * 0.55), ey - nmy * (rEl * 0.55));
+    ctx.quadraticCurveTo(ex, ey, ex + nmx * (rEl * 0.22), ey + nmy * (rEl * 0.22));
+    ctx.stroke();
+
+    // 贴合袖口的柔和金线镶边（取消黑框矩形护腕积木块！）
+    const cx = ex + Math.cos(foreAng) * (foreLen * 0.78);
+    const cy = ey + Math.sin(foreAng) * (foreLen * 0.78);
+    ctx.strokeStyle = cuffCol;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx + nx2 * (rWr * 0.95), cy + ny2 * (rWr * 0.95));
+    ctx.lineTo(cx - nx2 * (rWr * 0.95), cy - ny2 * (rWr * 0.95));
+    ctx.stroke();
+
+    // 腕端绘制解剖级真人手部
+    if (handPose !== 'none') {
+      drawRealisticHand(wx, wy, foreAng, handPose, withThrowKnife);
+    }
+
+    // 李存孝专属副手毕燕挝
+    if (withBiyanClaw) {
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(foreAng - 0.22);
+      ctx.fillStyle = '#344658';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(-10, -2.0, 32, 4.0);
+      ctx.strokeRect(-10, -2.0, 32, 4.0);
+      ctx.fillStyle = '#D8F2FF';
+      ctx.beginPath();
+      ctx.moveTo(20, -2.8);
+      ctx.quadraticCurveTo(34, -11, 40, -2.5);
+      ctx.lineTo(31, -0.8);
+      ctx.lineTo(36, 6.5);
+      ctx.quadraticCurveTo(26, 8.5, 20, 2.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  // 计算副手运动学与前后层级（自然垂落/后展时画在躯干后层，前伸出拳/双手握兵/格挡/飞刀时画在躯干前层）
+  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
+  const frontShX = 10 + weaponExtend * 0.28;
+  const frontShY = -36;
+  const frontAng = weaponAngle + idleArmSway;
+  const twoHandHeroes = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'qinqiong', 'changyuchun', 'yangzaixing', 'zhaokuangyin', 'licunxiao'];
+  const throwSkillHeroes = ['mulan', 'muguiying', 'liguang', 'baiqi', 'hanxin', 'xinqiji', 'xuerengui', 'qijiguang'];
+  const stepIdx = (f.comboStep || 0) % 6;
+  const curArc = (f.currentMove && f.currentMove.arc) || 'mid';
+  const isFistMove = (f.state === 'attack' && (curArc === 'fist' || curArc === 'uppercut'))
+    || (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult'));
+  const isKickMove = f.state === 'attack' && (curArc === 'kick' || curArc === 'frontKick' || curArc === 'spinKick' || curArc === 'knee');
+  const isDingLift = id === 'xiangyu' && f.state === 'ult';
+  const isTwoHandGrip = !isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && (
+    f.state === 'charge' ||
+    f.state === 'heavy' ||
+    (f.state === 'attack' && (stepIdx === 5 || curArc === 'slam')) ||
+    ((f.state === 'ult' || f.state === 'skill1') && twoHandHeroes.includes(id) && id !== 'licunxiao') ||
+    (f.state === 'ult' && id === 'licunxiao')
+  );
+  const isThrowPose = !isGhost && !f.backView && (
+    (f.state === 'skill1' || f.state === 'skill2') && throwSkillHeroes.includes(id)
+  );
+  let offHandPose = 'open';
+  if (isFistMove || isDingLift) offHandPose = 'fist';
+  else if (isTwoHandGrip) offHandPose = 'grip';
+  else if (isThrowPose) offHandPose = 'blade';
+  else if (f.state === 'charge' || f.state === 'heavy' || f.state === 'counter' || (f.state === 'attack' && (stepIdx === 2 || stepIdx === 3 || curArc === 'frontKick' || curArc === 'knee'))) offHandPose = 'fist';
+  else if (f.state === 'attack' && stepIdx === 4) offHandPose = 'blade';
+  else if (f.state === 'block') offHandPose = 'open';
+
+  let offSx = -12 + offArmShiftX;
+  let offSy = -39 + offArmShiftY;
+  let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.09);
+  let offElbow = -0.84;
+  if (isTwoHandGrip) {
+    const gripTargetX = frontShX + Math.cos(frontAng) * 14;
+    const gripTargetY = frontShY + Math.sin(frontAng) * 14;
+    const targetAng = Math.atan2(gripTargetY - offSy, gripTargetX - offSx);
+    offUpperAng = targetAng + 0.34;
+    offElbow = -0.66;
+  } else if (isThrowPose) {
+    const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
+    offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
+    offElbow = pThrow < 0.35 ? -1.15 : -0.22;
+  } else if (f.state === 'block') {
+    offElbow = -1.18;
+    if (offArmAngle === null) { offUpperAng = -0.35; offSx = -8; }
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    offElbow = -0.58 + Math.sin(f.stateTime * 18) * 0.25;
+  } else if (f.state === 'walk') {
+    offElbow = -0.68 - Math.sin(f.animPhase * 1.1) * 0.20;
+  } else if (f.state === 'victory') {
+    offElbow = -0.36;
+    if (offArmAngle === null) { offUpperAng = -2.2 + Math.sin(time * 2.6) * 0.06; }
+  } else if (f.state === 'jump' || f.state === 'dash') {
+    offElbow = -0.46;
+  }
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === 'block';
+
+  // 若副手处于身体后侧，优先画在躯干后层，呈现真实三维前后遮挡感！
+  if (!offArmInFront) {
+    drawContinuousArm(
+      offSx, offSy, offUpperAng, offElbow,
+      21, 20, isHeavy ? 13 : 11,
+      pal.secondary || pal.primary, pal.accent || '#E5BE6E',
+      offHandPose,
+      id === 'licunxiao' && !isGhost,
+      false, true
+    );
+  }
+
   // Layered flowing battle skirt / scholarly robe / agile tassets (curved silhouette)
   ctx.fillStyle = id === 'guanyu' ? pal.primary : pal.secondary;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   const skirtW = isScholar ? 24 : isHeavy ? 25 : 20;
   ctx.moveTo(-skirtW * 0.85, -5);
@@ -877,22 +1167,22 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
 
   // Flowing skirt trim
   ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = 2.0;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
   ctx.moveTo(-skirtW - 3 + sway * 0.16, isScholar ? 26 : 19);
   ctx.quadraticCurveTo(0, isScholar ? 24 : 17, skirtW + 3 + sway * 0.16, isScholar ? 26 : 19);
   ctx.stroke();
 
-  // Unified Anatomical Torso (sloped shoulders, sculpted chest, tapered waist)
-  const chestW = isHeavy ? 28 : isAgile ? 19 : isScholar ? 22 : 23;
-  const waistW = isHeavy ? 21 : isAgile ? 14 : 17;
+  // Unified Anatomical Torso (sloped shoulders smoothly flowing into arms, no detached boxy shoulder balls)
+  const chestW = isHeavy ? 27 : isAgile ? 19 : isScholar ? 21 : 22;
+  const waistW = isHeavy ? 20 : isAgile ? 14 : 16;
   const torsoG = ctx.createLinearGradient(-chestW, -50, chestW, 0);
   torsoG.addColorStop(0, pal.primary);
   torsoG.addColorStop(0.55, pal.primary);
-  torsoG.addColorStop(1, 'rgba(12, 10, 14, 0.35)');
+  torsoG.addColorStop(1, 'rgba(12, 10, 14, 0.32)');
   ctx.fillStyle = pal.primary;
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.moveTo(-9, -53);
   ctx.quadraticCurveTo(-chestW * 0.65, -52, -chestW, -44);
@@ -906,16 +1196,13 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.fill();
   ctx.stroke();
 
-  // Smooth neck-to-shoulder pauldrons / collar integrating torso & arms seamlessly
-  ctx.fillStyle = isScholar ? pal.secondary : pal.primary;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.0;
-  for (const sDir of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(sDir * (chestW - 3), -43, isHeavy ? 12 : 9, isHeavy ? 8 : 6.5, sDir * 0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  // Subtle integrated collar/shoulder seam highlight (no blocky oval pauldrons)
+  ctx.strokeStyle = 'rgba(255, 240, 210, 0.22)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-chestW + 4, -44);
+  ctx.quadraticCurveTo(0, -51, chestW - 4, -44);
+  ctx.stroke();
 
   // Distinctive chest details per general & archetype
   if (id === 'yuefei') {
@@ -1012,291 +1299,64 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.restore();
 
-  // 4b & 5. Unified Continuous-Silhouette Arms, Organic Hands & Skill Hand-Pose System (全员18将连续人体手臂 + 握拳/张掌/剑指飞刀/双手共握兵器)
-  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
-  const frontShX = 10 + weaponExtend * 0.28;
-  const frontShY = -36;
-  const frontAng = weaponAngle + idleArmSway;
-
-  // Determine skill/combat hand mode for off-hand across all 18 generals
-  const twoHandHeroes = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'qinqiong', 'changyuchun', 'yangzaixing', 'zhaokuangyin', 'licunxiao'];
-  const throwSkillHeroes = ['mulan', 'muguiying', 'liguang', 'baiqi', 'hanxin', 'xinqiji', 'xuerengui', 'qijiguang'];
-  const stepIdx = (f.comboStep || 0) % 6;
-  const curArc = (f.currentMove && f.currentMove.arc) || 'mid';
-  const isFistMove = (f.state === 'attack' && (curArc === 'fist' || curArc === 'uppercut'))
-    || (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult'));
-  const isKickMove = f.state === 'attack' && (curArc === 'kick' || curArc === 'frontKick' || curArc === 'spinKick' || curArc === 'knee');
-  const isDingLift = id === 'xiangyu' && f.state === 'ult';
-  const isTwoHandGrip = !isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && (
-    f.state === 'charge' ||
-    f.state === 'heavy' ||
-    (f.state === 'attack' && (stepIdx === 5 || curArc === 'slam')) ||
-    ((f.state === 'ult' || f.state === 'skill1') && twoHandHeroes.includes(id) && id !== 'licunxiao') ||
-    (f.state === 'ult' && id === 'licunxiao')
-  );
-  const isThrowPose = !isGhost && !f.backView && (
-    (f.state === 'skill1' || f.state === 'skill2') && throwSkillHeroes.includes(id)
-  );
-
-  let offHandPose = 'open';
-  if (isFistMove || isDingLift) offHandPose = 'fist';
-  else if (isTwoHandGrip) offHandPose = 'grip';
-  else if (isThrowPose) offHandPose = 'blade';
-  else if (f.state === 'charge' || f.state === 'heavy' || f.state === 'counter' || (f.state === 'attack' && (stepIdx === 2 || stepIdx === 3 || curArc === 'frontKick' || curArc === 'knee'))) offHandPose = 'fist';
-  else if (f.state === 'attack' && stepIdx === 4) offHandPose = 'blade';
-  else if (f.state === 'block') offHandPose = 'open';
-
-  // Helper: draw a single continuous, organic human arm (no boxy joints!)
-  const drawContinuousArm = (sx, sy, upperAng, elbowBend, upperLen, foreLen, baseW, sleeveCol, cuffCol, handPose, withBiyanClaw = false, withThrowKnife = false) => {
-    const ex = sx + Math.cos(upperAng) * upperLen;
-    const ey = sy + Math.sin(upperAng) * upperLen;
-    const foreAng = upperAng + elbowBend;
-    const wx = ex + Math.cos(foreAng) * foreLen;
-    const wy = ey + Math.sin(foreAng) * foreLen;
-
-    const nx1 = -Math.sin(upperAng), ny1 = Math.cos(upperAng);
-    const nx2 = -Math.sin(foreAng), ny2 = Math.cos(foreAng);
-    const midAng = upperAng + elbowBend * 0.5;
-    const nmx = -Math.sin(midAng), nmy = Math.cos(midAng);
-
-    const rSh = baseW * 0.54;
-    const rEl = baseW * 0.44;
-    const rWr = baseW * 0.34;
-
-    ctx.save();
-    // Single continuous limb silhouette from shoulder -> elbow -> wrist
-    ctx.fillStyle = sleeveCol;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.0;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
-    ctx.quadraticCurveTo(ex + nmx * rEl * 1.15, ey + nmy * rEl * 1.15, wx + nx2 * rWr, wy + ny2 * rWr);
-    ctx.lineTo(wx - nx2 * rWr, wy - ny2 * rWr);
-    ctx.quadraticCurveTo(ex - nmx * rEl * 0.95, ey - nmy * rEl * 0.95, sx - nx1 * rSh, sy - ny1 * rSh);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Subtle natural fabric crease inside elbow (no boxy circle!)
-    ctx.strokeStyle = 'rgba(18, 12, 10, 0.35)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(ex - nmx * (rEl * 0.65), ey - nmy * (rEl * 0.65));
-    ctx.quadraticCurveTo(ex, ey, ex + nmx * (rEl * 0.25), ey + nmy * (rEl * 0.25));
-    ctx.stroke();
-
-    // Tapered cuff / bracer seamlessly wrapped around wrist
-    const cx = ex + Math.cos(foreAng) * (foreLen * 0.68);
-    const cy = ey + Math.sin(foreAng) * (foreLen * 0.68);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(foreAng);
-    ctx.fillStyle = cuffCol;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(0, -rWr * 1.06, foreLen * 0.34, rWr * 2.12, 2.2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // Realistic organic hand silhouette at wrist (wx, wy)
-    ctx.save();
-    ctx.translate(wx, wy);
-    ctx.rotate(foreAng);
-    ctx.fillStyle = pal.skin || '#DDA982';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.45;
-    ctx.lineJoin = 'round';
-    if (handPose === 'fist') {
-      // Compact clenched martial fist with curled thumb
-      ctx.beginPath();
-      ctx.moveTo(-1, -4.4);
-      ctx.quadraticCurveTo(5.5, -5.8, 9.2, -3.2);
-      ctx.quadraticCurveTo(10.5, 0, 9.0, 3.8);
-      ctx.quadraticCurveTo(4.5, 5.2, -1, 4.0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(2.5, -3.5); ctx.quadraticCurveTo(5.8, -0.5, 3.2, 2.6);
-      ctx.stroke();
-    } else if (handPose === 'blade') {
-      // Sword-finger / throwing-knife hand (index+middle extended, others curled)
-      ctx.beginPath();
-      ctx.moveTo(-1, -4.2);
-      ctx.quadraticCurveTo(4, -5.2, 7.5, -3.5);
-      ctx.lineTo(13.5, -2.2);
-      ctx.quadraticCurveTo(14.5, -0.8, 13.0, 0.4);
-      ctx.lineTo(7.5, 1.0);
-      ctx.quadraticCurveTo(8.2, 4.2, 4.2, 4.6);
-      ctx.quadraticCurveTo(1, 4.4, -1, 3.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      if (withThrowKnife) {
-        // Gleaming throwing blade pinched between fingers
-        ctx.fillStyle = '#E8F6FF';
-        ctx.beginPath();
-        ctx.moveTo(9, -1.5);
-        ctx.lineTo(24, -4.5);
-        ctx.lineTo(14, 1.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-    } else if (handPose === 'grip') {
-      // Curved fingers wrapping around weapon shaft
-      ctx.beginPath();
-      ctx.roundRect(-1.5, -4.8, 9.5, 9.6, 3.5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(2.2, -4.6); ctx.lineTo(2.2, 4.6);
-      ctx.moveTo(5.2, -4.6); ctx.lineTo(5.2, 4.6);
-      ctx.stroke();
-    } else {
-      // Open poised martial palm (smooth natural contour, no stick fingers)
-      ctx.beginPath();
-      ctx.moveTo(-1, -4.0);
-      ctx.quadraticCurveTo(3.5, -7.8, 6.8, -5.6); // thumb curve
-      ctx.lineTo(4.8, -3.0);
-      ctx.quadraticCurveTo(9.5, -3.8, 13.2, -2.2); // index
-      ctx.quadraticCurveTo(14.2, -0.2, 13.4, 1.8); // middle/ring edge
-      ctx.quadraticCurveTo(11.0, 4.8, 5.5, 4.6);   // pinky & palm heel
-      ctx.quadraticCurveTo(1.5, 4.4, -1, 3.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Subtle palm & finger separation crease
-      ctx.strokeStyle = 'rgba(30, 18, 12, 0.42)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.moveTo(7.2, -1.4); ctx.lineTo(12.2, -1.0);
-      ctx.moveTo(7.0, 1.2);  ctx.lineTo(11.8, 1.6);
-      ctx.stroke();
-    }
-
-    // Li Cunxiao off-hand Biyan Claw (毕燕挝)
-    if (withBiyanClaw) {
-      ctx.save();
-      ctx.translate(4, 0);
-      ctx.rotate(-0.22);
-      ctx.fillStyle = '#344658';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-10, -2.0, 32, 4.0);
-      ctx.strokeRect(-10, -2.0, 32, 4.0);
-      ctx.fillStyle = '#D8F2FF';
-      ctx.beginPath();
-      ctx.moveTo(20, -2.8);
-      ctx.quadraticCurveTo(34, -11, 40, -2.5);
-      ctx.lineTo(31, -0.8);
-      ctx.lineTo(36, 6.5);
-      ctx.quadraticCurveTo(26, 8.5, 20, 2.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-    ctx.restore();
-  };
-
-  // Compute off-hand kinematics (either two-hand weapon grip, throwing knife/sword-finger, or natural elbow bend)
-  let offSx = -16 + offArmShiftX;
-  let offSy = -38 + offArmShiftY;
-  let offUpperAng = offArmAngle !== null ? offArmAngle : (2.05 + Math.sin(time * 2.6 + 1.1) * 0.09);
-  let offElbow = -0.82;
-
-  if (isTwoHandGrip) {
-    // Reach off-hand smoothly toward rear grip of the main weapon shaft!
-    const gripTargetX = frontShX + Math.cos(frontAng) * 14;
-    const gripTargetY = frontShY + Math.sin(frontAng) * 14;
-    const dx = gripTargetX - offSx;
-    const dy = gripTargetY - offSy;
-    const targetAng = Math.atan2(dy, dx);
-    offUpperAng = targetAng + 0.36;
-    offElbow = -0.68;
-  } else if (isThrowPose) {
-    const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
-    offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
-    offElbow = pThrow < 0.35 ? -1.15 : -0.22;
-  } else if (f.state === 'block') {
-    offElbow = -1.18;
-    if (offArmAngle === null) { offUpperAng = -0.35; offSx = -8; }
-  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
-    offElbow = -0.58 + Math.sin(f.stateTime * 18) * 0.25;
-  } else if (f.state === 'walk') {
-    offElbow = -0.68 - Math.sin(f.animPhase * 1.1) * 0.20;
-  } else if (f.state === 'victory') {
-    offElbow = -0.36;
-    if (offArmAngle === null) { offUpperAng = -2.2 + Math.sin(time * 2.6) * 0.06; }
-  } else if (f.state === 'jump' || f.state === 'dash') {
-    offElbow = -0.46;
+  // 4b. 若副手处于前伸出拳/格挡/飞刀/双手共握兵器，绘制在躯干前层
+  if (offArmInFront) {
+    drawContinuousArm(
+      offSx, offSy, offUpperAng, offElbow,
+      21, 20, isHeavy ? 13 : 11,
+      pal.secondary || pal.primary, pal.accent || "#E5BE6E",
+      offHandPose,
+      id === "licunxiao" && !isGhost && !isTwoHandGrip,
+      isThrowPose && t < 0.38, false
+    );
   }
 
-  drawContinuousArm(
-    offSx, offSy, offUpperAng, offElbow,
-    17, 18, isHeavy ? 13.5 : 11.5,
-    pal.secondary || pal.primary, pal.accent || '#E5BE6E',
-    offHandPose,
-    id === 'licunxiao' && !isGhost && !isTwoHandGrip,
-    isThrowPose && t < 0.38
-  );
-
-  // 5. Front dynamic 3-joint arm (肩 -> 动态屈肘 -> 独立手腕甩动/翻转/转花) + real over-grip fingers
-  const idleWristWave = f.state === 'idle' ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
+  // 5. 近侧持兵主手（真人比例 21+21 连续手臂 + 独立手腕甩动/翻转/掌中转花 + 顶层解剖五指扣握兵柄）
+  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
   let frontUpperAng = frontAng - 0.34;
   let frontElbow = 0.44;
   let wristTwist = idleWristWave;
   let weaponSpin = 0;
   let gripSlide = 0;
 
-  if (f.state === 'walk') {
+  if (f.state === "walk") {
     frontUpperAng = frontAng - 0.38 + Math.sin(f.animPhase * 1.1) * 0.10;
     frontElbow = 0.56 - Math.sin(f.animPhase * 1.1) * 0.12;
     wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18;
-  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
     const m = f.currentMove;
     const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
     const pa = Math.min(1, t / durA);
-    const arcA = (m && m.arc) || 'mid';
-    if (arcA === 'sweep') {
-      // 掌中高速旋枪/转棍/挽剑花，潇洒收锋
+    const arcA = (m && m.arc) || "mid";
+    if (arcA === "sweep") {
       frontUpperAng = frontAng - 0.25;
       frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
       weaponSpin = pa * Math.PI * 2.0;
       wristTwist = Math.sin(pa * Math.PI) * 0.42;
-    } else if (arcA === 'thrust') {
-      // 曲肘蓄势 -> 展臂滑把前送
+    } else if (arcA === "thrust") {
       const ext = Math.sin(pa * Math.PI);
       frontUpperAng = frontAng - 0.45 * (1 - ext);
       frontElbow = 0.75 * (1 - ext) + 0.06;
       gripSlide = ext * 18;
       wristTwist = (pa < 0.28 ? -0.22 : 0.14 * ext);
-    } else if (arcA === 'low' || arcA === 'cross') {
-      // 反手撩斩/交叉挽花：手腕灵巧翻转
+    } else if (arcA === "low" || arcA === "cross") {
       frontUpperAng = frontAng - 0.28;
       frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
       wristTwist = pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38);
-      if (arcA === 'cross' && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === 'fist' || arcA === 'uppercut' || arcA === 'kick' || arcA === 'frontKick' || arcA === 'spinKick' || arcA === 'knee') {
-      // 拳脚出招时持兵手自然曲肘护身收锋
+      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
       frontUpperAng = frontAng - 0.42;
       frontElbow = 0.72;
       wristTwist = -0.25;
     } else {
-      // 常规劈砍/重砸：引势腕滞 -> 爆发甩腕超前 -> 收势回弹
       const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
       frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
       frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
       wristTwist = snap;
     }
-  } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
+  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
     const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (id === 'xiangyu' && f.state === 'ult') {
+    if (id === "xiangyu" && f.state === "ult") {
       frontUpperAng = frontAng - 0.18;
       frontElbow = 0.22;
       wristTwist = 0.15;
@@ -1304,28 +1364,28 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       frontUpperAng = frontAng - 0.26;
       frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
       wristTwist = Math.sin(ps * Math.PI * 5) * 0.48;
-      if (f.state !== 'ult' || id !== 'zhaokuangyin') {
+      if (f.state !== "ult" || id !== "zhaokuangyin") {
         weaponSpin = ps * Math.PI * 4.0;
       }
     }
-  } else if (f.state === 'charge') {
+  } else if (f.state === "charge") {
     frontUpperAng = frontAng - 0.48;
     frontElbow = 0.82;
     wristTwist = -0.42;
-  } else if (f.state === 'block') {
+  } else if (f.state === "block") {
     frontUpperAng = frontAng - 0.52;
     frontElbow = 0.88;
     wristTwist = 0.28;
-  } else if (f.state === 'victory') {
+  } else if (f.state === "victory") {
     frontUpperAng = frontAng - 0.22;
     frontElbow = 0.28;
     wristTwist = Math.sin(time * 3.2) * 0.16;
   }
 
-  const fShX = 10 + weaponExtend * 0.16;
-  const fShY = -37;
-  const fUpperLen = 17;
-  const fForeLen = 18;
+  const fShX = 8 + weaponExtend * 0.14;
+  const fShY = -39;
+  const fUpperLen = 21;
+  const fForeLen = 21;
   const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
   const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
   const fForeAng = frontUpperAng + frontElbow;
@@ -1333,20 +1393,20 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
   const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
 
-  // 5a. Draw continuous front arm (palm base under weapon)
+  // 5a. 绘制连续近侧手臂（腕端不画底手，直接由兵器+顶层解剖五指无缝衔接）
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
-    fUpperLen, fForeLen, isHeavy ? 14 : 12,
-    pal.primary, pal.accent || '#E5BE6E',
-    'open', false, false
+    fUpperLen, fForeLen, isHeavy ? 13.5 : 11.5,
+    pal.primary, pal.accent || "#E5BE6E",
+    "none", false, false, false
   );
 
-  // 5b. Draw weapon pivoted right at the actual wrist center (with flourish motion blur ring when spinning!)
+  // 5b. 在真实手腕中心绘制兵器（含掌中转花光环）
   ctx.save();
   ctx.translate(fWrX, fWrY);
   if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
     ctx.save();
-    ctx.strokeStyle = pal.glow || pal.accent || '#FFE484';
+    ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
     ctx.globalAlpha = 0.34;
     ctx.lineWidth = 7;
     ctx.beginPath();
@@ -1356,31 +1416,14 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   ctx.rotate(weaponFinalAng);
   if (!isGhost) {
-    // Offset by -26 along weapon axis because drawWeapon assumes handle grip sits near x=26
     ctx.translate(-26 + gripSlide, 0);
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
 
-  // 5c. Draw top-layer curled fingers & thumb gripping OVER the weapon shaft so the weapon truly sits IN the hand!
+  // 5c. 顶层解剖级五指自然扣压在兵柄上方（彻底消灭方块手！）
   if (!isGhost) {
-    ctx.save();
-    ctx.translate(fWrX, fWrY);
-    ctx.rotate(fForeAng + wristTwist * 0.55);
-    ctx.fillStyle = pal.skin || '#DDA982';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(-2, -4.4, 8.8, 8.8, 3.2);
-    ctx.fill();
-    ctx.stroke();
-    // Knuckle & thumb wrap lines
-    ctx.beginPath();
-    ctx.moveTo(1.2, -4.2); ctx.lineTo(1.2, 4.2);
-    ctx.moveTo(4.0, -4.2); ctx.lineTo(4.0, 4.2);
-    ctx.moveTo(-1.0, -3.5); ctx.quadraticCurveTo(3.5, -6.2, 6.2, -2.0);
-    ctx.stroke();
-    ctx.restore();
+    drawRealisticHand(fWrX, fWrY, fForeAng + wristTwist * 0.45, "grip", false);
   }
 
   // Back-view dorsal cloak & embroidered emblem when rotated behind in Royal Armory
