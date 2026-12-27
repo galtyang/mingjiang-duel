@@ -2,6 +2,7 @@
 // Distinct silhouettes, armor, headgear, beards/ribbons, and authentic iconic weapons.
 import { WORLD } from '../engine/fighter.js';
 import { createOffscreenCanvas } from '../platform/adapter.js';
+import { getHeroArtImage, HERO_FACE_FOCUS } from '../data/artAssets.js';
 
 let _portraitPixelCanvas = null;
 let _portraitPixelCtx = null;
@@ -740,7 +741,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
 
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(facing * scale, scale);
+  // 修长挺拔的国漫武侠身材比例（告别矮胖 Q 版门童感）
+  ctx.scale(facing * scale * 0.94, scale * 1.10);
 
   if (isUltimate && !isGhost) {
     drawUltimateAura(ctx, pal, time, 1.08, -2, -54);
@@ -1725,13 +1727,14 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.roundRect(-8, -11, 16, 10, 3);
   ctx.fill();
 
-  // 4. Head, headgear, face & hair/beard (with dynamic headTilt follow-through)
+  // 4. Head, headgear, face & hair/beard (英武修长头身比 0.78x + dynamic headTilt follow-through)
   ctx.save();
+  ctx.translate(0, -49);
   if (headTilt !== 0) {
-    ctx.translate(0, -48);
     ctx.rotate(headTilt);
-    ctx.translate(0, 48);
   }
+  ctx.scale(0.80, 0.76);
+  ctx.translate(0, 49);
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
   ctx.restore();
 
@@ -5438,7 +5441,35 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
 
 // Shared ink-wash / retro 16-bit pixel portrait used on Select screen, HUD avatars, and Ultimate cut-ins
 export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = false) {
-  const pal = general.palette;
+  const pal = general.palette || {};
+  const artImg = general && !general.isSoldier ? getHeroArtImage(general.id) : null;
+  if (artImg) {
+    const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+    const iw = artImg.naturalWidth || artImg.width || 336;
+    const ih = artImg.naturalHeight || artImg.height || 448;
+    const cropSz = Math.min(iw, ih) * focus.span;
+    const sx = Math.max(0, Math.min(iw - cropSz, iw * focus.cx - cropSz * 0.5));
+    const sy = Math.max(0, Math.min(ih - cropSz, ih * focus.cy - cropSz * 0.5));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(cx, cy);
+    if (facing < 0) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(artImg, sx, sy, cropSz, cropSz, -radius, -radius, radius * 2, radius * 2);
+    // 高阶已解锁皮肤叠加细腻金属边缘辉光
+    if (general.skinIdx >= 1) {
+      const rim = ctx.createRadialGradient(0, 0, radius * 0.55, 0, 0, radius);
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(1, general.skinIdx >= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0.32)');
+      ctx.fillStyle = rim;
+      ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    }
+    ctx.restore();
+    return;
+  }
+
   if (pixelMode) {
     const PSIZE = 48;
     if (!_portraitPixelCanvas) {
@@ -5451,7 +5482,6 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
       pctx.save();
       pctx.setTransform(1, 0, 0, 1, 0, 0);
       pctx.clearRect(0, 0, PSIZE, PSIZE);
-      // Warm retro backdrop
       const bg = pctx.createLinearGradient(0, 0, 0, PSIZE);
       bg.addColorStop(0, '#E8DEC8');
       bg.addColorStop(1, pal.secondary);
@@ -5489,7 +5519,6 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  // Warm parchment-gold heroic portrait backdrop with subtle vignette
   const bg = ctx.createRadialGradient(cx + radius * 0.15, cy - radius * 0.25, radius * 0.08, cx, cy, radius * 1.15);
   bg.addColorStop(0, '#F4EAD2');
   bg.addColorStop(0.55, pal.glow || '#C89844');
@@ -5497,24 +5526,20 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
   ctx.fillStyle = bg;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  // Soft dark rim glow for portrait pop
   const vig = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius * 1.05);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, 'rgba(14, 9, 6, 0.52)');
   ctx.fillStyle = vig;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  // Ornate Shoulders & Armor Collar Bust
   ctx.translate(cx, cy + radius * 0.42);
   ctx.scale(facing * (radius / 36), radius / 36);
 
-  // Back cape drape
   ctx.fillStyle = pal.secondary || pal.primary;
   ctx.beginPath();
   ctx.ellipse(-6, 14, 34, 24, 0, Math.PI, 0, true);
   ctx.fill();
 
-  // Armored chest & pauldrons
   const shG = ctx.createLinearGradient(-28, -8, 28, 22);
   shG.addColorStop(0, pal.secondary || pal.primary);
   shG.addColorStop(0.5, pal.primary);
@@ -5528,14 +5553,12 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
   ctx.fill();
   ctx.stroke();
 
-  // Gilt collar trim
   ctx.strokeStyle = pal.accent || '#E5BE6E';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.arc(0, 2, 13, 0.25, Math.PI - 0.25);
   ctx.stroke();
 
-  // High-detail Head scaled up with crisp anti-aliasing
   ctx.save();
   ctx.translate(0, 48);
   drawHead(ctx, general.id, pal, pal.ink || '#16100C', 0, 0, false);
@@ -5548,6 +5571,51 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
 export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
   const pal = general.palette;
+  const isUltimate = !!(general.isUltimate || general.skinIdx === 3);
+
+  // 优先渲染精品国潮水墨重彩写实名将原画（彻底告别几何拼接感！）
+  const artImg = !backView ? getHeroArtImage(id) : null;
+  if (artImg) {
+    const breathY = Math.sin(time * 2.1) * 2.4;
+    const breathScale = 1 + Math.sin(time * 1.8) * 0.008;
+    const drawW = 152 * scale * breathScale;
+    const drawH = 202 * scale * breathScale;
+    ctx.save();
+    ctx.translate(cx, cy - 26 * scale + breathY);
+    ctx.scale(facing, 1);
+
+    if (isUltimate) {
+      drawUltimateAura(ctx, pal, time, scale * 1.12, 0, 0);
+    }
+
+    // 居中高清原画（微调垂直居中让面部、冠冕与标志神兵完整呈现）
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(artImg, -drawW * 0.5, -drawH * 0.52, drawW, drawH);
+
+    // 底部柔和渐隐融合进展示台暗影，避免生硬矩形下边缘
+    const fadeBot = ctx.createLinearGradient(0, drawH * 0.16, 0, drawH * 0.48);
+    fadeBot.addColorStop(0, 'rgba(14, 10, 8, 0)');
+    fadeBot.addColorStop(1, 'rgba(14, 10, 8, 0.88)');
+    ctx.fillStyle = fadeBot;
+    ctx.fillRect(-drawW * 0.52, drawH * 0.14, drawW * 1.04, drawH * 0.36);
+
+    // 高阶已解锁皮肤叠加微光粒子氛围
+    if (general.skinIdx >= 1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const glow = pal.glow || '#FFE084';
+      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.1, 0, 0, drawW * 0.62);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.75, `${glow}1E`);
+      sg.addColorStop(1, `${glow}44`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(-drawW * 0.5, -drawH * 0.52, drawW, drawH);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
   const ink = pal.ink || '#18110E';
   const glow = pal.glow || pal.accent || '#E5BE6E';
   const sway = Math.sin(time * 2.5) * 7.5;
@@ -5558,9 +5626,6 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
   const isFemale = id === 'mulan' || id === 'muguiying';
   const isHeavyTiger = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'qinqiong'].includes(id);
   const isSwiftArcher = ['huoqubing', 'liguang', 'xuerengui', 'guanyu'].includes(id);
-  // Otherwise scholar_general: hanxin, xinqiji, qijiguang, zhaokuangyin, yuefei, baiqi
-
-  const isUltimate = !!(general.isUltimate || general.skinIdx === 3);
 
   ctx.save();
   ctx.translate(cx, cy + breath);
@@ -6138,21 +6203,37 @@ export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 
     ctx.stroke();
   }
 
-  // Ultra-detailed enlarged head + shoulders close-up (drawHead internally translates by (2, -66))
-  ctx.save();
-  ctx.scale(facing * scale * 2.25, scale * 2.25);
-  // High armored collar & shoulders base right under chin (chin is near y = +20)
-  ctx.fillStyle = pal.primary || '#2A2018';
-  ctx.beginPath();
-  ctx.ellipse(0, 34, 34, 20, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.strokeStyle = pal.accent || '#E5B95C';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
+  // Ultra-detailed enlarged head + shoulders close-up (优先渲染精品国潮写实原画面部特写!)
+  const closeArt = !general.isSoldier ? getHeroArtImage(general.id) : null;
+  if (closeArt) {
+    const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+    const iw = closeArt.naturalWidth || closeArt.width || 336;
+    const ih = closeArt.naturalHeight || closeArt.height || 448;
+    const cropSz = Math.min(iw, ih) * Math.min(0.68, focus.span * 1.45);
+    const sx = Math.max(0, Math.min(iw - cropSz, iw * focus.cx - cropSz * 0.5));
+    const sy = Math.max(0, Math.min(ih - cropSz, ih * (focus.cy + 0.04) - cropSz * 0.5));
+    ctx.save();
+    if (facing < 0) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(closeArt, sx, sy, cropSz, cropSz, -r, -r, r * 2, r * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.scale(facing * scale * 2.25, scale * 2.25);
+    ctx.translate(-2, 70);
+  } else {
+    ctx.save();
+    ctx.scale(facing * scale * 2.25, scale * 2.25);
+    ctx.fillStyle = pal.primary || '#2A2018';
+    ctx.beginPath();
+    ctx.ellipse(0, 34, 34, 20, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = pal.accent || '#E5B95C';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
 
-  // Cancel drawHead's internal (2, -66) so face center lands precisely at medallion center (0, +4)
-  ctx.translate(-2, 70);
-  drawHead(ctx, general.id, pal, ink, sway, time, false);
+    ctx.translate(-2, 70);
+    drawHead(ctx, general.id, pal, ink, sway, time, false);
+  }
 
   // Subtle fierce eye-glint star flash sweeping across eye line (local y ≈ -68 -> screen y ≈ +2)
   const glint = Math.pow(Math.max(0, Math.sin(time * 4.5)), 6);

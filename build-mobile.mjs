@@ -6,6 +6,7 @@ const files = [
   'src/i18n/lang.js',
   'src/data/generals.js',
   'src/data/stages.js',
+  'src/data/artAssets.js',
   'src/audio/sfx.js',
   'src/engine/fighter.js',
   'src/ai/bot.js',

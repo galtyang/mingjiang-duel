@@ -7,6 +7,7 @@ import { STAGES, STAGE_MAP, WEATHER_TYPES, getStageDefaultWeather } from '../dat
 import { WORLD } from '../engine/fighter.js';
 import { drawStageBackground, drawStageEstablishingShot } from './background.js';
 import { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp } from './character.js';
+import { getTitleArtImage } from '../data/artAssets.js';
 import { isWeChat, isTouchDevice, getSafeAreaInsets, createOffscreenCanvas } from '../platform/adapter.js';
 
 const FONT_SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "KaiTi", "SimSun", Georgia, serif';
@@ -27,6 +28,73 @@ export class GameRenderer {
     this.pixelMode = false;
     this._pixelCanvas = null;
     this._pixelCtx = null;
+  }
+
+  // 玄铁密匣封印（未获取战甲/神兵彻底不绘制任何原图或剪影，获取后方可解封见真容！）
+  _drawSealedVault(ctx, x, y, w, h, title = '真容未启', sub = '获取后解封', compact = false) {
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
+    ctx.save();
+    // 纯不透明深墨玄铁底板，绝不透出下方任何内容
+    const bg = ctx.createRadialGradient(cx, cy - h * 0.08, 8, cx, cy, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, '#242226');
+    bg.addColorStop(0.55, '#161418');
+    bg.addColorStop(1, '#0C0B0E');
+    ctx.fillStyle = bg;
+    ctx.fillRect(x, y, w, h);
+
+    // 暗金玄铁菱形暗纹
+    ctx.strokeStyle = 'rgba(186, 162, 118, 0.08)';
+    ctx.lineWidth = 1;
+    const step = compact ? 18 : 26;
+    for (let dx = -h; dx < w + h; dx += step) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y); ctx.lineTo(x + dx + h, y + h);
+      ctx.moveTo(x + dx + h, y); ctx.lineTo(x + dx, y + h);
+      ctx.stroke();
+    }
+
+    // 交叉玄铁锁链
+    ctx.strokeStyle = 'rgba(130, 120, 112, 0.42)';
+    ctx.lineWidth = compact ? 3 : 5;
+    ctx.setLineDash(compact ? [6, 4] : [10, 6]);
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + w - 6, y + h - 6);
+    ctx.moveTo(x + w - 6, y + 6); ctx.lineTo(x + 6, y + h - 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 中央古铜「封」字大锁印
+    const r = compact ? Math.min(w, h) * 0.22 : Math.min(w, h) * 0.16;
+    ctx.fillStyle = 'rgba(20, 16, 16, 0.96)';
+    ctx.strokeStyle = 'rgba(218, 182, 108, 0.78)';
+    ctx.lineWidth = compact ? 1.8 : 2.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy - (compact ? 12 : 24), r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(218, 182, 108, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy - (compact ? 12 : 24), r - 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#E8C476';
+    ctx.font = `900 ${Math.round(r * 1.05)}px ${FONT_SERIF}`;
+    ctx.fillText('封', cx, cy - (compact ? 11 : 23));
+
+    // 锁印下方提示铭牌
+    ctx.fillStyle = '#E5D6B6';
+    ctx.font = `800 ${compact ? 12 : 17}px ${FONT_SERIF}`;
+    ctx.fillText(`🔒 ${title}`, cx, cy + (compact ? 22 : 34));
+    if (sub) {
+      ctx.fillStyle = '#9C948A';
+      ctx.font = `600 ${compact ? 9.5 : 12}px ${FONT_SANS}`;
+      ctx.fillText(sub, cx, cy + (compact ? 38 : 58));
+    }
+    ctx.restore();
   }
 
   _ensurePixelBuffer() {
@@ -406,17 +474,27 @@ export class GameRenderer {
   }
 
   _renderTitle(ctx, game, skipFighters = false) {
-    // Draw live idling hero standoff in background (skipped if already rendered in pixel pass)
-    if (!skipFighters) {
+    const titleArt = getTitleArtImage();
+    if (titleArt) {
+      const iw = titleArt.naturalWidth || titleArt.width || 576;
+      const ih = titleArt.naturalHeight || titleArt.height || 768;
+      const s = Math.max(WORLD.width / iw, WORLD.height / ih);
+      const dw = iw * s;
+      const dh = ih * s;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(titleArt, (WORLD.width - dw) * 0.5, (WORLD.height - dh) * 0.44, dw, dh);
+      ctx.restore();
+    } else if (!skipFighters) {
       drawFighter(ctx, game.fighters[0], game.globalTime);
       drawFighter(ctx, game.fighters[1], game.globalTime);
     }
 
-    // Subtle dark scrim so calligraphy title pops cleanly
+    // Subtle dark scrim so calligraphy title & featured cards pop cleanly
     const g = ctx.createLinearGradient(0, 0, 0, WORLD.height);
-    g.addColorStop(0, 'rgba(20, 14, 10, 0.46)');
-    g.addColorStop(0.5, 'rgba(20, 14, 10, 0.25)');
-    g.addColorStop(1, 'rgba(18, 12, 8, 0.72)');
+    g.addColorStop(0, 'rgba(14, 10, 8, 0.56)');
+    g.addColorStop(0.45, 'rgba(14, 10, 8, 0.18)');
+    g.addColorStop(1, 'rgba(12, 8, 6, 0.78)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 
@@ -661,45 +739,65 @@ export class GameRenderer {
 
   _renderTitlePortrait(ctx, game, W = 420, H = 824) {
     const activeWeather = game.weather || getStageDefaultWeather(game.stage);
-    // 1. Full-bleed dark imperial background + live ancient battlefield panorama at top
+    // 1. 全屏沉稳暗墨底 + 电影级国潮水墨《名将破阵》双雄对峙主视觉原画（彻底告别门童小人！）
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#22160F');
-    bg.addColorStop(0.42, '#17100C');
-    bg.addColorStop(1, '#0D0907');
+    bg.addColorStop(0, '#140F0C');
+    bg.addColorStop(0.55, '#120D0A');
+    bg.addColorStop(1, '#0B0806');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Full-screen seamless live battlefield panorama across entire portrait screen
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.clip();
-    const bgScale = H / WORLD.height;
-    const bgOx = (W - WORLD.width * bgScale) * 0.5;
-    ctx.translate(bgOx, 0);
-    ctx.scale(bgScale, bgScale);
-    drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
-    ctx.restore();
+    const titleArt = getTitleArtImage();
+    if (titleArt) {
+      const iw = titleArt.naturalWidth || titleArt.width || 576;
+      const ih = titleArt.naturalHeight || titleArt.height || 768;
+      // 完整收纳双雄交锋于标题与战帖大卡之间的黄金视觉区
+      const scaleW = (W * 1.06) / iw;
+      const dw = iw * scaleW;
+      const dh = ih * scaleW;
+      const dx = (W - dw) * 0.5;
+      const dy = Math.min(18, Math.round(H * 0.015));
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(titleArt, dx, dy, dw, dh);
+      // 顶部与底部柔和暗墨渐隐融合，让标题耀眼、大卡沉稳、画面无任何接缝
+      const topFade = ctx.createLinearGradient(0, 0, 0, Math.round(H * 0.24));
+      topFade.addColorStop(0, 'rgba(12, 9, 7, 0.72)');
+      topFade.addColorStop(0.65, 'rgba(12, 9, 7, 0.22)');
+      topFade.addColorStop(1, 'rgba(12, 9, 7, 0)');
+      ctx.fillStyle = topFade;
+      ctx.fillRect(0, 0, W, Math.round(H * 0.24));
 
-    // Seamless atmospheric wash (keeps full-bleed panorama unified from sky to ground without top/mid/bottom banding)
-    const scrim = ctx.createLinearGradient(0, 0, 0, H);
-    scrim.addColorStop(0, 'rgba(14, 10, 8, 0.14)');
-    scrim.addColorStop(0.38, 'rgba(14, 10, 8, 0.08)');
-    scrim.addColorStop(0.75, 'rgba(14, 10, 8, 0.24)');
-    scrim.addColorStop(1, 'rgba(12, 8, 6, 0.42)');
-    ctx.fillStyle = scrim;
-    ctx.fillRect(0, 0, W, H);
+      const botFade = ctx.createLinearGradient(0, dy + dh * 0.62, 0, H);
+      botFade.addColorStop(0, 'rgba(12, 9, 7, 0)');
+      botFade.addColorStop(0.45, 'rgba(12, 9, 7, 0.78)');
+      botFade.addColorStop(1, 'rgba(10, 7, 6, 0.96)');
+      ctx.fillStyle = botFade;
+      ctx.fillRect(0, dy + dh * 0.60, W, H - (dy + dh * 0.60));
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.clip();
+      const bgScale = H / WORLD.height;
+      const bgOx = (W - WORLD.width * bgScale) * 0.5;
+      ctx.translate(bgOx, 0);
+      ctx.scale(bgScale, bgScale);
+      drawStageBackground(ctx, game.stage, game.globalTime, game.ambient, { weather: activeWeather });
+      ctx.restore();
+    }
 
     // Top-left Minor Mode Edge Pills (不重要的功能列到左上边缘，与右上 EN/音效 对称，绝不抢主视觉！)
     const drawEdgeMiniPill = (id, x, y, w, lbl, fn) => {
       ctx.save();
-      ctx.fillStyle = 'rgba(22, 16, 12, 0.72)';
-      ctx.strokeStyle = 'rgba(196, 164, 108, 0.42)';
+      ctx.fillStyle = 'rgba(22, 16, 12, 0.76)';
+      ctx.strokeStyle = 'rgba(196, 164, 108, 0.44)';
       ctx.lineWidth = 1.2;
       this._drawRoundRect(ctx, x, y, w, 28, 14);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = 'rgba(222, 208, 180, 0.86)';
+      ctx.fillStyle = 'rgba(222, 208, 180, 0.88)';
       ctx.font = `600 11px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -744,7 +842,7 @@ export class GameRenderer {
     ctx.restore();
     this._addBtn('mute_title', W - 66, 16, 54, 28, () => game.sfx.toggleMute());
 
-    // Golden floating dust / petals for epic title atmosphere
+    // Golden floating sparks for live cinematic atmosphere
     ctx.save();
     for (let i = 0; i < 16; i++) {
       const px = ((i * 67 + game.globalTime * (14 + (i % 4) * 5)) % (W + 40)) - 20;
@@ -758,7 +856,7 @@ export class GameRenderer {
     ctx.restore();
 
     // 2. Heroic Calligraphy Title & Ancient Scroll Crest
-    const titleY = Math.max(88, Math.round(H * 0.115));
+    const titleY = Math.max(82, Math.round(H * 0.108));
     ctx.save();
     const tGlow = ctx.createRadialGradient(W * 0.5, titleY, 10, W * 0.5, titleY, 145);
     tGlow.addColorStop(0, 'rgba(229, 190, 110, 0.24)');
@@ -778,8 +876,8 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#180E08';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#140B06';
+    ctx.lineWidth = 7.5;
     ctx.font = `900 ${isEn() ? 38 : 52}px ${FONT_SERIF}`;
     ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
     const titleGrad = ctx.createLinearGradient(0, titleY - 26, 0, titleY + 26);
@@ -795,35 +893,8 @@ export class GameRenderer {
     ctx.fillText(t('titleSub'), W * 0.5, titleY + 36);
     ctx.restore();
 
-    // 2.5 Spacious Hero Faceoff Showcase above Featured Cards (带顶部防遮挡安全裁切，绝不挡住标题与副标题！)
-    const dailyY = Math.max(344, Math.round(H * 0.452));
-    const stageFootY = dailyY - 14;
-    const safeTopY = titleY + 52;
-    const heroScale = Math.min(0.76, Math.max(0.64, (stageFootY - safeTopY) / 215));
-    ctx.save();
-    const gLine = ctx.createLinearGradient(32, stageFootY, W - 32, stageFootY);
-    gLine.addColorStop(0, 'rgba(229, 190, 110, 0)');
-    gLine.addColorStop(0.5, 'rgba(229, 190, 110, 0.55)');
-    gLine.addColorStop(1, 'rgba(229, 190, 110, 0)');
-    ctx.strokeStyle = gLine;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(32, stageFootY);
-    ctx.lineTo(W - 32, stageFootY);
-    ctx.stroke();
-
-    // 严格裁切在副标题下方，彻底杜绝高个子或长兵/双翎遮挡上方文字
-    ctx.beginPath();
-    ctx.rect(0, safeTopY, W, stageFootY - safeTopY + 18);
-    ctx.clip();
-
-    const ox = W * 0.5 - 640 * heroScale;
-    const oy = stageFootY - WORLD.groundY * heroScale;
-    ctx.translate(ox, oy);
-    ctx.scale(heroScale, heroScale);
-    drawFighter(ctx, game.fighters[0], game.globalTime);
-    drawFighter(ctx, game.fighters[1], game.globalTime);
-    ctx.restore();
+    // 2.5 双雄主视觉下方预留开阔视窗，不绘制几何门童小人！
+    const dailyY = Math.max(362, Math.round(H * 0.478));
 
     // Helper: 古风斜切战帖 / 令牌异形路径（切角+顶部燕尾，告别呆板长方形！）
     const drawChamferCardPath = (x, y, w, h, cut = 18) => {
@@ -1309,39 +1380,29 @@ export class GameRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Left: Dynamic Ancient Hero Showcase Bust (未获取皮肤以灰暗神秘剪影+锁印呈现，获取后方可查看真容!)
+    // Left: Dynamic Ancient Hero Showcase Bust (未获取皮肤彻底封印，不绘制任何原图与剪影!)
     const isPrevUnlocked = game.getUnlockedSkins(activeId).includes(previewSkinIdx);
     ctx.save();
     this._drawRoundRect(ctx, pad + 6, cardY + 6, 144, cardH - 12, 10);
     ctx.clip();
-    const bustBg = ctx.createRadialGradient(pad + 78, cardY + 95, 8, pad + 78, cardY + 95, 95);
-    bustBg.addColorStop(0, isPrevUnlocked ? 'rgba(54, 34, 22, 0.92)' : 'rgba(28, 26, 26, 0.95)');
-    bustBg.addColorStop(1, 'rgba(12, 10, 10, 0.98)');
-    ctx.fillStyle = bustBg;
-    ctx.fillRect(pad + 6, cardY + 6, 144, cardH - 12);
-    ctx.save();
     if (!isPrevUnlocked) {
-      ctx.filter = 'grayscale(100%) brightness(0.24)';
-    }
-    drawHeroShowcaseBust(ctx, activeGen, pad + 70, cardY + 124, 0.94 * (0.86 + 0.14 * enterEase), game.globalTime, 1);
-    ctx.restore();
-    if (!isPrevUnlocked) {
-      ctx.fillStyle = 'rgba(10, 8, 8, 0.42)';
+      this._drawSealedVault(
+        ctx,
+        pad + 6,
+        cardY + 6,
+        144,
+        cardH - 12,
+        '真容未启',
+        previewSkinIdx === 3 ? '绝境爬塔解封' : '每日挑战解封',
+        true
+      );
+    } else {
+      const bustBg = ctx.createRadialGradient(pad + 78, cardY + 95, 8, pad + 78, cardY + 95, 95);
+      bustBg.addColorStop(0, 'rgba(54, 34, 22, 0.92)');
+      bustBg.addColorStop(1, 'rgba(12, 10, 10, 0.98)');
+      ctx.fillStyle = bustBg;
       ctx.fillRect(pad + 6, cardY + 6, 144, cardH - 12);
-      ctx.fillStyle = 'rgba(30, 24, 18, 0.88)';
-      ctx.strokeStyle = 'rgba(212, 174, 96, 0.65)';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, pad + 26, cardY + 72, 104, 48, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#E5C478';
-      ctx.font = `900 16px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🔒 未获取', pad + 78, cardY + 89);
-      ctx.fillStyle = '#B8ACA0';
-      ctx.font = `600 10px ${FONT_SANS}`;
-      ctx.fillText('获取后解锁真容', pad + 78, cardY + 108);
+      drawHeroShowcaseBust(ctx, activeGen, pad + 70, cardY + 124, 0.94 * (0.86 + 0.14 * enterEase), game.globalTime, 1);
     }
     ctx.restore();
 
@@ -1878,7 +1939,11 @@ export class GameRenderer {
     const activeId = (game.selectShowcaseId && GENERAL_MAP[game.selectShowcaseId])
       ? game.selectShowcaseId
       : (game.selectTarget === 0 || game.mode === 'tower' ? game.p1Id : game.p2Id);
-    const activeGen = game.getGeneralWithSkin(activeId);
+    const unlockedSkinsTop = game.getUnlockedSkins(activeId);
+    const selectedSkinTop = game.getSelectedSkin(activeId);
+    const previewSkinTop = game.selectPreviewSkinIdx != null ? game.selectPreviewSkinIdx : selectedSkinTop;
+    const isDesktopPrevUnlocked = unlockedSkinsTop.includes(previewSkinTop);
+    const activeGen = game.getGeneralWithSkin(activeId, isDesktopPrevUnlocked ? previewSkinTop : selectedSkinTop);
     const animT = game.selectShowcaseTime || 0;
     const enterProg = Math.min(1, animT / 0.42);
     const enterEase = 1 - Math.pow(1 - enterProg, 3);
@@ -1904,7 +1969,7 @@ export class GameRenderer {
     ctx.fillRect(px, py, pw, 144);
 
     // Sweeping golden weapon slash flash on selection (0 ~ 0.55s)
-    if (animT < 0.55) {
+    if (animT < 0.55 && isDesktopPrevUnlocked) {
       const sp = animT / 0.55;
       ctx.strokeStyle = activeGen.palette.glow || '#FFE488';
       ctx.globalAlpha = (1 - sp) * 0.85;
@@ -1915,10 +1980,14 @@ export class GameRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // Heroic Face Close-Up Medallion sliding & bouncing into view with fierce eye glint!
-    const faceScale = 0.56 * (0.72 + 0.28 * enterEase) + (animT < 0.28 ? Math.sin((animT / 0.28) * Math.PI) * 0.08 : 0);
-    const faceSlideX = (1 - enterEase) * -46;
-    drawHeroFaceCloseUp(ctx, activeGen, px + 76 + faceSlideX, py + 76, faceScale, game.globalTime, 1);
+    // Heroic Face Close-Up Medallion (未解锁皮肤彻底封印，绝不透图)
+    if (!isDesktopPrevUnlocked) {
+      this._drawSealedVault(ctx, px + 14, py + 12, 122, 122, '真容未启', '', true);
+    } else {
+      const faceScale = 0.56 * (0.72 + 0.28 * enterEase) + (animT < 0.28 ? Math.sin((animT / 0.28) * Math.PI) * 0.08 : 0);
+      const faceSlideX = (1 - enterEase) * -46;
+      drawHeroFaceCloseUp(ctx, activeGen, px + 76 + faceSlideX, py + 76, faceScale, game.globalTime, 1);
+    }
 
     // Slamming Crimson Seal Stamp on top-right corner of showcase
     const stampProg = Math.max(0, Math.min(1, (animT - 0.14) / 0.18));
@@ -2011,9 +2080,9 @@ export class GameRenderer {
     );
 
     // 4-Skin Switcher Row (含原皮 + 2款日常战甲 + 第4款爬塔终极皮肤，支持原地点击预览!)
-    const unlockedSkins = game.getUnlockedSkins(activeId);
-    const selectedSkin = game.getSelectedSkin(activeId);
-    const previewSkin = game.selectPreviewSkinIdx != null ? game.selectPreviewSkinIdx : selectedSkin;
+    const unlockedSkins = unlockedSkinsTop;
+    const selectedSkin = selectedSkinTop;
+    const previewSkin = previewSkinTop;
     [0, 1, 2, 3].forEach((si) => {
       const info = getSkinInfo(activeId, si);
       const unlocked = unlockedSkins.includes(si);
@@ -2026,7 +2095,7 @@ export class GameRenderer {
       ctx.lineWidth = isPrev ? 2 : 1.2;
       ctx.fillRect(sx, sy, sw, sh);
       ctx.strokeRect(sx, sy, sw, sh);
-      ctx.fillStyle = info.palette.glow || '#D4A544';
+      ctx.fillStyle = unlocked ? (info.palette.glow || '#D4A544') : '#524D48';
       ctx.fillRect(sx + 6, sy + 9, 12, 12);
       ctx.fillStyle = isPrev ? '#FFF6DC' : unlocked ? '#FAF0DA' : '#8C8274';
       ctx.font = `600 11px ${FONT_SANS}`;
@@ -4936,95 +5005,80 @@ export class GameRenderer {
     ctx.stroke();
 
     // Centerpiece: HD Heroic Bust Portrait / Full-Body General (Armor Tab) OR Enlarged Floating Weapon (Weapon Tab)!
-    // 未获取皮肤/神兵一律以灰暗剪影+鎏金锁印呈现，获取后方可解锁彩色高清真容！
+    // 未获取皮肤/神兵彻底封印为玄铁密匣「封」字大锁印，完全不绘制原图/人物/武器，绝不透图！
     const activeUnlocked = isArmorTab ? unlockedArmors.includes(activeIdx) : unlockedWeapons.includes(activeIdx);
     const isBustView = isArmorTab && game.skinPreviewView !== 'full';
-    ctx.save();
     if (!activeUnlocked) {
-      ctx.filter = 'grayscale(100%) brightness(0.22)';
-    }
-    if (isArmorTab) {
-      if (isBustView) {
-        drawHeroShowcaseBust(ctx, previewGen, stCx, stY + Math.round(stH * 0.66), 2.02 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
-      } else {
-        const previewFighter = {
-          id: previewGen.id,
-          data: previewGen,
-          slot: 0,
-          x: 0,
-          y: 0,
-          vx: 0,
-          vy: 0,
-          facing: game.skinPreviewFacing || 1,
-          backView: !!game.skinPreviewBack,
-          state: game.skinPreviewPose || 'idle',
-          stateTime: game.skinPreviewPoseTime || 0,
-          stateDur: 0.65,
-          animPhase: now * 3.4,
-          capeSway: Math.sin(now * 2.6) * 0.24,
-          rage: 0,
-          maxRage: 100,
-          invuln: 0,
-          superArmor: false,
-          parryWindow: game.skinPreviewPose === 'block' ? 0.1 : 0,
-          counterReady: 0,
-          isBackstep: false,
-          chargeTime: 0,
-          chargeMax: 0.7,
-          flashTimer: 0,
-          afterimages: [],
-          slashArcs: [],
-          comboStep: 1,
-          currentMove: previewGen.combos[1],
-        };
-        ctx.save();
-        ctx.translate(stCx, pedY - 6);
-        ctx.scale(1.48, 1.48);
-        drawFighter(ctx, previewFighter, now);
-        ctx.restore();
-      }
-    } else {
-      // Enlarged floating weapon showcase + ornate rune ring behind it!
-      ctx.save();
-      ctx.strokeStyle = stageGlowCol;
-      ctx.globalAlpha = 0.35;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath();
-      ctx.arc(stCx, stY + 178, 86, now * 0.4, now * 0.4 + Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      drawWeaponShowcase(ctx, previewGen.id, pal, weaponInfo, stCx, stY + 178, 1.48, now);
-    }
-    ctx.restore();
-
-    if (!activeUnlocked) {
-      // 未解锁神秘暗幕与鎏金锁印牌匾
-      ctx.fillStyle = 'rgba(10, 8, 8, 0.46)';
-      ctx.fillRect(stX + 2, stY + 2, stW - 4, stH - 4);
-      const lx = stCx - 118, ly = stY + Math.round(stH * 0.40);
-      ctx.fillStyle = 'rgba(24, 20, 18, 0.92)';
-      ctx.strokeStyle = 'rgba(218, 184, 108, 0.75)';
-      ctx.lineWidth = 1.8;
-      this._drawRoundRect(ctx, lx, ly, 236, 74, 12);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#FFE484';
-      ctx.font = `900 18px ${FONT_SERIF}`;
-      ctx.fillText('🔒 尚未获取 · 真容未启', stCx, ly + 26);
-      ctx.fillStyle = '#C8BEB0';
-      ctx.font = `600 11.5px ${FONT_SANS}`;
-      ctx.fillText(
+      this._drawSealedVault(
+        ctx,
+        stX + 2,
+        stY + 2,
+        stW - 4,
+        stH - 4,
+        isArmorTab ? '战甲未启 · 封存密匣' : '神兵未启 · 封存密匣',
         isArmorTab && activeIdx === 3
-          ? '通关绝境爬塔6连胜后解锁真容'
-          : '通关每日名将挑战解锁后即可查看',
-        stCx,
-        ly + 52
+          ? '通关绝境爬塔6连胜后解封真容'
+          : '通关每日名将挑战后解封真容',
+        false
       );
+    } else {
+      ctx.save();
+      if (isArmorTab) {
+        if (isBustView) {
+          drawHeroShowcaseBust(ctx, previewGen, stCx, stY + Math.round(stH * 0.66), 2.02 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
+        } else {
+          const previewFighter = {
+            id: previewGen.id,
+            data: previewGen,
+            slot: 0,
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            facing: game.skinPreviewFacing || 1,
+            backView: !!game.skinPreviewBack,
+            state: game.skinPreviewPose || 'idle',
+            stateTime: game.skinPreviewPoseTime || 0,
+            stateDur: 0.65,
+            animPhase: now * 3.4,
+            capeSway: Math.sin(now * 2.6) * 0.24,
+            rage: 0,
+            maxRage: 100,
+            invuln: 0,
+            superArmor: false,
+            parryWindow: game.skinPreviewPose === 'block' ? 0.1 : 0,
+            counterReady: 0,
+            isBackstep: false,
+            chargeTime: 0,
+            chargeMax: 0.7,
+            flashTimer: 0,
+            afterimages: [],
+            slashArcs: [],
+            comboStep: 1,
+            currentMove: previewGen.combos[1],
+          };
+          ctx.save();
+          ctx.translate(stCx, pedY - 6);
+          ctx.scale(1.48, 1.48);
+          drawFighter(ctx, previewFighter, now);
+          ctx.restore();
+        }
+      } else {
+        // Enlarged floating weapon showcase + ornate rune ring behind it!
+        ctx.save();
+        ctx.strokeStyle = stageGlowCol;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(stCx, stY + 178, 86, now * 0.4, now * 0.4 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        drawWeaponShowcase(ctx, previewGen.id, pal, weaponInfo, stCx, stY + 178, 1.48, now);
+      }
+      ctx.restore();
     }
 
     ctx.restore(); // end stage clip
@@ -5066,8 +5120,8 @@ export class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText(badgeTxt, stX + stW - 55, stY + 27);
 
-    // Stage Top-Right View Toggle (立绘特写 ↔ 全身动作) on Armor tab
-    if (isArmorTab) {
+    // Stage Top-Right View Toggle (立绘特写 ↔ 全身动作) on Armor tab (仅已解锁时显示，避免未解锁误触)
+    if (isArmorTab && activeUnlocked) {
       const vtX = stX + stW - 96, vtY = stY + 46;
       ctx.fillStyle = 'rgba(34, 24, 16, 0.90)';
       ctx.strokeStyle = 'rgba(224, 178, 86, 0.65)';
@@ -5084,7 +5138,25 @@ export class GameRenderer {
     }
 
     // Stage Bottom Bar: Pose Demo buttons (Armor tab) OR Weapon Lore Inscription (Weapon tab)
-    if (isArmorTab) {
+    if (!activeUnlocked) {
+      ctx.fillStyle = 'rgba(18, 15, 16, 0.90)';
+      ctx.strokeStyle = 'rgba(196, 162, 102, 0.38)';
+      ctx.lineWidth = 1.2;
+      this._drawRoundRect(ctx, stX + 16, stY + stH - 42, stW - 32, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#C8BA9E';
+      ctx.font = `600 11.5px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        isArmorTab
+          ? '「宝匣封缄中 · 获取该战甲后方可揭封瞻仰真容与全套演武动作」'
+          : '「神兵封缄中 · 获取该神兵后方可出鞘赏析锋芒与铭文」',
+        stCx,
+        stY + stH - 27
+      );
+    } else if (isArmorTab) {
       if (isBustView) {
         // Bust mode: show general's heroic quote + Flip button
         ctx.fillStyle = 'rgba(24, 16, 11, 0.84)';
@@ -5226,38 +5298,63 @@ export class GameRenderer {
       ctx.font = `700 ${isArmorTab ? 9.5 : 10.5}px ${FONT_SANS}`;
       ctx.fillText(`${'★'.repeat(tier.stars)} ${isEn() ? tier.en : tier.name}`, cx + cardW * 0.5, cardY + Math.round(cardH * 0.17));
 
-      // Visual swatch: 未获取统一灰阶剪影+锁印，获取后方可展示彩色真容！
+      // Visual swatch: 未获取彻底封印为暗玄铁「封」字圆徽，绝不绘制原图、剪影或武器光晕！
       const swY = cardY + Math.round(cardH * 0.48);
+      const swCx = cx + cardW * 0.5;
+      const swR = Math.round(20 * scaleComp);
       ctx.save();
-      if (!u) ctx.filter = 'grayscale(100%) brightness(0.28)';
-      if (isArmorTab) {
+      if (!u) {
+        // 纯不透明暗玄铁密印圆徽
+        ctx.fillStyle = '#151316';
+        ctx.strokeStyle = 'rgba(180, 152, 98, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(swCx, swY, swR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(140, 128, 114, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(swCx, swY, swR - 4, 0, Math.PI * 2);
+        ctx.stroke();
+        // 交叉细锁链
+        ctx.strokeStyle = 'rgba(128, 118, 108, 0.42)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(swCx - swR * 0.62, swY - swR * 0.62);
+        ctx.lineTo(swCx + swR * 0.62, swY + swR * 0.62);
+        ctx.moveTo(swCx + swR * 0.62, swY - swR * 0.62);
+        ctx.lineTo(swCx - swR * 0.62, swY + swR * 0.62);
+        ctx.stroke();
+        // 古铜「封」字
+        ctx.fillStyle = '#D8B66E';
+        ctx.font = `900 ${Math.round(swR * 0.82)}px ${FONT_SERIF}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('封', swCx, swY + 1);
+      } else if (isArmorTab) {
         const cardGen = game.getGeneralWithSkin(gid, idx, equippedWeapon);
-        drawGeneralPortrait(ctx, cardGen, cx + cardW * 0.5, swY, Math.round(20 * scaleComp), 1, false);
+        drawGeneralPortrait(ctx, cardGen, swCx, swY, swR, 1, false);
       } else {
-        const swG = ctx.createRadialGradient(cx + cardW * 0.5, swY, 3, cx + cardW * 0.5, swY, 22);
+        const swG = ctx.createRadialGradient(swCx, swY, 3, swCx, swY, 22);
         swG.addColorStop(0, info.blade);
         swG.addColorStop(0.55, info.edge);
         swG.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = swG;
         ctx.beginPath();
-        ctx.arc(cx + cardW * 0.5, swY, 22, 0, Math.PI * 2);
+        ctx.arc(swCx, swY, 22, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#18100A';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(cx + cardW * 0.5 - 15, swY + 11);
-        ctx.lineTo(cx + cardW * 0.5 + 15, swY - 11);
+        ctx.moveTo(swCx - 15, swY + 11);
+        ctx.lineTo(swCx + 15, swY - 11);
         ctx.stroke();
         ctx.strokeStyle = info.blade;
         ctx.lineWidth = 2.4;
         ctx.stroke();
       }
       ctx.restore();
-      if (!u) {
-        ctx.fillStyle = '#D8CFC2';
-        ctx.font = `700 14px ${FONT_SANS}`;
-        ctx.fillText('🔒', cx + cardW * 0.5, swY + 1);
-      }
 
       // Skin Name
       ctx.fillStyle = sel ? '#FFF8DF' : u ? '#EFE2C6' : '#9C9080';
