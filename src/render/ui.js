@@ -6,8 +6,8 @@ import { t, isEn, toggleLang, generalDisplayName, archetypeDisplayName } from '.
 import { STAGES, STAGE_MAP, WEATHER_TYPES, getStageDefaultWeather } from '../data/stages.js';
 import { WORLD } from '../engine/fighter.js';
 import { drawStageBackground, drawStageEstablishingShot } from './background.js';
-import { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp } from './character.js';
-import { getTitleArtImage } from '../data/artAssets.js';
+import { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp, getSkinnedHeroArt } from './character.js';
+import { getTitleArtImage, HERO_FACE_FOCUS } from '../data/artAssets.js';
 import { isWeChat, isTouchDevice, getSafeAreaInsets, createOffscreenCanvas } from '../platform/adapter.js';
 
 const FONT_SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "KaiTi", "SimSun", Georgia, serif';
@@ -335,16 +335,15 @@ export class GameRenderer {
     ctx.fillStyle = sbg;
     ctx.fillRect(stageX, 0, stageW, viewH);
 
-    // Full-height dedicated portrait showcase for Royal Armory ('skins'), Title ('title'), and Select ('select')
-    // 全手机尺寸双向等比安全居中：矮屏/微信短屏永不裁切顶部与底部按钮，超长屏优雅居中且外围暗金无缝延伸
-    if (this.isPortrait && (game.screen === 'skins' || game.screen === 'title' || game.screen === 'select')) {
+    // Full-height dedicated portrait showcase for Royal Armory ('skins'), Title ('title'), Select ('select'), and Result ('result')
+    // 全手机尺寸双向等比安全居中：矮屏/微信短屏永不裁切顶部与底部按钮，结算页占满 ~90% 屏幕彻底告别小邮票！
+    if (this.isPortrait && (game.screen === 'skins' || game.screen === 'title' || game.screen === 'select' || game.screen === 'result')) {
       const DESIGN_W = 420;
       const DESIGN_H = 760;
       const availH = Math.max(360, viewH - safeTop - safeBot);
       const portScale = Math.min(stageW / DESIGN_W, availH / DESIGN_H);
       const drawW = DESIGN_W * portScale;
       const drawH = DESIGN_H * portScale;
-      // 仅在屏幕足够高且较宽时轻微舒展，但在矮屏上严格锁定 DESIGN_H=760 保证零裁切居中
       const PORT_W = DESIGN_W;
       const PORT_H = DESIGN_H;
       const portOx = stageX + (stageW - drawW) * 0.5;
@@ -360,6 +359,8 @@ export class GameRenderer {
         this._renderSkins(ctx, game, PORT_W, PORT_H);
       } else if (game.screen === 'title') {
         this._renderTitlePortrait(ctx, game, PORT_W, PORT_H);
+      } else if (game.screen === 'result') {
+        this._renderResultPortrait(ctx, game, PORT_W, PORT_H);
       } else {
         this._renderSelectPortrait(ctx, game, PORT_W, PORT_H);
       }
@@ -381,17 +382,18 @@ export class GameRenderer {
     let scale = Math.min(stageW / WORLD.width, viewH / WORLD.height);
     let ox = stageX + (stageW - WORLD.width * scale) * 0.5;
     let oy = (viewH - WORLD.height * scale) * 0.5;
-    const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
+    const isPortraitFullBattle = this.isPortrait && game.screen === 'battle';
     // 动态触控区高度（矮屏紧凑防遮脚，长屏舒适贴拇指）
-    this._portraitDeckH = Math.round(Math.max(152, Math.min(224, (viewH - safeTop - safeBot) * 0.285)));
+    this._portraitDeckH = Math.round(Math.max(148, Math.min(220, (viewH - safeTop - safeBot) * 0.285)));
     if (isPortraitFullBattle) {
       const hudBandH = safeTop + Math.round(stageW * 0.24) + 12;
+      const bottomPad = Math.max(safeBot + 24, Math.round(viewH * 0.036), 26);
       const deckReserve = (game.screen === 'battle' && game.phase !== 'entrance' && game.phase !== 'roundEnd')
-        ? (this._portraitDeckH + safeBot + 8)
+        ? (this._portraitDeckH + bottomPad)
         : Math.max(96, Math.round(viewH * 0.16));
-      const arenaBottomY = Math.max(hudBandH + 180, viewH - deckReserve);
+      const arenaBottomY = Math.max(hudBandH + 170, viewH - deckReserve);
       // 黄金居中地平线：在顶部 HUD 与底部触控区之间稳稳居中，人物绝不偏上、绝不被摇杆遮脚
-      const groundScreenY = Math.round(Math.min(arenaBottomY - 6, Math.max(hudBandH + 170, hudBandH + (arenaBottomY - hudBandH) * 0.84)));
+      const groundScreenY = Math.round(Math.min(arenaBottomY - 6, Math.max(hudBandH + 165, hudBandH + (arenaBottomY - hudBandH) * 0.84)));
       const maxHeadroomScale = Math.max(0.46, (groundScreenY - hudBandH - 18) / 215);
       // 宽视野保证双方拉扯不出屏，同时受高度上限约束防止矮屏顶头
       scale = Math.min(stageW / 470, viewH / WORLD.height, maxHeadroomScale);
@@ -502,10 +504,8 @@ export class GameRenderer {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, battleSceneCtx);
         this._renderBattleWorld(wctx, game, true);
       });
-      if (!isPortraitFullBattle) {
-        this._renderBattleWorldCallouts(ctx, game);
-        this._renderResult(ctx, game);
-      }
+      this._renderBattleWorldCallouts(ctx, game);
+      this._renderResult(ctx, game);
     } else if (game.screen === 'title') {
       renderWorldPixelated((wctx) => {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, previewSceneCtx);
@@ -537,57 +537,83 @@ export class GameRenderer {
       this._renderBattleWorldCallouts(ctx, game, this._worldTransform);
     }
 
-    // In portrait full-screen battle/result, render HUD, banners & result fitted cleanly to any phone screen
+    // In portrait full-screen battle, render HUD, Samurai-Shodown entrance, KOF-style ancient KO finish & banter
     if (isPortraitFullBattle) {
-      const availResH = Math.max(320, viewH - safeTop - safeBot);
-      const hudScale = game.screen === 'result'
-        ? Math.min(stageW / WORLD.width, availResH / WORLD.height)
-        : stageW / WORLD.width;
-      const hudOx = game.screen === 'result'
-        ? stageX + (stageW - WORLD.width * hudScale) * 0.5
-        : stageX;
-      const hudTop = game.screen === 'result'
-        ? safeTop + (availResH - WORLD.height * hudScale) * 0.5
-        : Math.max(safeTop + 4, 8);
+      const hudScale = stageW / WORLD.width;
+      const hudOx = stageX;
+      const hudTop = Math.max(safeTop + 4, 8);
       ctx.save();
       ctx.beginPath();
       ctx.rect(stageX, 0, stageW, viewH);
       ctx.clip();
       ctx.translate(hudOx, hudTop);
       ctx.scale(hudScale, hudScale);
-      // Map button hits to hud transform during HUD/Result draw
       this.transform = { scale: hudScale, ox: hudOx, oy: hudTop };
-      if (game.screen === 'battle') {
-        this._renderBattle(ctx, game, true);
-      } else {
-        this._renderResult(ctx, game);
-      }
+      this._renderBattle(ctx, game, true);
       ctx.restore();
 
-      // 竖屏专属全屏入场动画（铺满完整 0..stageW x 0..viewH，含自适应换行嘴边战前发言）
-      if (game.screen === 'battle' && game.phase === 'entrance' && !game.paused) {
+      // 侍魂2 风格竖屏剑戟映画入场动画（宽银幕黑边 + 竖排书法 + 双雄亮兵拔刃寒芒 + 墨锋斜切眼神杀气对峙）
+      if (game.phase === 'entrance' && !game.paused) {
         this._renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
       }
 
-      // 竖屏专属结算嘴边发言剧场（归位后玩家在左嘴边发言、电脑/P2在右嘴边发言，精准指向嘴角绝不超框！）
-      if (game.screen === 'battle' && game.phase === 'roundEnd' && game.matchWinner && game.victoryTier && game.victoryTier.endDialogue && !game.paused) {
+      // 拳皇98 风格慢动作烈闪 + 纯正古中国风「破阵！/绝杀破阵！」终结爆字
+      if (game.phase === 'roundEnd' && game.koFlash && !game.paused) {
+        this._renderKoFinishOverlay(ctx, game, stageX, 0, stageW, viewH);
+      }
+
+      // 竖屏专属结算嘴边发言剧场（慢动作破阵后归位，玩家在左嘴边说、电脑/P2在右嘴边回应）
+      if (game.phase === 'roundEnd' && game.matchWinner && game.victoryTier && game.victoryTier.endDialogue && !game.paused) {
         this._renderPortraitRoundEndDialogue(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
       }
 
-      // Native-resolution stage name & weather plaque (always crisp & visible in portrait battle)
-      if (game.screen === 'battle' && game.stage && !game.paused) {
+      // Native-resolution stage name & weather plaque + 醒目易点原生高清「◀ 暂停/返回」按钮
+      const hideHud = game.phase === 'entrance' && (game.introElapsed || 0) < 4.10;
+      const plaqueY = Math.max(safeTop + Math.round(stageW * 0.165), 60);
+      if (game.stage && !game.paused && !hideHud) {
+        // 左侧醒目暖铜鎏金「◀ 暂停」按钮（直接按原生分辨率绘制，绝不被缩放成蚂蚁！）
+        const pbW = 74, pbH = 28;
+        const pbX = stageX + 10;
+        const pbY = plaqueY - 2;
+        ctx.save();
+        const pbg = ctx.createLinearGradient(pbX, pbY, pbX, pbY + pbH);
+        pbg.addColorStop(0, '#A8541F');
+        pbg.addColorStop(1, '#58200D');
+        ctx.fillStyle = pbg;
+        ctx.strokeStyle = '#FFE88E';
+        ctx.lineWidth = 1.8;
+        this._drawRoundRect(ctx, pbX, pbY, pbW, pbH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFF9E6';
+        ctx.font = `900 12px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('◀ 暂停', pbX + pbW * 0.5, pbY + pbH * 0.5 + 0.5);
+        ctx.restore();
+        if (hudScale > 0) {
+          this._addBtn(
+            'portrait_pause_btn',
+            (pbX - 4 - stageX) / hudScale,
+            (pbY - 4 - hudTop) / hudScale,
+            (pbW + 8) / hudScale,
+            (pbH + 8) / hudScale,
+            () => { game.paused = true; game.sfx.click(); }
+          );
+        }
+
         const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
         const label = `${game.stage.name} · ${wt.icon} ${wt.name}`;
         ctx.save();
-        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        ctx.font = `800 12px ${FONT_SERIF}`;
         const tw = ctx.measureText(label).width;
-        const pw = Math.min(stageW - 24, tw + 42);
+        const maxPw = Math.max(140, stageW - pbW - 30);
+        const pw = Math.min(maxPw, tw + 40);
         const ph = 24;
-        const px = stageX + (stageW - pw) * 0.5;
-        const hideHud = game.phase === 'entrance' && (game.introElapsed || 0) < 9.40;
-        const py = hideHud ? Math.max(safeTop + 8, 12) : Math.max(safeTop + Math.round(stageW * 0.145), 52);
-        ctx.fillStyle = 'rgba(18, 12, 9, 0.72)';
-        ctx.strokeStyle = 'rgba(228, 186, 98, 0.65)';
+        const px = Math.max(pbX + pbW + 8, stageX + (stageW - pw) * 0.5 + 14);
+        const py = plaqueY;
+        ctx.fillStyle = 'rgba(18, 12, 9, 0.74)';
+        ctx.strokeStyle = 'rgba(228, 186, 98, 0.68)';
         ctx.lineWidth = 1.2;
         this._drawRoundRect(ctx, px, py, pw, ph, 12);
         ctx.fill();
@@ -606,15 +632,66 @@ export class GameRenderer {
         ctx.fillText(game.stage.sealChar || '战', px + 14, py + 12.5);
 
         ctx.fillStyle = '#FFEBB4';
-        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        ctx.font = `800 12px ${FONT_SERIF}`;
         ctx.fillText(label, px + 26 + (pw - 32) * 0.5, py + 12.5);
+        ctx.restore();
+      }
+
+      // 竖屏原生大号居中暂停菜单（清晰大按钮，一指精准点击，支持返回点将/直回首页！）
+      if (game.paused) {
+        this.buttons = [];
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 7, 5, 0.80)';
+        ctx.fillRect(stageX, 0, stageW, viewH);
+        const mw = Math.min(stageW - 40, 316);
+        const mh = 344;
+        const mx = stageX + (stageW - mw) * 0.5;
+        const my = Math.max(safeTop + 40, (viewH - mh) * 0.5);
+        const mbg = ctx.createLinearGradient(mx, my, mx, my + mh);
+        mbg.addColorStop(0, '#2B1B12');
+        mbg.addColorStop(1, '#140C08');
+        ctx.fillStyle = mbg;
+        ctx.strokeStyle = '#FFE68A';
+        ctx.lineWidth = 2.4;
+        this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFE89E';
+        ctx.font = `900 28px ${FONT_SERIF}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('休战暂歇', mx + mw * 0.5, my + 44);
+
+        const pBtns = [
+          { id: 'resume', label: '▶ 继续激战', bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
+          { id: 'restart', label: '↻ 重开对决', bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
+          { id: 'quit', label: '◀ 返回点将', bg: '#843816', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
+          { id: 'home', label: '⌂ 返回首页', bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
+        ];
+        const bw = mw - 44, bh = 50, bx = mx + 22;
+        pBtns.forEach((b, idx) => {
+          const by = my + 82 + idx * 60;
+          ctx.fillStyle = b.bg;
+          ctx.strokeStyle = b.border;
+          ctx.lineWidth = 2;
+          this._drawRoundRect(ctx, bx, by, bw, bh, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFF9E8';
+          ctx.font = `800 17px ${FONT_SANS}`;
+          ctx.fillText(b.label, bx + bw * 0.5, by + bh * 0.5 + 0.5);
+          if (hudScale > 0) {
+            this._addBtn(`pause_${b.id}`, (bx - stageX) / hudScale, (by - hudTop) / hudScale, bw / hudScale, bh / hudScale, b.fn);
+          }
+        });
         ctx.restore();
       }
     }
 
     // Transparent floating thumb-zone controls overlaid on full-screen portrait battle (hidden during entrance & roundEnd return/speech!)
     if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && game.phase !== 'roundEnd' && !game.paused) {
-      this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, viewH);
+      this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH);
     }
 
     // Subtle gilt-bronze vertical phone frame border when viewed on a wide desktop screen
@@ -683,6 +760,42 @@ export class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText(char, cx, cy + 1);
     ctx.restore();
+  }
+
+  // 全游戏统一的高对比、易识别、大热区国风鎏金「◀ 返回」按钮
+  _drawBackButton(ctx, id, x, y, w, h, label, onClick, fontSize = 15) {
+    ctx.save();
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#A8541F');
+    bg.addColorStop(0.55, '#7A3214');
+    bg.addColorStop(1, '#4C1B0B');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#FFE88E';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = 'rgba(255, 206, 98, 0.36)';
+    ctx.shadowBlur = 10;
+    this._drawRoundRect(ctx, x, y, w, h, Math.min(11, h * 0.28));
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 内圈细金边增加国风牌匾质感
+    ctx.strokeStyle = 'rgba(255, 240, 190, 0.38)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, x + 2.5, y + 2.5, w - 5, h - 5, Math.max(4, Math.min(9, h * 0.22)));
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFF9E6';
+    ctx.font = `900 ${fontSize}px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(label || '◀ 返回', x + w * 0.5, y + h * 0.5 + 0.5);
+    ctx.restore();
+
+    // 点击热区四周额外扩展 5px，手机拇指盲点也必中！
+    this._addBtn(id, x - 5, y - 5, w + 10, h + 10, onClick);
   }
 
   _renderTitle(ctx, game, skipFighters = false) {
@@ -1449,40 +1562,32 @@ export class GameRenderer {
     const pad = 12;
     const innerW = W - pad * 2;
 
-    // 2. Top Header Bar (y = 10 .. 48)
-    ctx.save();
-    ctx.fillStyle = 'rgba(34, 24, 17, 0.92)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.58)';
-    ctx.lineWidth = 1.5;
-    this._drawRoundRect(ctx, pad, 10, 66, 34, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F5E7C8';
-    ctx.font = `700 13px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('← 返回', pad + 33, 27);
-    this._addBtn('back_title', pad, 10, 66, 34, () => {
+    // 2. Top Header Bar (y = 8 .. 46)
+    this._drawBackButton(ctx, 'back_title', pad, 8, 92, 38, `◀ ${t('back')}`, () => {
       game.screen = 'title';
       game.sfx.click();
-    });
+    }, 15);
 
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFE69A';
     ctx.font = `900 22px ${FONT_SERIF}`;
-    ctx.fillText('点将台', W * 0.5 - 24, 27);
-    this._drawSeal(ctx, W * 0.5 + 22, 14, 24, '兵');
+    ctx.fillText('点将台', W * 0.5 - 12, 27);
+    this._drawSeal(ctx, W * 0.5 + 34, 27, 24, '兵');
 
     // Armory button top-right
-    ctx.fillStyle = 'rgba(46, 32, 18, 0.92)';
+    ctx.fillStyle = 'rgba(46, 32, 18, 0.94)';
     ctx.strokeStyle = '#E5BE6E';
-    this._drawRoundRect(ctx, W - pad - 96, 10, 96, 34, 8);
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, W - pad - 96, 8, 96, 38, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE69A';
-    ctx.font = `700 13px ${FONT_SANS}`;
-    ctx.fillText(`✦ ${t('skinPreviewBtn')}`, W - pad - 48, 27);
+    ctx.font = `700 13.5px ${FONT_SANS}`;
+    ctx.fillText(`✦ ${t('skinPreviewBtn')}`, W - pad - 48, 27.5);
     const isSinglePick = game.mode === 'tower' || game.mode === 'gauntlet';
-    this._addBtn('select_open_skins', W - pad - 96, 10, 96, 34, () => game.openSkins(game.selectTarget === 0 || isSinglePick ? game.p1Id : game.p2Id));
+    this._addBtn('select_open_skins', W - pad - 96, 8, 96, 38, () => game.openSkins(game.selectTarget === 0 || isSinglePick ? game.p1Id : game.p2Id));
     ctx.restore();
 
     // 3. P1 / P2 Picker Tabs + Random Toggles + Daily/Gauntlet Mode Badge (y = 52 .. 90)
@@ -1971,22 +2076,11 @@ export class GameRenderer {
     ctx.fillText('点将台', 66, 62);
     this._drawSeal(ctx, 214, 48, 32, '兵');
 
-    // Back button
-    ctx.fillStyle = 'rgba(42, 32, 24, 0.88)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.55)';
-    ctx.lineWidth = 1.8;
-    this._drawRoundRect(ctx, 1126, 28, 92, 42, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#EFE3C8';
-    ctx.font = `600 18px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('返回', 1172, 50);
-    this._addBtn('back_title', 1126, 28, 92, 42, () => {
+    // Back button (醒目大号暖铜鎏金返回键)
+    this._drawBackButton(ctx, 'back_title', 1110, 24, 120, 48, `◀ ${t('back')}`, () => {
       game.screen = 'title';
       game.sfx.click();
-    });
+    }, 19);
     ctx.restore();
 
     // P1 / P2 picker indicator tabs + Random P1 / Random P2 buttons
@@ -2589,33 +2683,21 @@ export class GameRenderer {
     ctx.fillStyle = 'rgba(18, 13, 10, 0.80)';
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 
-    // Header
-    ctx.save();
-    ctx.fillStyle = '#F3E5C8';
-    ctx.font = `900 40px ${FONT_SERIF}`;
-    ctx.textAlign = 'left';
-    ctx.fillText('好友约战 · 微信 1V1', 76, 68);
-    this._drawSeal(ctx, 456, 54, 34, '战');
-
-    // Back button
-    ctx.fillStyle = 'rgba(42, 32, 24, 0.9)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.55)';
-    ctx.lineWidth = 1.8;
-    this._drawRoundRect(ctx, 1110, 32, 100, 44, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#EFE3C8';
-    ctx.font = `600 18px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('返回', 1160, 55);
-    this._addBtn('lobby_back', 1110, 32, 100, 44, () => {
+    // Header + 醒目左上角大号暖铜鎏金「◀ 返回」键
+    this._drawBackButton(ctx, 'lobby_back', 42, 26, 128, 48, `◀ ${t('back')}`, () => {
       if (game.room.status !== 'connected' && game.mode === 'online') {
         game.mode = 'ai';
       }
       game.screen = 'title';
       game.sfx.click();
-    });
+    }, 19);
+
+    ctx.save();
+    ctx.fillStyle = '#F3E5C8';
+    ctx.font = `900 40px ${FONT_SERIF}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('好友约战 · 微信 1V1', 196, 68);
+    this._drawSeal(ctx, 576, 54, 34, '战');
     ctx.restore();
 
     // Left Card: Host / Create Room + WeChat Invite
@@ -2924,8 +3006,8 @@ export class GameRenderer {
       this._renderCutIn(ctx, game.cutIn);
     }
 
-    // Battle top HUD (hidden during Acts 1-4 cinematic close-up shots so live camera pan is unobstructed)
-    const hideHudForCinema = game.phase === 'entrance' && (game.introElapsed || 0) < 9.40;
+    // Battle top HUD (hidden during Samurai-Shodown entrance acts 1-3, shown seamlessly at banter/start)
+    const hideHudForCinema = game.phase === 'entrance' && (game.introElapsed || 0) < 4.10;
     if (!hideHudForCinema) {
       this._renderBattleHUD(ctx, game);
     }
@@ -2933,31 +3015,43 @@ export class GameRenderer {
     // Virtual mobile / WeChat touch controls
     this._renderTouchControls(ctx, game);
 
-    // Round intro / KO center banner
+    // 侍魂2 风格水墨挥毫「第一局 / 决胜负！」开战大印横幅
     if (game.bannerText) {
+      const isFightCall = game.bannerText === '决胜负！' || game.bannerText === '开战!';
       ctx.save();
-      ctx.fillStyle = 'rgba(18, 12, 8, 0.58)';
-      ctx.fillRect(0, 248, WORLD.width, 138);
-      ctx.strokeStyle = 'rgba(212, 165, 68, 0.8)';
-      ctx.lineWidth = 2.5;
+      const bg = ctx.createLinearGradient(0, 232, 0, 396);
+      bg.addColorStop(0, 'rgba(12, 8, 6, 0)');
+      bg.addColorStop(0.18, isFightCall ? 'rgba(64, 14, 10, 0.80)' : 'rgba(18, 12, 8, 0.76)');
+      bg.addColorStop(0.82, isFightCall ? 'rgba(42, 10, 8, 0.80)' : 'rgba(18, 12, 8, 0.76)');
+      bg.addColorStop(1, 'rgba(12, 8, 6, 0)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 232, WORLD.width, 164);
+
+      ctx.strokeStyle = isFightCall ? '#FFE484' : 'rgba(224, 178, 86, 0.82)';
+      ctx.lineWidth = isFightCall ? 3.2 : 2.2;
       ctx.beginPath();
-      ctx.moveTo(0, 248);
-      ctx.lineTo(WORLD.width, 248);
-      ctx.moveTo(0, 386);
-      ctx.lineTo(WORLD.width, 386);
+      ctx.moveTo(140, 256); ctx.lineTo(WORLD.width - 140, 256);
+      ctx.moveTo(140, 376); ctx.lineTo(WORLD.width - 140, 376);
       ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = game.bannerColor;
-      ctx.font = `900 72px ${FONT_SERIF}`;
-      ctx.shadowColor = 'rgba(0,0,0,0.75)';
-      ctx.shadowBlur = 14;
+      ctx.font = `900 ${isFightCall ? 88 : 74}px ${FONT_SERIF}`;
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#180A06';
+      ctx.strokeText(game.bannerText, 640, 304);
+      ctx.fillStyle = isFightCall ? '#FFF4CE' : '#FFE69A';
+      ctx.shadowColor = isFightCall ? 'rgba(255, 112, 48, 0.75)' : 'rgba(0,0,0,0.75)';
+      ctx.shadowBlur = 18;
       ctx.fillText(game.bannerText, 640, 304);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = '#F2E5C9';
-      ctx.font = `600 22px ${FONT_SANS}`;
-      ctx.fillText(game.bannerSub, 640, 358);
+
+      // 右侧朱砂大印压阵
+      this._drawSeal(ctx, isFightCall ? 878 : 834, 300, isFightCall ? 56 : 46, isFightCall ? '决' : '合', isFightCall ? '#C42822' : '#9E2A24');
+
+      ctx.fillStyle = '#F5DFAD';
+      ctx.font = `700 22px ${FONT_SERIF}`;
+      ctx.fillText(game.bannerSub, 640, 356);
       ctx.restore();
     }
 
@@ -3035,110 +3129,14 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Five-Act Live-World Cinematic Entrance (11.50s deliberate pacing):
-    // Act 1 (0~2.10): Stage Architectural Close-Up
-    // Act 2 (2.10~4.40): Live-Arena Camera Pan across Sideline Civilians/Troops/Guest Generals
-    // Act 3a (4.40~6.20) & Act 3b (6.20~8.00): Live-Arena Hero Walk-In Zoom + Refined HD Face Close-Up
-    // Act 4 (8.00~9.40): Giant Zoomed "WHO VS WHO" Slam over Live Battlefield
-    // Act 5 (9.40~11.50): Full Live Arena Pre-Battle Banter!
+    // 侍魂2 风格横屏剑戟映画入场（宽银幕黑边 + 竖排书法 + 双雄亮兵拔刃寒芒 + 墨锋斜切眼神杀气对峙）
     if (game.phase === 'entrance' && !game.isPortraitMode) {
-      const [f0, f1] = game.fighters;
-      const el = game.introElapsed || 0;
+      this._renderSamuraiEntrance(ctx, game, 0, 0, WORLD.width, WORLD.height, 1, 0, false);
+    }
 
-      if (el < 2.10) {
-        drawStageEstablishingShot(ctx, game.stage, game.globalTime, el / 2.10, game.bannerSub);
-      } else if (el < 4.40) {
-        this._renderSpectatorCloseUp(ctx, game, (el - 2.10) / 2.30);
-      } else if (el < 6.20) {
-        this._renderHeroFaceoffCloseUp(ctx, game, 0, (el - 4.40) / 1.80);
-      } else if (el < 8.00) {
-        this._renderHeroFaceoffCloseUp(ctx, game, 1, (el - 6.20) / 1.80);
-      } else if (el < 9.40) {
-        this._renderGiantVsSplash(ctx, game, (el - 8.00) / 1.40);
-      }
-
-      // Smooth ink-wash transitions between acts (no jarring center horizontal line)
-      for (const cutT of [2.10, 4.40, 6.20, 8.00, 9.40]) {
-        const dist = Math.abs(el - cutT);
-        if (dist < 0.16) {
-          const veilAlpha = (1 - dist / 0.16) * (cutT === 2.10 || cutT === 9.40 ? 0.65 : 0.42);
-          ctx.save();
-          ctx.fillStyle = `rgba(10, 7, 5, ${veilAlpha})`;
-          ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-          ctx.restore();
-        }
-      }
-
-      // Act 5 (el >= 9.50s): Unobstructed pre-battle banter between P1 and P2 on the live arena!
-      if (el >= 9.50 && game.introDialogue) {
-        const p1Active = el >= 9.50 && el < 10.50;
-        const p2Active = el >= 10.50;
-
-        const speaker = p2Active ? f1 : f0;
-        ctx.save();
-        const sg = ctx.createRadialGradient(speaker.x, WORLD.groundY, 10, speaker.x, WORLD.groundY, 92);
-        sg.addColorStop(0, p2Active ? 'rgba(255, 130, 96, 0.45)' : 'rgba(255, 218, 108, 0.48)');
-        sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.ellipse(speaker.x, WORLD.groundY + 4, 92, 22, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        ctx.save();
-        const bPillW = 280, bPillH = 30;
-        ctx.fillStyle = 'rgba(14, 10, 8, 0.72)';
-        ctx.strokeStyle = 'rgba(229, 190, 110, 0.55)';
-        ctx.lineWidth = 1.4;
-        this._drawRoundRect(ctx, WORLD.width * 0.5 - bPillW * 0.5, WORLD.height - 42, bPillW, bPillH, 15);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FFE89E';
-        ctx.font = `700 15px ${FONT_SERIF}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`战前寒暄 · ${game.stage.name}`, WORLD.width * 0.5, WORLD.height - 27);
-        ctx.restore();
-
-        const drawBanterCard = (fighter, text, isLeft, active, fadeProg) => {
-          const anchorX = fighter ? fighter.x : (isLeft ? 360 : 920);
-          const anchorY = (fighter ? fighter.y : WORLD.groundY) - 132;
-          this._drawMouthSpeechBubble(ctx, {
-            mouthX: anchorX + (isLeft ? 16 : -16),
-            mouthY: anchorY,
-            fighter,
-            subtitle: fighter.data.courtesy || '名将',
-            text,
-            isLeft,
-            active,
-            fadeProg,
-            boundsX: 16,
-            boundsW: WORLD.width - 32,
-            minTopY: 112,
-            accentColor: isLeft ? '#FFE180' : '#FF8A70',
-            compact: false,
-          });
-        };
-
-        if (el >= 9.50) drawBanterCard(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
-        if (el >= 10.50) drawBanterCard(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
-      }
-
-      // Compact Skip Entrance pill in top-right corner so center fighters & close-ups are unobstructed
-      ctx.save();
-      ctx.fillStyle = 'rgba(20, 14, 10, 0.72)';
-      ctx.strokeStyle = 'rgba(232, 188, 96, 0.75)';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, 1126, 22, 128, 36, 18);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FFE89E';
-      ctx.font = `700 14px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('跳过开场 →', 1190, 40);
-      ctx.restore();
-      this._addBtn('skip_entrance', 1126, 22, 128, 36, () => game.skipEntrance());
+    // 拳皇98 风格慢动作烈闪 + 古风「破阵！/绝杀破阵！」终结爆字（横屏）
+    if (game.phase === 'roundEnd' && !game.isPortraitMode && game.koFlash && !game.paused) {
+      this._renderKoFinishOverlay(ctx, game, 0, 0, WORLD.width, WORLD.height);
     }
 
     // All-3-Tier Post-Battle Victory & Defeat Dialogue Theater (横屏嘴边跟随发言；竖屏由原生全屏 _renderPortraitRoundEndDialogue 渲染)
@@ -3150,10 +3148,10 @@ export class GameRenderer {
       const [winLine, loseLine] = vt.endDialogue;
       const hpPctNum = Math.max(1, Math.round((vt.hpPct || 0) * 100));
 
-      // 归位完成后显示顶部紧凑战绩铭牌
-      if (rel >= 0.68) {
+      // 慢动作破阵 + 归位完成后显示顶部古风战绩铭牌
+      if (rel >= 1.20) {
         ctx.save();
-        const badgeW = 360, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
+        const badgeW = 380, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
         ctx.fillStyle = 'rgba(20, 14, 10, 0.90)';
         ctx.strokeStyle = vt.color;
         ctx.lineWidth = 2.4;
@@ -3171,7 +3169,7 @@ export class GameRenderer {
       const drawEndMouthCard = (fighter, text, isWinner, active, fadeProg) => {
         const isLeft = fighter.slot === 0;
         const roleTag = isWinner
-          ? (vt.id === 'crush' ? '碾压胜者' : vt.id === 'narrow' ? '险胜致敬' : '胜者')
+          ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
           : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
         // 锚定归位后该人物的真实嘴边位置（玩家在左、电脑/P2在右）
         const mouthX = fighter.x + (isLeft ? 18 : -18);
@@ -3193,58 +3191,67 @@ export class GameRenderer {
         });
       };
 
-      // 待归位动画（0.22~0.70s）完成后，分别在左右人物嘴边发言！
-      const winStart = 0.70;
-      const loseStart = 2.05;
+      // 待慢动作破阵 + 归位动画（0.92~1.40s）完成后，分别在左右人物嘴边发言！
+      const winStart = 1.40;
+      const loseStart = 2.60;
       const winnerActive = rel >= winStart && rel < loseStart;
       const loserActive = rel >= loseStart;
       if (rel >= winStart && winLine) drawEndMouthCard(winner, winLine, true, winnerActive, (rel - winStart) / 0.24);
       if (rel >= loseStart && loseLine) drawEndMouthCard(loser, loseLine, false, loserActive, (rel - loseStart) / 0.24);
 
       // Skip to Result Card button
-      if (rel >= 0.70) {
+      if (rel >= 1.25) {
         ctx.save();
         ctx.fillStyle = 'rgba(26, 18, 12, 0.90)';
-        ctx.strokeStyle = 'rgba(232, 188, 96, 0.8)';
-        ctx.lineWidth = 1.6;
-        this._drawRoundRect(ctx, 1104, 656, 138, 40, 20);
+        ctx.strokeStyle = 'rgba(232, 188, 96, 0.85)';
+        ctx.lineWidth = 1.8;
+        this._drawRoundRect(ctx, 1094, 654, 148, 42, 21);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#FFE89E';
-        ctx.font = `700 15px ${FONT_SANS}`;
+        ctx.font = `700 16px ${FONT_SANS}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('查看战报 →', 1173, 676);
+        ctx.fillText('查看战报 →', 1168, 675);
         ctx.restore();
-        this._addBtn('skip_round_end', 1104, 656, 138, 40, () => game.skipRoundEnd());
+        this._addBtn('skip_round_end', 1094, 654, 148, 42, () => game.skipRoundEnd());
       }
     }
 
-    // Pause overlay
-    if (game.paused) {
+    // Pause overlay（横屏专用；竖屏由原生高清大号居中暂停弹窗绘制，避免缩成小框）
+    if (game.paused && !game.isPortraitMode) {
       ctx.save();
-      ctx.fillStyle = 'rgba(14, 10, 8, 0.72)';
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.80)';
       ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-      ctx.fillStyle = '#F5E7C8';
-      ctx.font = `900 54px ${FONT_SERIF}`;
+      ctx.fillStyle = 'rgba(26, 18, 13, 0.96)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 3;
+      this._drawRoundRect(ctx, 410, 124, 460, 498, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFE89E';
+      ctx.font = `900 56px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
-      ctx.fillText('休战暂歇', 640, 260);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('休战暂歇', 640, 194);
       const btns = [
-        { id: 'resume', label: '继续激战', y: 330, fn: () => { game.paused = false; game.sfx.click(); } },
-        { id: 'restart', label: '重开对决', y: 406, fn: () => game.startMatch() },
-        { id: 'quit', label: '返回点将', y: 482, fn: () => { game.paused = false; game.openSelect(); } },
+        { id: 'resume', label: '▶ 继续激战', y: 256, bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
+        { id: 'restart', label: '↻ 重开对决', y: 334, bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
+        { id: 'quit', label: '◀ 返回点将', y: 412, bg: '#7A3214', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
+        { id: 'home', label: '⌂ 返回首页', y: 490, bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
       ];
       btns.forEach((b) => {
-        ctx.fillStyle = b.id === 'resume' ? '#B52B27' : 'rgba(46, 36, 28, 0.92)';
-        ctx.strokeStyle = '#E0B862';
-        ctx.lineWidth = 2;
-        this._drawRoundRect(ctx, 510, b.y, 260, 56, 10);
+        ctx.fillStyle = b.bg;
+        ctx.strokeStyle = b.border;
+        ctx.lineWidth = 2.4;
+        this._drawRoundRect(ctx, 470, b.y, 340, 62, 12);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#FFF5DF';
-        ctx.font = `700 22px ${FONT_SANS}`;
-        ctx.fillText(b.label, 640, b.y + 30);
-        this._addBtn(`pause_${b.id}`, 510, b.y, 260, 56, b.fn);
+        ctx.fillStyle = '#FFF9E8';
+        ctx.font = `900 24px ${FONT_SANS}`;
+        ctx.fillText(b.label, 640, b.y + 32);
+        this._addBtn(`pause_${b.id}`, 470, b.y, 340, 62, b.fn);
       });
       ctx.restore();
     }
@@ -3323,210 +3330,318 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  // 竖屏原生全屏 5 幕入场动画（铺满 0..stageW x 0..viewH，绝不压缩到顶部小盒子，彻底消除上中分层！）
+  // 竖屏入口：直接复用统一「侍魂2 风格剑戟映画入场」渲染器
   _renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop) {
+    this._renderSamuraiEntrance(ctx, game, stageX, 0, stageW, viewH, hudScale, hudTop, true);
+  }
+
+  // 侍魂2（真侍魂）风格一镜到底剑戟映画入场（竖屏/横屏双适配）：
+  // 0.00~1.30 电影宽银幕黑边 + 竖排毛笔古战场名 + 朱砂方印 + 场边观战名将轻盈铭签
+  // 1.30~2.90 真实战场双雄踏阵 + 18将专属历史亮兵起手式 + 拔刃十字寒芒
+  // 2.90~4.10 墨锋斜切双雄新画风高清眼神杀气对峙 + 竖排毛笔姓名与朱红印
+  // 4.10~5.85 刀光收归实战 + 双雄嘴边短促喝阵 -> 「第一局 · 决胜负！」
+  _renderSamuraiEntrance(ctx, game, x0, y0, W, H, hudScale, hudTop, isPort) {
     const [f0, f1] = game.fighters;
     const el = game.introElapsed || 0;
-    const cx = stageX + stageW * 0.5;
+    const cx = x0 + W * 0.5;
+    const cy = y0 + H * 0.5;
+    const safeTop = isPort ? Math.max(this.safe.top || 0, 0) : 0;
+    const safeBot = isPort ? Math.max(this.safe.bottom || 0, 0) : 0;
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(stageX, 0, stageW, viewH);
+    ctx.rect(x0, y0, W, H);
     ctx.clip();
 
-    if (el < 2.10) {
-      // 第 1 幕：古战场全景建立镜头（Cover 全屏铺满，无任何独立矩形区域）
-      const coverS = Math.max(stageW / WORLD.width, viewH / WORLD.height);
-      const coverOx = stageX + (stageW - WORLD.width * coverS) * 0.5;
-      const coverOy = (viewH - WORLD.height * coverS) * 0.5;
+    // 1. 黑泽明/侍魂2 经典上下电影宽银幕黑边（0~0.32s平滑压出，4.10~4.55s干脆收起！）
+    const barOpen = el < 0.32 ? el / 0.32 : el < 4.10 ? 1 : Math.max(0, 1 - (el - 4.10) / 0.42);
+    const barEase = 1 - Math.pow(1 - barOpen, 3);
+    const topBarH = Math.round((isPort ? Math.max(66, H * 0.105) : 78) * barEase);
+    const botBarH = Math.round((isPort ? Math.max(76, H * 0.125) : 78) * barEase);
+
+    // 柔和四角电影暗角，衬托真实古战场风貌（不糊任何背景、无生硬方框）
+    const vig = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.28, cx, cy, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(6, 4, 3, 0.46)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(x0, y0, W, H);
+
+    // 飘逸古风斜掠落叶/墨尘（侍魂2 战前静谧杀气呼吸感）
+    ctx.save();
+    for (let i = 0; i < 10; i++) {
+      const sp = ((game.globalTime * (85 + (i % 4) * 26) + i * 97) % (W + 80)) - 40;
+      const lx = x0 + W - sp;
+      const ly = y0 + H * (0.22 + (i % 5) * 0.12) + Math.sin(game.globalTime * 2.8 + i) * 18;
       ctx.save();
-      ctx.translate(coverOx, coverOy);
-      ctx.scale(coverS, coverS);
-      drawStageEstablishingShot(ctx, game.stage, game.globalTime, el / 2.10, game.bannerSub);
-      ctx.restore();
-    } else if (el < 4.40) {
-      // 第 2 幕：全屏观战名将面部特写 + 战场风貌
-      const p = (el - 2.10) / 2.30;
-      const fade = Math.max(0, Math.min(1, p < 0.12 ? p / 0.12 : p > 0.88 ? (1 - p) / 0.12 : 1));
-      const vig = ctx.createRadialGradient(cx, viewH * 0.5, stageW * 0.25, cx, viewH * 0.5, viewH * 0.72);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(10, 6, 4, 0.34)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(stageX, 0, stageW, viewH);
-
-      const guests = game.spectators || [];
-      const assists = game.spectatorAssists || [];
-      ctx.save();
-      ctx.globalAlpha = fade;
-      if (guests.length >= 2) {
-        const easeIn = Math.min(1, p * 2.8);
-        const slide = (1 - Math.pow(1 - easeIn, 3)) * 34;
-        const specXs = [cx - stageW * 0.24 - slide, cx + stageW * 0.24 + slide];
-        const fy = Math.round(viewH * 0.19);
-        for (let i = 0; i < 2; i++) {
-          const gData = guests[i];
-          const assist = assists[i];
-          const fx = specXs[i];
-          drawHeroFaceCloseUp(ctx, gData, fx, fy, 0.44, game.globalTime, i === 0 ? 1 : -1);
-          const pw = 116, ph = assist ? 36 : 24;
-          const px = fx - pw * 0.5, py = fy + 44;
-          ctx.fillStyle = 'rgba(18, 13, 10, 0.84)';
-          ctx.strokeStyle = assist ? '#FFE478' : 'rgba(229, 190, 110, 0.65)';
-          ctx.lineWidth = assist ? 1.5 : 1.1;
-          this._drawRoundRect(ctx, px, py, pw, ph, 8);
-          ctx.fill();
-          ctx.stroke();
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = '#FFECC0';
-          ctx.font = `800 12px ${FONT_SERIF}`;
-          ctx.fillText(`观战 · ${gData.name}`, fx, py + 4);
-          if (assist) {
-            ctx.fillStyle = '#FFD25A';
-            ctx.font = `700 10px ${FONT_SANS}`;
-            ctx.fillText(`★同朝援(${assist.dynastyLabel})`, fx, py + 20);
-          }
-        }
-      }
-      const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
-      ctx.fillStyle = '#FFE89E';
-      ctx.font = `800 13px ${FONT_SERIF}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.85)';
-      ctx.shadowBlur = 8;
-      ctx.fillText(`【${game.stage.name}】 ${caption}`, cx, Math.round(viewH * 0.33));
-      ctx.shadowBlur = 0;
-      ctx.restore();
-    } else if (el < 8.00) {
-      // 第 3a / 3b 幕：主将迈步入场 + 全屏无缝高清面部特写圆镜
-      const isP1 = el < 6.20;
-      const slot = isP1 ? 0 : 1;
-      const f = game.fighters[slot];
-      const p = isP1 ? (el - 4.40) / 1.80 : (el - 6.20) / 1.80;
-      const ease = 1 - Math.pow(1 - Math.min(1, p * 2.4), 3);
-      const slideX = (1 - ease) * (isP1 ? -48 : 48);
-
-      // 柔和全屏侧向聚光，无任何分界线
-      const grad = ctx.createLinearGradient(stageX, 0, stageX, viewH);
-      grad.addColorStop(0, 'rgba(12, 8, 6, 0.34)');
-      grad.addColorStop(0.5, 'rgba(12, 8, 6, 0.08)');
-      grad.addColorStop(1, 'rgba(12, 8, 6, 0.24)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(stageX, 0, stageW, viewH);
-
-      const faceX = cx + slideX;
-      const faceY = Math.round(viewH * 0.20);
-      drawHeroFaceCloseUp(ctx, f.data, faceX, faceY, 0.66, game.globalTime, isP1 ? 1 : -1);
-
-      const assist = f.data.dynastyAssist || (game.spectatorAssists && game.spectatorAssists[slot]);
-      const cardW = Math.min(stageW - 44, 290);
-      const cardH = assist ? 74 : 58;
-      const cardX = faceX - cardW * 0.5;
-      const cardY = faceY + 62;
-      ctx.save();
-      ctx.fillStyle = 'rgba(18, 12, 9, 0.84)';
-      ctx.strokeStyle = isP1 ? '#F2C866' : '#F0765C';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.translate(lx, ly);
+      ctx.rotate(game.globalTime * 2.4 + i);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 186, 98, 0.55)' : 'rgba(196, 78, 44, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, isPort ? 5.5 : 8, isPort ? 2.2 : 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = isP1 ? '#FFE89E' : '#FFB49E';
-      ctx.font = `900 18px ${FONT_SERIF}`;
-      ctx.fillText(`${f.data.name} · ${f.data.courtesy || '名将'}`, faceX, cardY + 8);
-      ctx.fillStyle = '#E8D8B8';
-      ctx.font = `600 11.5px ${FONT_SANS}`;
-      ctx.fillText(`${f.data.era} · 兵刃：${f.data.weaponName}`, faceX, cardY + 33);
-      if (assist) {
-        ctx.fillStyle = '#FFD25A';
-        ctx.font = `700 11px ${FONT_SANS}`;
-        ctx.fillText(`★ 同朝观战助威(${assist.dynastyLabel}) · 战力加成`, faceX, cardY + 52);
-      }
       ctx.restore();
-    } else if (el < 9.40) {
-      // 第 4 幕：全屏无缝「P1 VS P2」书法对决冲击
-      const p = (el - 8.00) / 1.40;
-      const slam = Math.min(1, p / 0.24);
-      const slamEase = 1 - Math.pow(1 - slam, 4);
-      const scaleBounce = p < 0.24 ? (1.85 - 0.85 * slamEase) : (1.0 + (p - 0.24) * 0.06);
+    }
+    ctx.restore();
 
-      const bg = ctx.createRadialGradient(cx, viewH * 0.34, 40, cx, viewH * 0.38, viewH * 0.72);
-      bg.addColorStop(0, 'rgba(82, 22, 14, 0.22)');
-      bg.addColorStop(0.55, 'rgba(24, 12, 8, 0.20)');
-      bg.addColorStop(1, 'rgba(8, 5, 4, 0.38)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(stageX, 0, stageW, viewH);
-
-      const vsY = Math.round(viewH * 0.26);
-      // 柔和辐射速度线
+    // 辅助：竖排毛笔书法绘制
+    const drawVerticalCalligraphy = (text, vx, vy, fontSize, fillCol, strokeCol) => {
       ctx.save();
-      ctx.translate(cx, vsY);
-      ctx.rotate(game.globalTime * 0.45);
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 206, 98, 0.09)' : 'rgba(230, 74, 42, 0.08)';
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * viewH, Math.sin(a) * viewH);
-        ctx.lineTo(Math.cos(a + 0.08) * viewH, Math.sin(a + 0.08) * viewH);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-
-      const offset = (1 - slamEase) * 90;
-      ctx.save();
+      ctx.font = `900 ${fontSize}px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      // P1 Name
+      const step = fontSize * 1.12;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const py = vy + i * step;
+        if (strokeCol) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = Math.max(3, fontSize * 0.16);
+          ctx.strokeText(ch, vx, py);
+        }
+        ctx.fillStyle = fillCol;
+        ctx.fillText(ch, vx, py);
+      }
+      ctx.restore();
+    };
+
+    if (el < 1.35) {
+      // 第 1 段（0.00~1.30s）：古战场全景 + 竖排毛笔落字 + 朱砂方印 + 观战名将轻盈铭签
+      const p = el / 1.30;
+      const fade = Math.max(0, Math.min(1, p < 0.22 ? p / 0.22 : p > 0.84 ? (1 - p) / 0.16 : 1));
       ctx.save();
-      ctx.translate(cx - stageW * 0.27 - offset, vsY);
-      ctx.scale(scaleBounce, scaleBounce);
-      ctx.font = `900 34px ${FONT_SERIF}`;
-      ctx.strokeStyle = '#1B0E08';
-      ctx.lineWidth = 6;
-      ctx.strokeText(f0.data.name, 0, 0);
-      ctx.fillStyle = '#FFE28A';
-      ctx.fillText(f0.data.name, 0, 0);
+      ctx.globalAlpha = fade;
+      const stageName = game.stage ? game.stage.name : '古战场';
+      const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
+      const vx = isPort ? (x0 + W - 46) : (x0 + W - 96);
+      const vy = isPort ? (topBarH + 54) : (topBarH + 76);
+      const fz = isPort ? 30 : 44;
+
+      // 淡墨宣纸竖条衬底
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.46)';
+      ctx.fillRect(vx - fz * 0.85, vy - fz * 0.72, fz * 1.7, stageName.length * fz * 1.12 + fz * 1.45);
+      ctx.strokeStyle = 'rgba(229, 190, 110, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(vx - fz * 0.85, vy - fz * 0.72, fz * 1.7, stageName.length * fz * 1.12 + fz * 1.45);
+
+      drawVerticalCalligraphy(stageName, vx, vy, fz, '#FFF4D6', '#160B06');
+      this._drawSeal(ctx, vx, vy + stageName.length * fz * 1.12 + 12, isPort ? 24 : 32, (game.stage && game.stage.sealChar) || '战', '#B82822');
+
+      // 左侧竖排小字：天时气象与观战名将（含同朝代助威）
+      const guests = game.spectators || [];
+      const assists = game.spectatorAssists || [];
+      const metaX = isPort ? (x0 + 24) : (x0 + 64);
+      const metaY = isPort ? (topBarH + 28) : (topBarH + 44);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#FFE494';
+      ctx.font = `700 ${isPort ? 12.5 : 16}px ${FONT_SERIF}`;
+      ctx.fillText(`天时 · ${wt.icon} ${wt.name}`, metaX, metaY);
+      if (guests.length >= 2) {
+        ctx.fillStyle = 'rgba(242, 228, 198, 0.88)';
+        ctx.font = `600 ${isPort ? 11.5 : 14.5}px ${FONT_SANS}`;
+        ctx.fillText(`观战名将：${guests[0].name} · ${guests[1].name}`, metaX, metaY + (isPort ? 20 : 26));
+        const activeAss = assists.filter(Boolean);
+        if (activeAss.length > 0) {
+          ctx.fillStyle = '#FFD25A';
+          ctx.font = `700 ${isPort ? 11 : 14}px ${FONT_SANS}`;
+          ctx.fillText(`★ 同朝助威：${activeAss.map((a) => `${a.dynastyLabel}军威加成`).join(' / ')}`, metaX, metaY + (isPort ? 38 : 48));
+        }
+      }
       ctx.restore();
-      // P2 Name
+    } else if (el < 2.90) {
+      // 第 2 段（1.30~2.90s）：真实战场双雄踏阵亮兵 + 极简毛笔名号浮印（把画面主角完全还给双雄动作！）
+      const p = (el - 1.30) / 1.60;
+      const fade = Math.max(0, Math.min(1, p < 0.16 ? p / 0.16 : p > 0.88 ? (1 - p) / 0.12 : 1));
       ctx.save();
-      ctx.translate(cx + stageW * 0.27 + offset, vsY);
-      ctx.scale(scaleBounce, scaleBounce);
-      ctx.font = `900 34px ${FONT_SERIF}`;
-      ctx.strokeStyle = '#1B0A08';
-      ctx.lineWidth = 6;
-      ctx.strokeText(f1.data.name, 0, 0);
-      ctx.fillStyle = '#FF866A';
-      ctx.fillText(f1.data.name, 0, 0);
+      ctx.globalAlpha = fade;
+      const padX = isPort ? 18 : 54;
+      const tagY = topBarH + (isPort ? 18 : 26);
+
+      // 左侧 P1 名号 + 神兵
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `900 ${isPort ? 22 : 34}px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#140A06';
+      ctx.lineWidth = isPort ? 4 : 6;
+      ctx.strokeText(f0.data.name, x0 + padX, tagY);
+      ctx.fillStyle = '#FFE488';
+      ctx.fillText(f0.data.name, x0 + padX, tagY);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 ${isPort ? 11.5 : 15}px ${FONT_SANS}`;
+      ctx.fillText(`${f0.data.courtesy || ''} · ${f0.data.weaponName}`, x0 + padX, tagY + (isPort ? 26 : 40));
+
+      // 右侧 P2 名号 + 神兵
+      ctx.textAlign = 'right';
+      ctx.font = `900 ${isPort ? 22 : 34}px ${FONT_SERIF}`;
+      ctx.strokeText(f1.data.name, x0 + W - padX, tagY);
+      ctx.fillStyle = '#FF9074';
+      ctx.fillText(f1.data.name, x0 + W - padX, tagY);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 ${isPort ? 11.5 : 15}px ${FONT_SANS}`;
+      ctx.fillText(`${f1.data.weaponName} · ${f1.data.courtesy || ''}`, x0 + W - padX, tagY + (isPort ? 26 : 40));
       ctx.restore();
-      // VS
+    } else if (el < 4.10) {
+      // 第 3 段（2.90~4.10s）：侍魂2 灵魂桥段 —— 墨锋斜切双雄新画风高清眼神杀气对峙！
+      const p = (el - 2.90) / 1.20;
+      const slam = Math.min(1, p / 0.18);
+      const slamEase = 1 - Math.pow(1 - slam, 4);
+      const outFade = p > 0.84 ? Math.max(0, (1 - p) / 0.16) : 1;
+
+      const art0 = getSkinnedHeroArt(f0.data);
+      const art1 = getSkinnedHeroArt(f1.data);
+      const bandTop = topBarH + (isPort ? H * 0.11 : H * 0.08);
+      const bandBot = H - botBarH - (isPort ? H * 0.11 : H * 0.08);
+      const bandMid = (bandTop + bandBot) * 0.5;
+      const slant = isPort ? 44 : 92;
+
       ctx.save();
-      ctx.translate(cx, vsY);
-      ctx.scale(scaleBounce * 1.1, scaleBounce * 1.1);
-      ctx.font = `italic 900 38px ${FONT_SERIF}`;
-      ctx.strokeStyle = '#1B0A08';
-      ctx.lineWidth = 7;
-      ctx.strokeText('VS', 0, 0);
-      ctx.fillStyle = '#FFF6D6';
-      ctx.fillText('VS', 0, 0);
+      ctx.globalAlpha = outFade;
+
+      // 暗红墨云速线底幕
+      ctx.fillStyle = 'rgba(10, 6, 5, 0.78)';
+      ctx.fillRect(x0, bandTop - 16, W, (bandBot - bandTop) + 32);
+
+      const drawEyeStrip = (artImg, gen, isFirst) => {
+        ctx.save();
+        ctx.beginPath();
+        if (isPort) {
+          // 竖屏：上下斜切对峙双带（上P1、下P2，如侍魂2双刀眼神切镜！）
+          if (isFirst) {
+            ctx.moveTo(x0, bandTop);
+            ctx.lineTo(x0 + W, bandTop);
+            ctx.lineTo(x0 + W, bandMid - slant * 0.55);
+            ctx.lineTo(x0, bandMid + slant * 0.55);
+          } else {
+            ctx.moveTo(x0, bandMid + slant * 0.55 + 6);
+            ctx.lineTo(x0 + W, bandMid - slant * 0.55 + 6);
+            ctx.lineTo(x0 + W, bandBot);
+            ctx.lineTo(x0, bandBot);
+          }
+        } else {
+          // 横屏：左右斜切双雄特写
+          if (isFirst) {
+            ctx.moveTo(x0, bandTop);
+            ctx.lineTo(cx + slant, bandTop);
+            ctx.lineTo(cx - slant, bandBot);
+            ctx.lineTo(x0, bandBot);
+          } else {
+            ctx.moveTo(cx + slant + 8, bandTop);
+            ctx.lineTo(x0 + W, bandTop);
+            ctx.lineTo(x0 + W, bandBot);
+            ctx.lineTo(cx - slant + 8, bandBot);
+          }
+        }
+        ctx.closePath();
+        ctx.clip();
+
+        // 能量暗底
+        const gCol = isFirst ? 'rgba(130, 82, 22, 0.88)' : 'rgba(128, 30, 22, 0.88)';
+        const bg = ctx.createLinearGradient(x0, bandTop, x0 + W, bandBot);
+        bg.addColorStop(0, '#120B08');
+        bg.addColorStop(0.55, gCol);
+        bg.addColorStop(1, '#120B08');
+        ctx.fillStyle = bg;
+        ctx.fillRect(x0, bandTop, W, bandBot - bandTop);
+
+        // 狂涌水墨速度线
+        ctx.strokeStyle = isFirst ? 'rgba(255, 224, 130, 0.16)' : 'rgba(255, 130, 100, 0.16)';
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 12; k++) {
+          const ly = bandTop + ((k * 37 + game.globalTime * 120) % (bandBot - bandTop));
+          ctx.beginPath();
+          ctx.moveTo(x0, ly);
+          ctx.lineTo(x0 + W, ly - (isFirst ? 18 : -18));
+          ctx.stroke();
+        }
+
+        // 聚焦眼部与英武上半身的高清皮肤原画（带猛烈滑入惯性！）
+        const slideOffset = (1 - slamEase) * (isFirst ? -120 : 120);
+        if (artImg) {
+          const focus = HERO_FACE_FOCUS[gen.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+          const iw = artImg.naturalWidth || artImg.width || 336;
+          const ih = artImg.naturalHeight || artImg.height || 448;
+          const boxW = isPort ? W : W * 0.58;
+          const boxH = isPort ? (bandBot - bandTop) * 0.56 : (bandBot - bandTop);
+          const bx = isPort ? x0 : (isFirst ? x0 : cx - slant * 0.6);
+          const by = isPort ? (isFirst ? bandTop : bandMid - slant * 0.45) : bandTop;
+          // 放大聚焦面部与肩甲
+          const cropW = iw * 0.86;
+          const cropH = cropW * (boxH / boxW);
+          const sx = Math.max(0, Math.min(iw - cropW, iw * focus.cx - cropW * 0.5));
+          const sy = Math.max(0, Math.min(ih - cropH, ih * (focus.cy + 0.02) - cropH * 0.45));
+          ctx.save();
+          ctx.translate(bx + boxW * 0.5 + slideOffset, by + boxH * 0.5);
+          if (!isFirst) ctx.scale(-1, 1);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(artImg, sx, sy, cropW, cropH, -boxW * 0.54, -boxH * 0.54, boxW * 1.08, boxH * 1.08);
+          ctx.restore();
+        }
+        // 内侧暗墨压边，保证毛笔大名清晰锐利
+        const sideShade = ctx.createLinearGradient(isFirst ? x0 : x0 + W, 0, isFirst ? x0 + W * 0.55 : x0 + W * 0.45, 0);
+        sideShade.addColorStop(0, 'rgba(8, 5, 4, 0.78)');
+        sideShade.addColorStop(1, 'rgba(8, 5, 4, 0)');
+        ctx.fillStyle = sideShade;
+        ctx.fillRect(x0, bandTop, W, bandBot - bandTop);
+
+        // 毛笔大名 + 朱砂方印
+        const nameX = isFirst ? (x0 + (isPort ? 22 : 44)) : (x0 + W - (isPort ? 22 : 44));
+        const nameY = isPort
+          ? (isFirst ? bandTop + 42 : bandBot - 52)
+          : (isFirst ? bandTop + 62 : bandBot - 82);
+        ctx.textAlign = isFirst ? 'left' : 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${isPort ? 34 : 52}px ${FONT_SERIF}`;
+        ctx.strokeStyle = '#120806';
+        ctx.lineWidth = isPort ? 6 : 8;
+        ctx.strokeText(gen.name, nameX + slideOffset * 0.4, nameY);
+        ctx.fillStyle = isFirst ? '#FFE68A' : '#FF9A7E';
+        ctx.fillText(gen.name, nameX + slideOffset * 0.4, nameY);
+
+        ctx.font = `700 ${isPort ? 12.5 : 18}px ${FONT_SERIF}`;
+        ctx.fillStyle = '#F6E8CC';
+        ctx.fillText(`${gen.courtesy || '名将'} · ${gen.weaponName}`, nameX + slideOffset * 0.4, nameY + (isPort ? 26 : 38));
+        ctx.restore();
+      };
+
+      drawEyeStrip(art0, f0.data, true);
+      drawEyeStrip(art1, f1.data, false);
+
+      // 中央雪白鎏金斜劈墨锋刀光！
+      ctx.save();
+      ctx.strokeStyle = '#FFFDF0';
+      ctx.shadowColor = '#FFE27A';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = (isPort ? 4.5 : 6.5) * (0.7 + 0.5 * (1 - slam));
+      ctx.beginPath();
+      if (isPort) {
+        ctx.moveTo(x0, bandMid + slant * 0.55 + 3);
+        ctx.lineTo(x0 + W, bandMid - slant * 0.55 + 3);
+      } else {
+        ctx.moveTo(cx + slant + 4, bandTop);
+        ctx.lineTo(cx - slant + 4, bandBot);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 中央「战」字朱砂大印猛烈砸落（零英文 VS！）
+      const sealS = 1.65 - 0.65 * slamEase;
+      ctx.translate(cx, isPort ? bandMid : cy);
+      ctx.scale(sealS, sealS);
+      this._drawSeal(ctx, 0, 0, isPort ? 52 : 70, '决', '#C4261E');
       ctx.restore();
+
       ctx.restore();
-    } else if (el >= 9.50 && game.introDialogue) {
-      // 第 5 幕：全屏原生清晰嘴边战前发言气泡（精准指向人物嘴角，自动多行换行，严防超框！）
-      const p1Active = el >= 9.50 && el < 10.50;
-      const p2Active = el >= 10.50;
-      const wt = this._worldTransform || { scale: 1, ox: stageX, oy: 0 };
+    } else if (el >= 4.20 && game.introDialogue) {
+      // 第 4 段（4.20~5.85s）：刀光收归真实战场，双雄嘴边短促喝阵交锋！
+      const p1Active = el >= 4.20 && el < 5.02;
+      const p2Active = el >= 5.02;
+      const wt = isPort ? (this._worldTransform || { scale: 1, ox: x0, oy: 0 }) : { scale: 1, ox: 0, oy: 0 };
       const highestHeadY = wt.oy + (Math.min(f0.y, f1.y) - 166) * wt.scale;
-      const drawPortBanter = (fighter, text, isLeft, active, fadeProg) => {
+      const drawBanter = (fighter, text, isLeft, active, fadeProg) => {
         const mouthX = wt.ox + (fighter.x + (isLeft ? 14 : -14)) * wt.scale;
         const mouthY = wt.oy + (fighter.y - 122) * wt.scale;
-        // 若两人气泡同屏，将非当前发言者略微上提错层，避免长台词气泡重叠
-        const yShift = isLeft ? (p2Active ? -82 : 0) : 0;
+        const yShift = isLeft ? (p2Active ? (isPort ? -82 : -52) : 0) : 0;
         this._drawMouthSpeechBubble(ctx, {
           mouthX,
           mouthY,
@@ -3536,52 +3651,66 @@ export class GameRenderer {
           isLeft,
           active,
           fadeProg,
-          boundsX: stageX,
-          boundsW: stageW,
-          minTopY: Math.max((this.safe.top || 0) + 84, 90),
+          boundsX: x0,
+          boundsW: W,
+          minTopY: isPort ? Math.max(safeTop + 88, 92) : 112,
           maxBottomY: highestHeadY,
           accentColor: isLeft ? '#FFE180' : '#FF8A70',
-          compact: true,
+          compact: isPort,
           yShift,
         });
       };
-      if (el >= 9.50) drawPortBanter(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
-      if (el >= 10.50) drawPortBanter(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
+      if (el >= 4.20) drawBanter(f0, game.introDialogue[0], true, p1Active, (el - 4.20) / 0.22);
+      if (el >= 5.02) drawBanter(f1, game.introDialogue[1], false, p2Active, (el - 5.02) / 0.22);
     }
 
-    // 全屏无缝转场柔雾（覆盖完整 0..stageW x 0..viewH，绝无半截黑框）
-    for (const cutT of [2.10, 4.40, 6.20, 8.00, 9.40]) {
-      const dist = Math.abs(el - cutT);
-      if (dist < 0.16) {
-        const veilAlpha = (1 - dist / 0.16) * (cutT === 2.10 || cutT === 9.40 ? 0.58 : 0.36);
-        ctx.fillStyle = `rgba(10, 7, 5, ${veilAlpha})`;
-        ctx.fillRect(stageX, 0, stageW, viewH);
+    // 绘制上下电影宽银幕黑边（带暗金细线勾边，纯正黑泽明/侍魂2映画质感！）
+    if (topBarH > 1) {
+      ctx.fillStyle = '#070504';
+      ctx.fillRect(x0, y0, W, topBarH);
+      ctx.fillRect(x0, y0 + H - botBarH, W, botBarH);
+      ctx.strokeStyle = 'rgba(229, 190, 110, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + topBarH); ctx.lineTo(x0 + W, y0 + topBarH);
+      ctx.moveTo(x0, y0 + H - botBarH); ctx.lineTo(x0 + W, y0 + H - botBarH);
+      ctx.stroke();
+
+      // 下黑边居中一行古风对战副标
+      if (botBarH > 32) {
+        ctx.fillStyle = 'rgba(232, 206, 148, 0.86)';
+        ctx.font = `700 ${isPort ? 12.5 : 17}px ${FONT_SERIF}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(game.bannerSub || `${f0.data.name} 对决 ${f1.data.name}`, cx, y0 + H - botBarH * 0.5 - safeBot * 0.25);
       }
     }
 
-    // 右上角原生清晰「跳过开场 →」按钮（第5幕HUD血条出现后自动下移避让，零重叠！）
-    const skW = 86, skH = 26;
-    const skX = stageX + stageW - skW - 12;
-    const hudShown = el >= 9.40;
-    const skY = hudShown ? Math.max((this.safe.top || 0) + Math.round(stageW * 0.145), 52) : Math.max((this.safe.top || 0) + 8, 12);
-    ctx.fillStyle = 'rgba(20, 14, 10, 0.76)';
-    ctx.strokeStyle = 'rgba(232, 188, 96, 0.78)';
-    ctx.lineWidth = 1.2;
-    this._drawRoundRect(ctx, skX, skY, skW, skH, 13);
+    // 右上角「跳过开场 →」清晰按钮（与血条错开零重叠）
+    const skW = isPort ? 88 : 132;
+    const skH = isPort ? 28 : 38;
+    const skX = x0 + W - skW - (isPort ? 12 : 24);
+    const hudShown = el >= 4.10;
+    const skY = isPort
+      ? (hudShown ? Math.max(safeTop + Math.round(W * 0.165), 60) : Math.max(safeTop + 10, 14))
+      : 20;
+    ctx.fillStyle = 'rgba(26, 17, 11, 0.82)';
+    ctx.strokeStyle = 'rgba(238, 196, 102, 0.85)';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, skX, skY, skW, skH, skH * 0.5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE89E';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
+    ctx.font = `700 ${isPort ? 12 : 14.5}px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('跳过开场 →', skX + skW * 0.5, skY + skH * 0.5 + 0.5);
     ctx.restore();
 
-    // 将按钮映射回 hudScale/hudTop 坐标系，保持点击事件 100% 精准响应
     if (hudScale > 0) {
       this._addBtn(
         'skip_entrance',
-        (skX - stageX) / hudScale,
+        (skX - x0) / hudScale,
         (skY - hudTop) / hudScale,
         skW / hudScale,
         skH / hudScale,
@@ -3590,7 +3719,119 @@ export class GameRenderer {
     }
   }
 
-  // 竖屏原生高清结算嘴边发言剧场（归位后玩家在左嘴边说、电脑/P2在右嘴边回应，绝不超框、绝不偏离人物）
+  // 拳皇98 风格慢动作烈闪 + 纯正古中国风「破阵！/绝杀破阵！/鸣金收兵」终结大爆字（绝无英文 K.O.！）
+  _renderKoFinishOverlay(ctx, game, x0, y0, W, H) {
+    const kf = game.koFlash;
+    if (!kf) return;
+    const prog = 1 - Math.max(0, Math.min(1, kf.timer / kf.maxTimer));
+    const cx = x0 + W * 0.5;
+    const cy = y0 + H * 0.40;
+    const isPort = W < 620;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, W, H);
+    ctx.clip();
+
+    // 1. 拳皇98 经典开场 0~0.28s 烈红/炽白高频爆发闪屏（大招绝杀更震撼！）
+    if (prog < 0.30) {
+      const flashA = (1 - prog / 0.30) * (kf.isUlt ? 0.62 : 0.42);
+      const pulse = Math.floor(prog * 36) % 2 === 0;
+      ctx.fillStyle = pulse
+        ? `rgba(255, 246, 224, ${flashA})`
+        : `rgba(186, 28, 20, ${flashA * 0.95})`;
+      ctx.fillRect(x0, y0, W, H);
+    }
+
+    // 2. 放射状暗金朱红冲击光束（拳皇98终结爆发感 × 古风墨韵）
+    const rayAlpha = prog < 0.14 ? prog / 0.14 : Math.max(0, 1 - (prog - 0.14) / 0.86);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(prog * 0.45);
+    ctx.globalAlpha = rayAlpha * (kf.isUlt ? 0.52 : 0.38);
+    const rays = 18;
+    const maxR = Math.hypot(W, H) * 0.72;
+    for (let i = 0; i < rays; i++) {
+      const a0 = (i / rays) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / rays) * 0.52;
+      ctx.fillStyle = i % 2 === 0 ? '#FFE27A' : '#C82820';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, maxR, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. 浓墨宣纸横卷冲击带 + 巨型狂草古风「破 阵！」+ 朱砂玉玺印
+    const slam = Math.min(1, prog / 0.16);
+    const slamEase = 1 - Math.pow(1 - slam, 4);
+    const textScale = 2.15 - 1.15 * slamEase;
+    const fadeOut = prog > 0.78 ? Math.max(0, (1 - prog) / 0.22) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = fadeOut;
+    const bandH = isPort ? 104 : 156;
+    const bg = ctx.createLinearGradient(x0, cy - bandH * 0.5, x0, cy + bandH * 0.5);
+    bg.addColorStop(0, 'rgba(14, 6, 5, 0)');
+    bg.addColorStop(0.2, 'rgba(34, 10, 8, 0.86)');
+    bg.addColorStop(0.8, 'rgba(20, 8, 6, 0.88)');
+    bg.addColorStop(1, 'rgba(14, 6, 5, 0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(x0, cy - bandH * 0.5, W, bandH);
+
+    // 上下炽金锋线
+    ctx.strokeStyle = '#FFE484';
+    ctx.lineWidth = isPort ? 2.4 : 3.4;
+    ctx.beginPath();
+    ctx.moveTo(x0 + 18, cy - bandH * 0.38); ctx.lineTo(x0 + W - 18, cy - bandH * 0.38);
+    ctx.moveTo(x0 + 18, cy + bandH * 0.38); ctx.lineTo(x0 + W - 18, cy + bandH * 0.38);
+    ctx.stroke();
+
+    // 巨型古风胜负主字（破 阵！ / 绝杀破阵！ / 绝境破阵！ / 鸣金收兵）
+    ctx.save();
+    ctx.translate(cx, cy - (isPort ? 8 : 12));
+    ctx.scale(textScale, textScale);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    const fontSize = isPort ? (kf.title.length > 4 ? 42 : 54) : (kf.title.length > 4 ? 76 : 96);
+    ctx.font = `900 ${fontSize}px ${FONT_SERIF}`;
+    ctx.strokeStyle = '#180705';
+    ctx.lineWidth = isPort ? 8 : 12;
+    ctx.strokeText(kf.title, 0, 0);
+    const tg = ctx.createLinearGradient(0, -fontSize * 0.5, 0, fontSize * 0.5);
+    tg.addColorStop(0, '#FFFDF0');
+    tg.addColorStop(0.5, kf.color || '#FFE278');
+    tg.addColorStop(1, '#E07828');
+    ctx.fillStyle = tg;
+    ctx.shadowColor = 'rgba(255, 110, 42, 0.85)';
+    ctx.shadowBlur = 18;
+    ctx.fillText(kf.title, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // 右侧砸落朱砂玉玺方印
+    const sealX = cx + (isPort ? Math.min(W * 0.36, 134) : 258);
+    const sealS = 1.6 - 0.6 * slamEase;
+    ctx.save();
+    ctx.translate(sealX, cy - (isPort ? 10 : 14));
+    ctx.scale(sealS, sealS);
+    this._drawSeal(ctx, 0, 0, isPort ? 34 : 52, kf.seal || '破', '#C4221C');
+    ctx.restore();
+
+    // 下方古风副题
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFECC0';
+    ctx.font = `700 ${isPort ? 13.5 : 22}px ${FONT_SERIF}`;
+    ctx.fillText(kf.sub || '', cx, cy + (isPort ? 28 : 42));
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // 竖屏原生高清结算嘴边发言剧场（慢动作破阵后归位，玩家在左嘴边说、电脑/P2在右嘴边回应，绝不超框、绝不偏离人物）
   _renderPortraitRoundEndDialogue(ctx, game, stageX, stageW, viewH, hudScale, hudTop) {
     const vt = game.victoryTier;
     if (!vt || !vt.endDialogue || !game.matchWinner) return;
@@ -3608,12 +3849,12 @@ export class GameRenderer {
     ctx.rect(stageX, 0, stageW, viewH);
     ctx.clip();
 
-    // 顶部战绩评级铭牌（归位完成 rel >= 0.68s 准时弹出）
-    const topBadgeY = Math.max(safeTop + Math.round(stageW * 0.145) + 32, 84);
-    if (rel >= 0.68) {
+    // 顶部古风战绩评级铭牌（慢动作破阵结束 rel >= 1.20s 准时弹出）
+    const topBadgeY = Math.max(safeTop + Math.round(stageW * 0.165) + 34, 92);
+    if (rel >= 1.20) {
       const bText = `【${vt.label}】 ${winner.data.name} 胜 · 余血 ${hpPctNum}%`;
       ctx.font = `900 14px ${FONT_SERIF}`;
-      const bw = Math.min(stageW - 28, Math.max(190, ctx.measureText(bText).width + 36));
+      const bw = Math.min(stageW - 28, Math.max(196, ctx.measureText(bText).width + 36));
       const bh = 30;
       const bx = stageX + (stageW - bw) * 0.5;
       ctx.fillStyle = 'rgba(18, 13, 10, 0.90)';
@@ -3628,9 +3869,9 @@ export class GameRenderer {
       ctx.fillText(bText, stageX + stageW * 0.5, topBadgeY + bh * 0.5 + 0.5);
     }
 
-    // 待双方平滑归位至左右初始位置后（rel >= 0.70s），在各自嘴角上方准时弹出跟随发言气泡！
-    const winStart = 0.70;
-    const loseStart = 2.05;
+    // 待慢动作破阵与平滑归位完成（rel >= 1.40s）后，在各自嘴角上方准时弹出跟随发言气泡！
+    const winStart = 1.40;
+    const loseStart = 2.60;
     const winnerActive = rel >= winStart && rel < loseStart;
     const loserActive = rel >= loseStart;
 
@@ -3638,7 +3879,7 @@ export class GameRenderer {
     const drawFighterMouthEnd = (fighter, text, isWinner, active, fadeProg, yShift) => {
       const isLeft = fighter.slot === 0;
       const roleTag = isWinner
-        ? (vt.id === 'crush' ? '碾压胜者' : vt.id === 'narrow' ? '险胜致敬' : '胜者')
+        ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
         : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
       const mouthX = wt.ox + (fighter.x + (isLeft ? 14 : -14)) * wt.scale;
       const mouthY = wt.oy + (fighter.y - (isWinner ? 118 : 98)) * wt.scale;
@@ -3662,7 +3903,6 @@ export class GameRenderer {
     };
 
     if (rel >= winStart && winLine) {
-      // 当败者开始接话时，胜者气泡优雅上移错层，确保两条长对话互不遮挡且双人面部 100% 完整露出
       drawFighterMouthEnd(winner, winLine, true, winnerActive, (rel - winStart) / 0.24, loserActive ? -82 : 0);
     }
     if (rel >= loseStart && loseLine) {
@@ -3670,18 +3910,18 @@ export class GameRenderer {
     }
 
     // 底部居中「查看战报 →」按钮（避开底部安全区）
-    if (rel >= 0.70) {
-      const btnW = 132, btnH = 36;
+    if (rel >= 1.25) {
+      const btnW = 142, btnH = 38;
       const btnX = stageX + (stageW - btnW) * 0.5;
-      const btnY = viewH - safeBot - btnH - 22;
-      ctx.fillStyle = 'rgba(24, 17, 12, 0.92)';
-      ctx.strokeStyle = 'rgba(236, 194, 102, 0.85)';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, btnX, btnY, btnW, btnH, 18);
+      const btnY = viewH - safeBot - btnH - 26;
+      ctx.fillStyle = 'rgba(130, 56, 20, 0.94)';
+      ctx.strokeStyle = '#FFE88E';
+      ctx.lineWidth = 1.8;
+      this._drawRoundRect(ctx, btnX, btnY, btnW, btnH, 19);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#FFE89E';
-      ctx.font = `700 13.5px ${FONT_SANS}`;
+      ctx.fillStyle = '#FFF9E8';
+      ctx.font = `800 14px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('查看战报 →', btnX + btnW * 0.5, btnY + btnH * 0.5 + 0.5);
@@ -4137,32 +4377,38 @@ export class GameRenderer {
       this._drawCombo(ctx, 1150, 178, p2.comboCounter, '#E06452', 'right');
     }
 
-    // Compact Pause, Mute, Pixel/Ink & Orientation (横屏/竖屏) toggles below top bar center
-    const topBtns = [
-      { id: 'pause_toggle', x: 488, label: game.paused ? t('resume') : t('pause'), color: '#EADCC0', bg: 'rgba(26, 19, 14, 0.78)', fn: () => { game.paused = !game.paused; game.sfx.click(); } },
-      { id: 'battle_mute_toggle', x: 566, label: game.sfx.muted ? t('muted') : t('sound'), color: '#EADCC0', bg: 'rgba(26, 19, 14, 0.78)', fn: () => { game.sfx.toggleMute(); } },
-      { id: 'pixel_mode_toggle', x: 644, label: this.pixelMode ? t('pixel64') : t('inkStyle'), color: this.pixelMode ? '#FFE184' : '#EADCC0', bg: 'rgba(54, 34, 18, 0.90)', fn: () => { this.pixelMode = !this.pixelMode; game.sfx.click(); } },
-      { id: 'orient_toggle', x: 722, label: this.battleOrientation === 'portrait' ? t('landscape') : t('portrait'), color: '#9EE4FF', bg: 'rgba(26, 42, 58, 0.90)', fn: () => { this.battleOrientation = this.battleOrientation === 'portrait' ? 'landscape' : 'portrait'; game.sfx.click(); } },
-    ];
+    // Top HUD controls: 横屏显示完整4键；竖屏左上角已有原生高清大号「◀ 暂停」，此处仅留加宽3键防重复拥挤
+    const topBtns = game.isPortraitMode
+      ? [
+          { id: 'battle_mute_toggle', x: 468, w: 108, label: game.sfx.muted ? t('muted') : t('sound'), color: '#F5E7C8', bg: 'rgba(26, 19, 14, 0.86)', border: 'rgba(212, 165, 68, 0.68)', fn: () => { game.sfx.toggleMute(); } },
+          { id: 'pixel_mode_toggle', x: 586, w: 108, label: this.pixelMode ? t('pixel64') : t('inkStyle'), color: this.pixelMode ? '#FFE184' : '#F5E7C8', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.68)', fn: () => { this.pixelMode = !this.pixelMode; game.sfx.click(); } },
+          { id: 'orient_toggle', x: 704, w: 108, label: this.battleOrientation === 'portrait' ? t('landscape') : t('portrait'), color: '#AEE8FF', bg: 'rgba(26, 42, 58, 0.90)', border: 'rgba(130, 198, 240, 0.68)', fn: () => { this.battleOrientation = this.battleOrientation === 'portrait' ? 'landscape' : 'portrait'; game.sfx.click(); } },
+        ]
+      : [
+          { id: 'pause_toggle', x: 454, w: 94, label: game.paused ? '▶ 继续' : '◀ 暂停', color: '#FFF8E4', bg: '#8A3B16', border: '#FFE88E', fn: () => { game.paused = !game.paused; game.sfx.click(); } },
+          { id: 'battle_mute_toggle', x: 556, w: 80, label: game.sfx.muted ? t('muted') : t('sound'), color: '#F5E7C8', bg: 'rgba(26, 19, 14, 0.84)', border: 'rgba(212, 165, 68, 0.65)', fn: () => { game.sfx.toggleMute(); } },
+          { id: 'pixel_mode_toggle', x: 644, w: 84, label: this.pixelMode ? t('pixel64') : t('inkStyle'), color: this.pixelMode ? '#FFE184' : '#F5E7C8', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.65)', fn: () => { this.pixelMode = !this.pixelMode; game.sfx.click(); } },
+          { id: 'orient_toggle', x: 736, w: 90, label: this.battleOrientation === 'portrait' ? t('landscape') : t('portrait'), color: '#AEE8FF', bg: 'rgba(26, 42, 58, 0.90)', border: 'rgba(130, 198, 240, 0.65)', fn: () => { this.battleOrientation = this.battleOrientation === 'portrait' ? 'landscape' : 'portrait'; game.sfx.click(); } },
+        ];
     ctx.save();
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.58)';
-    ctx.lineWidth = 1.8;
-    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.font = `800 15px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     topBtns.forEach((b) => {
       ctx.fillStyle = b.bg;
+      ctx.strokeStyle = b.border;
+      ctx.lineWidth = b.id === 'pause_toggle' ? 2.2 : 1.8;
       if (this.pixelMode) {
-        ctx.fillRect(b.x, 108, 70, 28);
-        ctx.strokeRect(b.x, 108, 70, 28);
+        ctx.fillRect(b.x, 104, b.w, 34);
+        ctx.strokeRect(b.x, 104, b.w, 34);
       } else {
-        this._drawRoundRect(ctx, b.x, 108, 70, 28, 6);
+        this._drawRoundRect(ctx, b.x, 104, b.w, 34, 8);
         ctx.fill();
         ctx.stroke();
       }
       ctx.fillStyle = b.color;
-      ctx.fillText(b.label, b.x + 35, 123);
-      this._addBtn(b.id, b.x, 108, 70, 28, b.fn);
+      ctx.fillText(b.label, b.x + b.w * 0.5, 121.5);
+      this._addBtn(b.id, b.x - 3, 101, b.w + 6, 40, b.fn);
     });
     ctx.restore();
 
@@ -4634,19 +4880,19 @@ export class GameRenderer {
     this._drawStoneInlayPad(ctx, 1018, 608, 224, 82);
     ctx.restore();
 
-    // 1. Natural horizontal slide joystick for Left / Right movement (warm bronze-gold)
-    this._drawMoveSlider(ctx, 56, 580, 226, 76, 33, false, p1.input.left, p1.input.right);
+    // 1. 360-degree circular joystick for Left/Right/Up(Jump)/Down(Crouch) — safe inside bottom margin!
+    this._drawMoveSlider(ctx, 64, 540, 144, 144, 30, false, p1.input.left, p1.input.right, true);
 
-    // 2. Jump button (teal rounded square) — Dash button removed! (Use Direction + Block to dodge!)
+    // 2. Quick Jump helper button (teal rounded square) next to joystick
     const jumpPressed = this.activeIds && this.activeIds.has('jump');
-    this._drawShapeControl(ctx, 344, 614, touchOnly ? 40 : 37, '跃', '▲', 'rgba(32, 98, 82, 0.90)', '#8CF0D4', 'roundedSquare', 0, 1, jumpPressed);
-    this._addTouch('jump', 344, 614, 50, 'move');
+    this._drawShapeControl(ctx, 272, 612, touchOnly ? 38 : 35, '跃', '▲', 'rgba(32, 98, 82, 0.90)', '#8CF0D4', 'roundedSquare', 0, 1, jumpPressed);
+    this._addTouch('jump', 272, 612, 48, 'move');
 
     // 3. Defense (indigo shield — hold alone to block, press with Direction to Dodge/Backstep!)
     const blockPressed = this.activeIds && this.activeIds.has('block');
     const dashCd = p1.cd.dash || 0;
-    this._drawShapeControl(ctx, 932, 622, touchOnly ? 42 : 39, '挡', dashCd > 0 ? '' : '闪', 'rgba(34, 62, 96, 0.92)', '#9ED4FF', 'shield', 0, 1, blockPressed);
-    this._addTouch('block', 932, 622, 50, 'action');
+    this._drawShapeControl(ctx, 932, 616, touchOnly ? 42 : 39, '挡', dashCd > 0 ? '' : '闪', 'rgba(34, 62, 96, 0.92)', '#9ED4FF', 'shield', 0, 1, blockPressed);
+    this._addTouch('block', 932, 616, 50, 'action');
 
     const s1 = p1.data.skills.s1;
     const s2 = p1.data.skills.s2;
@@ -4661,10 +4907,10 @@ export class GameRenderer {
 
     const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const actBtns = [
-      { id: 'attack', cx: 1178, cy: 612, r: touchOnly ? 52 : 48, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady },
-      { id: 's1', cx: 1044, cy: 622, r: touchOnly ? 38 : 35, label: s1.short, bg: 'rgba(42, 30, 22, 0.90)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd },
-      { id: 's2', cx: 1072, cy: 548, r: touchOnly ? 35 : 33, label: s2.short, bg: 'rgba(42, 30, 22, 0.90)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd },
-      { id: 'ult', cx: 824, cy: 612, r: touchOnly ? 42 : 39, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.96)' : 'rgba(10, 9, 9, 0.94)', border: rageReady ? '#FFE68A' : 'rgba(140, 120, 88, 0.45)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady },
+      { id: 'attack', cx: 1178, cy: 608, r: touchOnly ? 52 : 48, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady },
+      { id: 's1', cx: 1044, cy: 616, r: touchOnly ? 38 : 35, label: s1.short, bg: 'rgba(42, 30, 22, 0.90)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd },
+      { id: 's2', cx: 1072, cy: 542, r: touchOnly ? 35 : 33, label: s2.short, bg: 'rgba(42, 30, 22, 0.90)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd },
+      { id: 'ult', cx: 824, cy: 608, r: touchOnly ? 42 : 39, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.96)' : 'rgba(10, 9, 9, 0.94)', border: rageReady ? '#FFE68A' : 'rgba(140, 120, 88, 0.45)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady },
     ];
     actBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4689,8 +4935,8 @@ export class GameRenderer {
       ctx.font = `500 13px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       const hint = game.mode === 'pvp'
-        ? 'P1: A/D移动 W跃 S挡(方向+S闪避) J短连/长蓄破防 U/I技 O绝技   |   P2: ←/→ ↑跃 ↓挡(方向+↓闪避) 1短/长 4/5技 6绝技'
-        : '键盘: A/D移动 · W跃 · S格挡(方向+S闪避/后退0.1s无敌) · J短按连斩/长按蓄力破防 · U/I技 · O绝技';
+        ? 'P1: A/D移动 W跃 C蹲 S挡(方向+S闪避) J短连/长蓄破防 U/I技 O绝技   |   P2: ←/→ ↑跃 ↓挡(方向+↓闪避) 1短/长 4/5技 6绝技'
+        : '键盘: A/D移动 · W跃 · C蹲 · S格挡(方向+S闪避/后退) · J短按连斩/长按破防 · U/I技 · O绝技';
       ctx.fillText(hint, 640, 704);
       ctx.restore();
     }
@@ -4698,12 +4944,18 @@ export class GameRenderer {
 
   _renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH) {
     const p1 = game.fighters[0];
-    const deckBottom = viewH - Math.max((this.safe.bottom || 0) + 10, 14);
-    const deckH = this._portraitDeckH || Math.round(Math.max(152, Math.min(224, viewH * 0.285)));
-    const deckTop = deckBottom - deckH;
-    const midY = deckTop + deckH * 0.54;
+    const safeTop = Math.max(this.safe.top || 0, 0);
+    const safeBot = Math.max(this.safe.bottom || 0, 0);
+    const safeLeft = Math.max(this.safe.left || 0, 0);
+    const safeRight = Math.max(this.safe.right || 0, 0);
+
+    // 底部硬安全缓冲线：始终在底部安全区（Home条/微信底栏）上方再留出 24~32px，彻底杜绝「▼蹲」与「挡」出屏！
+    const bottomPad = Math.max(safeBot + 24, Math.round(viewH * 0.036), 26);
+    const deckBottom = viewH - bottomPad;
+    const deckH = this._portraitDeckH || Math.round(Math.max(148, Math.min(220, (viewH - safeTop - safeBot) * 0.285)));
     const centerX = stageX + stageW * 0.5;
-    const rightX = stageX + stageW;
+    const rightX = stageX + stageW - safeRight;
+    const leftX = stageX + safeLeft;
 
     const s1 = p1.data.skills.s1;
     const s2 = p1.data.skills.s2;
@@ -4717,14 +4969,25 @@ export class GameRenderer {
       : (canCounter ? '架开!' : chargeReady ? '重击' : isCharging ? '蓄力' : '斩');
     const atkBg = (canCounter || chargeReady) ? 'rgba(186, 134, 34, 0.56)' : isCharging ? 'rgba(176, 72, 26, 0.52)' : 'rgba(128, 28, 22, 0.44)';
     const atkBorder = (canCounter || chargeReady) ? '#FFF4B8' : 'rgba(228, 186, 104, 0.82)';
-    const u = Math.min(stageW / 390, deckH / 212, 1.04);
 
-    // 1. Transparent floating 360-degree circular joystick (Left/Right move, Up=Jump, Down=Crouch)
-    this._drawMoveSlider(ctx, stageX + 20 * u, midY - 46 * u, 118 * u, 118 * u, 24 * u, true, p1.input.left, p1.input.right, true);
+    // 按实际可用宽度与触控区高度双向缩放，任何矮屏（如微信 375x603）也能严丝合缝
+    const usableW = Math.max(280, stageW - safeLeft - safeRight);
+    const u = Math.min(usableW / 390, deckH / 196, 1.0);
 
-    // 2. Transparent Defense (Block/Dodge) — 玄铁暗金盾徽
+    // 1. 360° 透明悬浮方向盘（左右移、上跃、下蹲）—— 整圆底边严格高于 deckBottom，给「▼蹲」留足向下拖动空间！
+    const joyR = Math.round(54 * u);
+    const joySize = joyR * 2;
+    const joyX = Math.round(leftX + Math.max(14, 18 * u));
+    const joyCy = Math.round(deckBottom - joyR - 8 * u);
+    const joyY = joyCy - joyR;
+    this._drawMoveSlider(ctx, joyX, joyY, joySize, joySize, Math.round(22 * u), true, p1.input.left, p1.input.right, true);
+
+    // 2. 透明防御盾徽（挡/闪）—— 底边严格 <= deckBottom，绝不裁切！
+    const blkR = Math.round(25 * u);
+    const blkCx = Math.round(rightX - 134 * u);
+    const blkCy = Math.round(deckBottom - blkR - 4 * u);
     const mobDefBtns = [
-      { id: 'block', cx: rightX - 138 * u, cy: midY + 68 * u, r: 27 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(18, 28, 42, 0.44)', border: 'rgba(182, 206, 228, 0.72)', shape: 'shield', kind: 'action' },
+      { id: 'block', cx: blkCx, cy: blkCy, r: blkR, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(18, 28, 42, 0.48)', border: 'rgba(182, 206, 228, 0.78)', shape: 'shield', kind: 'action' },
     ];
     mobDefBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4732,13 +4995,19 @@ export class GameRenderer {
       this._addScreenTouch(b.id, b.cx, b.cy, b.r + 12 * u, b.kind);
     });
 
-    // 3. Transparent Offense cluster (玄墨暗金琉璃技能圆钮)
+    // 3. 透明进攻技能圆钮组（围绕普攻大键呈顺手扇形，全员严格位于安全区内部）
+    const atkR = Math.round(35 * u);
+    const atkCx = Math.round(rightX - Math.max(14, 18 * u) - atkR);
+    const atkCy = Math.round(deckBottom - atkR - 22 * u);
+    const s1R = Math.round(25 * u);
+    const s2R = Math.round(25 * u);
+    const ultR = Math.round(28 * u);
     const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const btns = [
-      { id: 'attack', cx: rightX - 58 * u, cy: midY + 22 * u, r: 37 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
-      { id: 's1', cx: rightX - 134 * u, cy: midY - 14 * u, r: 26 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
-      { id: 's2', cx: rightX - 64 * u, cy: midY - 62 * u, r: 26 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
-      { id: 'ult', cx: centerX, cy: midY - 66 * u, r: 30 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(186, 42, 24, 0.68)' : 'rgba(10, 8, 8, 0.62)', border: rageReady ? '#FFE88E' : 'rgba(196, 164, 104, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
+      { id: 'attack', cx: atkCx, cy: atkCy, r: atkR, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
+      { id: 's1', cx: Math.round(rightX - 132 * u), cy: Math.round(atkCy - 46 * u), r: s1R, label: isEn() ? 'S1' : s1.short, bg: 'rgba(16, 12, 10, 0.50)', border: 'rgba(218, 178, 98, 0.78)', cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
+      { id: 's2', cx: Math.round(atkCx - 6 * u), cy: Math.round(atkCy - 84 * u), r: s2R, label: isEn() ? 'S2' : s2.short, bg: 'rgba(16, 12, 10, 0.50)', border: 'rgba(218, 178, 98, 0.78)', cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
+      { id: 'ult', cx: Math.round(centerX), cy: Math.round(atkCy - 80 * u), r: ultR, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(186, 42, 24, 0.72)' : 'rgba(10, 8, 8, 0.66)', border: rageReady ? '#FFE88E' : 'rgba(196, 164, 104, 0.56)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
     ];
     btns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4857,6 +5126,391 @@ export class GameRenderer {
     this._addBtn('mute_toggle', x, y, 56, 38, () => game.sfx.toggleMute());
   }
 
+  // 竖屏专属 90% 大占比「拳皇98 构图 × 古中国风」战绩数据结算页（420×760 高清全屏自适应）
+  _renderResultPortrait(ctx, game, W = 420, H = 760) {
+    const w = game.matchWinner || game.fighters[0];
+    const [p1, p2] = game.fighters;
+    const isP1Win = w.slot === 0;
+    const isTower = game.mode === 'tower';
+    const isGauntlet = game.mode === 'gauntlet';
+    const isTowerCleared = (isTower && isP1Win && !!game.towerCleared) || (isGauntlet && isP1Win && !!game.gauntletCleared);
+    const canAdRevive = isGauntlet && !isP1Win && !game.gauntletReviveUsed;
+    const vt = game.victoryTier || { id: 'win', label: '凯旋大胜', seal: '胜', color: '#FFE178', hpPct: p1.hp / Math.max(1, p1.maxHp) };
+    const report = game.matchReport || {
+      maxCombo: 0,
+      blocks: 0,
+      parries: 0,
+      guardBreaks: 0,
+      synergyHits: 0,
+      hpPct: Math.max(0, Math.round((p1.hp / Math.max(1, p1.maxHp)) * 100)),
+      elapsed: Math.max(1, game.matchElapsed || 1),
+      score: isP1Win ? 680 : 320,
+      beatPct: isP1Win ? 76.5 : 32.8,
+      rank: isP1Win
+        ? { title: '骁勇', seal: '骁', color: '#7CE8D8', desc: '攻守兼备 · 名将风采' }
+        : { title: '历战', seal: '勇', color: '#D4BEA0', desc: '百战磨砺 · 再接再厉' },
+    };
+    const now = game.globalTime;
+
+    // 1. 满屏暗红玄墨胜负氛围底幕 + 拳皇98 风格放射战气光束
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    if (isTowerCleared) {
+      bg.addColorStop(0, '#2C140A');
+      bg.addColorStop(0.5, '#190E0B');
+      bg.addColorStop(1, '#0E0806');
+    } else if (isP1Win) {
+      bg.addColorStop(0, '#2B150D');
+      bg.addColorStop(0.55, '#17100C');
+      bg.addColorStop(1, '#0D0907');
+    } else {
+      bg.addColorStop(0, '#1D1416');
+      bg.addColorStop(0.55, '#140F10');
+      bg.addColorStop(1, '#0C0909');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W * 0.5, 162);
+    ctx.rotate(now * 0.16);
+    const rays = 14;
+    for (let i = 0; i < rays; i++) {
+      const a0 = (i / rays) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / rays) * 0.56;
+      ctx.fillStyle = isTowerCleared
+        ? (isGauntlet ? 'rgba(224, 132, 255, 0.11)' : 'rgba(255, 210, 84, 0.11)')
+        : isP1Win
+          ? 'rgba(232, 180, 74, 0.08)'
+          : 'rgba(180, 72, 64, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 460, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. 占满 ~93% 屏幕的外卷大战报框（pad=12, y=10..748）
+    const pad = 12;
+    const cardX = pad, cardY = 10, cardW = W - pad * 2, cardH = H - 20;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.92)';
+    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E8BE68' : '#B85A52';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, cardX, cardY, cardW, cardH, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    // =========================================================================
+    // 上区（y = 14 .. 304）：拳皇98 经典大立绘胜利画报 + 纯正古中国风胜负大匾！
+    // =========================================================================
+    const heroH = 286;
+    const heroX = cardX + 6, heroY = cardY + 6, heroW = cardW - 12;
+    ctx.save();
+    this._drawRoundRect(ctx, heroX, heroY, heroW, heroH, 12);
+    ctx.clip();
+
+    // 斜切双色底幕（拳皇98 经典斜切冲击格局 + 暗金国风重彩）
+    const hBg = ctx.createLinearGradient(heroX, heroY, heroX + heroW, heroY + heroH);
+    hBg.addColorStop(0, isP1Win ? '#441B12' : '#24181A');
+    hBg.addColorStop(0.55, '#1D120D');
+    hBg.addColorStop(1, '#100A08');
+    ctx.fillStyle = hBg;
+    ctx.fillRect(heroX, heroY, heroW, heroH);
+
+    // 左侧斜切高光色块衬托古风胜负匾额
+    ctx.fillStyle = isTowerCleared
+      ? (isGauntlet ? 'rgba(130, 42, 186, 0.34)' : 'rgba(196, 122, 22, 0.30)')
+      : isP1Win
+        ? 'rgba(176, 42, 28, 0.28)'
+        : 'rgba(84, 52, 56, 0.26)';
+    ctx.beginPath();
+    ctx.moveTo(heroX, heroY);
+    ctx.lineTo(heroX + heroW * 0.56, heroY);
+    ctx.lineTo(heroX + heroW * 0.36, heroY + heroH);
+    ctx.lineTo(heroX, heroY + heroH);
+    ctx.closePath();
+    ctx.fill();
+
+    // 右半区超大号新画风高清立绘（若解锁新皮肤，直接展示带换装+背饰的新皮肤真容！）
+    const showcaseData = isTowerCleared && game.lastUnlockedSkin
+      ? game.getGeneralWithSkin(game.p1Id, game.lastUnlockedSkin.idx)
+      : w.data;
+    drawHeroShowcaseBust(ctx, showcaseData, heroX + heroW * 0.70, heroY + heroH * 0.64, 1.48, now, -1, false);
+
+    // 左侧柔和暗墨压边，保证古风胜负书法与玉玺大印刀刻般清晰
+    const lShade = ctx.createLinearGradient(heroX, 0, heroX + heroW * 0.68, 0);
+    lShade.addColorStop(0, 'rgba(14, 9, 7, 0.88)');
+    lShade.addColorStop(0.65, 'rgba(14, 9, 7, 0.45)');
+    lShade.addColorStop(1, 'rgba(14, 9, 7, 0)');
+    ctx.fillStyle = lShade;
+    ctx.fillRect(heroX, heroY, heroW * 0.72, heroH);
+
+    // 纯正古中国风胜负主标题（零英文 WIN/LOSE/K.O.！）
+    const titleMain = isTowerCleared
+      ? (isGauntlet ? '独步天下' : '威震九州')
+      : isP1Win
+        ? (vt.label || '凯旋大胜')
+        : '饮恨沙场';
+    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt.seal || '胜') : '惜';
+    const sealCol = isTowerCleared
+      ? (isGauntlet ? '#9E32C8' : '#D48C1C')
+      : isP1Win
+        ? (vt.id === 'crush' ? '#D48A18' : vt.id === 'narrow' ? '#1E7A6E' : '#C42822')
+        : '#5A4A44';
+
+    this._drawSeal(ctx, heroX + 34, heroY + 36, 44, sealChar, sealCol);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = `900 36px ${FONT_SERIF}`;
+    ctx.strokeStyle = '#140805';
+    ctx.lineWidth = 6;
+    ctx.strokeText(titleMain, heroX + 66, heroY + 14);
+    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE888') : isP1Win ? (vt.color || '#FFE68A') : '#E2C8BC';
+    ctx.fillText(titleMain, heroX + 66, heroY + 14);
+
+    // 模式/回合进度副标
+    const subLine = isGauntlet
+      ? (isTowerCleared ? `${p1.data.name} 连胜六关 · 登顶绝塔` : `绝境爬塔 第 ${game.gauntletFloor}/6 关 · ${isP1Win ? '破关晋级' : '止步此关'}`)
+      : isTower
+        ? (isTowerCleared ? `${p1.data.name} 连破二关 · 今日圆满` : `每日名将 第 ${game.towerFloor}/2 关 · 比分 ${p1.wins}:${p2.wins}`)
+        : `${w.data.name} 胜出 · 比分 ${p1.wins} : ${p2.wins}`;
+    ctx.fillStyle = '#F2DCB0';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.fillText(subLine, heroX + 16, heroY + 66);
+
+    // 出战双方简标
+    ctx.fillStyle = '#D8C29C';
+    ctx.font = `600 12px ${FONT_SANS}`;
+    ctx.fillText(`我方：${p1.data.name}   对决   ${p2.data.name}`, heroX + 16, heroY + 88);
+
+    // 拳皇98 经典胜利宣言名言条（横跨立绘底部，沉浸感拉满！）
+    const quoteText = (vt && vt.respectQuote)
+      ? `「${vt.respectQuote}」`
+      : (isP1Win ? `「${w.data.name}枪刀所指，何人敢挡！」` : '「胜败乃兵家常事，整军再战！」');
+    const qBoxY = heroY + heroH - (game.lastUnlockedSkin ? 94 : 62);
+    const qBoxH = 52;
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.84)';
+    ctx.strokeStyle = isP1Win ? 'rgba(238, 196, 102, 0.72)' : 'rgba(180, 128, 118, 0.55)';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, heroX + 10, qBoxY, heroW - 20, qBoxH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFF5DD';
+    ctx.font = `700 12.5px ${FONT_SERIF}`;
+    const qLines = this._wrapTextLines(ctx, quoteText, heroW - 38, 2);
+    qLines.forEach((ln, idx) => {
+      ctx.fillText(ln, heroX + 19, qBoxY + (qLines.length === 1 ? 18 : 9 + idx * 18));
+    });
+
+    // 若本局解锁新皮肤/终极皮肤，立绘最底端展示炽金/紫金解锁贺匾
+    if (game.lastUnlockedSkin) {
+      const uY = heroY + heroH - 36;
+      const isUltSkin = !!game.lastUnlockedSkin.ultimate;
+      ctx.fillStyle = isUltSkin ? 'rgba(148, 48, 206, 0.90)' : 'rgba(196, 122, 22, 0.92)';
+      ctx.fillRect(heroX, uY, heroW, 36);
+      ctx.fillStyle = '#FFFDF0';
+      ctx.font = `800 13px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const kindLbl = isUltSkin ? '👑 终极皮肤' : game.lastUnlockedSkin.kind === 'weapon' ? '✦ 新神兵皮肤' : '✦ 新战甲皮肤';
+      ctx.fillText(`恭喜解锁${kindLbl}：【${game.lastUnlockedSkin.name}】`, heroX + heroW * 0.5, uY + 18);
+    }
+    ctx.restore(); // end hero clip
+
+    // =========================================================================
+    // 中区（y = 310 .. 582）：战绩评定大印 + 「超越 XX.X% 玩家」 + 4 大格斗核心数据卡！
+    // =========================================================================
+    const statX = cardX + 10, statY = heroY + heroH + 10, statW = cardW - 20;
+
+    // 1. 古风战绩段位篆印 + 「本次战斗表现超越了 XX.X% 的玩家」鎏金进度条横卡
+    const rankBoxH = 92;
+    const rbg = ctx.createLinearGradient(statX, statY, statX + statW, statY + rankBoxH);
+    rbg.addColorStop(0, 'rgba(54, 34, 18, 0.96)');
+    rbg.addColorStop(1, 'rgba(26, 17, 12, 0.96)');
+    ctx.fillStyle = rbg;
+    ctx.strokeStyle = report.rank.color;
+    ctx.lineWidth = 2;
+    this._drawRoundRect(ctx, statX, statY, statW, rankBoxH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // 左侧古风篆印段位章（无双 / 绝世 / 骁勇 / 精锐 / 历战）
+    this._drawSeal(ctx, statX + 42, statY + 46, 56, report.rank.seal, isP1Win ? '#B82820' : '#4E3F39');
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = report.rank.color;
+    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.fillText(`战绩评定 · ${report.rank.title}`, statX + 80, statY + 12);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#E8D8B8';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    ctx.fillText(report.rank.desc, statX + statW - 12, statY + 17);
+    ctx.textAlign = 'left';
+
+    // 超越玩家百分比醒目文案
+    ctx.fillStyle = '#FFF5D0';
+    ctx.font = `800 14px ${FONT_SANS}`;
+    ctx.fillText(`本次表现超越了 `, statX + 82, statY + 42);
+    const preW = ctx.measureText('本次表现超越了 ').width;
+    ctx.fillStyle = '#FFE46B';
+    ctx.font = `900 18px ${FONT_SANS}`;
+    const pctStr = `${report.beatPct.toFixed(1)}%`;
+    ctx.fillText(pctStr, statX + 82 + preW, statY + 39);
+    const pctW = ctx.measureText(pctStr).width;
+    ctx.fillStyle = '#FFF5D0';
+    ctx.font = `800 14px ${FONT_SANS}`;
+    ctx.fillText(' 的玩家！', statX + 82 + preW + pctW, statY + 42);
+
+    // 鎏金进度条（0% ~ 100%）
+    const pbX = statX + 82, pbY = statY + 68, pbW = statW - 96, pbH = 12;
+    ctx.fillStyle = 'rgba(10, 7, 5, 0.90)';
+    this._drawRoundRect(ctx, pbX, pbY, pbW, pbH, 6);
+    ctx.fill();
+    const pFillW = Math.max(12, pbW * (report.beatPct / 100));
+    const pGrad = ctx.createLinearGradient(pbX, pbY, pbX + pbW, pbY);
+    pGrad.addColorStop(0, '#C86420');
+    pGrad.addColorStop(0.55, '#F4C648');
+    pGrad.addColorStop(1, '#FFF4A8');
+    ctx.fillStyle = pGrad;
+    this._drawRoundRect(ctx, pbX, pbY, pFillW, pbH, 6);
+    ctx.fill();
+
+    // 2. 2×2 高清格斗核心战绩数据卡片（最高连击 / 格挡与弹反 / 耗时与余血 / 破防与连携）
+    const mm = Math.floor(report.elapsed / 60);
+    const ss = Math.floor(report.elapsed % 60);
+    const durStr = mm > 0 ? `${mm}分${String(ss).padStart(2, '0')}秒` : `${ss}秒`;
+    const statCards = [
+      {
+        label: '最高连击',
+        val: `${report.maxCombo} 连击`,
+        sub: report.maxCombo >= 6 ? '行云流水 · 连招如虹' : report.maxCombo >= 3 ? '招式连贯 · 节奏稳健' : '蓄势待发 · 可多连斩',
+        col: '#FFE478',
+      },
+      {
+        label: '格挡与弹反',
+        val: `${report.blocks} 次格挡`,
+        sub: `含 ${report.parries} 次完美弹反`,
+        col: '#8CE2FF',
+      },
+      {
+        label: '耗时与余血',
+        val: `${durStr}`,
+        sub: isP1Win ? `凯旋余血 ${report.hpPct}%` : `对手余血 ${Math.max(1, Math.round((p2.hp / Math.max(1, p2.maxHp)) * 100))}%`,
+        col: '#98F5AC',
+      },
+      {
+        label: '破防与连携',
+        val: `破防 ${report.guardBreaks} 次`,
+        sub: `技能连携触发 ${report.synergyHits} 次`,
+        col: '#FFAE78',
+      },
+    ];
+    const gTop = statY + rankBoxH + 10;
+    const gGap = 8;
+    const cellW = (statW - gGap) * 0.5;
+    const cellH = 74;
+    statCards.forEach((sc, idx) => {
+      const colIdx = idx % 2;
+      const rowIdx = Math.floor(idx / 2);
+      const sx = statX + colIdx * (cellW + gGap);
+      const sy = gTop + rowIdx * (cellH + gGap);
+      ctx.fillStyle = 'rgba(28, 20, 15, 0.94)';
+      ctx.strokeStyle = 'rgba(218, 178, 96, 0.42)';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, sx, sy, cellW, cellH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#C8B89A';
+      ctx.font = `700 11.5px ${FONT_SANS}`;
+      ctx.fillText(sc.label, sx + 12, sy + 8);
+      ctx.fillStyle = sc.col;
+      ctx.font = `900 21px ${FONT_SERIF}`;
+      ctx.fillText(sc.val, sx + 12, sy + 25);
+      ctx.fillStyle = '#DFD0B4';
+      ctx.font = `600 10.5px ${FONT_SANS}`;
+      ctx.fillText(sc.sub, sx + 12, sy + 53);
+    });
+
+    // =========================================================================
+    // 下区（y = 582 .. 742）：超大易点主按钮 + 醒目暖铜鎏金双返回键（返回点将 / 返回首页）
+    // =========================================================================
+    const primaryBtn = isGauntlet
+      ? (isTowerCleared
+          ? { id: 'gauntlet_armory', label: '✦ 前往宝阁试穿终极皮肤', bg: '#8C28B0', border: '#F2B8FF', fn: () => game.openSkins(game.p1Id) }
+          : isP1Win
+            ? { id: 'gauntlet_next', label: `⚔ 迎战第 ${game.gauntletFloor + 1} 关 →`, bg: '#C42E24', border: '#FFE88E', fn: () => game.nextGauntletFloor() }
+            : canAdRevive
+              ? { id: 'gauntlet_ad_revive', label: '📺 看广告复活(限1次) 续战本关', bg: '#C87818', border: '#FFE88E', fn: () => game.reviveGauntletWithAd() }
+              : { id: 'gauntlet_retry', label: '↻ 重新开启绝境爬塔', bg: '#C42E24', border: '#FFE88E', fn: () => game.startGauntlet() })
+      : isTower
+        ? (isTowerCleared
+            ? { id: 'tower_armory', label: '✦ 前往宝阁查看新皮肤', bg: '#C47624', border: '#FFE88E', fn: () => game.openSkins(game.p1Id) }
+            : isP1Win
+              ? { id: 'tower_next', label: `⚔ 挑战今日名将 · 第2关 →`, bg: '#C42E24', border: '#FFE88E', fn: () => game.nextTowerFloor() }
+              : { id: 'tower_retry', label: '↻ 再战今日挑战', bg: '#C42E24', border: '#FFE88E', fn: () => game.startTower() })
+        : { id: 'rematch', label: '⚔ 再战一局', bg: '#C42E24', border: '#FFE88E', fn: () => game.startMatch() };
+
+    const actY = gTop + cellH * 2 + gGap + 14;
+    const actH = 56;
+    const ag = ctx.createLinearGradient(statX, actY, statX, actY + actH);
+    ag.addColorStop(0, primaryBtn.bg);
+    ag.addColorStop(1, '#581410');
+    ctx.fillStyle = ag;
+    ctx.strokeStyle = primaryBtn.border;
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, statX, actY, statW, actH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF9E8';
+    ctx.font = `900 20px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(primaryBtn.label, statX + statW * 0.5, actY + actH * 0.5 + 1);
+    this._addBtn(`res_${primaryBtn.id}`, statX, actY, statW, actH, primaryBtn.fn);
+
+    // 醒目大号双返回键：左「◀ 返回点将」、右「⌂ 返回首页」
+    const retY = actY + actH + 10;
+    const retH = 48;
+    const retW = (statW - 10) * 0.5;
+    this._drawBackButton(ctx, 'res_select', statX, retY, retW, retH, '◀ 返回点将', () => game.openSelect(), 16);
+    this._drawBackButton(ctx, 'res_home', statX + retW + 10, retY, retW, retH, '⌂ 返回首页', () => {
+      game.screen = 'title';
+      game.sfx.click();
+    }, 16);
+
+    // 激励广告倒计时弹窗（竖屏自适应）
+    if (game.adOverlay && game.adOverlay.active) {
+      const rem = Math.max(1, Math.ceil(game.adOverlay.timer));
+      ctx.fillStyle = 'rgba(8, 6, 4, 0.92)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(32, 22, 16, 0.98)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 2.6;
+      this._drawRoundRect(ctx, 24, H * 0.5 - 105, W - 48, 210, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE69A';
+      ctx.font = `900 22px ${FONT_SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('📺 激励广告播放中…', W * 0.5, H * 0.5 - 46);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.fillText(`还剩 ${rem} 秒即可恢复次数，续战第 ${game.gauntletFloor} 关`, W * 0.5, H * 0.5 + 8);
+      ctx.fillStyle = '#9E8E78';
+      ctx.font = `500 11.5px ${FONT_SANS}`;
+      ctx.fillText('（微信小游戏正式环境自动调起原生激励视频）', W * 0.5, H * 0.5 + 52);
+    }
+    ctx.restore();
+  }
+
+  // 横屏大占比「拳皇98 构图 × 古中国风」战绩数据结算页（940×616 占屏高 85%+）
   _renderResult(ctx, game) {
     const w = game.matchWinner || game.fighters[0];
     const [p1, p2] = game.fighters;
@@ -4865,234 +5519,217 @@ export class GameRenderer {
     const isGauntlet = game.mode === 'gauntlet';
     const isTowerCleared = (isTower && isP1Win && !!game.towerCleared) || (isGauntlet && isP1Win && !!game.gauntletCleared);
     const canAdRevive = isGauntlet && !isP1Win && !game.gauntletReviveUsed;
+    const vt = game.victoryTier || { id: 'win', label: '凯旋大胜', seal: '胜', color: '#FFE178', hpPct: p1.hp / Math.max(1, p1.maxHp) };
+    const report = game.matchReport || {
+      maxCombo: 0,
+      blocks: 0,
+      parries: 0,
+      guardBreaks: 0,
+      synergyHits: 0,
+      hpPct: Math.max(0, Math.round((p1.hp / Math.max(1, p1.maxHp)) * 100)),
+      elapsed: Math.max(1, game.matchElapsed || 1),
+      score: isP1Win ? 680 : 320,
+      beatPct: isP1Win ? 76.5 : 32.8,
+      rank: isP1Win
+        ? { title: '骁勇', seal: '骁', color: '#7CE8D8', desc: '攻守兼备 · 名将风采' }
+        : { title: '历战', seal: '勇', color: '#D4BEA0', desc: '百战磨砺 · 再接再厉' },
+    };
     const now = game.globalTime;
 
-    ctx.fillStyle = isTowerCleared ? 'rgba(18, 10, 6, 0.84)' : 'rgba(14, 10, 8, 0.76)';
+    ctx.fillStyle = isTowerCleared ? 'rgba(18, 10, 6, 0.86)' : 'rgba(14, 10, 8, 0.80)';
     ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 
     const cx = 640, cy = 360;
-
-    // Spectacular Tower / Gauntlet Clear Victory Animation
-    if (isTowerCleared) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      const rays = 16;
-      ctx.rotate(now * 0.28);
-      for (let i = 0; i < rays; i++) {
-        const a0 = (i / rays) * Math.PI * 2;
-        const a1 = a0 + (Math.PI / rays) * 0.85;
-        ctx.fillStyle = isGauntlet
-          ? (i % 2 === 0 ? 'rgba(232, 144, 255, 0.18)' : 'rgba(255, 210, 84, 0.10)')
-          : (i % 2 === 0 ? 'rgba(255, 210, 84, 0.16)' : 'rgba(224, 92, 48, 0.08)');
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, 720, a0, a1);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-
-      for (let i = 0; i < 36; i++) {
-        const seed = i * 97.3;
-        const px = ((seed * 13.7 + Math.sin(now * 1.4 + i) * 60) % 1160) + 60;
-        const py = ((now * (110 + (i % 5) * 28) + seed * 5.3) % 720);
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(now * (2 + (i % 4)) + i);
-        ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : i % 3 === 1 ? (isGauntlet ? '#E890FF' : '#FF6A48') : '#FFF8DC';
-        ctx.globalAlpha = 0.88;
-        ctx.fillRect(-6, -3, 12, 6);
-        ctx.restore();
-      }
-
-      for (let r = 0; r < 2; r++) {
-        const phase = (now * 0.75 + r * 0.5) % 1;
-        ctx.save();
-        ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
-        ctx.globalAlpha = (1 - phase) * 0.58;
-        ctx.lineWidth = 4 * (1 - phase) + 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy - 12, 95 + phase * 310, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    // Center scroll card
+    // 拳皇98 风格放射战气光束
     ctx.save();
-    ctx.fillStyle = isTowerCleared ? 'rgba(38, 22, 12, 0.96)' : 'rgba(32, 24, 18, 0.96)';
-    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E0B556' : '#C9443C';
-    ctx.lineWidth = isTowerCleared ? 4.5 : 3.5;
-    if (isTowerCleared) {
-      ctx.shadowColor = isGauntlet ? 'rgba(220, 120, 255, 0.55)' : 'rgba(255, 208, 74, 0.55)';
-      ctx.shadowBlur = 28;
+    ctx.translate(cx, cy);
+    ctx.rotate(now * 0.22);
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / 16) * 0.72;
+      ctx.fillStyle = isTowerCleared
+        ? (isGauntlet ? 'rgba(232, 144, 255, 0.14)' : 'rgba(255, 210, 84, 0.14)')
+        : isP1Win
+          ? 'rgba(232, 180, 74, 0.08)'
+          : 'rgba(180, 72, 64, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 760, a0, a1);
+      ctx.closePath();
+      ctx.fill();
     }
-    this._drawRoundRect(ctx, cx - 330, cy - 246, 660, 492, 18);
+    ctx.restore();
+
+    // 大占比居中战报大卷（940 × 612，横屏占比超过 85%！）
+    const cw = 940, ch = 612, rx = cx - cw * 0.5, ry = cy - ch * 0.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(22, 15, 11, 0.96)';
+    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E8BE68' : '#C9443C';
+    ctx.lineWidth = 3.6;
+    this._drawRoundRect(ctx, rx, ry, cw, ch, 20);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
-    // Big seal
-    const vt = game.victoryTier;
-    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt ? vt.seal : '胜') : '败';
-    const sealColor = isTowerCleared
-      ? (isGauntlet ? '#9E32C8' : '#D99220')
-      : isP1Win
-        ? (vt && vt.id === 'crush' ? '#D48A18' : vt && vt.id === 'narrow' ? '#1E7A6E' : '#C9382F')
-        : '#4E433B';
-    this._drawSeal(ctx, cx, cy - 172, 70, sealChar, sealColor);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE68A') : (vt && isP1Win ? vt.color : '#FAF0DA');
-    ctx.font = `900 ${isTowerCleared ? 44 : 42}px ${FONT_SERIF}`;
-    const bossName = game.getDailyGeneral(game.p1Id).name;
-    const tierSuffix = vt ? vt.label : '凯旋';
-    const heading = isTowerCleared
-      ? (isGauntlet ? `登顶绝塔 · 终极飞升` : `威震天下 · ${tierSuffix}`)
-      : isGauntlet
-        ? (isP1Win ? `绝境爬塔 ${game.gauntletFloor}/6 关 · 胜` : `止步第 ${game.gauntletFloor}/6 关`)
-        : isTower
-          ? (isP1Win ? `第 ${game.towerFloor}/2 关 · ${tierSuffix}` : `止步第 ${game.towerFloor}/2 关`)
-          : `${w.data.name} · ${tierSuffix}`;
-    ctx.fillText(heading, cx, cy - 92);
-
-    const portraitData = isTowerCleared && game.lastUnlockedSkin
+    // 左侧大立绘区（宽 350px，拳皇98 经典胜利画报）
+    const lx = rx + 18, ly = ry + 18, lw = 344, lh = ch - 36;
+    ctx.save();
+    this._drawRoundRect(ctx, lx, ly, lw, lh, 14);
+    ctx.clip();
+    const lbg = ctx.createLinearGradient(lx, ly, lx + lw, ly + lh);
+    lbg.addColorStop(0, isP1Win ? '#461C12' : '#261A1C');
+    lbg.addColorStop(1, '#100A08');
+    ctx.fillStyle = lbg;
+    ctx.fillRect(lx, ly, lw, lh);
+    const showcaseData = isTowerCleared && game.lastUnlockedSkin
       ? game.getGeneralWithSkin(game.p1Id, game.lastUnlockedSkin.idx)
       : w.data;
-    if (isTowerCleared) {
-      const pulse = 1 + Math.sin(now * 6) * 0.05;
-      ctx.save();
-      ctx.strokeStyle = isGauntlet ? '#E890FF' : '#FFE68A';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(cx, cy + 4, 62 * pulse, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-    drawGeneralPortrait(ctx, portraitData, cx, cy + 4, isTowerCleared ? 58 : 54, 1, false);
+    drawHeroShowcaseBust(ctx, showcaseData, lx + lw * 0.5, ly + lh * 0.54, 1.98, now, 1, false);
+    // 底部宣言条
+    const quoteText = (vt && vt.respectQuote) ? `「${vt.respectQuote}」` : `「${w.data.name}凯旋破阵！」`;
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.86)';
+    ctx.fillRect(lx, ly + lh - 90, lw, 90);
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `700 16px ${FONT_SERIF}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const qLines = this._wrapTextLines(ctx, quoteText, lw - 28, 3);
+    qLines.forEach((ln, idx) => ctx.fillText(ln, lx + 14, ly + lh - 78 + idx * 24));
+    ctx.restore();
 
-    const mm = Math.floor(game.matchElapsed / 60);
-    const ss = Math.floor(game.matchElapsed % 60);
-    const durText = mm > 0 ? `${mm}分${String(ss).padStart(2, '0')}秒` : `${ss}秒`;
-    const hpPctTxt = vt ? `   ·   余血 ${Math.max(1, Math.round(vt.hpPct * 100))}%` : '';
-    ctx.fillStyle = '#D4AF62';
-    ctx.font = `600 18px ${FONT_SANS}`;
-    if (isGauntlet) {
-      ctx.fillText(
-        isTowerCleared
-          ? `${p1.data.name} 连胜 6 关登顶 · 荣获终极皮肤`
-          : `比分 ${p1.wins} : ${p2.wins}   ·   进度 ${game.gauntletFloor} / 6 关${hpPctTxt}   ·   耗时 ${durText}`,
-        cx,
-        cy + 88
-      );
-      if (game.lastUnlockedSkin) {
-        ctx.fillStyle = 'rgba(180, 72, 230, 0.30)';
-        ctx.strokeStyle = '#E890FF';
-        ctx.lineWidth = 2.2;
-        this._drawRoundRect(ctx, cx - 252, cy + 104, 504, 36, 9);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FCE6FF';
-        ctx.font = `700 17px ${FONT_SANS}`;
-        ctx.fillText(`👑 恭喜解锁【${p1.data.name}】终极皮肤：【${game.lastUnlockedSkin.name}】`, cx, cy + 122);
-      } else if (isP1Win) {
-        ctx.fillStyle = '#F2C8FF';
-        ctx.font = `600 15px ${FONT_SANS}`;
-        const nextRule = game.gauntletFloor + 1 >= 5 ? '三局两胜制' : '一局定胜负';
-        ctx.fillText(`第 ${game.gauntletFloor + 1} 关（${nextRule}）整装待发，6胜赢终极皮肤！`, cx, cy + 120);
-      } else if (canAdRevive) {
-        ctx.fillStyle = '#FFE484';
-        ctx.font = `600 15px ${FONT_SANS}`;
-        ctx.fillText(`可看激励广告恢复 1 次挑战机会，保留进度续战第 ${game.gauntletFloor} 关！`, cx, cy + 120);
-      }
-    } else if (isTower) {
-      ctx.fillText(
-        isTowerCleared
-          ? `${p1.data.name} 连胜 2 关通关 · 今日挑战已完成（明日再来）`
-          : `比分 ${p1.wins} : ${p2.wins}   ·   已胜 ${game.towerWins} / 2 关${hpPctTxt}   ·   耗时 ${durText}`,
-        cx,
-        cy + 88
-      );
-      if (game.lastUnlockedSkin) {
-        ctx.fillStyle = 'rgba(235, 184, 52, 0.28)';
-        ctx.strokeStyle = '#FFE68A';
-        ctx.lineWidth = 2.2;
-        this._drawRoundRect(ctx, cx - 236, cy + 104, 472, 36, 9);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#FFF7B8';
-        ctx.font = `700 17px ${FONT_SANS}`;
-        const kindLabel = game.lastUnlockedSkin.kind === 'weapon' ? '新神兵皮肤' : '新战甲皮肤';
-        ctx.fillText(`🎉 恭喜解锁${kindLabel}：【${game.lastUnlockedSkin.name}】`, cx, cy + 122);
-      } else if (vt && vt.id === 'narrow' && vt.respectQuote) {
-        ctx.fillStyle = '#8CF5E6';
-        ctx.font = `600 15px ${FONT_SANS}`;
-        ctx.fillText(`「${vt.respectQuote}」`, cx, cy + 120);
-      } else if (isTowerCleared) {
-        ctx.fillStyle = '#FFF0B2';
-        ctx.font = `600 16px ${FONT_SANS}`;
-        ctx.fillText(`${p1.data.name} 全部皮肤已集齐，威震天下！`, cx, cy + 120);
-      } else if (isP1Win) {
-        ctx.fillStyle = '#E8D6A8';
-        ctx.font = `500 15px ${FONT_SANS}`;
-        ctx.fillText(`下一关迎战今日名将【${bossName}】，胜则解锁新皮肤`, cx, cy + 118);
-      }
-    } else {
-      ctx.fillText(`比分 ${p1.wins} : ${p2.wins}${hpPctTxt}   ·   耗时 ${durText}`, cx, cy + 92);
-      if (vt && vt.id === 'narrow' && vt.respectQuote) {
-        ctx.fillStyle = '#8CF5E6';
-        ctx.font = `600 15px ${FONT_SANS}`;
-        ctx.fillText(`「${vt.respectQuote}」`, cx, cy + 122);
-      }
-    }
+    // 右侧战绩数据与操作区（宽 542px）
+    const dx = lx + lw + 22, dw = rx + cw - dx - 22;
+    const titleMain = isTowerCleared
+      ? (isGauntlet ? '独步天下' : '威震九州')
+      : isP1Win
+        ? (vt.label || '凯旋大胜')
+        : '饮恨沙场';
+    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt.seal || '胜') : '惜';
+    const sealCol = isTowerCleared ? (isGauntlet ? '#9E32C8' : '#D48C1C') : isP1Win ? '#C42822' : '#5A4A44';
 
-    // Buttons
-    const btns = isGauntlet
-      ? [
-          isTowerCleared
-            ? { id: 'gauntlet_armory', label: '前往宝阁试穿', x: cx - 226, bg: '#8C28B0', fn: () => game.openSkins(game.p1Id) }
-            : isP1Win
-              ? { id: 'gauntlet_next', label: `战第 ${game.gauntletFloor + 1} 关 →`, x: cx - 226, bg: '#B52B27', fn: () => game.nextGauntletFloor() }
-              : canAdRevive
-                ? { id: 'gauntlet_ad_revive', label: '📺 广告复活(限1次)', x: cx - 226, bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
-                : { id: 'gauntlet_retry', label: '重新爬塔(第1关)', x: cx - 226, bg: '#B52B27', fn: () => game.startGauntlet() },
-          { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
-        ]
-      : isTower
-        ? [
-            {
-              id: isTowerCleared ? 'tower_done_today' : 'tower_next',
-              label: isTowerCleared ? t('clearedToday') : isP1Win ? t('nextBoss') : t('retryDaily'),
-              x: cx - 226,
-              bg: isTowerCleared ? '#3A3530' : '#B52B27',
-              disabled: isTowerCleared,
-              fn: () => {
-                if (isTowerCleared) return;
-                if (isP1Win) game.nextTowerFloor();
-                else game.startTower();
-              },
-            },
-            { id: 'select', label: t('backSelect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
-          ]
-        : [
-            { id: 'rematch', label: t('rematch'), x: cx - 226, bg: '#B52B27', fn: () => game.startMatch() },
-            { id: 'select', label: t('reselect'), x: cx + 16, bg: '#3E3026', fn: () => game.openSelect() },
-          ];
-    btns.forEach((b) => {
-      ctx.fillStyle = b.bg;
-      ctx.strokeStyle = b.disabled ? 'rgba(160, 148, 128, 0.42)' : '#E5BE6E';
-      ctx.lineWidth = 2.2;
-      this._drawRoundRect(ctx, b.x, cy + 154, 210, 56, 10);
+    this._drawSeal(ctx, dx + 32, ry + 54, 54, sealChar, sealCol);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE888') : isP1Win ? (vt.color || '#FFE68A') : '#E2C8BC';
+    ctx.font = `900 46px ${FONT_SERIF}`;
+    ctx.fillText(titleMain, dx + 74, ry + 26);
+
+    ctx.fillStyle = '#E8D8B8';
+    ctx.font = `700 17px ${FONT_SANS}`;
+    ctx.fillText(`${p1.data.name}  VS  ${p2.data.name}   ·   比分 ${p1.wins} : ${p2.wins}`, dx + 74, ry + 82);
+
+    // 战绩评定 + 超越 XX.X% 玩家横条
+    const rkY = ry + 124, rkH = 104;
+    ctx.fillStyle = 'rgba(42, 27, 16, 0.94)';
+    ctx.strokeStyle = report.rank.color;
+    ctx.lineWidth = 2.2;
+    this._drawRoundRect(ctx, dx, rkY, dw, rkH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    this._drawSeal(ctx, dx + 48, rkY + 52, 64, report.rank.seal, isP1Win ? '#B82820' : '#4E3F39');
+    ctx.fillStyle = report.rank.color;
+    ctx.font = `900 26px ${FONT_SERIF}`;
+    ctx.fillText(`战绩评定 · ${report.rank.title}`, dx + 96, rkY + 14);
+    ctx.fillStyle = '#FFF5D0';
+    ctx.font = `800 18px ${FONT_SANS}`;
+    ctx.fillText(`本次表现超越了 ${report.beatPct.toFixed(1)}% 的玩家！`, dx + 96, rkY + 48);
+
+    const pbX = dx + 96, pbY = rkY + 78, pbW = dw - 114, pbH = 14;
+    ctx.fillStyle = 'rgba(10, 7, 5, 0.90)';
+    this._drawRoundRect(ctx, pbX, pbY, pbW, pbH, 7);
+    ctx.fill();
+    const pGrad = ctx.createLinearGradient(pbX, pbY, pbX + pbW, pbY);
+    pGrad.addColorStop(0, '#C86420');
+    pGrad.addColorStop(0.55, '#F4C648');
+    pGrad.addColorStop(1, '#FFF4A8');
+    ctx.fillStyle = pGrad;
+    this._drawRoundRect(ctx, pbX, pbY, Math.max(14, pbW * (report.beatPct / 100)), pbH, 7);
+    ctx.fill();
+
+    // 2×2 核心战绩卡
+    const mm = Math.floor(report.elapsed / 60);
+    const ss = Math.floor(report.elapsed % 60);
+    const durStr = mm > 0 ? `${mm}分${String(ss).padStart(2, '0')}秒` : `${ss}秒`;
+    const cards = [
+      { label: '最高连击', val: `${report.maxCombo} 连击`, sub: '本场最大连招段数', col: '#FFE478' },
+      { label: '格挡与弹反', val: `${report.blocks} 次格挡`, sub: `含 ${report.parries} 次完美弹反`, col: '#8CE2FF' },
+      { label: '战斗用时与余血', val: durStr, sub: `余血 ${report.hpPct}%`, col: '#98F5AC' },
+      { label: '破防与技能连携', val: `破防 ${report.guardBreaks} 次`, sub: `连携触发 ${report.synergyHits} 次`, col: '#FFAE78' },
+    ];
+    const cTop = rkY + rkH + 14, cGap = 12, cW = (dw - cGap) * 0.5, cH = 88;
+    cards.forEach((sc, idx) => {
+      const sx = dx + (idx % 2) * (cW + cGap);
+      const sy = cTop + Math.floor(idx / 2) * (cH + cGap);
+      ctx.fillStyle = 'rgba(30, 22, 16, 0.94)';
+      ctx.strokeStyle = 'rgba(218, 178, 96, 0.45)';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, sx, sy, cW, cH, 10);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = b.disabled ? 'rgba(200, 190, 170, 0.68)' : '#FFF6E2';
-      ctx.font = `bold 20px ${FONT_SERIF}`;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(b.label, b.x + 105, cy + 183);
-      if (!b.disabled) {
-        this._addBtn(`res_${b.id}`, b.x, cy + 154, 210, 56, b.fn);
-      }
+      ctx.fillStyle = '#C8B89A';
+      ctx.font = `700 13px ${FONT_SANS}`;
+      ctx.fillText(sc.label, sx + 14, sy + 10);
+      ctx.fillStyle = sc.col;
+      ctx.font = `900 24px ${FONT_SERIF}`;
+      ctx.fillText(sc.val, sx + 14, sy + 30);
+      ctx.fillStyle = '#DFD0B4';
+      ctx.font = `600 12px ${FONT_SANS}`;
+      ctx.fillText(sc.sub, sx + 14, sy + 62);
     });
+
+    if (game.lastUnlockedSkin) {
+      const uY = cTop + cH * 2 + cGap + 12;
+      ctx.fillStyle = game.lastUnlockedSkin.ultimate ? 'rgba(148, 48, 206, 0.36)' : 'rgba(220, 152, 36, 0.28)';
+      ctx.strokeStyle = game.lastUnlockedSkin.ultimate ? '#E890FF' : '#FFE68A';
+      ctx.lineWidth = 2;
+      this._drawRoundRect(ctx, dx, uY, dw, 38, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF8D4';
+      ctx.font = `800 16px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`🎉 恭喜解锁：【${game.lastUnlockedSkin.name}】`, dx + dw * 0.5, uY + 19);
+    }
+
+    // 底部 3 按钮：主按钮 + 「◀ 返回点将」 + 「⌂ 返回首页」
+    const btnY = ry + ch - 78;
+    const btnH = 56;
+    const primaryBtn = isGauntlet
+      ? (isTowerCleared
+          ? { id: 'gauntlet_armory', label: '前往宝阁试穿', bg: '#8C28B0', fn: () => game.openSkins(game.p1Id) }
+          : isP1Win
+            ? { id: 'gauntlet_next', label: `战第 ${game.gauntletFloor + 1} 关 →`, bg: '#C42E24', fn: () => game.nextGauntletFloor() }
+            : canAdRevive
+              ? { id: 'gauntlet_ad_revive', label: '📺 广告复活(限1次)', bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
+              : { id: 'gauntlet_retry', label: '重新爬塔', bg: '#C42E24', fn: () => game.startGauntlet() })
+      : isTower
+        ? (isTowerCleared
+            ? { id: 'tower_armory', label: '前往宝阁查看', bg: '#C47624', fn: () => game.openSkins(game.p1Id) }
+            : isP1Win
+              ? { id: 'tower_next', label: '挑战第2关 →', bg: '#C42E24', fn: () => game.nextTowerFloor() }
+              : { id: 'tower_retry', label: '再战今日挑战', bg: '#C42E24', fn: () => game.startTower() })
+        : { id: 'rematch', label: '⚔ 再战一局', bg: '#C42E24', fn: () => game.startMatch() };
+
+    const mainW = 216, retW = 152, gap = 11;
+    ctx.fillStyle = primaryBtn.bg;
+    ctx.strokeStyle = '#FFE88E';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, dx, btnY, mainW, btnH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF9E8';
+    ctx.font = `900 20px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(primaryBtn.label, dx + mainW * 0.5, btnY + btnH * 0.5 + 1);
+    this._addBtn(`res_${primaryBtn.id}`, dx, btnY, mainW, btnH, primaryBtn.fn);
+
+    this._drawBackButton(ctx, 'res_select', dx + mainW + gap, btnY, retW, btnH, '◀ 返回点将', () => game.openSelect(), 17);
+    this._drawBackButton(ctx, 'res_home', dx + mainW + gap * 2 + retW, btnY, retW, btnH, '⌂ 返回首页', () => {
+      game.screen = 'title';
+      game.sfx.click();
+    }, 17);
 
     // Built-in Rewarded Ad Countdown Modal Overlay (H5 fallback)
     if (game.adOverlay && game.adOverlay.active) {
@@ -5172,25 +5809,15 @@ export class GameRenderer {
     ctx.lineTo(W - 10, 88);
     ctx.stroke();
 
-    // Back button
-    ctx.fillStyle = 'rgba(34, 24, 16, 0.92)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.65)';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, 14, 14, 68, 32, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F5E7C8';
-    ctx.font = `700 13px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`← ${t('back')}`, 48, 30);
-    this._addBtn('skins_back', 14, 14, 68, 32, () => game.closeSkins());
+    // Back button (醒目暖铜鎏金大号返回键)
+    this._drawBackButton(ctx, 'skins_back', 12, 8, 92, 38, `◀ ${t('back')}`, () => game.closeSkins(), 15);
 
     // Imperial Title
     ctx.fillStyle = '#FFE69A';
     ctx.font = `900 22px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
-    ctx.fillText(t('skinWardrobe'), W * 0.5, 29);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t('skinWardrobe'), W * 0.5 + 4, 28);
 
     // Collection Rank Badge (top right)
     const rankTxt = isEn() ? sp.rankEn : sp.rank;
@@ -5374,39 +6001,67 @@ export class GameRenderer {
     } else {
       ctx.save();
       if (isArmorTab) {
+        const previewFighter = {
+          id: previewGen.id,
+          data: previewGen,
+          slot: 0,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          facing: game.skinPreviewFacing || 1,
+          backView: !!game.skinPreviewBack,
+          state: game.skinPreviewPose || 'idle',
+          stateTime: game.skinPreviewPoseTime || 0,
+          stateDur: 0.65,
+          animPhase: now * 3.4,
+          capeSway: Math.sin(now * 2.6) * 0.24,
+          rage: 0,
+          maxRage: 100,
+          invuln: 0,
+          superArmor: false,
+          parryWindow: game.skinPreviewPose === 'block' ? 0.1 : 0,
+          counterReady: 0,
+          isBackstep: false,
+          chargeTime: 0,
+          chargeMax: 0.7,
+          flashTimer: 0,
+          afterimages: [],
+          slashArcs: [],
+          comboStep: 1,
+          currentMove: previewGen.combos[1],
+        };
         if (isBustView) {
-          drawHeroShowcaseBust(ctx, previewGen, stCx, stY + Math.round(stH * 0.66), 2.02 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
+          drawHeroShowcaseBust(ctx, previewGen, stCx - 24, stY + Math.round(stH * 0.66), 1.98 * scaleComp, now, game.skinPreviewFacing || 1, !!game.skinPreviewBack);
+          // 右下同步内嵌「实战实穿」同源全身动态对照小窗（所见即所得，点击一键切全身演示！）
+          const miniW = 94, miniH = 114;
+          const miniX = stX + stW - miniW - 10;
+          const miniY = stY + stH - miniH - 48;
+          ctx.save();
+          ctx.fillStyle = 'rgba(14, 10, 8, 0.84)';
+          ctx.strokeStyle = activeTier.color;
+          ctx.lineWidth = 1.5;
+          this._drawRoundRect(ctx, miniX, miniY, miniW, miniH, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          this._drawRoundRect(ctx, miniX + 1.5, miniY + 1.5, miniW - 3, miniH - 3, 9);
+          ctx.clip();
+          ctx.save();
+          ctx.translate(miniX + miniW * 0.5, miniY + miniH - 22);
+          ctx.scale(0.56, 0.56);
+          drawFighter(ctx, { ...previewFighter, facing: -1, backView: false, state: 'idle' }, now);
+          ctx.restore();
+          ctx.fillStyle = 'rgba(16, 11, 8, 0.86)';
+          ctx.fillRect(miniX, miniY + miniH - 20, miniW, 20);
+          ctx.fillStyle = '#FFE89E';
+          ctx.font = `700 10px ${FONT_SANS}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('实战实穿 ↗', miniX + miniW * 0.5, miniY + miniH - 10);
+          ctx.restore();
+          this._addBtn('skin_mini_full_preview', miniX, miniY, miniW, miniH, () => game.setSkinPreviewView('full'));
         } else {
-          const previewFighter = {
-            id: previewGen.id,
-            data: previewGen,
-            slot: 0,
-            x: 0,
-            y: 0,
-            vx: 0,
-            vy: 0,
-            facing: game.skinPreviewFacing || 1,
-            backView: !!game.skinPreviewBack,
-            state: game.skinPreviewPose || 'idle',
-            stateTime: game.skinPreviewPoseTime || 0,
-            stateDur: 0.65,
-            animPhase: now * 3.4,
-            capeSway: Math.sin(now * 2.6) * 0.24,
-            rage: 0,
-            maxRage: 100,
-            invuln: 0,
-            superArmor: false,
-            parryWindow: game.skinPreviewPose === 'block' ? 0.1 : 0,
-            counterReady: 0,
-            isBackstep: false,
-            chargeTime: 0,
-            chargeMax: 0.7,
-            flashTimer: 0,
-            afterimages: [],
-            slashArcs: [],
-            comboStep: 1,
-            currentMove: previewGen.combos[1],
-          };
           ctx.save();
           ctx.translate(stCx, pedY - 6);
           ctx.scale(1.48, 1.48);

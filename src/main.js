@@ -93,8 +93,8 @@ export function bootGame() {
     if (sliderPointerId !== null) {
       if (renderer.moveKnobX < -0.22) left = true;
       else if (renderer.moveKnobX > 0.22) right = true;
-      if (renderer.moveKnobY < -0.35) jump = true;
-      else if (renderer.moveKnobY > 0.35) crouch = true;
+      if (renderer.moveKnobY < -0.34) jump = true;
+      else if (renderer.moveKnobY > 0.28) crouch = true;
     }
 
     for (const id of activeTouches.values()) {

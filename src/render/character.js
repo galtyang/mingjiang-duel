@@ -32,11 +32,18 @@ function _mixHex(hexA, hexB, t) {
 function _toDarkGoldPalette(pal) {
   if (!pal) return pal;
   if (pal._darkGoldStyled) return pal;
-  const primary = _mixHex(pal.primary || '#382B22', '#17110D', 0.42);
-  const secondary = _mixHex(pal.secondary || '#2A1F18', '#120D0A', 0.48);
-  const accent = _mixHex(pal.accent || '#D8AE58', '#C99B44', 0.36);
-  const trim = _mixHex(pal.trim || accent, '#B88438', 0.32);
-  const glow = _mixHex(pal.glow || '#E6BD68', '#F2CC74', 0.28);
+  const skinIdx = pal._skinIdx || 0;
+  // 高阶皮肤（珍品/绝世/终极）保留鲜明战甲主题色与暗金光泽，避免被过度压灰压暗导致与立绘脱节
+  const pMix = skinIdx >= 3 ? 0.12 : skinIdx >= 1 ? 0.18 : 0.42;
+  const sMix = skinIdx >= 3 ? 0.14 : skinIdx >= 1 ? 0.20 : 0.48;
+  const aMix = skinIdx >= 1 ? 0.14 : 0.36;
+  const tMix = skinIdx >= 1 ? 0.14 : 0.32;
+  const gMix = skinIdx >= 1 ? 0.10 : 0.28;
+  const primary = _mixHex(pal.primary || '#382B22', '#17110D', pMix);
+  const secondary = _mixHex(pal.secondary || '#2A1F18', '#120D0A', sMix);
+  const accent = _mixHex(pal.accent || '#D8AE58', '#C99B44', aMix);
+  const trim = _mixHex(pal.trim || accent, '#B88438', tMix);
+  const glow = _mixHex(pal.glow || '#E6BD68', '#F2CC74', gMix);
   const ink = '#100B08';
   return {
     ...pal,
@@ -48,6 +55,118 @@ function _toDarkGoldPalette(pal) {
     ink,
     _darkGoldStyled: true,
   };
+}
+
+// 带面部肤色保护的离屏皮肤重彩渲染缓存：将新画风原画的铠甲/战袍精准映射到皮肤真实配色，同时完整保留写实五官与笔触光影
+const _skinnedArtCache = new Map();
+function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
+  const baseImg = getHeroArtImage(id);
+  if (!baseImg || !skinIdx || skinIdx <= 0 || !pal) return baseImg;
+  const key = `${id}|${skinIdx}|${pal.primary || ''}|${pal.secondary || ''}|${pal.accent || ''}|${pal.glow || ''}`;
+  const cached = _skinnedArtCache.get(key);
+  if (cached) return cached;
+
+  const iw = baseImg.naturalWidth || baseImg.width || 336;
+  const ih = baseImg.naturalHeight || baseImg.height || 448;
+  const oc = createOffscreenCanvas(iw, ih);
+  if (!oc) return baseImg;
+  const octx = oc.getContext('2d');
+  if (!octx) return baseImg;
+  octx.drawImage(baseImg, 0, 0, iw, ih);
+
+  const pRgb = _parseHexRGB(pal.primary || '#382B22') || [56, 43, 34];
+  const sRgb = _parseHexRGB(pal.secondary || '#2A1F18') || [42, 31, 24];
+  const aRgb = _parseHexRGB(pal.accent || '#E8C563') || [232, 197, 99];
+  const gRgb = _parseHexRGB(pal.glow || '#FFE084') || [255, 224, 132];
+  const focus = HERO_FACE_FOCUS[id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+  const fcx = focus.cx * iw;
+  const fcy = focus.cy * ih;
+  const frx = iw * Math.max(0.16, focus.span * 0.44);
+  const fry = ih * Math.max(0.15, focus.span * 0.42);
+  const strength = skinIdx >= 3 ? 0.86 : skinIdx === 2 ? 0.80 : 0.74;
+
+  try {
+    const imgData = octx.getImageData(0, 0, iw, ih);
+    const d = imgData.data;
+    for (let y = 0; y < ih; y++) {
+      const dy = (y - fcy) / fry;
+      const dy2 = dy * dy;
+      for (let x = 0; x < iw; x++) {
+        const idx = (y * iw + x) * 4;
+        const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        if (lum < 0.045) continue; // 保留最深墨色背景与浓重轮廓
+
+        // 判断是否在面部椭圆保护区内
+        const dx = (x - fcx) / frx;
+        const faceDist2 = dx * dx + dy2;
+        const isWarmSkin = r > 78 && r > g * 1.04 && g > b * 0.96 && (r - b) > 14 && (r - g) < 92;
+        const isBeardOrHair = faceDist2 < 1.18 && lum < 0.22;
+        if (faceDist2 < 1.05 && (isWarmSkin || isBeardOrHair || (lum > 0.72 && Math.abs(r - g) < 18))) {
+          // 保护人物真实面部五官、肤色与眼白，只叠微弱环境反光
+          const envTint = 0.06;
+          d[idx] = Math.min(255, Math.round(r * (1 - envTint) + gRgb[0] * envTint * 0.85));
+          d[idx + 1] = Math.min(255, Math.round(g * (1 - envTint) + gRgb[1] * envTint * 0.85));
+          d[idx + 2] = Math.min(255, Math.round(b * (1 - envTint) + gRgb[2] * envTint * 0.85));
+          continue;
+        }
+        // 脸外露出手部肤色轻微保护
+        const handProtect = (isWarmSkin && y > fcy + fry * 0.65 && lum > 0.30 && lum < 0.74) ? 0.28 : 1.0;
+
+        // 区分原画中铠甲主色、辅色织物与高光金属雕花，精准映射皮肤真实三色
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const isGoldHighlight = lum > 0.52 && (r >= g * 0.92 && r > b * 1.15);
+        const isBrightEdge = lum > 0.76;
+
+        let tr, tg, tb;
+        if (isBrightEdge) {
+          // 高光反光边缘 -> 皮肤 accent + glow
+          const k = 0.55 + (lum - 0.76) * 1.8;
+          tr = Math.min(255, aRgb[0] * 0.65 + gRgb[0] * 0.35 + (k - 0.55) * 90);
+          tg = Math.min(255, aRgb[1] * 0.65 + gRgb[1] * 0.35 + (k - 0.55) * 90);
+          tb = Math.min(255, aRgb[2] * 0.65 + gRgb[2] * 0.35 + (k - 0.55) * 90);
+        } else if (isGoldHighlight) {
+          // 护肩/甲片金属雕花 -> 皮肤 accent
+          const k = 0.45 + lum * 0.92;
+          tr = Math.min(255, aRgb[0] * k);
+          tg = Math.min(255, aRgb[1] * k);
+          tb = Math.min(255, aRgb[2] * k);
+        } else {
+          // 战袍主体与副袍：依据原画局部色彩倾向平滑分流 primary 与 secondary，保留丰富笔触立体度
+          const useSec = (sat > 0.24 && (y > ih * 0.55 || b > r * 0.95 || g > r * 1.05)) ? 0.58 : 0.20;
+          const br = pRgb[0] * (1 - useSec) + sRgb[0] * useSec;
+          const bg = pRgb[1] * (1 - useSec) + sRgb[1] * useSec;
+          const bb = pRgb[2] * (1 - useSec) + sRgb[2] * useSec;
+          // 暗部沉墨、亮部提彩，还原厚涂矿物质重彩立体明暗
+          const shade = Math.pow(lum, 0.88) * 1.55;
+          tr = Math.min(255, br * shade + aRgb[0] * Math.max(0, lum - 0.48) * 0.52);
+          tg = Math.min(255, bg * shade + aRgb[1] * Math.max(0, lum - 0.48) * 0.52);
+          tb = Math.min(255, bb * shade + aRgb[2] * Math.max(0, lum - 0.48) * 0.52);
+        }
+
+        // 越靠近边缘背景适当减弱染度，让暗墨底保持干净沉稳
+        const edgeFade = lum < 0.14 ? (lum - 0.045) / 0.095 : 1.0;
+        const alpha = strength * handProtect * edgeFade;
+        d[idx] = Math.round(r * (1 - alpha) + tr * alpha);
+        d[idx + 1] = Math.round(g * (1 - alpha) + tg * alpha);
+        d[idx + 2] = Math.round(b * (1 - alpha) + tb * alpha);
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+  } catch (_) {
+    // 安全兜底（极老环境受限时使用混合模式调色）
+    octx.save();
+    octx.globalCompositeOperation = 'color';
+    octx.globalAlpha = 0.55;
+    octx.fillStyle = pal.primary || '#D4A544';
+    octx.fillRect(0, 0, iw, ih);
+    octx.restore();
+  }
+
+  _skinnedArtCache.set(key, oc);
+  return oc;
 }
 
 export function drawFighter(ctx, f, time) {
@@ -168,6 +287,38 @@ export function drawFighter(ctx, f, time) {
   }
   _drawBody(ctx, f, f.x, f.y, f.facing, time, false);
   ctx.restore();
+
+  // 侍魂2 风格入场亮兵「拔刃十字寒芒（Blade Glint）」+ 凛冽战气波
+  if (f.state === 'entrancePose' && !(f.data && f.data.isSoldier)) {
+    const et = f.stateTime || 0;
+    if (et >= 0.28 && et <= 0.96) {
+      const gp = (et - 0.28) / 0.68;
+      const gAlpha = Math.sin(gp * Math.PI);
+      const gx = f.x + f.facing * 42;
+      const gy = f.y - 104 - Math.sin(gp * Math.PI) * 8;
+      const rLen = (26 + gAlpha * 32);
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(f.facing * (0.28 + gp * 0.4));
+      ctx.globalAlpha = gAlpha * 0.96;
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, rLen * 0.65);
+      halo.addColorStop(0, '#FFFFFF');
+      halo.addColorStop(0.45, pal.glow || '#FFE89A');
+      halo.addColorStop(1, 'rgba(255, 232, 154, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, rLen * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(0, -rLen); ctx.lineTo(3.2, -3.2); ctx.lineTo(rLen * 1.15, 0);
+      ctx.lineTo(3.2, 3.2); ctx.lineTo(0, rLen); ctx.lineTo(-3.2, 3.2);
+      ctx.lineTo(-rLen * 1.15, 0); ctx.lineTo(-3.2, -3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
 
   // Signature 12-General Victory Aura & Particle Flourish!
   if (f.state === 'victory' && !(f.data && f.data.isSoldier)) {
@@ -1520,6 +1671,100 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       weaponExtend = f.id === 'yuefei' ? 54 : 36;
       offArmAngle = 2.4 + Math.cos(p * Math.PI * 3.5) * 1.1;
       if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 8;
+    }
+  } else if (f.state === 'entrancePose') {
+    // 侍魂2 风格剑戟映画：18 名将专属历史亮兵起手式（沉稳起势 -> 亮锋定格！）
+    const ep = Math.min(1, (f.stateTime || 0) / 0.85);
+    const snap = 1 - Math.pow(1 - ep, 3);
+    if (id === 'xinqiji') {
+      // 辛弃疾：先举青铜酒葫芦仰饮一口，随即甩袖横剑亮锋
+      if (ep < 0.56) {
+        const dp = ep / 0.56;
+        holdProp = 'gourd';
+        torsoLean = -0.14 * Math.sin(dp * Math.PI);
+        headTilt = -0.26 * Math.sin(dp * Math.PI);
+        offArmAngle = -1.78 - 0.16 * Math.sin(dp * Math.PI);
+        weaponAngle = 0.58;
+        weaponExtend = 6;
+      } else {
+        const sp = (ep - 0.56) / 0.44;
+        torsoLean = 0.08 * sp;
+        weaponAngle = 0.58 - 1.56 * sp;
+        weaponExtend = 22 * sp;
+        offArmAngle = -1.2 + 2.4 * sp;
+      }
+    } else if (id === 'zhaokuangyin') {
+      // 赵匡胤：背负盘龙金棍，抱拳亮太祖长拳起手架势
+      weaponMode = 'back';
+      crouch = 10 * snap;
+      torsoLean = 0.08 * snap;
+      punchHand = 'right';
+      weaponExtend = 20 * snap;
+      offArmAngle = -0.45 - 0.35 * snap;
+      frontLegSwing = 0.32 * snap;
+      backLegSwing = -0.24 * snap;
+    } else if (id === 'guanyu') {
+      // 关羽：左手慢捋长须，右手沉稳横提青龙偃月刀，凛然生威
+      torsoLean = -0.05 * snap;
+      weaponAngle = 0.45 - 1.48 * snap;
+      weaponExtend = 18 * snap;
+      offArmAngle = -1.48 + 0.12 * Math.sin(time * 3);
+    } else if (id === 'qinqiong') {
+      // 秦琼：门神威仪，双黄金装锏胸前交击后左右展开
+      crouch = 8 * Math.sin(ep * Math.PI);
+      torsoLean = 0.10 * snap;
+      weaponAngle = -1.35 + 0.95 * snap;
+      offArmAngle = 1.65 - 1.20 * snap;
+      weaponExtend = 22 * snap;
+    } else if (id === 'liguang' || id === 'xuerengui') {
+      // 李广 / 薛仁贵：弯弓试弦，眼神锁定对手
+      weaponMode = 'bow';
+      torsoLean = -0.08 * snap;
+      torsoTwistX = 0.88;
+      weaponAngle = -0.14;
+      weaponExtend = 24 * snap;
+      offArmAngle = -0.12;
+      frontLegSwing = 0.36 * snap;
+      backLegSwing = -0.30 * snap;
+    } else if (id === 'hanxin') {
+      // 韩信：左手高举「汉」字点将令旗，右手持剑斜指
+      holdProp = 'flag';
+      torsoLean = -0.06 * snap;
+      offArmAngle = -1.48 + 0.18 * snap;
+      weaponAngle = -0.82 * snap;
+      weaponExtend = 16 * snap;
+    } else if (id === 'mulan' || id === 'muguiying') {
+      // 花木兰 / 穆桂英：轻灵挽刀花/枪花收势点地
+      torsoLean = 0.10 * snap;
+      crouch = 12 * Math.sin(ep * Math.PI);
+      weaponAngle = -1.8 + 1.2 * snap;
+      weaponSpin = (1 - snap) * Math.PI * 2;
+      weaponExtend = 18 * snap;
+      offArmAngle = 2.1 - 0.8 * snap;
+      frontLegSwing = 0.28 * snap;
+    } else if (id === 'xiangyu' || id === 'lvbu' || id === 'licunxiao') {
+      // 项羽 / 吕布 / 李存孝：霸气单手振戟/槊震地，傲视敌阵
+      crouch = 12 * Math.sin(ep * Math.PI);
+      torsoLean = -0.10 * snap;
+      weaponAngle = -1.72 + 0.55 * snap;
+      weaponExtend = 22 * snap;
+      offArmAngle = 2.4 - 0.6 * snap;
+    } else if (id === 'baiqi' || id === 'qijiguang') {
+      // 白起 / 戚继光：收刃蓄势居合起手，冷峻杀气
+      crouch = 14 * snap;
+      torsoLean = 0.16 * snap;
+      weaponAngle = 0.78 - 0.22 * snap;
+      weaponExtend = 10 * snap;
+      offArmAngle = 0.95;
+    } else {
+      // 岳飞 / 霍去病 / 杨再兴 / 常遇春：沉腰抖枪亮尖，蓄势破阵
+      crouch = 10 * snap;
+      torsoLean = 0.12 * snap;
+      weaponAngle = -1.15 + 0.85 * snap;
+      weaponExtend = 28 * snap;
+      offArmAngle = 1.45 - 0.5 * snap;
+      frontLegSwing = 0.34 * snap;
+      backLegSwing = -0.26 * snap;
     }
   } else if (f.state === 'victory') {
     // 12-General Signature Victory Poses!
@@ -6529,10 +6774,17 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
   ctx.restore();
 }
 
+export function getSkinnedHeroArt(general) {
+  if (!general || general.isSoldier) return null;
+  const skinIdx = general.skinIdx || (general.palette && general.palette._skinIdx) || 0;
+  return _getSkinnedHeroArt(general.id, general.palette, skinIdx);
+}
+
 // Shared ink-wash / retro 16-bit pixel portrait used on Select screen, HUD avatars, and Ultimate cut-ins
 export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = false) {
   const pal = general.palette || {};
-  const artImg = general && !general.isSoldier ? getHeroArtImage(general.id) : null;
+  const skinIdx = general.skinIdx || (pal && pal._skinIdx) || 0;
+  const artImg = general && !general.isSoldier ? _getSkinnedHeroArt(general.id, pal, skinIdx) : null;
   if (artImg) {
     const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
     const iw = artImg.naturalWidth || artImg.width || 336;
@@ -6548,11 +6800,12 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
     if (facing < 0) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(artImg, sx, sy, cropSz, cropSz, -radius, -radius, radius * 2, radius * 2);
-    // 高阶已解锁皮肤叠加细腻金属边缘辉光
-    if (general.skinIdx >= 1) {
-      const rim = ctx.createRadialGradient(0, 0, radius * 0.55, 0, 0, radius);
+    // 高阶已解锁皮肤叠加细腻金属边缘辉光与主题色光环
+    if (skinIdx >= 1) {
+      const glowHex = pal.glow || (skinIdx >= 3 ? '#E084FF' : '#E8BE60');
+      const rim = ctx.createRadialGradient(0, 0, radius * 0.52, 0, 0, radius);
       rim.addColorStop(0, 'rgba(0,0,0,0)');
-      rim.addColorStop(1, general.skinIdx >= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0.32)');
+      rim.addColorStop(1, skinIdx >= 3 ? 'rgba(224, 132, 255, 0.48)' : `${glowHex}55`);
       ctx.fillStyle = rim;
       ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
     }
@@ -6560,14 +6813,14 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
     return;
   }
 
-  // 无原画兜底（第3排6将等）：暗金玄墨烟云厚涂写实肖像，色温、光影与前12位国潮原画完全统一！
+  // 无原画兜底（小兵等）：暗金玄墨烟云厚涂写实肖像
   const dp = _toDarkGoldPalette(pal);
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
 
-  // 深玄墨 + 暗古铜暖烟云背景（彻底告别刺眼亮白/荧光圆球！）
+  // 深玄墨 + 暗古铜暖烟云背景
   const bg = ctx.createRadialGradient(cx + radius * 0.18 * facing, cy - radius * 0.28, radius * 0.06, cx, cy, radius * 1.15);
   bg.addColorStop(0, _mixHex(dp.primary || '#3A281A', '#563B20', 0.48));
   bg.addColorStop(0.52, '#1E1510');
@@ -6628,7 +6881,7 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
   ctx.restore();
   ctx.restore();
 
-  // 顶部与边缘油画级暗角压边 + 暖金轮廓辉光（视觉完全贴合12张写实原画！）
+  // 顶部与边缘油画级暗角压边 + 暖金轮廓辉光
   const vig = ctx.createRadialGradient(cx + radius * 0.1 * facing, cy - radius * 0.1, radius * 0.42, cx, cy, radius * 1.04);
   vig.addColorStop(0, 'rgba(255, 228, 168, 0.06)');
   vig.addColorStop(0.62, 'rgba(0, 0, 0, 0)');
@@ -6636,10 +6889,10 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
   ctx.fillStyle = vig;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  if (general.skinIdx >= 1) {
+  if (skinIdx >= 1) {
     const rim = ctx.createRadialGradient(cx, cy, radius * 0.58, cx, cy, radius);
     rim.addColorStop(0, 'rgba(0,0,0,0)');
-    rim.addColorStop(1, general.skinIdx >= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0.34)');
+    rim.addColorStop(1, skinIdx >= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0.34)');
     ctx.fillStyle = rim;
     ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
   }
@@ -6649,11 +6902,12 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
 // High-Detail Dynamic Ancient Chinese Scroll Portrait for Select & Royal Armory
 export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
-  const rawPal = general.palette;
-  const isUltimate = !!(general.isUltimate || general.skinIdx === 3);
+  const rawPal = general.palette || {};
+  const skinIdx = general.skinIdx || rawPal._skinIdx || 0;
+  const isUltimate = !!(general.isUltimate || skinIdx === 3);
 
-  // 优先渲染精品国潮水墨重彩写实名将原画（彻底告别几何拼接感！）
-  const artImg = !backView ? getHeroArtImage(id) : null;
+  // 优先渲染带护脸精准皮肤换装的精品国潮水墨重彩写实名将原画（与实战皮肤配色、背饰、神环 100% 统一！）
+  const artImg = !backView ? _getSkinnedHeroArt(id, rawPal, skinIdx) : null;
   if (artImg) {
     const breathY = Math.sin(time * 2.1) * 2.4;
     const breathScale = 1 + Math.sin(time * 1.8) * 0.008;
@@ -6664,10 +6918,14 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     ctx.scale(facing, 1);
 
     if (isUltimate) {
-      drawUltimateAura(ctx, rawPal, time, scale * 1.12, 0, 0);
+      drawUltimateAura(ctx, rawPal, time, scale * 1.16, 0, -4 * scale);
+    }
+    // 皮肤专属动态背饰（青龙/五爪金龙/赤焰神翼/紫雷魔翼/大帅旗/敦煌彩帛/六剑法阵/八卦轮）与实战 100% 一致！
+    if (skinIdx >= 1) {
+      drawSkinBackOrnament(ctx, id, rawPal, time, scale * 1.25, 0, -8 * scale);
     }
 
-    // 居中高清原画（微调垂直居中让面部、冠冕与标志神兵完整呈现）
+    // 居中高清皮肤换装原画（面部真实写实，铠甲战袍按皮肤真容重彩绘制）
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(artImg, -drawW * 0.5, -drawH * 0.52, drawW, drawH);
 
@@ -6678,17 +6936,31 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
     ctx.fillStyle = fadeBot;
     ctx.fillRect(-drawW * 0.52, drawH * 0.14, drawW * 1.04, drawH * 0.36);
 
-    // 高阶已解锁皮肤叠加微光粒子氛围
-    if (general.skinIdx >= 1) {
+    // 高阶皮肤同步渲染专属金属氛围光与浮动神纹微尘
+    if (skinIdx >= 1) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const glow = rawPal.glow || '#FFE084';
-      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.1, 0, 0, drawW * 0.62);
+      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.14, 0, 0, drawW * 0.64);
       sg.addColorStop(0, 'rgba(0,0,0,0)');
-      sg.addColorStop(0.75, `${glow}1E`);
-      sg.addColorStop(1, `${glow}44`);
+      sg.addColorStop(0.72, `${glow}24`);
+      sg.addColorStop(1, `${glow}52`);
       ctx.fillStyle = sg;
       ctx.fillRect(-drawW * 0.5, -drawH * 0.52, drawW, drawH);
+      // 2/3阶高阶皮肤在肩甲与头冠处点缀柔和流光星芒
+      if (skinIdx >= 2) {
+        const sparkCount = isUltimate ? 8 : 4;
+        for (let k = 0; k < sparkCount; k++) {
+          const ang = time * 1.3 + k * (Math.PI * 2 / sparkCount);
+          const sx = Math.cos(ang) * drawW * 0.36;
+          const sy = -drawH * 0.12 + Math.sin(ang * 1.4) * drawH * 0.28;
+          ctx.fillStyle = k % 2 === 0 ? '#FFF6CE' : glow;
+          ctx.globalAlpha = 0.45 + 0.45 * Math.abs(Math.sin(time * 3 + k));
+          ctx.beginPath();
+          ctx.arc(sx, sy, (isUltimate ? 2.6 : 1.9) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -7283,8 +7555,9 @@ export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 
     ctx.stroke();
   }
 
-  // Ultra-detailed enlarged head + shoulders close-up (优先渲染精品国潮写实原画面部特写!)
-  const closeArt = !general.isSoldier ? getHeroArtImage(general.id) : null;
+  // Ultra-detailed enlarged head + shoulders close-up (同步展示真实穿戴的皮肤换装原画!)
+  const closeSkinIdx = general.skinIdx || (pal && pal._skinIdx) || 0;
+  const closeArt = !general.isSoldier ? _getSkinnedHeroArt(general.id, pal, closeSkinIdx) : null;
   if (closeArt) {
     const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
     const iw = closeArt.naturalWidth || closeArt.width || 336;

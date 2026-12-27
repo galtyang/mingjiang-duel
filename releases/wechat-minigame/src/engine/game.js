@@ -20,12 +20,9 @@ export class DuelGame {
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
 
-    const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)] || GENERALS[0];
-    const p2Pool = GENERALS.filter((g) => g.id !== randP1.id);
-    const randP2 = p2Pool[Math.floor(Math.random() * p2Pool.length)] || GENERALS[1];
     const randStage = STAGES[Math.floor(Math.random() * STAGES.length)] || STAGES[0];
-    this.p1Id = randP1.id;
-    this.p2Id = randP2.id;
+    this.p1Id = 'guanyu';
+    this.p2Id = 'qinqiong';
     this.stageId = randStage.id;
     this.p1Random = true;
     this.p2Random = true;
@@ -749,6 +746,13 @@ export class DuelGame {
     this.matchWinner = null;
     this.paused = false;
     this.victoryTier = null;
+    this.koSlowmo = 0;
+    this.koFlash = null;
+    this.matchStats = [
+      { maxCombo: 0, blocks: 0, parries: 0, guardBreaks: 0, synergyHits: 0, totalDamage: 0 },
+      { maxCombo: 0, blocks: 0, parries: 0, guardBreaks: 0, synergyHits: 0, totalDamage: 0 },
+    ];
+    this.matchReport = null;
     this.screen = 'battle';
     this._startRound();
   }
@@ -768,8 +772,8 @@ export class DuelGame {
     this.cineCam = null;
     this.entranceAct = 'done';
     this.phase = 'intro';
-    this.phaseTimer = 0.78;
-    this.bannerText = '开战!';
+    this.phaseTimer = 0.72;
+    this.bannerText = '决胜负！';
     this.bannerSub = `${this.fighters[0].data.name}  对决  ${this.fighters[1].data.name}`;
     this.bannerColor = '#D93B2B';
     this.sfx.drumStart();
@@ -784,8 +788,8 @@ export class DuelGame {
     const isEntrance = this.round === 1;
     const p1Start = this.isPortraitMode ? 485 : 360;
     const p2Start = this.isPortraitMode ? 795 : 920;
-    resetFighterForRound(this.fighters[0], isEntrance ? 140 : p1Start, 1);
-    resetFighterForRound(this.fighters[1], isEntrance ? 1140 : p2Start, -1);
+    resetFighterForRound(this.fighters[0], isEntrance ? (this.isPortraitMode ? 410 : 180) : p1Start, 1);
+    resetFighterForRound(this.fighters[1], isEntrance ? (this.isPortraitMode ? 870 : 1100) : p2Start, -1);
     const startWeather = this.weatherId === 'auto' ? getStageDefaultWeather(this.stage) : this.weatherId;
     this.weather = startWeather;
     this.weatherShiftTimer = 15 + Math.random() * 7;
@@ -805,6 +809,8 @@ export class DuelGame {
     this.ultDomain = null;
     this.blockPrompt = null;
     this.clashFlash = null;
+    this.koSlowmo = 0;
+    this.koFlash = null;
     this.zoom = 1;
     this.zoomTarget = 1;
     this.zoomTime = 0;
@@ -818,15 +824,16 @@ export class DuelGame {
     if (isEntrance) {
       this.phase = 'entrance';
       this.introElapsed = 0;
-      // 5-Act Live-World Cinematic Entrance (11.50s deliberate pacing):
-      // establishing(0~2.10) -> spectators(2.10~4.40) -> faceoff P1(4.40~6.20) & P2(6.20~8.00)
-      // -> vsSplash(8.00~9.40) -> banter(9.40~11.50)
+      // 侍魂2 风格剑戟映画入场（5.85s 一镜到底、绝无PPT硬切）：
+      // 0.00~1.30 宽银幕古战场立景 + 竖排毛笔战场名
+      // 1.30~2.90 双雄踏阵 + 18将专属亮兵起手式 + 拔刃十字寒芒
+      // 2.90~4.10 墨锋斜切双雄眼神杀气对峙特写
+      // 4.10~5.85 双雄收势喝阵 -> 「第一局 · 决胜负！」
       this.entranceAct = 'establishing';
-      this.phaseTimer = 11.50;
+      this.phaseTimer = 5.85;
       this.introDialogue = getIntroDialogue(this.fighters[0].id, this.fighters[1].id);
       this.fighters[0].state = 'idle';
       this.fighters[1].state = 'idle';
-      // Keep bannerText empty during entrance so establishing shot & banter are unobstructed
       this.bannerText = '';
       if (this.mode === 'tower') {
         const boss = this.getDailyGeneral(this.p1Id);
@@ -840,14 +847,14 @@ export class DuelGame {
           this.introDialogue = [this.introDialogue[0], gp.quote];
         }
       } else {
-        this.bannerSub = `${this.fighters[0].data.name}  VS  ${this.fighters[1].data.name}`;
+        this.bannerSub = `${this.fighters[0].data.name}  对决  ${this.fighters[1].data.name}`;
       }
     } else {
       this.phase = 'intro';
-      this.phaseTimer = 1.65;
+      this.phaseTimer = 1.45;
       this.entranceAct = 'done';
       this.introDialogue = null;
-      this.bannerText = `第 ${this.round === 1 ? '一' : this.round === 2 ? '二' : '三'} 回合`;
+      this.bannerText = `第${this.round === 1 ? '一' : this.round === 2 ? '二' : '三'}局`;
       this.bannerSub = '严阵以待';
     }
     this.bannerColor = '#D4A544';
@@ -1043,7 +1050,13 @@ export class DuelGame {
     // Check Guard / Perfect Parry -> bypassed if breakGuard or Ult Synergy!
     const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit;
     const isBlocking = defender.state === 'block' && !effectiveBreakGuard;
+    const defStat = this.matchStats && this.matchStats[defender.slot];
+    const atkStat = this.matchStats && this.matchStats[attacker.slot];
     if (isBlocking && defender.parryWindow > 0) {
+      if (defStat) {
+        defStat.blocks += 1;
+        defStat.parries += 1;
+      }
       this.sfx.parry();
       this.hitstop = Math.max(this.hitstop, 0.11);
       this.shake(8, 0.18);
@@ -1075,6 +1088,7 @@ export class DuelGame {
     const totalMod = defMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod;
 
     if (isBlocking) {
+      if (defStat) defStat.blocks += 1;
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
       defender.hp = Math.max(1, defender.hp - reduced);
       defender.rage = Math.min(defender.maxRage, defender.rage + 10);
@@ -1096,6 +1110,12 @@ export class DuelGame {
     defender.flashTimer = 0.14;
     attacker.comboCounter += 1;
     attacker.comboDecay = 2.2;
+    if (atkStat) {
+      atkStat.totalDamage += dmg;
+      if (attacker.comboCounter > atkStat.maxCombo) atkStat.maxCombo = attacker.comboCounter;
+      if (wasGuardBroken) atkStat.guardBreaks += 1;
+      if (ultSyn) atkStat.synergyHits += 1;
+    }
 
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
@@ -1211,18 +1231,66 @@ export class DuelGame {
     }
 
     if (defender.hp <= 0) {
-      this._finishRound(attacker, false);
+      this._finishRound(attacker, false, !!opts.isUlt);
     }
 
     return true;
   }
 
-  _finishRound(winner, byTimeout) {
+  _buildMatchReport(winner, hpPct) {
+    const p1Stat = (this.matchStats && this.matchStats[0]) || { maxCombo: 0, blocks: 0, parries: 0, guardBreaks: 0, synergyHits: 0, totalDamage: 0 };
+    const isP1Win = winner && winner.slot === 0;
+    const elapsed = Math.max(1, this.matchElapsed || 1);
+    const diffBonus = this.mode === 'gauntlet' ? 75 : this.mode === 'tower' ? 60 : (this.difficulty * 22);
+
+    let score = isP1Win ? 510 : 155;
+    if (isP1Win) score += Math.round(hpPct * 165);
+    score += Math.min(145, p1Stat.maxCombo * 19);
+    score += Math.min(135, p1Stat.blocks * 11 + p1Stat.parries * 30);
+    score += Math.min(85, p1Stat.guardBreaks * 16 + p1Stat.synergyHits * 20 + (isP1Win && elapsed <= 35 ? 25 : 0));
+    score += isP1Win ? diffBonus : Math.round(diffBonus * 0.35);
+    score = Math.max(80, Math.min(998, Math.round(score)));
+
+    // 映射真实有层次感的全服超越百分比（15.2% ~ 99.6%）
+    let beatPct;
+    if (score >= 860) beatPct = 95.0 + Math.min(4.6, ((score - 860) / 138) * 4.6);
+    else if (score >= 730) beatPct = 82.0 + ((score - 730) / 130) * 12.9;
+    else if (score >= 600) beatPct = 66.0 + ((score - 600) / 130) * 15.9;
+    else if (score >= 420) beatPct = 42.0 + ((score - 420) / 180) * 23.9;
+    else beatPct = 15.2 + Math.max(0, (score - 80) / 340) * 26.5;
+    beatPct = +Math.max(12.4, Math.min(99.6, beatPct)).toFixed(1);
+
+    // 纯正古中国风战绩段位篆印（告别英文 SSS/A/B！）
+    const rank = score >= 860
+      ? { title: '无双', seal: '尊', color: '#FFE478', desc: '冠绝群雄 · 威震九州' }
+      : score >= 730
+        ? { title: '绝世', seal: '雄', color: '#FF9448', desc: '运筹如神 · 势不可挡' }
+        : score >= 600
+          ? { title: '骁勇', seal: '骁', color: '#7CE8D8', desc: '攻守兼备 · 名将风采' }
+          : score >= 420
+            ? { title: '精锐', seal: '锐', color: '#C8DCFF', desc: '沉稳应战 · 锋芒初露' }
+            : { title: '历战', seal: '勇', color: '#D4BEA0', desc: '百战磨砺 · 再接再厉' };
+
+    return {
+      maxCombo: p1Stat.maxCombo,
+      blocks: p1Stat.blocks,
+      parries: p1Stat.parries,
+      guardBreaks: p1Stat.guardBreaks,
+      synergyHits: p1Stat.synergyHits,
+      hpPct: Math.max(0, Math.round(hpPct * 100)),
+      elapsed,
+      score,
+      beatPct,
+      rank,
+    };
+  }
+
+  _finishRound(winner, byTimeout, byUlt = false) {
     if (this.phase !== 'fighting') return;
     const loser = winner === this.fighters[0] ? this.fighters[1] : this.fighters[0];
     winner.wins += 1;
     this.phase = 'roundEnd';
-    this.phaseTimer = 2.15;
+    this.phaseTimer = 2.45;
     winner.state = 'victory';
     winner.stateTime = 0;
     if (loser.state !== 'knockdown') {
@@ -1230,13 +1298,35 @@ export class DuelGame {
       loser.stateTime = 0;
     }
 
-    this.bannerText = byTimeout ? '时辰已到' : '胜负已分';
-    this.bannerSub = `${winner.data.name} 胜`;
+    const hpPct = winner.maxHp > 0 ? winner.hp / winner.maxHp : 0;
+    const koTitle = byTimeout
+      ? '鸣金收兵'
+      : byUlt
+        ? '绝杀破阵！'
+        : hpPct < 0.15
+          ? '绝境破阵！'
+          : '破 阵！';
+    const koSub = byTimeout ? `${winner.data.name} 占先胜出` : `${winner.data.name} 一击定乾坤`;
+
+    // 拳皇98 风格慢动作烈闪 + 古风「破阵！」巨字终结爆发
+    this.koSlowmo = byTimeout ? 0.35 : 0.78;
+    this.koFlash = {
+      timer: byTimeout ? 0.85 : 1.15,
+      maxTimer: byTimeout ? 0.85 : 1.15,
+      isUlt: !!byUlt,
+      title: koTitle,
+      sub: koSub,
+      seal: byTimeout ? '止' : byUlt ? '绝' : '破',
+      color: winner.slot === 0 ? '#FFE278' : '#FF7862',
+    };
+    this.bannerText = '';
+    this.bannerSub = koSub;
     this.bannerColor = winner.slot === 0 ? '#D4A544' : '#C9443C';
     this.sfx.koGong();
-    this.shake(12, 0.35);
-    this.flashAlpha = 0.32;
-    this.hitstop = 0.18;
+    this.shake(byUlt ? 18 : 13, 0.42);
+    this.flashAlpha = byUlt ? 0.56 : 0.38;
+    this.hitstop = byTimeout ? 0.08 : 0.14;
+    this.zoomPulse(byUlt ? 1.14 : 1.09, 0.65, loser.x, loser.y - 80);
     vibrate('heavy');
 
     const roundsNeeded = this.mode === 'tower'
@@ -1248,11 +1338,12 @@ export class DuelGame {
     this.roundEndElapsed = 0;
     if (winner.wins >= roundsNeeded) {
       this.matchWinner = winner;
+      this.matchReport = this._buildMatchReport(winner, hpPct);
       const p1HomeX = this.isPortraitMode ? 540 : 390;
       const p2HomeX = this.isPortraitMode ? 740 : 890;
       this.roundEndReturn = {
         active: true,
-        delay: 0.22,
+        delay: 0.92,
         duration: 0.48,
         captured: false,
         p1StartX: this.fighters[0].x,
@@ -1261,14 +1352,13 @@ export class DuelGame {
         p2TargetX: p2HomeX,
         done: false,
       };
-      const hpPct = winner.maxHp > 0 ? winner.hp / winner.maxHp : 0;
       const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
       const endDialogue = getEndDialogue(tierId, winner.id, loser.id);
       if (tierId === 'crush') {
         this.victoryTier = {
           id: 'crush',
-          label: '碾压大胜',
-          seal: '压',
+          label: '威震三军',
+          seal: '威',
           color: '#FFE178',
           hpPct,
           respectQuote: endDialogue[0],
@@ -1276,14 +1366,12 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.bannerText = '碾压大胜';
-        this.bannerSub = `${winner.data.name} 势如破竹 · 气吞山河`;
-        this.phaseTimer = 4.55;
+        this.phaseTimer = 4.65;
       } else if (tierId === 'narrow') {
         const respectQuote = endDialogue[0] || getNarrowWinQuote(winner.id);
         this.victoryTier = {
           id: 'narrow',
-          label: '险胜',
+          label: '险中求胜',
           seal: '险',
           color: '#7CE8D8',
           hpPct,
@@ -1292,13 +1380,11 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.bannerText = '险 胜';
-        this.bannerSub = `${winner.data.name} 丝血翻盘 · 棋逢对手`;
-        this.phaseTimer = 4.75;
+        this.phaseTimer = 4.85;
       } else {
         this.victoryTier = {
           id: 'win',
-          label: '战胜',
+          label: '凯旋大胜',
           seal: '胜',
           color: '#E0B556',
           hpPct,
@@ -1307,9 +1393,7 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.bannerText = '胜负已分';
-        this.bannerSub = `${winner.data.name} 战胜强敌`;
-        this.phaseTimer = 4.55;
+        this.phaseTimer = 4.65;
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.stats.matches += 1;
@@ -1440,6 +1524,10 @@ export class DuelGame {
       this.clashFlash.timer -= dt;
       if (this.clashFlash.timer <= 0) this.clashFlash = null;
     }
+    if (this.koFlash) {
+      this.koFlash.timer -= dt;
+      if (this.koFlash.timer <= 0) this.koFlash = null;
+    }
 
     this.stageImpact = Math.max(0, this.stageImpact - dt * 1.15);
     this.crowdExcite[0] = Math.max(0.15, this.crowdExcite[0] - dt * 0.45);
@@ -1460,105 +1548,88 @@ export class DuelGame {
 
       const p1Spot = this.isPortraitMode ? 495 : 360;
       const p2Spot = this.isPortraitMode ? 785 : 920;
-      const p1Far = this.isPortraitMode ? 455 : 160;
-      const p2Far = this.isPortraitMode ? 825 : 1120;
+      const p1Far = this.isPortraitMode ? 410 : 180;
+      const p2Far = this.isPortraitMode ? 870 : 1100;
 
-      if (el < 2.10) {
-        // Act 1: Stage establishing architectural close-up
+      if (el < 1.30) {
+        // 第1段（0.00~1.30s）：侍魂2 宽银幕古战场静谧风声全景 + 镜头缓慢微推
         this.entranceAct = 'establishing';
-        this.cineCam = null;
+        const p = el / 1.30;
+        this.cineCam = {
+          zoom: 1.0 + p * (this.isPortraitMode ? 0.06 : 0.10),
+          x: 640,
+          y: 416,
+        };
         p1.x = p1Far; p2.x = p2Far;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
-        p1.animPhase += dt * 2.5; p2.animPhase += dt * 2.5;
-      } else if (el < 4.40) {
-        // Act 2: Live-arena camera zoomed onto sidelines, panning smoothly from left crowd/civilians to right!
-        this.entranceAct = 'spectators';
-        const prog = Math.min(1, (el - 2.10) / 2.30);
-        const panEase = prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2;
-        this.cineCam = {
-          zoom: this.isPortraitMode ? 1.18 : 1.78,
-          x: (this.isPortraitMode ? 520 : 235) + ((this.isPortraitMode ? 760 : 1045) - (this.isPortraitMode ? 520 : 235)) * panEase,
-          y: 422,
-        };
-        this.crowdExcite = [0.95, 0.95];
-        p1.x = p1Far; p2.x = p2Far;
+        p1.animPhase += dt * 2.6; p2.animPhase += dt * 2.6;
+        this.crowdExcite = [0.75, 0.75];
+      } else if (el < 2.90) {
+        // 第2段（1.30~2.90s）：双雄大步踏阵 -> 齐亮专属历史兵刃起手式 + 拔刃十字寒芒！
+        const p = (el - 1.30) / 1.60;
+        const walkP = Math.min(1, p / 0.36);
+        const easeW = 1 - Math.pow(1 - walkP, 3);
+        p1.x = p1Far + (p1Spot - p1Far) * easeW;
+        p2.x = p2Far - (p2Far - p2Spot) * easeW;
         p1.facing = 1; p2.facing = -1;
-        p1.state = 'idle'; p2.state = 'idle';
-        p1.animPhase += dt * 3; p2.animPhase += dt * 3;
-      } else if (el < 6.20) {
-        // Act 3a: Live-arena close-up tracking P1 striding into the real battlefield + P1 HD face close-up!
-        this.entranceAct = 'faceoff';
-        const p = Math.min(1, (el - 4.40) / 0.95);
-        const ease = 1 - Math.pow(1 - p, 3);
-        p1.x = p1Far + (p1Spot - p1Far) * ease;
-        p1.facing = 1;
-        if (p < 1) {
-          p1.state = 'walk';
-          p1.animPhase += dt * 10;
-          if (Math.random() < 0.35) this.spawnDust(p1.x, WORLD.groundY, 1, -1);
+        if (walkP < 1) {
+          this.entranceAct = 'stride';
+          p1.state = 'walk'; p2.state = 'walk';
+          p1.animPhase += dt * 11; p2.animPhase += dt * 11;
+          if (Math.random() < 0.35) {
+            this.spawnDust(p1.x, WORLD.groundY, 1, -1);
+            this.spawnDust(p2.x, WORLD.groundY, 1, 1);
+          }
         } else {
-          p1.state = 'idle';
-          p1.animPhase += dt * 4.0;
+          if (this.entranceAct !== 'pose') {
+            this.entranceAct = 'pose';
+            p1.state = 'entrancePose'; p1.stateTime = 0;
+            p2.state = 'entrancePose'; p2.stateTime = 0;
+            this.sfx.parry(); // 清冽金属拔刃出鞘声！
+            this.stageImpact = 0.45;
+          } else {
+            p1.state = 'entrancePose'; p1.stateTime += dt;
+            p2.state = 'entrancePose'; p2.stateTime += dt;
+          }
+          p1.animPhase += dt * 3.8; p2.animPhase += dt * 3.8;
         }
-        p2.x = p2Far; p2.facing = -1; p2.state = 'idle';
-        this.cineCam = {
-          zoom: this.isPortraitMode ? 1.48 : 2.02,
-          x: p1.x + (this.isPortraitMode ? 50 : 115),
-          y: 420,
-        };
-      } else if (el < 8.00) {
-        // Act 3b: Live-arena close-up tracking P2 striding into the real battlefield + P2 HD face close-up!
-        this.entranceAct = 'faceoff';
-        const p = Math.min(1, (el - 6.20) / 0.95);
-        const ease = 1 - Math.pow(1 - p, 3);
-        p1.x = p1Spot; p1.facing = 1; p1.state = 'idle'; p1.animPhase += dt * 3.4;
-        p2.x = p2Far - (p2Far - p2Spot) * ease;
-        p2.facing = -1;
-        if (p < 1) {
-          p2.state = 'walk';
-          p2.animPhase += dt * 10;
-          if (Math.random() < 0.35) this.spawnDust(p2.x, WORLD.groundY, 1, 1);
-        } else {
-          p2.state = 'idle';
-          p2.animPhase += dt * 4.0;
-        }
-        this.cineCam = {
-          zoom: this.isPortraitMode ? 1.48 : 2.02,
-          x: p2.x - (this.isPortraitMode ? 50 : 115),
-          y: 420,
-        };
-      } else if (el < 9.40) {
-        // Act 4: Pull back to live arena facing stance with giant zoomed "WHO VS WHO" slam over real battlefield!
-        if (this.entranceAct !== 'vsSplash') {
-          this.entranceAct = 'vsSplash';
-          this.shake(10, 0.25);
+        const zoomIn = (this.isPortraitMode ? 1.06 : 1.10) + Math.min(1, p * 1.4) * (this.isPortraitMode ? 0.10 : 0.16);
+        this.cineCam = { zoom: zoomIn, x: 640, y: 416 };
+      } else if (el < 4.10) {
+        // 第3段（2.90~4.10s）：侍魂2 标志性墨锋斜切双雄眼神杀气特写对峙！
+        if (this.entranceAct !== 'eyeClash') {
+          this.entranceAct = 'eyeClash';
+          this.shake(9, 0.22);
           this.sfx.drumStart();
           this.crowdExcite = [1.0, 1.0];
         }
         p1.x = p1Spot; p2.x = p2Spot;
         p1.facing = 1; p2.facing = -1;
-        p1.state = 'idle'; p2.state = 'idle';
-        p1.animPhase += dt * 3.6; p2.animPhase += dt * 3.6;
-        this.cineCam = { zoom: this.isPortraitMode ? 1.02 : 1.12, x: 640, y: 418 };
+        p1.state = 'entrancePose'; p1.stateTime += dt * 0.4;
+        p2.state = 'entrancePose'; p2.stateTime += dt * 0.4;
+        this.cineCam = { zoom: this.isPortraitMode ? 1.12 : 1.20, x: 640, y: 416 };
       } else {
-        // Act 5: Full 1.0x live arena with clear pre-battle banter!
+        // 第4段（4.10~5.85s）：刀光收归真实战场，丝滑拉回1.0x，双雄嘴边短促喝阵
         this.entranceAct = 'banter';
-        this.cineCam = null;
+        const bp = Math.min(1, (el - 4.10) / 0.45);
+        const pull = 1 - Math.pow(1 - bp, 3);
+        const z0 = this.isPortraitMode ? 1.10 : 1.16;
+        this.cineCam = bp < 1 ? { zoom: z0 - (z0 - 1.0) * pull, x: 640, y: 416 } : null;
         p1.x = p1Spot; p2.x = p2Spot;
         p1.facing = 1; p2.facing = -1;
         p1.state = 'idle'; p2.state = 'idle';
-        p1.animPhase += dt * 3.4; p2.animPhase += dt * 3.4;
+        p1.animPhase += dt * 3.5; p2.animPhase += dt * 3.5;
       }
 
       if (this.phaseTimer <= 0) {
         this.entranceAct = 'done';
         this.cineCam = null;
         this.phase = 'intro';
-        this.phaseTimer = 0.78;
-        this.bannerText = '开战!';
+        this.phaseTimer = 1.18;
+        this.bannerText = '第一局';
         this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
-        this.bannerColor = '#D93B2B';
+        this.bannerColor = '#E5BE6E';
         this.sfx.drumStart();
       }
       this._updateParticles(dt);
@@ -1567,10 +1638,11 @@ export class DuelGame {
 
     if (this.phase === 'intro') {
       this.phaseTimer -= dt;
-      if (this.phaseTimer <= 0.65 && this.bannerText !== '开战!') {
-        this.bannerText = '开战!';
+      if (this.phaseTimer <= 0.62 && this.bannerText !== '决胜负！') {
+        this.bannerText = '决胜负！';
         this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
         this.bannerColor = '#D93B2B';
+        this.sfx.drumStart();
       }
       if (this.phaseTimer <= 0) {
         this.phase = 'fighting';
@@ -1602,9 +1674,8 @@ export class DuelGame {
     } else if (this.phase === 'roundEnd') {
       this.roundEndElapsed = (this.roundEndElapsed || 0) + dt;
       this.phaseTimer -= dt;
-      // Clear center KO banner right as fighters finish returning to their corners (0.68s)
-      if (this.matchWinner && this.victoryTier && this.roundEndElapsed >= 0.68 && this.bannerText) {
-        this.bannerText = '';
+      if (this.koSlowmo > 0) {
+        this.koSlowmo = Math.max(0, this.koSlowmo - dt);
       }
       if (this.phaseTimer <= 0) {
         if (this.matchWinner) {
@@ -1618,8 +1689,10 @@ export class DuelGame {
       }
     }
 
-    updateFighter(p1, p2, dt, this);
-    updateFighter(p2, p1, dt, this);
+    // 拳皇98 风格 KO 终结慢动作物理缩放（慢放看清绝杀击飞瞬间，随即恢复常速归位发言！）
+    const fighterDt = (this.phase === 'roundEnd' && this.koSlowmo > 0) ? dt * 0.24 : dt;
+    updateFighter(p1, p2, fighterDt, this);
+    updateFighter(p2, p1, fighterDt, this);
 
     // 整局结束「收兵归位动画」：玩家控制角色回到左边，电脑/P2回到右边（双人对战双方同步平滑归位！）
     if (this.phase === 'roundEnd' && this.roundEndReturn && this.roundEndReturn.active) {

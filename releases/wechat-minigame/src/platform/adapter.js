@@ -26,6 +26,29 @@ export function createOffscreenCanvas(w, h) {
   return c;
 }
 
+let _safeProbeEl = null;
+function _ensureSafeProbe() {
+  if (isWeChat || typeof document === 'undefined' || !document.body) return null;
+  if (_safeProbeEl && _safeProbeEl.isConnected) return _safeProbeEl;
+  const el = document.createElement('div');
+  el.style.cssText = [
+    'position:fixed',
+    'left:0',
+    'top:0',
+    'width:0',
+    'height:0',
+    'visibility:hidden',
+    'pointer-events:none',
+    'padding-top:env(safe-area-inset-top, 0px)',
+    'padding-right:env(safe-area-inset-right, 0px)',
+    'padding-bottom:env(safe-area-inset-bottom, 0px)',
+    'padding-left:env(safe-area-inset-left, 0px)',
+  ].join(';');
+  document.body.appendChild(el);
+  _safeProbeEl = el;
+  return el;
+}
+
 export function getViewport() {
   if (isWeChat) {
     const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
@@ -35,9 +58,18 @@ export function getViewport() {
       dpr: Math.min(info.pixelRatio || 2, 2.5),
     };
   }
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+  const rawW = (vv && vv.width > 0) ? vv.width : (window.innerWidth || (docEl && docEl.clientWidth) || 390);
+  const innerH = window.innerHeight || 0;
+  const clientH = (docEl && docEl.clientHeight) || 0;
+  const vvH = (vv && vv.height > 0) ? vv.height : 0;
+  // 取最小有效可视高度，彻底避免微信/Safari 底部工具栏把最底端按键压出屏幕
+  const candidates = [vvH, innerH, clientH].filter((v) => v > 120);
+  const rawH = candidates.length > 0 ? Math.min(...candidates) : 760;
   return {
-    width: window.innerWidth,
-    height: window.innerHeight,
+    width: Math.round(rawW),
+    height: Math.round(rawH),
     dpr: Math.min(window.devicePixelRatio || 1, 2.5),
   };
 }
@@ -90,6 +122,18 @@ export function getSafeAreaInsets() {
       };
     }
   }
+  try {
+    const el = _ensureSafeProbe();
+    if (el && typeof window !== 'undefined' && window.getComputedStyle) {
+      const cs = window.getComputedStyle(el);
+      return {
+        top: Math.max(0, parseFloat(cs.paddingTop) || 0),
+        right: Math.max(0, parseFloat(cs.paddingRight) || 0),
+        bottom: Math.max(0, parseFloat(cs.paddingBottom) || 0),
+        left: Math.max(0, parseFloat(cs.paddingLeft) || 0),
+      };
+    }
+  } catch (_) {}
   return { left: 0, right: 0, top: 0, bottom: 0 };
 }
 
@@ -100,8 +144,22 @@ export function bindResize(cb) {
     }
     return () => {};
   }
+  const onOrient = () => setTimeout(cb, 80);
   window.addEventListener('resize', cb);
-  return () => window.removeEventListener('resize', cb);
+  window.addEventListener('orientationchange', onOrient);
+  const vv = window.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', cb);
+    vv.addEventListener('scroll', cb);
+  }
+  return () => {
+    window.removeEventListener('resize', cb);
+    window.removeEventListener('orientationchange', onOrient);
+    if (vv && typeof vv.removeEventListener === 'function') {
+      vv.removeEventListener('resize', cb);
+      vv.removeEventListener('scroll', cb);
+    }
+  };
 }
 
 export function bindPointer(canvas, handlers) {
