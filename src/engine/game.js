@@ -985,7 +985,7 @@ export class DuelGame {
 
     const isUltStrike = !!(opts.isUlt || attacker.state === 'ult');
     const ultSyn = isUltStrike ? attacker.ultSynergyType : null;
-    const isSureHit = ultSyn === 'sureHit' || !!opts.sureHit;
+    const isSureHit = ultSyn === 'stunSureHit' || !!opts.sureHit;
 
     // Dash Evasion reward! (Skipped when Ult triggers Sure-Hit synergy, e.g. Xiang Yu stun -> Ult!)
     if (defender.invuln > 0 && !isSureHit) {
@@ -1023,13 +1023,18 @@ export class DuelGame {
       return true;
     }
 
-    // Historical armor defense mitigation + 3-way archetype counter + weather affinity + Ultimate & Synergy boosts
+    // Historical armor defense mitigation + 3-way archetype counter + weather affinity + 6-type Ultimate Synergy boosts
     const defMod = (defender.data.stats.defense ?? 1.0) * (defender.weatherAffinity ? defender.weatherAffinity.defMult : 1.0);
     const atkWeatherMod = attacker.weatherAffinity ? attacker.weatherAffinity.atkMult : 1.0;
     const counter = getCounterRelation(attacker.data, defender.data);
     const ultMod = opts.isUlt ? 1.45 : 1.0;
     const armorBreakBonus = defender.armorBreakTimer > 0 ? 1.15 : 1.0;
-    const synergyMod = ultSyn ? 1.35 : 1.0;
+    const synergyMod = ultSyn === 'bleedBurst' ? 1.38
+      : (ultSyn === 'stunSureHit' || ultSyn === 'armorBreak') ? 1.35
+      : ultSyn === 'windShadow' ? 1.32
+      : ultSyn === 'rageSteal' ? 1.30
+      : ultSyn === 'lifeDrain' ? 1.28
+      : 1.0;
     const totalMod = defMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod;
 
     if (isBlocking) {
@@ -1059,21 +1064,32 @@ export class DuelGame {
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
 
-    // Small Skill -> Ultimate Synergy Link (小技能命中施加破甲/震慑印记，联动大招)
+    // 6-Type Small Skill -> Ultimate Synergy Link (小技能命中触发对应流派印记/增益，联动大招)
     if (!isUltStrike && (attacker.state === 'skill1' || attacker.state === 'skill2' || opts.isSkill)) {
-      const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
-      const isStunHero = stunIds.includes(attacker.id);
+      const syn = attacker.data.synergyType || 'armorBreak';
       attacker.ultLinkTimer = 6.0;
-      if (isStunHero) {
-        if (defender.stunMarkTimer <= 0) {
-          this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 21);
-        }
+      if (syn === 'stunSureHit') {
+        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 20);
         defender.stunMarkTimer = 6.0;
-      } else {
-        if (defender.armorBreakTimer <= 0) {
-          this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技增伤!', '#FF9E64', 21);
-        }
+      } else if (syn === 'armorBreak') {
+        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技破防!', '#FF9E64', 20);
         defender.armorBreakTimer = 6.0;
+      } else if (syn === 'rageSteal') {
+        const stolen = Math.min(defender.rage, 18);
+        defender.rage = Math.max(0, defender.rage - 18);
+        attacker.rage = Math.min(attacker.maxRage, attacker.rage + Math.max(6, Math.round(stolen * 0.6)));
+        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 奇谋夺怒 · 绝技返怒!', '#7CE8FF', 20);
+        defender.rageMarkTimer = 6.0;
+      } else if (syn === 'lifeDrain') {
+        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 武圣血契 · 绝技饮血!', '#7CF096', 20);
+        defender.bloodMarkTimer = 6.0;
+      } else if (syn === 'windShadow') {
+        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 178, '✦ 疾风迅影 · 绝技双斩!', '#D8A6FF', 20);
+        attacker.windTimer = 6.0;
+        attacker.cd.dash = 0;
+      } else if (syn === 'bleedBurst') {
+        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 杀神裂伤 · 绝技引爆!', '#FF6B78', 20);
+        defender.bleedTimer = 6.0;
       }
     }
 

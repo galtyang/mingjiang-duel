@@ -63,8 +63,13 @@ export function createFighter(general, slot, x, facing) {
     comboDecay: 0,
     armorBreakTimer: 0,
     stunMarkTimer: 0,
+    bleedTimer: 0,
+    windTimer: 0,
+    bloodMarkTimer: 0,
+    rageMarkTimer: 0,
     ultLinkTimer: 0,
     ultSynergyType: null,
+    plungeLanded: false,
 
     // Cooldowns
     cd: { dash: 0, s1: 0, s2: 0 },
@@ -168,8 +173,10 @@ export function addSlashArc(f, opts) {
 }
 
 export function startComboAttack(f, step, game) {
-  const raw = f.data.combos[step];
-  const spd = f.data.stats.attackSpeed || 1;
+  const combos = f.data.combos || [];
+  const safeStep = Math.max(0, Math.min(combos.length - 1, step));
+  const raw = combos[safeStep] || combos[0];
+  const spd = (f.data.stats.attackSpeed || 1) * (f.windTimer > 0 ? 1.18 : 1.0);
   // Scale timing by historical weapon speed (faster generals wind up & recover noticeably quicker)
   const move = {
     ...raw,
@@ -180,13 +187,37 @@ export function startComboAttack(f, step, game) {
   f.state = 'attack';
   f.stateTime = 0;
   f.stateDur = move.startup + move.active + move.recovery;
-  f.comboStep = step;
+  f.comboStep = safeStep;
   f.comboQueued = false;
   f.currentMove = move;
   f.moveHitSet.clear();
   f.superArmor = false;
-  f.vx = f.facing * (step === 2 ? 175 : 95);
-  game.sfx.whoosh(step === 2);
+  const isLast = safeStep === combos.length - 1;
+  f.vx = f.facing * (isLast ? 185 : raw.arc === 'thrust' ? 145 : 95);
+  game.sfx.whoosh(isLast);
+}
+
+export function startPlungeAttack(f, game) {
+  f.state = 'plunge';
+  f.stateTime = 0;
+  f.stateDur = 0.85;
+  f.plungeLanded = false;
+  f.moveHitSet.clear();
+  f.comboStep = 0;
+  f.comboWindow = 0;
+  f.vy = Math.max(f.vy, 920);
+  f.vx = f.facing * 145;
+  f.superArmor = false;
+  addSlashArc(f, {
+    radius: 108,
+    startAngle: -0.35,
+    endAngle: 1.55,
+    thickness: 22,
+    life: 0.28,
+    color: f.data.palette.glow,
+    kind: 'arc',
+  });
+  game.sfx.whoosh(true);
 }
 
 export function startHeavyAttack(f, chargeTime, game) {
@@ -477,26 +508,47 @@ export function startSkill(f, slot, opponent, game) {
     f.superArmor = true;
     f.stateDur = 1.54;
     f.vx = 0;
-    const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
-    const isStunHero = stunIds.includes(f.id);
-    const hasSynergy = isStunHero
-      ? (opponent && (opponent.stunMarkTimer > 0 || f.ultLinkTimer > 0))
-      : (opponent && (opponent.armorBreakTimer > 0 || f.ultLinkTimer > 0));
+    const syn = f.data.synergyType || 'armorBreak';
+    const hasSynergy = (
+      (syn === 'stunSureHit' && opponent && (opponent.stunMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'armorBreak' && opponent && (opponent.armorBreakTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'rageSteal' && opponent && (opponent.rageMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'lifeDrain' && opponent && (opponent.bloodMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'windShadow' && (f.windTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'bleedBurst' && opponent && (opponent.bleedTimer > 0 || f.ultLinkTimer > 0))
+    );
     if (hasSynergy) {
-      f.ultSynergyType = isStunHero ? 'sureHit' : 'armorBreak';
+      f.ultSynergyType = syn;
+      f.ultLinkTimer = 0;
       if (opponent) {
         opponent.stunMarkTimer = 0;
         opponent.armorBreakTimer = 0;
+        opponent.rageMarkTimer = 0;
+        opponent.bloodMarkTimer = 0;
       }
-      f.ultLinkTimer = 0;
-      const msg = f.id === 'xiangyu'
-        ? '★ 霸王连携 · 必中天威 +35%!'
-        : f.id === 'muguiying'
-          ? '★ 梨花天门 · 破甲重创 +35%!'
-          : isStunHero
-            ? '★ 震慑连携 · 绝技必中 +35%!'
-            : '★ 破甲连携 · 绝技破防 +35%!';
-      game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 28);
+      if (syn === 'rageSteal') {
+        f.rage = Math.min(f.maxRage, f.rage + 30);
+        game.spawnCallout(f.x, f.y - 195, '★ 兵仙奇谋 · 返怒30+30%伤!', '#7CE8FF', 26);
+      } else if (syn === 'lifeDrain') {
+        const heal = Math.round(f.maxHp * 0.14);
+        f.hp = Math.min(f.maxHp, f.hp + heal);
+        game.spawnCallout(f.x, f.y - 195, `★ 武圣饮血 · 回血+${heal}!`, '#7CF096', 26);
+      } else if (syn === 'windShadow') {
+        game.spawnCallout(f.x, f.y - 195, '★ 飞将疾风 · 瞬影双斩 +32%!', '#D8A6FF', 26);
+      } else if (syn === 'bleedBurst') {
+        if (opponent && opponent.bleedTimer > 0) {
+          const burst = Math.round(opponent.bleedTimer * 26);
+          opponent.hp = Math.max(1, opponent.hp - burst);
+          opponent.bleedTimer = 0;
+        }
+        game.spawnCallout(f.x, f.y - 195, '★ 杀神裂伤 · 引爆裂伤 +38%!', '#FF6B78', 26);
+      } else if (syn === 'stunSureHit') {
+        const msg = f.id === 'xiangyu' ? '★ 霸王连携 · 必中天威 +35%!' : '★ 震慑连携 · 绝技必中 +35%!';
+        game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 26);
+      } else {
+        const msg = f.id === 'muguiying' ? '★ 梨花天门 · 破甲重创 +35%!' : '★ 破甲连携 · 绝技破防 +35%!';
+        game.spawnCallout(f.x, f.y - 195, msg, '#FF9E64', 26);
+      }
     } else {
       f.ultSynergyType = null;
     }
@@ -509,7 +561,7 @@ export function updateFighter(f, opp, dt, game) {
   const inp = f.input;
   f.animPhase += dt * (f.state === 'walk' ? 11 : f.state === 'idle' ? 3.2 : 7);
 
-  // Decay timers
+  // Decay timers & DoT bleed tick
   if (f.invuln > 0) f.invuln = Math.max(0, f.invuln - dt);
   if (f.parryWindow > 0) f.parryWindow = Math.max(0, f.parryWindow - dt);
   if (f.counterReady > 0) f.counterReady = Math.max(0, f.counterReady - dt);
@@ -517,7 +569,16 @@ export function updateFighter(f, opp, dt, game) {
   if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
   if (f.armorBreakTimer > 0) f.armorBreakTimer = Math.max(0, f.armorBreakTimer - dt);
   if (f.stunMarkTimer > 0) f.stunMarkTimer = Math.max(0, f.stunMarkTimer - dt);
+  if (f.windTimer > 0) f.windTimer = Math.max(0, f.windTimer - dt);
+  if (f.bloodMarkTimer > 0) f.bloodMarkTimer = Math.max(0, f.bloodMarkTimer - dt);
+  if (f.rageMarkTimer > 0) f.rageMarkTimer = Math.max(0, f.rageMarkTimer - dt);
   if (f.ultLinkTimer > 0) f.ultLinkTimer = Math.max(0, f.ultLinkTimer - dt);
+  if (f.bleedTimer > 0) {
+    f.bleedTimer = Math.max(0, f.bleedTimer - dt);
+    if (game.phase === 'fighting') {
+      f.hp = Math.max(1, f.hp - 26 * dt);
+    }
+  }
   if (f.cd.dash > 0) f.cd.dash = Math.max(0, f.cd.dash - dt);
   if (f.cd.s1 > 0) f.cd.s1 = Math.max(0, f.cd.s1 - dt);
   if (f.cd.s2 > 0) f.cd.s2 = Math.max(0, f.cd.s2 - dt);
@@ -604,6 +665,12 @@ export function updateFighter(f, opp, dt, game) {
         game.sfx.dash();
         game.spawnDust(f.x, WORLD.groundY, 6, -dir);
       }
+    } else if (inp.attackPressed && (!grounded || inp.jump)) {
+      if (grounded && inp.jump) {
+        f.vy = -f.data.stats.jumpVel * 0.65;
+        f.y = WORLD.groundY - 40;
+      }
+      startPlungeAttack(f, game);
     } else if (inp.attackPressed) {
       // Short press vs Long press: enter brief charge stance when held, tap releases fast combo immediately
       if (inp.attackHeld) {
@@ -612,7 +679,8 @@ export function updateFighter(f, opp, dt, game) {
         f.chargeTime = 0;
         f.vx *= 0.2;
       } else {
-        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % 3 : 0;
+        const comboLen = (f.data.combos && f.data.combos.length) || 3;
+        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % comboLen : 0;
         startComboAttack(f, nextStep, game);
       }
     } else if (inp.block && grounded) {
@@ -630,7 +698,7 @@ export function updateFighter(f, opp, dt, game) {
         game.spawnDust(f.x, WORLD.groundY, 5, 0);
       }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      const spd = f.data.stats.speed * (f.weatherAffinity ? f.weatherAffinity.spdMult : 1);
+      const spd = f.data.stats.speed * (f.weatherAffinity ? f.weatherAffinity.spdMult : 1) * (f.windTimer > 0 ? 1.18 : 1);
       const mod = dir === -f.facing ? 0.84 : 1.0;
       f.vx = dir * spd * mod;
       if (grounded) {
@@ -649,7 +717,8 @@ export function updateFighter(f, opp, dt, game) {
     }
     if (!inp.attackHeld) {
       if (f.chargeTime < 0.22) {
-        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % 3 : 0;
+        const comboLen = (f.data.combos && f.data.combos.length) || 3;
+        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % comboLen : 0;
         startComboAttack(f, nextStep, game);
       } else {
         startHeavyAttack(f, f.chargeTime, game);
@@ -758,8 +827,9 @@ export function updateFighter(f, opp, dt, game) {
     }
   } else if (f.state === 'attack') {
     const move = f.currentMove;
+    const maxStep = Math.max(2, ((f.data.combos && f.data.combos.length) || 3) - 1);
     f.vx *= Math.pow(0.03, dt);
-    if (inp.attackPressed && f.comboStep < 2 && f.stateTime > move.startup * 0.5) {
+    if (inp.attackPressed && f.comboStep < maxStep && f.stateTime > move.startup * 0.45) {
       f.comboQueued = true;
     }
     // Check slash arc spawn
@@ -794,11 +864,60 @@ export function updateFighter(f, opp, dt, game) {
       }
     }
     // Combo cancel
-    if (f.comboQueued && f.stateTime >= move.startup + move.active + move.recovery * 0.35) {
+    if (f.comboQueued && f.stateTime >= move.startup + move.active + move.recovery * 0.32) {
       startComboAttack(f, f.comboStep + 1, game);
     } else if (f.stateTime >= f.stateDur) {
-      f.comboWindow = 0.34;
+      f.comboWindow = 0.38;
       f.state = grounded ? 'idle' : 'jump';
+    }
+  } else if (f.state === 'plunge') {
+    if (!f.plungeLanded) {
+      f.vy = Math.max(f.vy, 880);
+      if (Math.random() < 0.7) {
+        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.16, maxLife: 0.16 });
+      }
+      if (grounded) {
+        f.plungeLanded = true;
+        f.stateTime = 0;
+        f.stateDur = 0.24;
+        f.vx = 0;
+        const pStyle = f.data.plungeStyle || 'dragon';
+        const col = pStyle === 'magma' ? '#FF7838' : pStyle === 'flame' ? '#FF4E28' : pStyle === 'frost' ? '#7CE8FF' : '#FFE484';
+        game.sfx.fissureSlam();
+        game.shake(9, 0.22);
+        game.spawnShockwave(f.x, WORLD.groundY - 4, col, pStyle === 'magma' ? 185 : 165);
+        game.spawnShockwave(f.x, WORLD.groundY - 4, f.data.palette.glow || col, 115);
+        game.spawnSparks(f.x, WORLD.groundY - 12, col, 18);
+        if (pStyle === 'magma' || pStyle === 'flame') {
+          game.spawnFissure(f.x + f.facing * 45, 165, col);
+        }
+        addSlashArc(f, {
+          x: f.x,
+          y: WORLD.groundY - 22,
+          radius: 130,
+          startAngle: -2.8,
+          endAngle: 0.2,
+          thickness: 24,
+          life: 0.26,
+          color: col,
+          kind: 'ring',
+        });
+        const box = { x: f.x - 95, y: WORLD.groundY - 125, w: 190, h: 125 };
+        game.tryHit(f, opp, box, {
+          dmg: 48 * f.data.stats.power,
+          knockX: 240,
+          knockY: -180,
+          hitstun: 0.34,
+          hitstop: 0.065,
+          heavy: true,
+          rageGain: 12,
+        });
+      }
+    } else {
+      f.vx *= Math.pow(0.04, dt);
+      if (f.stateTime >= f.stateDur) {
+        f.state = 'idle';
+      }
     }
   } else if (f.state === 'skill1') {
     updateSkill1(f, opp, prevStateTime, dt, game);

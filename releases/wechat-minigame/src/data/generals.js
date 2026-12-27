@@ -1030,6 +1030,69 @@ export const GENERALS = [
   },
 ];
 
+// 6 distinct Small-Skill -> Ultimate Synergy Types across all 18 generals
+export const SYNERGY_TYPES = {
+  stunSureHit: { id: 'stunSureHit', name: '霸王震慑', desc: '小技震慑击晕 → 绝技必中(无视闪避/格挡)+35%伤', color: '#FFE484' },
+  armorBreak: { id: 'armorBreak', name: '梨花破甲', desc: '小技施加破甲(+15%易伤) → 绝技必破防+35%伤', color: '#FF9E64' },
+  rageSteal: { id: 'rageSteal', name: '兵仙奇谋', desc: '小技夺怒18点 → 绝技返还30%怒气+30%伤', color: '#7CE8FF' },
+  lifeDrain: { id: 'lifeDrain', name: '武圣饮血', desc: '小技刻下血契 → 绝技回复14%生命+28%伤', color: '#7CF096' },
+  windShadow: { id: 'windShadow', name: '飞将疾风', desc: '小技疾风加速 → 绝技瞬影双斩+32%伤', color: '#D8A6FF' },
+  bleedBurst: { id: 'bleedBurst', name: '杀神裂伤', desc: '小技挂6秒裂伤 → 绝技引爆全额裂伤+38%伤', color: '#FF6B78' },
+};
+
+const COMBO_PROFILES = {
+  // 4-Hit Heavy Powerhouses (总伤~194, 重势破敌)
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'low', 'high', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 96, 攻速: 68, 守御: 88, 身法: 66, 破阵: 94, 气势: 84 } },
+  licunxiao:   { hits: 4, mults: [0.86, 0.98, 1.14, 1.52], arcs: ['high', 'mid', 'low', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 95, 攻速: 72, 守御: 86, 身法: 70, 破阵: 92, 气势: 80 } },
+  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'high', 'mid', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 92, 攻速: 74, 守御: 84, 身法: 72, 破阵: 93, 气势: 80 } },
+  // 5-Hit Balanced Masters (总伤~202, 刚柔并济)
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'cross', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 90, 攻速: 78, 守御: 86, 身法: 74, 破阵: 84, 气势: 86 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'high', 'cross', 'mid', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 94, 攻速: 82, 守御: 78, 身法: 82, 破阵: 86, 气势: 78 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 86, 攻速: 80, 守御: 88, 身法: 78, 破阵: 82, 气势: 86 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'low', 'cross', 'high', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 85, 攻速: 78, 守御: 90, 身法: 74, 破阵: 85, 气势: 84 } },
+  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'high', 'low', 'cross', 'sweep'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 86, 攻速: 80, 守御: 86, 身法: 76, 破阵: 82, 气势: 88 } },
+  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'high', 'thrust', 'cross', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 88, 攻速: 84, 守御: 76, 身法: 84, 破阵: 86, 气势: 80 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 84, 攻速: 82, 守御: 80, 身法: 84, 破阵: 82, 气势: 86 } },
+  // 6-Hit Tactical & Sword Forms (总伤~208, 绵密连招)
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'high', 'cross', 'low', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 80, 攻速: 88, 守御: 78, 身法: 88, 破阵: 84, 气势: 82 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 76, 攻速: 86, 守御: 76, 身法: 90, 破阵: 80, 气势: 92 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'thrust', 'cross', 'high', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 86, 攻速: 84, 守御: 78, 身法: 82, 破阵: 88, 气势: 82 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 82, 攻速: 84, 守御: 78, 身法: 84, 破阵: 80, 气势: 90 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'thrust', 'cross', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 80, 攻速: 85, 守御: 88, 身法: 80, 破阵: 82, 气势: 85 } },
+  // 7-Hit Swift & Archery Combos (总伤~210, 疾风七连)
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'thrust', 'cross', 'low', 'mid', 'high', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 78, 攻速: 94, 守御: 74, 身法: 94, 破阵: 78, 气势: 82 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 82, 攻速: 92, 守御: 72, 身法: 94, 破阵: 80, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'mid', 'high', 'thrust', 'low', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 80, 攻速: 92, 守御: 72, 身法: 92, 破阵: 80, 气势: 84 } },
+};
+
+GENERALS.forEach((g) => {
+  const prof = COMBO_PROFILES[g.id];
+  if (!prof) return;
+  g.synergyType = prof.syn;
+  g.plungeStyle = prof.plunge;
+  g.radar = prof.radar;
+  const baseDmg = (g.combos && g.combos[0] ? g.combos[0].dmg : 36) * 1.05;
+  const baseRange = g.combos && g.combos[0] ? g.combos[0].range : 140;
+  g.combos = prof.mults.map((m, idx) => {
+    const isLast = idx === prof.hits - 1;
+    const stepFrac = idx / Math.max(1, prof.hits - 1);
+    const speedFactor = prof.hits >= 7 ? 0.76 : prof.hits === 6 ? 0.82 : prof.hits === 5 ? 0.90 : 1.0;
+    return {
+      dmg: Math.round(baseDmg * m),
+      startup: +( (0.048 + stepFrac * 0.032) * speedFactor ).toFixed(3),
+      active: +( (0.078 + (isLast ? 0.034 : 0.01)) * speedFactor ).toFixed(3),
+      recovery: +( (isLast ? 0.21 : 0.105 + stepFrac * 0.025) * speedFactor ).toFixed(3),
+      range: Math.round(baseRange + (isLast ? 26 : idx * 4)),
+      knockX: isLast ? 295 : 58 + idx * 14,
+      knockY: isLast ? -195 : 0,
+      hitstun: +(isLast ? 0.38 : 0.21 + stepFrac * 0.04).toFixed(2),
+      hitstop: +(isLast ? 0.075 : 0.026 + stepFrac * 0.01).toFixed(3),
+      arc: prof.arcs[idx] || 'mid',
+      heavy: isLast,
+    };
+  });
+});
+
 export const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 
 // 2 daily-tower skins + 1 Ultimate Gauntlet (6-win tower) exclusive skin per general

@@ -1420,6 +1420,61 @@ const GENERALS = [
     ],
   },
 ];
+const SYNERGY_TYPES = {
+  stunSureHit: { id: 'stunSureHit', name: '霸王震慑', desc: '小技震慑击晕 → 绝技必中(无视闪避/格挡)+35%伤', color: '#FFE484' },
+  armorBreak: { id: 'armorBreak', name: '梨花破甲', desc: '小技施加破甲(+15%易伤) → 绝技必破防+35%伤', color: '#FF9E64' },
+  rageSteal: { id: 'rageSteal', name: '兵仙奇谋', desc: '小技夺怒18点 → 绝技返还30%怒气+30%伤', color: '#7CE8FF' },
+  lifeDrain: { id: 'lifeDrain', name: '武圣饮血', desc: '小技刻下血契 → 绝技回复14%生命+28%伤', color: '#7CF096' },
+  windShadow: { id: 'windShadow', name: '飞将疾风', desc: '小技疾风加速 → 绝技瞬影双斩+32%伤', color: '#D8A6FF' },
+  bleedBurst: { id: 'bleedBurst', name: '杀神裂伤', desc: '小技挂6秒裂伤 → 绝技引爆全额裂伤+38%伤', color: '#FF6B78' },
+};
+const COMBO_PROFILES = {
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'low', 'high', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 96, 攻速: 68, 守御: 88, 身法: 66, 破阵: 94, 气势: 84 } },
+  licunxiao:   { hits: 4, mults: [0.86, 0.98, 1.14, 1.52], arcs: ['high', 'mid', 'low', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 95, 攻速: 72, 守御: 86, 身法: 70, 破阵: 92, 气势: 80 } },
+  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'high', 'mid', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 92, 攻速: 74, 守御: 84, 身法: 72, 破阵: 93, 气势: 80 } },
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'cross', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 90, 攻速: 78, 守御: 86, 身法: 74, 破阵: 84, 气势: 86 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'high', 'cross', 'mid', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 94, 攻速: 82, 守御: 78, 身法: 82, 破阵: 86, 气势: 78 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 86, 攻速: 80, 守御: 88, 身法: 78, 破阵: 82, 气势: 86 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'low', 'cross', 'high', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 85, 攻速: 78, 守御: 90, 身法: 74, 破阵: 85, 气势: 84 } },
+  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'high', 'low', 'cross', 'sweep'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 86, 攻速: 80, 守御: 86, 身法: 76, 破阵: 82, 气势: 88 } },
+  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'high', 'thrust', 'cross', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 88, 攻速: 84, 守御: 76, 身法: 84, 破阵: 86, 气势: 80 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 84, 攻速: 82, 守御: 80, 身法: 84, 破阵: 82, 气势: 86 } },
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'high', 'cross', 'low', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 80, 攻速: 88, 守御: 78, 身法: 88, 破阵: 84, 气势: 82 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 76, 攻速: 86, 守御: 76, 身法: 90, 破阵: 80, 气势: 92 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'thrust', 'cross', 'high', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 86, 攻速: 84, 守御: 78, 身法: 82, 破阵: 88, 气势: 82 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 82, 攻速: 84, 守御: 78, 身法: 84, 破阵: 80, 气势: 90 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'thrust', 'cross', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 80, 攻速: 85, 守御: 88, 身法: 80, 破阵: 82, 气势: 85 } },
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'thrust', 'cross', 'low', 'mid', 'high', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 78, 攻速: 94, 守御: 74, 身法: 94, 破阵: 78, 气势: 82 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 82, 攻速: 92, 守御: 72, 身法: 94, 破阵: 80, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'mid', 'high', 'thrust', 'low', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 80, 攻速: 92, 守御: 72, 身法: 92, 破阵: 80, 气势: 84 } },
+};
+GENERALS.forEach((g) => {
+  const prof = COMBO_PROFILES[g.id];
+  if (!prof) return;
+  g.synergyType = prof.syn;
+  g.plungeStyle = prof.plunge;
+  g.radar = prof.radar;
+  const baseDmg = (g.combos && g.combos[0] ? g.combos[0].dmg : 36) * 1.05;
+  const baseRange = g.combos && g.combos[0] ? g.combos[0].range : 140;
+  g.combos = prof.mults.map((m, idx) => {
+    const isLast = idx === prof.hits - 1;
+    const stepFrac = idx / Math.max(1, prof.hits - 1);
+    const speedFactor = prof.hits >= 7 ? 0.76 : prof.hits === 6 ? 0.82 : prof.hits === 5 ? 0.90 : 1.0;
+    return {
+      dmg: Math.round(baseDmg * m),
+      startup: +( (0.048 + stepFrac * 0.032) * speedFactor ).toFixed(3),
+      active: +( (0.078 + (isLast ? 0.034 : 0.01)) * speedFactor ).toFixed(3),
+      recovery: +( (isLast ? 0.21 : 0.105 + stepFrac * 0.025) * speedFactor ).toFixed(3),
+      range: Math.round(baseRange + (isLast ? 26 : idx * 4)),
+      knockX: isLast ? 295 : 58 + idx * 14,
+      knockY: isLast ? -195 : 0,
+      hitstun: +(isLast ? 0.38 : 0.21 + stepFrac * 0.04).toFixed(2),
+      hitstop: +(isLast ? 0.075 : 0.026 + stepFrac * 0.01).toFixed(3),
+      arc: prof.arcs[idx] || 'mid',
+      heavy: isLast,
+    };
+  });
+});
 const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 const GENERAL_SKINS = {
   xiangyu: [
@@ -2808,8 +2863,13 @@ function createFighter(general, slot, x, facing) {
     comboDecay: 0,
     armorBreakTimer: 0,
     stunMarkTimer: 0,
+    bleedTimer: 0,
+    windTimer: 0,
+    bloodMarkTimer: 0,
+    rageMarkTimer: 0,
     ultLinkTimer: 0,
     ultSynergyType: null,
+    plungeLanded: false,
     cd: { dash: 0, s1: 0, s2: 0 },
     sway: 0,
     swayVel: 0,
@@ -2901,8 +2961,10 @@ function addSlashArc(f, opts) {
   });
 }
 function startComboAttack(f, step, game) {
-  const raw = f.data.combos[step];
-  const spd = f.data.stats.attackSpeed || 1;
+  const combos = f.data.combos || [];
+  const safeStep = Math.max(0, Math.min(combos.length - 1, step));
+  const raw = combos[safeStep] || combos[0];
+  const spd = (f.data.stats.attackSpeed || 1) * (f.windTimer > 0 ? 1.18 : 1.0);
   const move = {
     ...raw,
     startup: raw.startup / spd,
@@ -2912,13 +2974,36 @@ function startComboAttack(f, step, game) {
   f.state = 'attack';
   f.stateTime = 0;
   f.stateDur = move.startup + move.active + move.recovery;
-  f.comboStep = step;
+  f.comboStep = safeStep;
   f.comboQueued = false;
   f.currentMove = move;
   f.moveHitSet.clear();
   f.superArmor = false;
-  f.vx = f.facing * (step === 2 ? 175 : 95);
-  game.sfx.whoosh(step === 2);
+  const isLast = safeStep === combos.length - 1;
+  f.vx = f.facing * (isLast ? 185 : raw.arc === 'thrust' ? 145 : 95);
+  game.sfx.whoosh(isLast);
+}
+function startPlungeAttack(f, game) {
+  f.state = 'plunge';
+  f.stateTime = 0;
+  f.stateDur = 0.85;
+  f.plungeLanded = false;
+  f.moveHitSet.clear();
+  f.comboStep = 0;
+  f.comboWindow = 0;
+  f.vy = Math.max(f.vy, 920);
+  f.vx = f.facing * 145;
+  f.superArmor = false;
+  addSlashArc(f, {
+    radius: 108,
+    startAngle: -0.35,
+    endAngle: 1.55,
+    thickness: 22,
+    life: 0.28,
+    color: f.data.palette.glow,
+    kind: 'arc',
+  });
+  game.sfx.whoosh(true);
 }
 function startHeavyAttack(f, chargeTime, game) {
   const spd = f.data.stats.attackSpeed || 1;
@@ -3172,26 +3257,47 @@ function startSkill(f, slot, opponent, game) {
     f.superArmor = true;
     f.stateDur = 1.54;
     f.vx = 0;
-    const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
-    const isStunHero = stunIds.includes(f.id);
-    const hasSynergy = isStunHero
-      ? (opponent && (opponent.stunMarkTimer > 0 || f.ultLinkTimer > 0))
-      : (opponent && (opponent.armorBreakTimer > 0 || f.ultLinkTimer > 0));
+    const syn = f.data.synergyType || 'armorBreak';
+    const hasSynergy = (
+      (syn === 'stunSureHit' && opponent && (opponent.stunMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'armorBreak' && opponent && (opponent.armorBreakTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'rageSteal' && opponent && (opponent.rageMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'lifeDrain' && opponent && (opponent.bloodMarkTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'windShadow' && (f.windTimer > 0 || f.ultLinkTimer > 0)) ||
+      (syn === 'bleedBurst' && opponent && (opponent.bleedTimer > 0 || f.ultLinkTimer > 0))
+    );
     if (hasSynergy) {
-      f.ultSynergyType = isStunHero ? 'sureHit' : 'armorBreak';
+      f.ultSynergyType = syn;
+      f.ultLinkTimer = 0;
       if (opponent) {
         opponent.stunMarkTimer = 0;
         opponent.armorBreakTimer = 0;
+        opponent.rageMarkTimer = 0;
+        opponent.bloodMarkTimer = 0;
       }
-      f.ultLinkTimer = 0;
-      const msg = f.id === 'xiangyu'
-        ? '★ 霸王连携 · 必中天威 +35%!'
-        : f.id === 'muguiying'
-          ? '★ 梨花天门 · 破甲重创 +35%!'
-          : isStunHero
-            ? '★ 震慑连携 · 绝技必中 +35%!'
-            : '★ 破甲连携 · 绝技破防 +35%!';
-      game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 28);
+      if (syn === 'rageSteal') {
+        f.rage = Math.min(f.maxRage, f.rage + 30);
+        game.spawnCallout(f.x, f.y - 195, '★ 兵仙奇谋 · 返怒30+30%伤!', '#7CE8FF', 26);
+      } else if (syn === 'lifeDrain') {
+        const heal = Math.round(f.maxHp * 0.14);
+        f.hp = Math.min(f.maxHp, f.hp + heal);
+        game.spawnCallout(f.x, f.y - 195, `★ 武圣饮血 · 回血+${heal}!`, '#7CF096', 26);
+      } else if (syn === 'windShadow') {
+        game.spawnCallout(f.x, f.y - 195, '★ 飞将疾风 · 瞬影双斩 +32%!', '#D8A6FF', 26);
+      } else if (syn === 'bleedBurst') {
+        if (opponent && opponent.bleedTimer > 0) {
+          const burst = Math.round(opponent.bleedTimer * 26);
+          opponent.hp = Math.max(1, opponent.hp - burst);
+          opponent.bleedTimer = 0;
+        }
+        game.spawnCallout(f.x, f.y - 195, '★ 杀神裂伤 · 引爆裂伤 +38%!', '#FF6B78', 26);
+      } else if (syn === 'stunSureHit') {
+        const msg = f.id === 'xiangyu' ? '★ 霸王连携 · 必中天威 +35%!' : '★ 震慑连携 · 绝技必中 +35%!';
+        game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 26);
+      } else {
+        const msg = f.id === 'muguiying' ? '★ 梨花天门 · 破甲重创 +35%!' : '★ 破甲连携 · 绝技破防 +35%!';
+        game.spawnCallout(f.x, f.y - 195, msg, '#FF9E64', 26);
+      }
     } else {
       f.ultSynergyType = null;
     }
@@ -3209,7 +3315,16 @@ function updateFighter(f, opp, dt, game) {
   if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
   if (f.armorBreakTimer > 0) f.armorBreakTimer = Math.max(0, f.armorBreakTimer - dt);
   if (f.stunMarkTimer > 0) f.stunMarkTimer = Math.max(0, f.stunMarkTimer - dt);
+  if (f.windTimer > 0) f.windTimer = Math.max(0, f.windTimer - dt);
+  if (f.bloodMarkTimer > 0) f.bloodMarkTimer = Math.max(0, f.bloodMarkTimer - dt);
+  if (f.rageMarkTimer > 0) f.rageMarkTimer = Math.max(0, f.rageMarkTimer - dt);
   if (f.ultLinkTimer > 0) f.ultLinkTimer = Math.max(0, f.ultLinkTimer - dt);
+  if (f.bleedTimer > 0) {
+    f.bleedTimer = Math.max(0, f.bleedTimer - dt);
+    if (game.phase === 'fighting') {
+      f.hp = Math.max(1, f.hp - 26 * dt);
+    }
+  }
   if (f.cd.dash > 0) f.cd.dash = Math.max(0, f.cd.dash - dt);
   if (f.cd.s1 > 0) f.cd.s1 = Math.max(0, f.cd.s1 - dt);
   if (f.cd.s2 > 0) f.cd.s2 = Math.max(0, f.cd.s2 - dt);
@@ -3280,6 +3395,12 @@ function updateFighter(f, opp, dt, game) {
         game.sfx.dash();
         game.spawnDust(f.x, WORLD.groundY, 6, -dir);
       }
+    } else if (inp.attackPressed && (!grounded || inp.jump)) {
+      if (grounded && inp.jump) {
+        f.vy = -f.data.stats.jumpVel * 0.65;
+        f.y = WORLD.groundY - 40;
+      }
+      startPlungeAttack(f, game);
     } else if (inp.attackPressed) {
       if (inp.attackHeld) {
         f.state = 'charge';
@@ -3287,7 +3408,8 @@ function updateFighter(f, opp, dt, game) {
         f.chargeTime = 0;
         f.vx *= 0.2;
       } else {
-        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % 3 : 0;
+        const comboLen = (f.data.combos && f.data.combos.length) || 3;
+        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % comboLen : 0;
         startComboAttack(f, nextStep, game);
       }
     } else if (inp.block && grounded) {
@@ -3304,7 +3426,7 @@ function updateFighter(f, opp, dt, game) {
         game.spawnDust(f.x, WORLD.groundY, 5, 0);
       }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      const spd = f.data.stats.speed * (f.weatherAffinity ? f.weatherAffinity.spdMult : 1);
+      const spd = f.data.stats.speed * (f.weatherAffinity ? f.weatherAffinity.spdMult : 1) * (f.windTimer > 0 ? 1.18 : 1);
       const mod = dir === -f.facing ? 0.84 : 1.0;
       f.vx = dir * spd * mod;
       if (grounded) {
@@ -3322,7 +3444,8 @@ function updateFighter(f, opp, dt, game) {
     }
     if (!inp.attackHeld) {
       if (f.chargeTime < 0.22) {
-        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % 3 : 0;
+        const comboLen = (f.data.combos && f.data.combos.length) || 3;
+        const nextStep = f.comboWindow > 0 ? (f.comboStep + 1) % comboLen : 0;
         startComboAttack(f, nextStep, game);
       } else {
         startHeavyAttack(f, f.chargeTime, game);
@@ -3431,8 +3554,9 @@ function updateFighter(f, opp, dt, game) {
     }
   } else if (f.state === 'attack') {
     const move = f.currentMove;
+    const maxStep = Math.max(2, ((f.data.combos && f.data.combos.length) || 3) - 1);
     f.vx *= Math.pow(0.03, dt);
-    if (inp.attackPressed && f.comboStep < 2 && f.stateTime > move.startup * 0.5) {
+    if (inp.attackPressed && f.comboStep < maxStep && f.stateTime > move.startup * 0.45) {
       f.comboQueued = true;
     }
     if (prevStateTime < move.startup && f.stateTime >= move.startup) {
@@ -3464,11 +3588,60 @@ function updateFighter(f, opp, dt, game) {
         f.moveHitSet.add(0);
       }
     }
-    if (f.comboQueued && f.stateTime >= move.startup + move.active + move.recovery * 0.35) {
+    if (f.comboQueued && f.stateTime >= move.startup + move.active + move.recovery * 0.32) {
       startComboAttack(f, f.comboStep + 1, game);
     } else if (f.stateTime >= f.stateDur) {
-      f.comboWindow = 0.34;
+      f.comboWindow = 0.38;
       f.state = grounded ? 'idle' : 'jump';
+    }
+  } else if (f.state === 'plunge') {
+    if (!f.plungeLanded) {
+      f.vy = Math.max(f.vy, 880);
+      if (Math.random() < 0.7) {
+        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.16, maxLife: 0.16 });
+      }
+      if (grounded) {
+        f.plungeLanded = true;
+        f.stateTime = 0;
+        f.stateDur = 0.24;
+        f.vx = 0;
+        const pStyle = f.data.plungeStyle || 'dragon';
+        const col = pStyle === 'magma' ? '#FF7838' : pStyle === 'flame' ? '#FF4E28' : pStyle === 'frost' ? '#7CE8FF' : '#FFE484';
+        game.sfx.fissureSlam();
+        game.shake(9, 0.22);
+        game.spawnShockwave(f.x, WORLD.groundY - 4, col, pStyle === 'magma' ? 185 : 165);
+        game.spawnShockwave(f.x, WORLD.groundY - 4, f.data.palette.glow || col, 115);
+        game.spawnSparks(f.x, WORLD.groundY - 12, col, 18);
+        if (pStyle === 'magma' || pStyle === 'flame') {
+          game.spawnFissure(f.x + f.facing * 45, 165, col);
+        }
+        addSlashArc(f, {
+          x: f.x,
+          y: WORLD.groundY - 22,
+          radius: 130,
+          startAngle: -2.8,
+          endAngle: 0.2,
+          thickness: 24,
+          life: 0.26,
+          color: col,
+          kind: 'ring',
+        });
+        const box = { x: f.x - 95, y: WORLD.groundY - 125, w: 190, h: 125 };
+        game.tryHit(f, opp, box, {
+          dmg: 48 * f.data.stats.power,
+          knockX: 240,
+          knockY: -180,
+          hitstun: 0.34,
+          hitstop: 0.065,
+          heavy: true,
+          rageGain: 12,
+        });
+      }
+    } else {
+      f.vx *= Math.pow(0.04, dt);
+      if (f.stateTime >= f.stateDur) {
+        f.state = 'idle';
+      }
     }
   } else if (f.state === 'skill1') {
     updateSkill1(f, opp, prevStateTime, dt, game);
@@ -5846,7 +6019,7 @@ class DuelGame {
     if (!rectOverlap(box, hurt)) return false;
     const isUltStrike = !!(opts.isUlt || attacker.state === 'ult');
     const ultSyn = isUltStrike ? attacker.ultSynergyType : null;
-    const isSureHit = ultSyn === 'sureHit' || !!opts.sureHit;
+    const isSureHit = ultSyn === 'stunSureHit' || !!opts.sureHit;
     if (defender.invuln > 0 && !isSureHit) {
       if ((defender.state === 'dash' || defender.state === 'skill1') && defender.evadeCooldown <= 0) {
         defender.evadeCooldown = 0.45;
@@ -5883,7 +6056,12 @@ class DuelGame {
     const counter = getCounterRelation(attacker.data, defender.data);
     const ultMod = opts.isUlt ? 1.45 : 1.0;
     const armorBreakBonus = defender.armorBreakTimer > 0 ? 1.15 : 1.0;
-    const synergyMod = ultSyn ? 1.35 : 1.0;
+    const synergyMod = ultSyn === 'bleedBurst' ? 1.38
+      : (ultSyn === 'stunSureHit' || ultSyn === 'armorBreak') ? 1.35
+      : ultSyn === 'windShadow' ? 1.32
+      : ultSyn === 'rageSteal' ? 1.30
+      : ultSyn === 'lifeDrain' ? 1.28
+      : 1.0;
     const totalMod = defMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod;
     if (isBlocking) {
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
@@ -5909,19 +6087,30 @@ class DuelGame {
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
     if (!isUltStrike && (attacker.state === 'skill1' || attacker.state === 'skill2' || opts.isSkill)) {
-      const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
-      const isStunHero = stunIds.includes(attacker.id);
+      const syn = attacker.data.synergyType || 'armorBreak';
       attacker.ultLinkTimer = 6.0;
-      if (isStunHero) {
-        if (defender.stunMarkTimer <= 0) {
-          this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 21);
-        }
+      if (syn === 'stunSureHit') {
+        if (defender.stunMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 20);
         defender.stunMarkTimer = 6.0;
-      } else {
-        if (defender.armorBreakTimer <= 0) {
-          this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技增伤!', '#FF9E64', 21);
-        }
+      } else if (syn === 'armorBreak') {
+        if (defender.armorBreakTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技破防!', '#FF9E64', 20);
         defender.armorBreakTimer = 6.0;
+      } else if (syn === 'rageSteal') {
+        const stolen = Math.min(defender.rage, 18);
+        defender.rage = Math.max(0, defender.rage - 18);
+        attacker.rage = Math.min(attacker.maxRage, attacker.rage + Math.max(6, Math.round(stolen * 0.6)));
+        if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 奇谋夺怒 · 绝技返怒!', '#7CE8FF', 20);
+        defender.rageMarkTimer = 6.0;
+      } else if (syn === 'lifeDrain') {
+        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 武圣血契 · 绝技饮血!', '#7CF096', 20);
+        defender.bloodMarkTimer = 6.0;
+      } else if (syn === 'windShadow') {
+        if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 178, '✦ 疾风迅影 · 绝技双斩!', '#D8A6FF', 20);
+        attacker.windTimer = 6.0;
+        attacker.cd.dash = 0;
+      } else if (syn === 'bleedBurst') {
+        if (defender.bleedTimer <= 0) this.spawnCallout(defender.x, defender.y - 178, '✦ 杀神裂伤 · 绝技引爆!', '#FF6B78', 20);
+        defender.bleedTimer = 6.0;
       }
     }
     if (wasGuardBroken) {
@@ -12134,12 +12323,21 @@ class GameRenderer {
       this.transform = { scale: portScale, ox: portOx, oy: portOy };
       return;
     }
-    const scale = Math.min(stageW / WORLD.width, viewH / WORLD.height);
-    const ox = stageX + (stageW - WORLD.width * scale) * 0.5;
+    let scale = Math.min(stageW / WORLD.width, viewH / WORLD.height);
+    let ox = stageX + (stageW - WORLD.width * scale) * 0.5;
     let oy = (viewH - WORLD.height * scale) * 0.5;
-    if (this.isPortrait && game.screen === 'battle') {
-      const topPad = Math.max(this.safe.top + 14, viewH * 0.035);
-      oy = Math.min(oy, topPad);
+    const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
+    if (isPortraitFullBattle) {
+      scale = viewH / WORLD.height;
+      const p1x = game.fighters[0]?.x ?? 360;
+      const p2x = game.fighters[1]?.x ?? 920;
+      const targetCamX = (game.cineCam && game.cineCam.zoom > 1.001) ? game.cineCam.x : (p1x + p2x) * 0.5;
+      this._portraitCamX += (targetCamX - this._portraitCamX) * 0.16;
+      const visW = stageW / scale;
+      const halfVis = visW * 0.5;
+      const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
+      ox = stageX + stageW * 0.5 - camX * scale;
+      oy = 0;
     }
     ctx.save();
     ctx.beginPath();
@@ -12192,10 +12390,9 @@ class GameRenderer {
       drawWorldFn(pctx);
       pctx.restore();
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
       ctx.drawImage(this._pixelCanvas, 0, 0, WORLD.width, WORLD.height);
       ctx.restore();
-      this._drawPixelScanlines(ctx, WORLD.width, WORLD.height);
     };
     const activeWeather = game.weather || getStageDefaultWeather(game.stage);
     const battleSceneCtx = {
@@ -12216,14 +12413,18 @@ class GameRenderer {
         this._renderBattleWorld(wctx, game, true);
       });
       this._renderBattleWorldCallouts(ctx, game);
-      this._renderBattle(ctx, game, true);
+      if (!isPortraitFullBattle) {
+        this._renderBattle(ctx, game, true);
+      }
     } else if (game.screen === 'result') {
       renderWorldPixelated((wctx) => {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, battleSceneCtx);
         this._renderBattleWorld(wctx, game, true);
       });
       this._renderBattleWorldCallouts(ctx, game);
-      this._renderResult(ctx, game);
+      if (!isPortraitFullBattle) {
+        this._renderResult(ctx, game);
+      }
     } else if (game.screen === 'title') {
       renderWorldPixelated((wctx) => {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, previewSceneCtx);
@@ -12248,8 +12449,27 @@ class GameRenderer {
       this._renderLobby(ctx, game);
     }
     ctx.restore();
+    if (isPortraitFullBattle) {
+      const hudScale = stageW / WORLD.width;
+      const hudTop = game.screen === 'result'
+        ? Math.max(12, (viewH - WORLD.height * hudScale) * 0.42)
+        : Math.max(this.safe.top + 4, 8);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(stageX, 0, stageW, viewH);
+      ctx.clip();
+      ctx.translate(stageX, hudTop);
+      ctx.scale(hudScale, hudScale);
+      this.transform = { scale: hudScale, ox: stageX, oy: hudTop };
+      if (game.screen === 'battle') {
+        this._renderBattle(ctx, game, true);
+      } else {
+        this._renderResult(ctx, game);
+      }
+      ctx.restore();
+    }
     if (this.isPortrait && game.screen === 'battle' && !game.paused) {
-      this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, oy + WORLD.height * scale);
+      this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, viewH);
     }
     if (this.isPortrait && isWide) {
       ctx.save();
@@ -12851,15 +13071,20 @@ class GameRenderer {
     ctx.fillStyle = '#FFE078';
     ctx.font = `700 11.5px ${FONT_SANS}`;
     ctx.fillText(`★主: ${homeSt ? homeSt.name : ''}  |  ▼劣: ${weakSt ? weakSt.name : ''}`, rx, cardY + 62);
-    const defPct = Math.round((1 - (activeGen.stats.defense ?? 1)) * 100);
-    ctx.fillStyle = '#D8C8A8';
-    ctx.font = `600 11.5px ${FONT_SANS}`;
-    ctx.fillText(`血 ${activeGen.stats.maxHp} · 攻速 ${(activeGen.stats.attackSpeed || 1).toFixed(2)}× · 减伤 ${defPct}%`, rx, cardY + 82);
+    const synInfo = activeGen.synergyType && SYNERGY_TYPES[activeGen.synergyType];
+    const hitCount = (activeGen.combos && activeGen.combos.length) || 4;
+    ctx.fillStyle = synInfo ? synInfo.color : '#D8C8A8';
+    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.fillText(`${hitCount}段连击 · ${synInfo ? synInfo.name : '名将连携'}`, rx, cardY + 80);
+    if (activeGen.radar) {
+      this._drawHexRadar(ctx, rx + rw - 54, cardY + 114, 34, activeGen.radar, activeGen.palette.glow || '#E5BE6E');
+    }
     ctx.fillStyle = '#B8A88E';
-    ctx.font = `500 11px ${FONT_SANS}`;
+    ctx.font = `500 10.5px ${FONT_SANS}`;
     const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 18), rx, cardY + 102);
-    if (bio.length > 18) ctx.fillText(bio.slice(18, 36), rx, cardY + 118);
+    ctx.fillText(bio.slice(0, 12), rx, cardY + 100);
+    if (bio.length > 12) ctx.fillText(bio.slice(12, 24), rx, cardY + 116);
+    if (bio.length > 24) ctx.fillText(bio.slice(24, 35), rx, cardY + 132);
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
     [0, 1, 2].forEach((si) => {
@@ -13243,16 +13468,11 @@ class GameRenderer {
       ctx.fillStyle = '#D4AF62';
       ctx.font = `500 11px ${FONT_SANS}`;
       ctx.fillText(g.weaponName, cx + 58, cy + 44);
-      const dmgPct = Math.min(1, g.ratings['伤害'] / 100);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(cx + 58, cy + 53, 56, 4);
-      ctx.fillStyle = g.palette.glow;
-      ctx.fillRect(cx + 58, cy + 53, 56 * dmgPct, 4);
-      const spdPct = Math.min(1, g.ratings['攻速'] / 100);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(cx + 122, cy + 53, 56, 4);
-      ctx.fillStyle = '#E0B556';
-      ctx.fillRect(cx + 122, cy + 53, 56 * spdPct, 4);
+      const synInfo = g.synergyType && SYNERGY_TYPES[g.synergyType];
+      const hitN = (g.combos && g.combos.length) || 4;
+      ctx.fillStyle = synInfo ? synInfo.color : '#E0B556';
+      ctx.font = `700 10.5px ${FONT_SANS}`;
+      ctx.fillText(`${hitN}段 · ${synInfo ? synInfo.name : g.styleTag}`, cx + 58, cy + 60);
       if (isP1) {
         ctx.fillStyle = '#E0B556';
         ctx.fillRect(cx + 4, cy + 4, 24, 14);
@@ -15037,29 +15257,14 @@ class GameRenderer {
       ctx.restore();
     }
   }
-  _renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, arenaBottomY) {
+  _renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH) {
     const p1 = game.fighters[0];
-    const deckTop = Math.max(arenaBottomY + 8, viewH * 0.34);
-    const deckBottom = viewH - Math.max(this.safe.bottom + 14, 24);
-    const deckH = Math.max(220, deckBottom - deckTop);
+    const deckBottom = viewH - Math.max(this.safe.bottom + 12, 18);
+    const deckH = 228;
+    const deckTop = deckBottom - deckH;
     const midY = deckTop + deckH * 0.56;
     const centerX = stageX + stageW * 0.5;
     const rightX = stageX + stageW;
-    this._drawOrnateDeckFrame(ctx, stageX, deckTop, stageW, viewH - deckTop);
-    ctx.save();
-    const plateW = Math.min(stageW - 28, 332);
-    ctx.fillStyle = 'rgba(68, 46, 26, 0.85)';
-    ctx.strokeStyle = 'rgba(228, 180, 78, 0.65)';
-    ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, centerX - plateW * 0.5, deckTop + 12, plateW, 24, 12);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F5DFAD';
-    ctx.font = `600 11px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(t('deckHint'), centerX, deckTop + 24);
-    ctx.restore();
     const s1 = p1.data.skills.s1;
     const s2 = p1.data.skills.s2;
     const ult = p1.data.skills.ult;
@@ -15070,15 +15275,16 @@ class GameRenderer {
     const atkLabel = isEn()
       ? (canCounter ? 'CLASH' : chargeReady ? 'HVY' : isCharging ? 'CHG' : 'ATK')
       : (canCounter ? '架开!' : chargeReady ? '重击' : isCharging ? '蓄力' : '斩');
-    const atkBg = (canCounter || chargeReady) ? 'rgba(218, 165, 42, 0.96)' : isCharging ? 'rgba(212, 92, 38, 0.94)' : 'rgba(176, 44, 34, 0.92)';
-    const atkBorder = (canCounter || chargeReady) ? '#FFF6BE' : '#F2C97D';
-    const u = Math.min(stageW / 390, deckH / 320);
-    this._drawStoneInlayPad(ctx, stageX + 94 * u, midY + 4 * u, 86 * u, 92 * u);
-    this._drawStoneInlayPad(ctx, rightX - 96 * u, midY + 4 * u, 92 * u, 102 * u);
-    this._drawMoveSlider(ctx, stageX + 16 * u, midY - 10 * u, 158 * u, 64 * u, 28 * u, true, p1.input.left, p1.input.right);
+    const atkBg = (canCounter || chargeReady) ? 'rgba(218, 165, 42, 0.55)' : isCharging ? 'rgba(212, 92, 38, 0.52)' : 'rgba(176, 44, 34, 0.38)';
+    const atkBorder = (canCounter || chargeReady) ? '#FFF6BE' : 'rgba(242, 201, 125, 0.72)';
+    const u = Math.min(stageW / 390, 1.05);
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    this._drawMoveSlider(ctx, stageX + 16 * u, midY - 4 * u, 152 * u, 58 * u, 26 * u, true, p1.input.left, p1.input.right);
+    ctx.restore();
     const mobDefBtns = [
-      { id: 'jump', cx: stageX + 94 * u, cy: midY - 68 * u, r: 28 * u, label: t('btnJump'), sub: '▲', bg: 'rgba(32, 98, 82, 0.94)', border: '#8CF0D4', shape: 'roundedSquare', kind: 'move' },
-      { id: 'block', cx: rightX - 138 * u, cy: midY + 80 * u, r: 30 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(34, 62, 96, 0.94)', border: '#9ED4FF', shape: 'shield', kind: 'action' },
+      { id: 'jump', cx: stageX + 92 * u, cy: midY - 62 * u, r: 27 * u, label: t('btnJump'), sub: '▲', bg: 'rgba(28, 86, 72, 0.36)', border: 'rgba(140, 240, 212, 0.72)', shape: 'roundedSquare', kind: 'move' },
+      { id: 'block', cx: rightX - 138 * u, cy: midY + 74 * u, r: 28 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(30, 56, 88, 0.36)', border: 'rgba(158, 212, 255, 0.72)', shape: 'shield', kind: 'action' },
     ];
     mobDefBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -15087,10 +15293,10 @@ class GameRenderer {
     });
     const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const btns = [
-      { id: 'attack', cx: rightX - 58 * u, cy: midY + 28 * u, r: 40 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
-      { id: 's1', cx: rightX - 138 * u, cy: midY - 14 * u, r: 28 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(54, 38, 26, 0.94)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
-      { id: 's2', cx: rightX - 64 * u, cy: midY - 66 * u, r: 28 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(54, 38, 26, 0.94)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
-      { id: 'ult', cx: centerX, cy: midY - 76 * u, r: 32 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.96)' : 'rgba(10, 9, 9, 0.94)', border: rageReady ? '#FFE68A' : 'rgba(140, 120, 88, 0.45)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
+      { id: 'attack', cx: rightX - 58 * u, cy: midY + 24 * u, r: 38 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
+      { id: 's1', cx: rightX - 136 * u, cy: midY - 14 * u, r: 27 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(22, 18, 16, 0.34)', border: s1.color, cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
+      { id: 's2', cx: rightX - 64 * u, cy: midY - 64 * u, r: 27 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(22, 18, 16, 0.34)', border: s2.color, cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
+      { id: 'ult', cx: centerX, cy: midY - 70 * u, r: 31 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(214, 54, 34, 0.62)' : 'rgba(10, 9, 9, 0.56)', border: rageReady ? '#FFE68A' : 'rgba(180, 156, 112, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
     ];
     btns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -15977,6 +16183,58 @@ class GameRenderer {
       ctx.restore();
       this._addBtn(`skin_gen_${g.id}`, x, y, gw, gh, () => game.setSkinPreviewGeneral(g.id));
     });
+  }
+  _drawHexRadar(ctx, cx, cy, r, radarObj, color = '#E5BE6E') {
+    const keys = ['武力', '攻速', '守御', '身法', '破阵', '气势'];
+    const safeCol = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#E5BE6E';
+    ctx.save();
+    [0.55, 1.0].forEach((scaleF) => {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI * 0.5 + (i * Math.PI) / 3;
+        const px = cx + Math.cos(a) * r * scaleF;
+        const py = cy + Math.sin(a) * r * scaleF;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = scaleF === 1.0 ? 'rgba(229, 190, 110, 0.45)' : 'rgba(229, 190, 110, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    ctx.font = `600 8.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI * 0.5 + (i * Math.PI) / 3;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.strokeStyle = 'rgba(229, 190, 110, 0.20)';
+      ctx.stroke();
+      const lx = cx + Math.cos(a) * (r + 11);
+      const ly = cy + Math.sin(a) * (r + 9);
+      ctx.fillStyle = '#E8D8B4';
+      ctx.fillText(keys[i], lx, ly);
+    }
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const val = Math.max(0.35, Math.min(1, (radarObj[keys[i]] || 75) / 100));
+      const a = -Math.PI * 0.5 + (i * Math.PI) / 3;
+      const px = cx + Math.cos(a) * r * val;
+      const py = cy + Math.sin(a) * r * val;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = `${safeCol}44`;
+    ctx.fill();
+    ctx.strokeStyle = safeCol;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
