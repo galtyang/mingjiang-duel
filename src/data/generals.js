@@ -52,11 +52,11 @@ export const GENERALS = [
         color: '#C87628',
       },
       ult: {
-        name: '霸王卸甲',
-        short: '霸王',
-        quote: '力拔山兮气盖世！',
+        name: '霸王举鼎',
+        short: '举鼎',
+        quote: '力拔山兮气盖世，千钧巨鼎镇乾坤！',
         rageCost: 100,
-        desc: '暗红领域裂地，三段旋戟风暴横扫',
+        desc: '双臂高举千钧青铜巨鼎，轰然砸裂大地迸发三段震岳熔岩',
         color: '#E03C28',
       },
     },
@@ -1019,13 +1019,13 @@ export const GENERALS = [
     },
     skills: {
       s1: { name: '盘龙扫千军', short: '盘龙', cd: 4.6, rageGain: 16, desc: '盘龙金棍旋风横扫，放出金色龙气震波', color: '#E8B428' },
-      s2: { name: '太祖腾龙击', short: '腾龙', cd: 6.0, rageGain: 18, desc: '长拳接盘龙棍连环突打，刚柔并济破防', color: '#C86A22' },
-      ult: { name: '太祖盘龙', short: '盘龙阵', quote: '一条盘龙棍，定我大宋四百州！', rageCost: 100, desc: '帝王金龙领域降临，盘龙金棍化巨龙横扫山河', color: '#FFE87A' },
+      s2: { name: '太祖长拳·炮', short: '长拳', cd: 5.8, rageGain: 18, desc: '收棍踏步施展太祖长拳冲天炮拳与飞踢，刚猛破防', color: '#E07824' },
+      ult: { name: '太祖长拳·盘龙', short: '太祖拳', quote: '太祖长拳定乾坤，盘龙金棍扫四百州！', rageCost: 100, desc: '帝王金龙拳意降世，太祖长拳连环重拳接盘龙棍震裂山河', color: '#FFE87A' },
     },
     combos: [
       { dmg: 38, startup: 0.064, active: 0.092, recovery: 0.128, range: 142, knockX: 100, knockY: 0, hitstun: 0.23, hitstop: 0.035, arc: 'mid' },
-      { dmg: 46, startup: 0.074, active: 0.102, recovery: 0.138, range: 150, knockX: 120, knockY: 0, hitstun: 0.25, hitstop: 0.04, arc: 'high' },
-      { dmg: 74, startup: 0.108, active: 0.132, recovery: 0.20, range: 168, knockX: 315, knockY: -195, hitstun: 0.39, hitstop: 0.08, arc: 'sweep', heavy: true },
+      { dmg: 46, startup: 0.074, active: 0.102, recovery: 0.138, range: 150, knockX: 120, knockY: 0, hitstun: 0.25, hitstop: 0.04, arc: 'fist' },
+      { dmg: 74, startup: 0.108, active: 0.132, recovery: 0.20, range: 168, knockX: 315, knockY: -195, hitstun: 0.39, hitstop: 0.08, arc: 'slam', heavy: true },
     ],
   },
 ];
@@ -1041,28 +1041,28 @@ export const SYNERGY_TYPES = {
 };
 
 const COMBO_PROFILES = {
-  // 4-Hit Heavy Powerhouses (高武力/破阵，攻速/身法明显短板)
-  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'low', 'high', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
-  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'cross', 'high', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
-  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'high', 'mid', 'sweep'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 93, 攻速: 52, 守御: 78, 身法: 48, 破阵: 96, 气势: 80 } },
-  // 5-Hit Balanced Masters (各有长板与明显短板)
-  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'cross', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
-  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'high', 'cross', 'mid', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
-  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
-  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'low', 'cross', 'high', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
-  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'high', 'low', 'cross', 'sweep'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 82, 攻速: 74, 守御: 86, 身法: 58, 破阵: 70, 气势: 94 } },
-  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'high', 'thrust', 'cross', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 90, 攻速: 84, 守御: 44, 身法: 86, 破阵: 88, 气势: 66 } },
-  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'high', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
-  // 6-Hit Tactical & Sword Forms (高身法/气势/攻速，武力或守御偏弱)
-  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'high', 'cross', 'low', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
-  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'mid', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
-  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'thrust', 'cross', 'high', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
-  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'thrust', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
-  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'thrust', 'cross', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
-  // 7-Hit Swift & Archery Combos (极致攻速/身法，守御极脆)
-  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'thrust', 'cross', 'low', 'mid', 'high', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
-  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'high', 'mid', 'thrust', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
-  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'mid', 'high', 'thrust', 'low', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
+  // 4-Hit Heavy Powerhouses (高武力/破阵，融入战靴正蹬与震地重砸)
+  xiangyu:     { hits: 4, mults: [0.88, 0.98, 1.16, 1.54], arcs: ['mid', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 98, 攻速: 42, 守御: 86, 身法: 38, 破阵: 96, 气势: 88 } },
+  licunxiao:   { hits: 5, mults: [0.76, 0.86, 0.96, 1.10, 1.42], arcs: ['thrust', 'cross', 'kick', 'low', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 94, 攻速: 78, 守御: 72, 身法: 80, 破阵: 92, 气势: 84 } },
+  changyuchun: { hits: 4, mults: [0.86, 0.96, 1.14, 1.50], arcs: ['low', 'frontKick', 'high', 'slam'], syn: 'stunSureHit', plunge: 'magma', radar: { 武力: 93, 攻速: 52, 守御: 78, 身法: 48, 破阵: 96, 气势: 80 } },
+  // 5-Hit Balanced Masters (各有长板与明显短板，融入太祖长拳、腿法、飞膝)
+  guanyu:      { hits: 5, mults: [0.74, 0.82, 0.92, 1.06, 1.38], arcs: ['high', 'mid', 'frontKick', 'low', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 92, 攻速: 62, 守御: 88, 身法: 52, 破阵: 84, 气势: 90 } },
+  lvbu:        { hits: 5, mults: [0.75, 0.84, 0.94, 1.08, 1.40], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'sweep'], syn: 'windShadow', plunge: 'magma', radar: { 武力: 96, 攻速: 86, 守御: 46, 身法: 88, 破阵: 90, 气势: 58 } },
+  yuefei:      { hits: 5, mults: [0.72, 0.82, 0.92, 1.04, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 80, 攻速: 68, 守御: 92, 身法: 60, 破阵: 72, 气势: 94 } },
+  qinqiong:    { hits: 5, mults: [0.74, 0.82, 0.90, 1.04, 1.36], arcs: ['mid', 'frontKick', 'cross', 'high', 'slam'], syn: 'lifeDrain', plunge: 'dragon', radar: { 武力: 78, 攻速: 56, 守御: 96, 身法: 48, 破阵: 82, 气势: 86 } },
+  zhaokuangyin:{ hits: 5, mults: [0.74, 0.82, 0.92, 1.05, 1.36], arcs: ['mid', 'fist', 'uppercut', 'spinKick', 'slam'], syn: 'rageSteal', plunge: 'magma', radar: { 武力: 82, 攻速: 74, 守御: 86, 身法: 58, 破阵: 70, 气势: 94 } },
+  yangzaixing: { hits: 5, mults: [0.72, 0.80, 0.90, 1.04, 1.38], arcs: ['thrust', 'knee', 'thrust', 'kick', 'sweep'], syn: 'armorBreak', plunge: 'flame', radar: { 武力: 90, 攻速: 84, 守御: 44, 身法: 86, 破阵: 88, 气势: 66 } },
+  xuerengui:   { hits: 5, mults: [0.72, 0.82, 0.90, 1.02, 1.36], arcs: ['thrust', 'mid', 'kick', 'thrust', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 78, 攻速: 82, 守御: 64, 身法: 88, 破阵: 72, 气势: 90 } },
+  // 6-Hit Tactical & Sword Forms (剑法/枪法穿插旋风腿、飞膝与正蹬)
+  muguiying:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.86, 0.96, 1.28], arcs: ['thrust', 'kick', 'cross', 'spinKick', 'mid', 'sweep'], syn: 'armorBreak', plunge: 'frost', radar: { 武力: 62, 攻速: 90, 守御: 54, 身法: 92, 破阵: 84, 气势: 86 } },
+  hanxin:      { hits: 6, mults: [0.60, 0.68, 0.75, 0.84, 0.94, 1.26], arcs: ['high', 'thrust', 'frontKick', 'cross', 'low', 'sweep'], syn: 'rageSteal', plunge: 'dragon', radar: { 武力: 52, 攻速: 86, 守御: 50, 身法: 94, 破阵: 68, 气势: 98 } },
+  baiqi:       { hits: 6, mults: [0.62, 0.70, 0.78, 0.86, 0.96, 1.28], arcs: ['low', 'knee', 'thrust', 'cross', 'high', 'sweep'], syn: 'bleedBurst', plunge: 'dragon', radar: { 武力: 92, 攻速: 72, 守御: 54, 身法: 62, 破阵: 94, 气势: 76 } },
+  xinqiji:     { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.94, 1.26], arcs: ['high', 'cross', 'kick', 'low', 'mid', 'sweep'], syn: 'bleedBurst', plunge: 'flame', radar: { 武力: 68, 攻速: 84, 守御: 52, 身法: 86, 破阵: 64, 气势: 95 } },
+  qijiguang:   { hits: 6, mults: [0.62, 0.68, 0.76, 0.84, 0.95, 1.26], arcs: ['mid', 'frontKick', 'thrust', 'high', 'low', 'sweep'], syn: 'rageSteal', plunge: 'flame', radar: { 武力: 66, 攻速: 80, 守御: 92, 身法: 54, 破阵: 74, 气势: 88 } },
+  // 7-Hit Swift & Archery Combos (极致攻速/身法，高踢/飞膝/旋风腿连段)
+  mulan:       { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.92, 1.22], arcs: ['high', 'kick', 'cross', 'spinKick', 'mid', 'uppercut', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 58, 攻速: 98, 守御: 40, 身法: 96, 破阵: 62, 气势: 84 } },
+  huoqubing:   { hits: 7, mults: [0.55, 0.61, 0.67, 0.73, 0.82, 0.92, 1.22], arcs: ['thrust', 'knee', 'mid', 'kick', 'cross', 'low', 'sweep'], syn: 'windShadow', plunge: 'frost', radar: { 武力: 74, 攻速: 94, 守御: 44, 身法: 97, 破阵: 72, 气势: 82 } },
+  liguang:     { hits: 7, mults: [0.54, 0.60, 0.66, 0.72, 0.80, 0.90, 1.20], arcs: ['thrust', 'kick', 'high', 'thrust', 'spinKick', 'cross', 'sweep'], syn: 'bleedBurst', plunge: 'frost', radar: { 武力: 68, 攻速: 95, 守御: 42, 身法: 94, 破阵: 66, 气势: 86 } },
 };
 
 GENERALS.forEach((g) => {

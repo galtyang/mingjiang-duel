@@ -853,16 +853,45 @@ export function updateFighter(f, opp, dt, game) {
     if (inp.attackPressed && f.comboStep < maxStep && f.stateTime > move.startup * 0.45) {
       f.comboQueued = true;
     }
-    // Check slash arc spawn
+    // Check slash / kick-wind / fist-shockwave spawn
     if (prevStateTime < move.startup && f.stateTime >= move.startup) {
-      addSlashArc(f, {
-        radius: move.range * 0.82,
-        startAngle: move.arc === 'low' ? 0.9 : move.arc === 'thrust' ? -0.15 : -1.35,
-        endAngle: move.arc === 'low' ? -0.8 : move.arc === 'thrust' ? 0.15 : 0.95,
-        thickness: move.heavy ? 28 : 16,
-        life: move.heavy ? 0.30 : 0.19,
-        kind: move.arc === 'thrust' ? 'thrust' : move.arc === 'cross' ? 'cross' : 'arc',
-      });
+      const isKick = move.arc === 'kick' || move.arc === 'frontKick' || move.arc === 'spinKick' || move.arc === 'knee';
+      const isFist = move.arc === 'fist' || move.arc === 'uppercut';
+      if (isFist) {
+        addSlashArc(f, {
+          radius: move.range * 0.72,
+          startAngle: move.arc === 'uppercut' ? 0.6 : -0.25,
+          endAngle: move.arc === 'uppercut' ? -1.1 : 0.25,
+          thickness: 22,
+          life: 0.22,
+          kind: 'thrust',
+          color: '#FFE066',
+          accent: '#FFFFFF',
+        });
+        game.spawnShockwave(f.x + f.facing * 52, f.y - 78, '#FFE278', 78);
+        game.spawnDust(f.x, WORLD.groundY, 5, -f.facing);
+      } else if (isKick) {
+        addSlashArc(f, {
+          radius: move.range * 0.78,
+          startAngle: move.arc === 'frontKick' ? -0.25 : 0.75,
+          endAngle: move.arc === 'frontKick' ? 0.25 : -1.25,
+          thickness: move.arc === 'spinKick' ? 24 : 18,
+          life: 0.22,
+          kind: move.arc === 'frontKick' || move.arc === 'knee' ? 'thrust' : 'arc',
+          color: '#E8F6FF',
+          accent: f.data.palette.glow || '#FFE484',
+        });
+        game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+      } else {
+        addSlashArc(f, {
+          radius: move.range * 0.82,
+          startAngle: move.arc === 'low' ? 0.9 : move.arc === 'thrust' ? -0.15 : -1.35,
+          endAngle: move.arc === 'low' ? -0.8 : move.arc === 'thrust' ? 0.15 : 0.95,
+          thickness: move.heavy ? 28 : 16,
+          life: move.heavy ? 0.30 : 0.19,
+          kind: move.arc === 'thrust' ? 'thrust' : move.arc === 'cross' ? 'cross' : 'arc',
+        });
+      }
     }
     // Active hitbox
     if (f.stateTime >= move.startup && f.stateTime <= move.startup + move.active && !f.moveHitSet.has(0)) {
@@ -872,16 +901,22 @@ export function updateFighter(f, opp, dt, game) {
         w: move.range,
         h: 118,
       };
+      const isKick = move.arc === 'kick' || move.arc === 'frontKick' || move.arc === 'spinKick' || move.arc === 'knee';
+      const isFist = move.arc === 'fist' || move.arc === 'uppercut';
       if (game.tryHit(f, opp, box, {
         dmg: move.dmg * f.data.stats.power,
-        knockX: move.knockX,
-        knockY: move.knockY,
-        hitstun: move.hitstun,
-        hitstop: move.hitstop,
-        heavy: !!move.heavy,
-        rageGain: move.heavy ? 12 : 7,
+        knockX: move.arc === 'frontKick' ? Math.max(move.knockX, 220) : move.knockX,
+        knockY: move.arc === 'uppercut' || move.arc === 'spinKick' ? Math.min(move.knockY || 0, -145) : move.knockY,
+        hitstun: move.hitstun + (isFist || isKick ? 0.04 : 0),
+        hitstop: move.hitstop + (isFist || isKick ? 0.02 : 0),
+        heavy: !!move.heavy || move.arc === 'frontKick',
+        rageGain: move.heavy ? 12 : 8,
       })) {
         f.moveHitSet.add(0);
+        if (isFist || isKick) {
+          game.shake(isFist ? 7 : 6, 0.13);
+          game.spawnSparks(opp.x, opp.y - 75, isFist ? '#FFE680' : '#E8F6FF', 10);
+        }
       }
     }
     // Combo cancel
