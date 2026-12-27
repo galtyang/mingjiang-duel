@@ -813,6 +813,7 @@ export class DuelGame {
     this.stageImpact = 0.35;
     this.crowdExcite = [0.9, 0.9];
     this.roundEndElapsed = 0;
+    this.roundEndReturn = null;
 
     if (isEntrance) {
       this.phase = 'entrance';
@@ -1247,6 +1248,19 @@ export class DuelGame {
     this.roundEndElapsed = 0;
     if (winner.wins >= roundsNeeded) {
       this.matchWinner = winner;
+      const p1HomeX = this.isPortraitMode ? 540 : 390;
+      const p2HomeX = this.isPortraitMode ? 740 : 890;
+      this.roundEndReturn = {
+        active: true,
+        delay: 0.22,
+        duration: 0.48,
+        captured: false,
+        p1StartX: this.fighters[0].x,
+        p2StartX: this.fighters[1].x,
+        p1TargetX: p1HomeX,
+        p2TargetX: p2HomeX,
+        done: false,
+      };
       const hpPct = winner.maxHp > 0 ? winner.hp / winner.maxHp : 0;
       const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
       const endDialogue = getEndDialogue(tierId, winner.id, loser.id);
@@ -1264,7 +1278,7 @@ export class DuelGame {
         };
         this.bannerText = '碾压大胜';
         this.bannerSub = `${winner.data.name} 势如破竹 · 气吞山河`;
-        this.phaseTimer = 3.85;
+        this.phaseTimer = 4.55;
       } else if (tierId === 'narrow') {
         const respectQuote = endDialogue[0] || getNarrowWinQuote(winner.id);
         this.victoryTier = {
@@ -1280,7 +1294,7 @@ export class DuelGame {
         };
         this.bannerText = '险 胜';
         this.bannerSub = `${winner.data.name} 丝血翻盘 · 棋逢对手`;
-        this.phaseTimer = 4.0; // extra time to savor both winner & loser dialogues!
+        this.phaseTimer = 4.75;
       } else {
         this.victoryTier = {
           id: 'win',
@@ -1295,7 +1309,7 @@ export class DuelGame {
         };
         this.bannerText = '胜负已分';
         this.bannerSub = `${winner.data.name} 战胜强敌`;
-        this.phaseTimer = 3.85;
+        this.phaseTimer = 4.55;
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.stats.matches += 1;
@@ -1588,8 +1602,8 @@ export class DuelGame {
     } else if (this.phase === 'roundEnd') {
       this.roundEndElapsed = (this.roundEndElapsed || 0) + dt;
       this.phaseTimer -= dt;
-      // Clear center KO banner once end-dialogue theater begins so characters & speech cards are unobstructed
-      if (this.matchWinner && this.victoryTier && this.roundEndElapsed >= 0.85 && this.bannerText) {
+      // Clear center KO banner right as fighters finish returning to their corners (0.68s)
+      if (this.matchWinner && this.victoryTier && this.roundEndElapsed >= 0.68 && this.bannerText) {
         this.bannerText = '';
       }
       if (this.phaseTimer <= 0) {
@@ -1606,6 +1620,60 @@ export class DuelGame {
 
     updateFighter(p1, p2, dt, this);
     updateFighter(p2, p1, dt, this);
+
+    // 整局结束「收兵归位动画」：玩家控制角色回到左边，电脑/P2回到右边（双人对战双方同步平滑归位！）
+    if (this.phase === 'roundEnd' && this.roundEndReturn && this.roundEndReturn.active) {
+      const rr = this.roundEndReturn;
+      const rel = this.roundEndElapsed || 0;
+      if (rel >= rr.delay) {
+        if (!rr.captured) {
+          rr.captured = true;
+          rr.p1StartX = p1.x;
+          rr.p2StartX = p2.x;
+          rr.p1TargetX = this.isPortraitMode ? 540 : 390;
+          rr.p2TargetX = this.isPortraitMode ? 740 : 890;
+        }
+        const rawT = Math.min(1, (rel - rr.delay) / rr.duration);
+        // 平滑三次缓动 easeInOutCubic
+        const ease = rawT < 0.5
+          ? 4 * rawT * rawT * rawT
+          : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        const moveFighterHome = (f, sx, tx, finalFacing) => {
+          const dist = Math.abs(tx - sx);
+          f.vx = 0;
+          f.vy = 0;
+          f.x = sx + (tx - sx) * ease;
+          if (rawT < 1 && dist > 18) {
+            // 轻跃纵步归位弧线
+            const hopH = Math.min(44, 14 + dist * 0.08);
+            f.y = WORLD.groundY - Math.sin(rawT * Math.PI) * hopH;
+            f.facing = tx >= sx ? 1 : -1;
+            f.state = 'walk';
+            f.animPhase += dt * 14;
+          } else {
+            f.y = WORLD.groundY;
+            f.facing = finalFacing;
+            const isWin = this.matchWinner && f.slot === this.matchWinner.slot;
+            const targetState = isWin ? 'victory' : 'defeat';
+            if (f.state !== targetState) {
+              f.state = targetState;
+              f.stateTime = 0;
+            }
+          }
+        };
+
+        moveFighterHome(p1, rr.p1StartX, rr.p1TargetX, 1);
+        moveFighterHome(p2, rr.p2StartX, rr.p2TargetX, -1);
+
+        if (rawT >= 1 && !rr.done) {
+          rr.done = true;
+          this.spawnDust(rr.p1TargetX, WORLD.groundY, 8, -1);
+          this.spawnDust(rr.p2TargetX, WORLD.groundY, 8, 1);
+        }
+      }
+    }
+
     this._updateProjectiles(dt);
     this._updateParticles(dt);
   }

@@ -97,6 +97,188 @@ export class GameRenderer {
     ctx.restore();
   }
 
+  // 精确按像素宽断行的中文自动换行工具（真正做到标点避头、绝不溢出气泡边框）
+  _wrapTextLines(ctx, rawText, maxWidth, maxLines = 3) {
+    const text = String(rawText || '');
+    if (!text) return [''];
+    const noStartPunct = '，。！？、；：”’）】》,.!?;:';
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = cur + ch;
+      if (ctx.measureText(next).width > maxWidth && cur.length > 0) {
+        if (noStartPunct.includes(ch)) {
+          // 若仅剩1~2个收尾标点（如 ！”），轻微放宽直接并入当前行；否则把上一行末字顺移到新行伴随标点
+          const rest = text.slice(i);
+          if (rest.length <= 2 && rest.split('').every((c) => noStartPunct.includes(c))) {
+            cur = next;
+            continue;
+          }
+          if (cur.length > 2) {
+            lines.push(cur.slice(0, -1));
+            cur = cur.slice(-1) + ch;
+          } else {
+            lines.push(cur);
+            cur = ch;
+          }
+        } else {
+          lines.push(cur);
+          cur = ch;
+        }
+        if (lines.length >= maxLines) {
+          break;
+        }
+      } else {
+        cur = next;
+      }
+    }
+    if (cur && lines.length < maxLines) {
+      lines.push(cur);
+    } else if (cur && lines.length === maxLines) {
+      // 超出最大行数时在末行末尾优雅省略，绝不冲出边框
+      let last = lines[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      lines[maxLines - 1] = `${last}…`;
+    }
+    return lines.length ? lines : [''];
+  }
+
+  // 锚定人物嘴角的高精度暗金聊天气泡（自动撑高换行、严防越界、尖角直指人物嘴边）
+  _drawMouthSpeechBubble(ctx, {
+    mouthX,
+    mouthY,
+    fighter,
+    subtitle = '',
+    text = '',
+    isLeft = true,
+    active = true,
+    fadeProg = 1,
+    boundsX = 0,
+    boundsW = 420,
+    minTopY = 58,
+    maxBottomY = Infinity,
+    accentColor = null,
+    compact = true,
+    yShift = 0,
+  }) {
+    const a = Math.max(0, Math.min(1, fadeProg));
+    if (a <= 0.01 || !text) return;
+
+    const padX = compact ? 11 : 18;
+    const padY = compact ? 8 : 13;
+    const avatarR = compact ? 15 : 26;
+    const avatarArea = avatarR * 2 + (compact ? 10 : 16);
+    const titleFs = compact ? 11 : 16;
+    const bodyFs = compact ? 12.5 : 18;
+    const lineH = compact ? 16.5 : 24;
+    const tailH = compact ? 11 : 15;
+    const maxBubbleW = Math.min(boundsW - (compact ? 22 : 48), compact ? 236 : 470);
+    const minBubbleW = compact ? 148 : 260;
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    const quoted = `“${text}”`;
+    ctx.font = `700 ${bodyFs}px ${FONT_SANS}`;
+    const maxTextW = Math.max(80, maxBubbleW - padX * 2 - avatarArea);
+    let lines = this._wrapTextLines(ctx, quoted, maxTextW, 3);
+
+    // 计算最紧凑且舒适的实际气泡宽度
+    let longestLineW = 0;
+    for (const ln of lines) {
+      longestLineW = Math.max(longestLineW, ctx.measureText(ln).width);
+    }
+    ctx.font = `800 ${titleFs}px ${FONT_SERIF}`;
+    const titleStr = subtitle ? `${fighter.data.name} · ${subtitle}` : fighter.data.name;
+    const titleW = ctx.measureText(titleStr).width;
+    const contentW = Math.max(longestLineW, titleW);
+    const bw = Math.max(minBubbleW, Math.min(maxBubbleW, Math.ceil(contentW + padX * 2 + avatarArea + 6)));
+    const bh = Math.ceil(padY * 2 + titleFs + 6 + lines.length * lineH);
+
+    // 气泡自然偏向说话人物侧（窄屏贴边防挡对面人物），并严格夹紧在屏幕安全边界内，绝不裁切
+    const preferredX = compact
+      ? (isLeft ? boundsX + 10 : boundsX + boundsW - bw - 10)
+      : (isLeft ? mouthX - bw * 0.34 : mouthX - bw * 0.66);
+    const bx = Math.max(boundsX + 10, Math.min(boundsX + boundsW - bw - 10, preferredX));
+    const rawBy = mouthY - bh - tailH - (compact ? 6 : 10) + yShift;
+    const cappedBy = Number.isFinite(maxBottomY) ? Math.min(rawBy, maxBottomY - bh - tailH + yShift) : rawBy;
+    const by = Math.max(minTopY, cappedBy);
+
+    // 气泡尖角顶点精准指向人物嘴角方向
+    const tailBaseX = Math.max(bx + 22, Math.min(bx + bw - 22, mouthX));
+    const tipX = Math.max(bx + 10, Math.min(bx + bw - 10, mouthX + (isLeft ? 4 : -4)));
+    const tipY = Math.min(mouthY + 2, by + bh + tailH + 12);
+
+    const strokeCol = active
+      ? (accentColor || (isLeft ? '#F4CE72' : '#FF8E72'))
+      : (isLeft ? 'rgba(218, 178, 98, 0.48)' : 'rgba(224, 108, 86, 0.48)');
+    const fillCol = active ? 'rgba(20, 14, 10, 0.94)' : 'rgba(16, 12, 9, 0.78)';
+
+    // 先画圆角框 + 嘴角尖尾融合轮廓
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = active ? (compact ? 1.8 : 2.6) : (compact ? 1.1 : 1.6);
+    if (active) {
+      ctx.shadowColor = isLeft ? 'rgba(244, 206, 114, 0.42)' : 'rgba(255, 118, 86, 0.42)';
+      ctx.shadowBlur = compact ? 10 : 16;
+    }
+    this._drawRoundRect(ctx, bx, by, bw, bh, compact ? 10 : 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 指向人物嘴角的三角气泡尾
+    ctx.beginPath();
+    ctx.moveTo(tailBaseX - (compact ? 7 : 10), by + bh - 1);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(tailBaseX + (compact ? 7 : 10), by + bh - 1);
+    ctx.closePath();
+    ctx.fillStyle = fillCol;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(tailBaseX - (compact ? 7 : 10), by + bh);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(tailBaseX + (compact ? 7 : 10), by + bh);
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = active ? (compact ? 1.6 : 2.3) : 1.1;
+    ctx.stroke();
+
+    // 内裁切保护，确保文字与头像 100% 严格限制在气泡框内
+    ctx.save();
+    this._drawRoundRect(ctx, bx + 1, by + 1, bw - 2, bh - 2, compact ? 9 : 13);
+    ctx.clip();
+
+    // 头像
+    const avX = isLeft ? bx + padX + avatarR : bx + bw - padX - avatarR;
+    const avY = by + bh * 0.5;
+    drawGeneralPortrait(ctx, fighter.data, avX, avY, avatarR, isLeft ? 1 : -1, false);
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(avX, avY, avatarR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 标题 + 多行正文
+    const tx = isLeft ? bx + padX + avatarArea : bx + bw - padX - avatarArea;
+    ctx.textAlign = isLeft ? 'left' : 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = accentColor || (isLeft ? '#FFE69A' : '#FFB09A');
+    ctx.font = `800 ${titleFs}px ${FONT_SERIF}`;
+    ctx.fillText(titleStr, tx, by + padY);
+
+    ctx.fillStyle = '#FFF8E8';
+    ctx.font = `600 ${bodyFs}px ${FONT_SANS}`;
+    const bodyTop = by + padY + titleFs + 5;
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, tx, bodyTop + idx * lineH);
+    });
+
+    ctx.restore();
+    ctx.restore();
+  }
+
   _ensurePixelBuffer() {
     if (!this._pixelCanvas) {
       this._pixelCanvas = createOffscreenCanvas(PIXEL_W, PIXEL_H);
@@ -138,31 +320,36 @@ export class GameRenderer {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Stage geometry: portrait phone frame (when isPortrait) OR full-width landscape arena (during battle)
-    const isWide = viewW > viewH * 0.85;
-    const stageW = this.isPortrait && isWide ? Math.min(viewW, Math.round(viewH * 0.50)) : viewW;
+    // Stage geometry: 适配所有手机尺寸（矮屏/标准屏/全面屏/折叠屏/平板），宽屏自动居中为手机黄金比例
+    const isWide = viewW > viewH * 0.72;
+    const stageW = this.isPortrait && isWide ? Math.min(viewW, Math.round(viewH * 0.56)) : viewW;
     const stageX = Math.round((viewW - stageW) * 0.5);
+    const safeTop = Math.max(this.safe.top || 0, 0);
+    const safeBot = Math.max(this.safe.bottom || 0, 0);
 
-    // Fill stage sky/backdrop gradient
+    // Fill stage dark-gold ambient backdrop seamlessly edge-to-edge
     const sbg = ctx.createLinearGradient(stageX, 0, stageX, viewH);
-    sbg.addColorStop(0, st.skyTop);
-    sbg.addColorStop(0.46, st.skyBottom);
-    sbg.addColorStop(0.56, '#241C16');
-    sbg.addColorStop(1, '#120D0A');
+    sbg.addColorStop(0, '#140F0C');
+    sbg.addColorStop(0.5, '#19130E');
+    sbg.addColorStop(1, '#0C0907');
     ctx.fillStyle = sbg;
     ctx.fillRect(stageX, 0, stageW, viewH);
 
-    // Subtle dark veil behind menus
-    ctx.fillStyle = 'rgba(18, 12, 8, 0.28)';
-    ctx.fillRect(stageX, 0, stageW, viewH);
-
     // Full-height dedicated portrait showcase for Royal Armory ('skins'), Title ('title'), and Select ('select')
+    // 全手机尺寸双向等比安全居中：矮屏/微信短屏永不裁切顶部与底部按钮，超长屏优雅居中且外围暗金无缝延伸
     if (this.isPortrait && (game.screen === 'skins' || game.screen === 'title' || game.screen === 'select')) {
-      const PORT_W = 420;
-      const PORT_H = Math.max(760, Math.round(PORT_W * (viewH / stageW)));
-      const portScale = stageW / PORT_W;
-      const portOx = stageX;
-      const portOy = (viewH - PORT_H * portScale) * 0.5;
+      const DESIGN_W = 420;
+      const DESIGN_H = 760;
+      const availH = Math.max(360, viewH - safeTop - safeBot);
+      const portScale = Math.min(stageW / DESIGN_W, availH / DESIGN_H);
+      const drawW = DESIGN_W * portScale;
+      const drawH = DESIGN_H * portScale;
+      // 仅在屏幕足够高且较宽时轻微舒展，但在矮屏上严格锁定 DESIGN_H=760 保证零裁切居中
+      const PORT_W = DESIGN_W;
+      const PORT_H = DESIGN_H;
+      const portOx = stageX + (stageW - drawW) * 0.5;
+      const portOy = safeTop + (availH - drawH) * 0.5;
+
       ctx.save();
       ctx.beginPath();
       ctx.rect(stageX, 0, stageW, viewH);
@@ -190,26 +377,40 @@ export class GameRenderer {
     }
 
     // Compute transform inside the stage:
-    // In portrait battle/result, dynamically zoom & pan so BOTH fighters stay inside the screen at all times!
+    // In portrait battle/result, adapt dynamically to ANY phone aspect ratio (short 16:9 to tall 21:9 & foldables)!
     let scale = Math.min(stageW / WORLD.width, viewH / WORLD.height);
     let ox = stageX + (stageW - WORLD.width * scale) * 0.5;
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
+    // 动态触控区高度（矮屏紧凑防遮脚，长屏舒适贴拇指）
+    this._portraitDeckH = Math.round(Math.max(152, Math.min(224, (viewH - safeTop - safeBot) * 0.285)));
     if (isPortraitFullBattle) {
-      // 暗金近身搏杀黄金视野：视宽约 470px（既保证拉扯走位，又大幅提升人物近景视觉张力与细节清晰度）
-      scale = Math.min(stageW / 470, viewH / WORLD.height);
-      const p1x = game.fighters[0]?.x ?? 485;
-      const p2x = game.fighters[1]?.x ?? 795;
-      const rawTargetX = (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x)) ? game.cineCam.x : (p1x + p2x) * 0.5;
+      const hudBandH = safeTop + Math.round(stageW * 0.24) + 12;
+      const deckReserve = (game.screen === 'battle' && game.phase !== 'entrance' && game.phase !== 'roundEnd')
+        ? (this._portraitDeckH + safeBot + 8)
+        : Math.max(96, Math.round(viewH * 0.16));
+      const arenaBottomY = Math.max(hudBandH + 180, viewH - deckReserve);
+      // 黄金居中地平线：在顶部 HUD 与底部触控区之间稳稳居中，人物绝不偏上、绝不被摇杆遮脚
+      const groundScreenY = Math.round(Math.min(arenaBottomY - 6, Math.max(hudBandH + 170, hudBandH + (arenaBottomY - hudBandH) * 0.84)));
+      const maxHeadroomScale = Math.max(0.46, (groundScreenY - hudBandH - 18) / 215);
+      // 宽视野保证双方拉扯不出屏，同时受高度上限约束防止矮屏顶头
+      scale = Math.min(stageW / 470, viewH / WORLD.height, maxHeadroomScale);
+      const p1x = game.fighters[0]?.x ?? 490;
+      const p2x = game.fighters[1]?.x ?? 790;
+      const isReturning = game.phase === 'roundEnd' && game.roundEndReturn && game.roundEndReturn.active;
+      const rawTargetX = isReturning
+        ? 640
+        : (game.cineCam && game.cineCam.zoom > 1.001 && Number.isFinite(game.cineCam.x))
+          ? game.cineCam.x
+          : (p1x + p2x) * 0.5;
       const targetCamX = Number.isFinite(rawTargetX) ? rawTargetX : 640;
       if (!Number.isFinite(this._portraitCamX)) this._portraitCamX = targetCamX;
-      this._portraitCamX += (targetCamX - this._portraitCamX) * 0.18;
+      this._portraitCamX += (targetCamX - this._portraitCamX) * (isReturning ? 0.34 : 0.18);
       const visW = stageW / scale;
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      // 将地面稳稳锚定在竖屏 65.5% 黄金高度，上方留出宏大水墨苍穹、下方自然过渡入暗玄墨操控区
-      oy = Math.round(viewH * 0.655 - WORLD.groundY * scale);
+      oy = Math.round(groundScreenY - WORLD.groundY * scale);
     }
     this._worldTransform = { scale, ox, oy };
 
@@ -336,20 +537,26 @@ export class GameRenderer {
       this._renderBattleWorldCallouts(ctx, game, this._worldTransform);
     }
 
-    // In portrait full-screen battle/result, render HUD, banners & result fitted to screen width
+    // In portrait full-screen battle/result, render HUD, banners & result fitted cleanly to any phone screen
     if (isPortraitFullBattle) {
-      const hudScale = stageW / WORLD.width;
+      const availResH = Math.max(320, viewH - safeTop - safeBot);
+      const hudScale = game.screen === 'result'
+        ? Math.min(stageW / WORLD.width, availResH / WORLD.height)
+        : stageW / WORLD.width;
+      const hudOx = game.screen === 'result'
+        ? stageX + (stageW - WORLD.width * hudScale) * 0.5
+        : stageX;
       const hudTop = game.screen === 'result'
-        ? Math.max(12, (viewH - WORLD.height * hudScale) * 0.42)
-        : Math.max(this.safe.top + 4, 8);
+        ? safeTop + (availResH - WORLD.height * hudScale) * 0.5
+        : Math.max(safeTop + 4, 8);
       ctx.save();
       ctx.beginPath();
       ctx.rect(stageX, 0, stageW, viewH);
       ctx.clip();
-      ctx.translate(stageX, hudTop);
+      ctx.translate(hudOx, hudTop);
       ctx.scale(hudScale, hudScale);
       // Map button hits to hud transform during HUD/Result draw
-      this.transform = { scale: hudScale, ox: stageX, oy: hudTop };
+      this.transform = { scale: hudScale, ox: hudOx, oy: hudTop };
       if (game.screen === 'battle') {
         this._renderBattle(ctx, game, true);
       } else {
@@ -357,9 +564,14 @@ export class GameRenderer {
       }
       ctx.restore();
 
-      // 竖屏专属全屏入场动画（铺满完整 0..stageW x 0..viewH，彻底消除顶部独立矩形与上中分层！）
+      // 竖屏专属全屏入场动画（铺满完整 0..stageW x 0..viewH，含自适应换行嘴边战前发言）
       if (game.screen === 'battle' && game.phase === 'entrance' && !game.paused) {
         this._renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
+      }
+
+      // 竖屏专属结算嘴边发言剧场（归位后玩家在左嘴边发言、电脑/P2在右嘴边发言，精准指向嘴角绝不超框！）
+      if (game.screen === 'battle' && game.phase === 'roundEnd' && game.matchWinner && game.victoryTier && game.victoryTier.endDialogue && !game.paused) {
+        this._renderPortraitRoundEndDialogue(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
       }
 
       // Native-resolution stage name & weather plaque (always crisp & visible in portrait battle)
@@ -373,7 +585,7 @@ export class GameRenderer {
         const ph = 24;
         const px = stageX + (stageW - pw) * 0.5;
         const hideHud = game.phase === 'entrance' && (game.introElapsed || 0) < 9.40;
-        const py = hideHud ? Math.max(this.safe.top + 8, 12) : Math.max(this.safe.top + 52, 56);
+        const py = hideHud ? Math.max(safeTop + 8, 12) : Math.max(safeTop + Math.round(stageW * 0.145), 52);
         ctx.fillStyle = 'rgba(18, 12, 9, 0.72)';
         ctx.strokeStyle = 'rgba(228, 186, 98, 0.65)';
         ctx.lineWidth = 1.2;
@@ -400,8 +612,8 @@ export class GameRenderer {
       }
     }
 
-    // Transparent floating thumb-zone controls overlaid on full-screen portrait battle (hidden during cinematic entrance!)
-    if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && !game.paused) {
+    // Transparent floating thumb-zone controls overlaid on full-screen portrait battle (hidden during entrance & roundEnd return/speech!)
+    if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && game.phase !== 'roundEnd' && !game.paused) {
       this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH, viewH);
     }
 
@@ -2874,48 +3086,23 @@ export class GameRenderer {
         ctx.restore();
 
         const drawBanterCard = (fighter, text, isLeft, active, fadeProg) => {
-          const bw = 490, bh = 88;
           const anchorX = fighter ? fighter.x : (isLeft ? 360 : 920);
-          const bx = Math.max(24, Math.min(WORLD.width - 24 - bw, anchorX - bw * 0.5));
-          const by = WORLD.groundY - 292;
-          const slide = (1 - Math.min(1, fadeProg)) * (isLeft ? -22 : 22);
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, fadeProg);
-          ctx.translate(slide, 0);
-
-          ctx.fillStyle = active ? 'rgba(24, 16, 11, 0.96)' : 'rgba(20, 14, 10, 0.84)';
-          ctx.strokeStyle = active ? (isLeft ? '#FFE180' : '#FF8A70') : (isLeft ? 'rgba(229, 190, 110, 0.55)' : 'rgba(224, 104, 82, 0.55)');
-          ctx.lineWidth = active ? 3.2 : 1.8;
-          if (active) {
-            ctx.shadowColor = isLeft ? 'rgba(255, 214, 96, 0.55)' : 'rgba(255, 118, 86, 0.55)';
-            ctx.shadowBlur = 16;
-          }
-          this._drawRoundRect(ctx, bx, by, bw, bh, 14);
-          ctx.fill();
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-
-          ctx.fillStyle = active ? 'rgba(24, 16, 11, 0.96)' : 'rgba(20, 14, 10, 0.84)';
-          const ptrX = Math.min(bx + bw - 36, Math.max(bx + 36, fighter.x));
-          ctx.beginPath();
-          ctx.moveTo(ptrX - 12, by + bh);
-          ctx.lineTo(ptrX + 12, by + bh);
-          ctx.lineTo(ptrX, by + bh + 16);
-          ctx.closePath();
-          ctx.fill();
-
-          drawGeneralPortrait(ctx, fighter.data, isLeft ? bx + 48 : bx + bw - 48, by + 48, 34, isLeft ? 1 : -1, false);
-          ctx.textAlign = isLeft ? 'left' : 'right';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = isLeft ? '#FFE89E' : '#FFB4A0';
-          ctx.font = `900 18px ${FONT_SERIF}`;
-          const tx = isLeft ? bx + 96 : bx + bw - 96;
-          ctx.fillText(`${fighter.data.name} · ${fighter.data.courtesy || '名将'}`, tx, by + 14);
-
-          ctx.fillStyle = '#FFF9EC';
-          ctx.font = `700 20px ${FONT_SANS}`;
-          ctx.fillText(`“${text}”`, tx, by + 48);
-          ctx.restore();
+          const anchorY = (fighter ? fighter.y : WORLD.groundY) - 132;
+          this._drawMouthSpeechBubble(ctx, {
+            mouthX: anchorX + (isLeft ? 16 : -16),
+            mouthY: anchorY,
+            fighter,
+            subtitle: fighter.data.courtesy || '名将',
+            text,
+            isLeft,
+            active,
+            fadeProg,
+            boundsX: 16,
+            boundsW: WORLD.width - 32,
+            minTopY: 112,
+            accentColor: isLeft ? '#FFE180' : '#FF8A70',
+            compact: false,
+          });
         };
 
         if (el >= 9.50) drawBanterCard(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
@@ -2939,8 +3126,8 @@ export class GameRenderer {
       this._addBtn('skip_entrance', 1126, 22, 128, 36, () => game.skipEntrance());
     }
 
-    // All-3-Tier Post-Battle Victory & Defeat Dialogue Theater (>70% Crush / 15-70% Win / <15% Narrow)
-    if (game.phase === 'roundEnd' && game.victoryTier && game.victoryTier.endDialogue && game.matchWinner) {
+    // All-3-Tier Post-Battle Victory & Defeat Dialogue Theater (横屏嘴边跟随发言；竖屏由原生全屏 _renderPortraitRoundEndDialogue 渲染)
+    if (game.phase === 'roundEnd' && !game.isPortraitMode && game.victoryTier && game.victoryTier.endDialogue && game.matchWinner) {
       const vt = game.victoryTier;
       const rel = game.roundEndElapsed || 0;
       const winner = game.matchWinner;
@@ -2948,10 +3135,10 @@ export class GameRenderer {
       const [winLine, loseLine] = vt.endDialogue;
       const hpPctNum = Math.max(1, Math.round((vt.hpPct || 0) * 100));
 
-      // Top compact tier badge once center KO banner fades (rel >= 0.85s)
-      if (rel >= 0.85) {
+      // 归位完成后显示顶部紧凑战绩铭牌
+      if (rel >= 0.68) {
         ctx.save();
-        const badgeW = 360, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 122;
+        const badgeW = 360, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
         ctx.fillStyle = 'rgba(20, 14, 10, 0.90)';
         ctx.strokeStyle = vt.color;
         ctx.lineWidth = 2.4;
@@ -2966,53 +3153,41 @@ export class GameRenderer {
         ctx.restore();
       }
 
-      const drawEndCard = (fighter, text, isWinner, active, fadeProg) => {
-        const bw = 560, bh = 94;
+      const drawEndMouthCard = (fighter, text, isWinner, active, fadeProg) => {
         const isLeft = fighter.slot === 0;
-        const bx = isLeft ? 44 : WORLD.width - 44 - bw;
-        const by = 548;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, fadeProg);
-        ctx.fillStyle = isWinner
-          ? (vt.id === 'narrow' ? 'rgba(16, 30, 28, 0.95)' : 'rgba(28, 19, 11, 0.95)')
-          : 'rgba(22, 16, 16, 0.92)';
-        ctx.strokeStyle = active
-          ? (isWinner ? vt.color : '#E08A78')
-          : 'rgba(200, 175, 130, 0.45)';
-        ctx.lineWidth = active ? 3 : 1.8;
-        if (active) {
-          ctx.shadowColor = isWinner ? vt.color : 'rgba(224, 120, 96, 0.45)';
-          ctx.shadowBlur = 14;
-        }
-        this._drawRoundRect(ctx, bx, by, bw, bh, 14);
-        ctx.fill();
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        drawGeneralPortrait(ctx, fighter.data, isLeft ? bx + 48 : bx + bw - 48, by + 47, 32, isLeft ? 1 : -1, false);
-        ctx.textAlign = isLeft ? 'left' : 'right';
-        ctx.textBaseline = 'top';
-        const tx = isLeft ? bx + 94 : bx + bw - 94;
         const roleTag = isWinner
           ? (vt.id === 'crush' ? '碾压胜者' : vt.id === 'narrow' ? '险胜致敬' : '胜者')
           : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
-        ctx.fillStyle = isWinner ? vt.color : '#F0A898';
-        ctx.font = `900 17px ${FONT_SERIF}`;
-        ctx.fillText(`${fighter.data.name} · ${roleTag}`, tx, by + 13);
-
-        ctx.fillStyle = '#FFF9EC';
-        ctx.font = `700 19px ${FONT_SANS}`;
-        ctx.fillText(`“${text}”`, tx, by + 46);
-        ctx.restore();
+        // 锚定归位后该人物的真实嘴边位置（玩家在左、电脑/P2在右）
+        const mouthX = fighter.x + (isLeft ? 18 : -18);
+        const mouthY = fighter.y - (isWinner ? 128 : 108);
+        this._drawMouthSpeechBubble(ctx, {
+          mouthX,
+          mouthY,
+          fighter,
+          subtitle: roleTag,
+          text,
+          isLeft,
+          active,
+          fadeProg,
+          boundsX: 20,
+          boundsW: WORLD.width - 40,
+          minTopY: 168,
+          accentColor: isWinner ? vt.color : '#F0A898',
+          compact: false,
+        });
       };
 
-      const winnerActive = rel >= 0.45 && rel < 1.85;
-      const loserActive = rel >= 1.85;
-      if (rel >= 0.45 && winLine) drawEndCard(winner, winLine, true, winnerActive, (rel - 0.45) / 0.25);
-      if (rel >= 1.85 && loseLine) drawEndCard(loser, loseLine, false, loserActive, (rel - 1.85) / 0.25);
+      // 待归位动画（0.22~0.70s）完成后，分别在左右人物嘴边发言！
+      const winStart = 0.70;
+      const loseStart = 2.05;
+      const winnerActive = rel >= winStart && rel < loseStart;
+      const loserActive = rel >= loseStart;
+      if (rel >= winStart && winLine) drawEndMouthCard(winner, winLine, true, winnerActive, (rel - winStart) / 0.24);
+      if (rel >= loseStart && loseLine) drawEndMouthCard(loser, loseLine, false, loserActive, (rel - loseStart) / 0.24);
 
       // Skip to Result Card button
-      if (rel >= 0.65) {
+      if (rel >= 0.70) {
         ctx.save();
         ctx.fillStyle = 'rgba(26, 18, 12, 0.90)';
         ctx.strokeStyle = 'rgba(232, 188, 96, 0.8)';
@@ -3289,34 +3464,33 @@ export class GameRenderer {
       ctx.restore();
       ctx.restore();
     } else if (el >= 9.50 && game.introDialogue) {
-      // 第 5 幕：全屏原生清晰战前寒暄气泡（位于中上部，绝不遮挡人物）
+      // 第 5 幕：全屏原生清晰嘴边战前发言气泡（精准指向人物嘴角，自动多行换行，严防超框！）
       const p1Active = el >= 9.50 && el < 10.50;
       const p2Active = el >= 10.50;
+      const wt = this._worldTransform || { scale: 1, ox: stageX, oy: 0 };
+      const highestHeadY = wt.oy + (Math.min(f0.y, f1.y) - 166) * wt.scale;
       const drawPortBanter = (fighter, text, isLeft, active, fadeProg) => {
-        const bw = Math.min(stageW - 36, 330);
-        const bh = 62;
-        const bx = cx - bw * 0.5;
-        const by = isLeft ? Math.round(viewH * 0.16) : Math.round(viewH * 0.27);
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, fadeProg));
-        ctx.fillStyle = active ? 'rgba(24, 16, 11, 0.92)' : 'rgba(20, 14, 10, 0.72)';
-        ctx.strokeStyle = active ? (isLeft ? '#FFE180' : '#FF8A70') : 'rgba(229, 190, 110, 0.42)';
-        ctx.lineWidth = active ? 2 : 1.2;
-        this._drawRoundRect(ctx, bx, by, bw, bh, 12);
-        ctx.fill();
-        ctx.stroke();
-
-        drawGeneralPortrait(ctx, fighter.data, isLeft ? bx + 28 : bx + bw - 28, by + 31, 20, isLeft ? 1 : -1, false);
-        ctx.textAlign = isLeft ? 'left' : 'right';
-        ctx.textBaseline = 'top';
-        const tx = isLeft ? bx + 56 : bx + bw - 56;
-        ctx.fillStyle = isLeft ? '#FFE89E' : '#FFB4A0';
-        ctx.font = `800 12.5px ${FONT_SERIF}`;
-        ctx.fillText(`${fighter.data.name} · ${fighter.data.courtesy || '名将'}`, tx, by + 8);
-        ctx.fillStyle = '#FFF9EC';
-        ctx.font = `600 13px ${FONT_SANS}`;
-        ctx.fillText(`“${text}”`, tx, by + 30);
-        ctx.restore();
+        const mouthX = wt.ox + (fighter.x + (isLeft ? 14 : -14)) * wt.scale;
+        const mouthY = wt.oy + (fighter.y - 122) * wt.scale;
+        // 若两人气泡同屏，将非当前发言者略微上提错层，避免长台词气泡重叠
+        const yShift = isLeft ? (p2Active ? -82 : 0) : 0;
+        this._drawMouthSpeechBubble(ctx, {
+          mouthX,
+          mouthY,
+          fighter,
+          subtitle: fighter.data.courtesy || '名将',
+          text,
+          isLeft,
+          active,
+          fadeProg,
+          boundsX: stageX,
+          boundsW: stageW,
+          minTopY: Math.max((this.safe.top || 0) + 84, 90),
+          maxBottomY: highestHeadY,
+          accentColor: isLeft ? '#FFE180' : '#FF8A70',
+          compact: true,
+          yShift,
+        });
       };
       if (el >= 9.50) drawPortBanter(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
       if (el >= 10.50) drawPortBanter(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
@@ -3332,10 +3506,11 @@ export class GameRenderer {
       }
     }
 
-    // 右上角原生清晰「跳过开场 →」按钮
+    // 右上角原生清晰「跳过开场 →」按钮（第5幕HUD血条出现后自动下移避让，零重叠！）
     const skW = 86, skH = 26;
     const skX = stageX + stageW - skW - 12;
-    const skY = Math.max(this.safe.top + 8, 12);
+    const hudShown = el >= 9.40;
+    const skY = hudShown ? Math.max((this.safe.top || 0) + Math.round(stageW * 0.145), 52) : Math.max((this.safe.top || 0) + 8, 12);
     ctx.fillStyle = 'rgba(20, 14, 10, 0.76)';
     ctx.strokeStyle = 'rgba(232, 188, 96, 0.78)';
     ctx.lineWidth = 1.2;
@@ -3360,6 +3535,116 @@ export class GameRenderer {
         () => game.skipEntrance()
       );
     }
+  }
+
+  // 竖屏原生高清结算嘴边发言剧场（归位后玩家在左嘴边说、电脑/P2在右嘴边回应，绝不超框、绝不偏离人物）
+  _renderPortraitRoundEndDialogue(ctx, game, stageX, stageW, viewH, hudScale, hudTop) {
+    const vt = game.victoryTier;
+    if (!vt || !vt.endDialogue || !game.matchWinner) return;
+    const rel = game.roundEndElapsed || 0;
+    const winner = game.matchWinner;
+    const loser = winner === game.fighters[0] ? game.fighters[1] : game.fighters[0];
+    const [winLine, loseLine] = vt.endDialogue;
+    const hpPctNum = Math.max(1, Math.round((vt.hpPct || 0) * 100));
+    const safeTop = Math.max(this.safe.top || 0, 0);
+    const safeBot = Math.max(this.safe.bottom || 0, 0);
+    const wt = this._worldTransform || { scale: 1, ox: stageX, oy: 0 };
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(stageX, 0, stageW, viewH);
+    ctx.clip();
+
+    // 顶部战绩评级铭牌（归位完成 rel >= 0.68s 准时弹出）
+    const topBadgeY = Math.max(safeTop + Math.round(stageW * 0.145) + 32, 84);
+    if (rel >= 0.68) {
+      const bText = `【${vt.label}】 ${winner.data.name} 胜 · 余血 ${hpPctNum}%`;
+      ctx.font = `900 14px ${FONT_SERIF}`;
+      const bw = Math.min(stageW - 28, Math.max(190, ctx.measureText(bText).width + 36));
+      const bh = 30;
+      const bx = stageX + (stageW - bw) * 0.5;
+      ctx.fillStyle = 'rgba(18, 13, 10, 0.90)';
+      ctx.strokeStyle = vt.color;
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, bx, topBadgeY, bw, bh, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = vt.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bText, stageX + stageW * 0.5, topBadgeY + bh * 0.5 + 0.5);
+    }
+
+    // 待双方平滑归位至左右初始位置后（rel >= 0.70s），在各自嘴角上方准时弹出跟随发言气泡！
+    const winStart = 0.70;
+    const loseStart = 2.05;
+    const winnerActive = rel >= winStart && rel < loseStart;
+    const loserActive = rel >= loseStart;
+
+    const highestHeadY = wt.oy + (Math.min(winner.y, loser.y) - 166) * wt.scale;
+    const drawFighterMouthEnd = (fighter, text, isWinner, active, fadeProg, yShift) => {
+      const isLeft = fighter.slot === 0;
+      const roleTag = isWinner
+        ? (vt.id === 'crush' ? '碾压胜者' : vt.id === 'narrow' ? '险胜致敬' : '胜者')
+        : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
+      const mouthX = wt.ox + (fighter.x + (isLeft ? 14 : -14)) * wt.scale;
+      const mouthY = wt.oy + (fighter.y - (isWinner ? 118 : 98)) * wt.scale;
+      this._drawMouthSpeechBubble(ctx, {
+        mouthX,
+        mouthY,
+        fighter,
+        subtitle: roleTag,
+        text,
+        isLeft,
+        active,
+        fadeProg,
+        boundsX: stageX,
+        boundsW: stageW,
+        minTopY: topBadgeY + 38,
+        maxBottomY: highestHeadY,
+        accentColor: isWinner ? vt.color : '#F0A898',
+        compact: true,
+        yShift,
+      });
+    };
+
+    if (rel >= winStart && winLine) {
+      // 当败者开始接话时，胜者气泡优雅上移错层，确保两条长对话互不遮挡且双人面部 100% 完整露出
+      drawFighterMouthEnd(winner, winLine, true, winnerActive, (rel - winStart) / 0.24, loserActive ? -82 : 0);
+    }
+    if (rel >= loseStart && loseLine) {
+      drawFighterMouthEnd(loser, loseLine, false, loserActive, (rel - loseStart) / 0.24, 0);
+    }
+
+    // 底部居中「查看战报 →」按钮（避开底部安全区）
+    if (rel >= 0.70) {
+      const btnW = 132, btnH = 36;
+      const btnX = stageX + (stageW - btnW) * 0.5;
+      const btnY = viewH - safeBot - btnH - 22;
+      ctx.fillStyle = 'rgba(24, 17, 12, 0.92)';
+      ctx.strokeStyle = 'rgba(236, 194, 102, 0.85)';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, btnX, btnY, btnW, btnH, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFE89E';
+      ctx.font = `700 13.5px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('查看战报 →', btnX + btnW * 0.5, btnY + btnH * 0.5 + 0.5);
+
+      if (hudScale > 0) {
+        this._addBtn(
+          'skip_round_end',
+          (btnX - stageX) / hudScale,
+          (btnY - hudTop) / hudScale,
+          btnW / hudScale,
+          btnH / hudScale,
+          () => game.skipRoundEnd()
+        );
+      }
+    }
+    ctx.restore();
   }
 
   // Act 2: Live-Arena Sideline Camera Pan Overlay (no opaque backdrop — real trees, weather, civilians & guest generals show live!)
@@ -4360,10 +4645,10 @@ export class GameRenderer {
 
   _renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH) {
     const p1 = game.fighters[0];
-    const deckBottom = viewH - Math.max(this.safe.bottom + 12, 18);
-    const deckH = 228;
+    const deckBottom = viewH - Math.max((this.safe.bottom || 0) + 10, 14);
+    const deckH = this._portraitDeckH || Math.round(Math.max(152, Math.min(224, viewH * 0.285)));
     const deckTop = deckBottom - deckH;
-    const midY = deckTop + deckH * 0.56;
+    const midY = deckTop + deckH * 0.54;
     const centerX = stageX + stageW * 0.5;
     const rightX = stageX + stageW;
 
@@ -4379,14 +4664,14 @@ export class GameRenderer {
       : (canCounter ? '架开!' : chargeReady ? '重击' : isCharging ? '蓄力' : '斩');
     const atkBg = (canCounter || chargeReady) ? 'rgba(186, 134, 34, 0.56)' : isCharging ? 'rgba(176, 72, 26, 0.52)' : 'rgba(128, 28, 22, 0.44)';
     const atkBorder = (canCounter || chargeReady) ? '#FFF4B8' : 'rgba(228, 186, 104, 0.82)';
-    const u = Math.min(stageW / 390, 1.05);
+    const u = Math.min(stageW / 390, deckH / 212, 1.04);
 
     // 1. Transparent floating 360-degree circular joystick (Left/Right move, Up=Jump, Down=Crouch)
     this._drawMoveSlider(ctx, stageX + 20 * u, midY - 46 * u, 118 * u, 118 * u, 24 * u, true, p1.input.left, p1.input.right, true);
 
     // 2. Transparent Defense (Block/Dodge) — 玄铁暗金盾徽
     const mobDefBtns = [
-      { id: 'block', cx: rightX - 138 * u, cy: midY + 74 * u, r: 28 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(18, 28, 42, 0.44)', border: 'rgba(182, 206, 228, 0.72)', shape: 'shield', kind: 'action' },
+      { id: 'block', cx: rightX - 138 * u, cy: midY + 68 * u, r: 27 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(18, 28, 42, 0.44)', border: 'rgba(182, 206, 228, 0.72)', shape: 'shield', kind: 'action' },
     ];
     mobDefBtns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
@@ -4397,10 +4682,10 @@ export class GameRenderer {
     // 3. Transparent Offense cluster (玄墨暗金琉璃技能圆钮)
     const rageRatio = Math.max(0, Math.min(1, p1.rage / Math.max(1, p1.maxRage)));
     const btns = [
-      { id: 'attack', cx: rightX - 58 * u, cy: midY + 24 * u, r: 38 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
-      { id: 's1', cx: rightX - 136 * u, cy: midY - 14 * u, r: 27 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
-      { id: 's2', cx: rightX - 64 * u, cy: midY - 64 * u, r: 27 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
-      { id: 'ult', cx: centerX, cy: midY - 70 * u, r: 31 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(186, 42, 24, 0.68)' : 'rgba(10, 8, 8, 0.62)', border: rageReady ? '#FFE88E' : 'rgba(196, 164, 104, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
+      { id: 'attack', cx: rightX - 58 * u, cy: midY + 22 * u, r: 37 * u, label: atkLabel, bg: atkBg, border: atkBorder, pulse: canCounter || chargeReady, kind: 'action' },
+      { id: 's1', cx: rightX - 134 * u, cy: midY - 14 * u, r: 26 * u, label: isEn() ? 'S1' : s1.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s1, maxCd: s1.cd, kind: 'action' },
+      { id: 's2', cx: rightX - 64 * u, cy: midY - 62 * u, r: 26 * u, label: isEn() ? 'S2' : s2.short, bg: 'rgba(16, 12, 10, 0.48)', border: 'rgba(218, 178, 98, 0.72)', cd: p1.cd.s2, maxCd: s2.cd, kind: 'action' },
+      { id: 'ult', cx: centerX, cy: midY - 66 * u, r: 30 * u, label: isEn() ? 'ULT' : ult.short, bg: rageReady ? 'rgba(186, 42, 24, 0.68)' : 'rgba(10, 8, 8, 0.62)', border: rageReady ? '#FFE88E' : 'rgba(196, 164, 104, 0.52)', pulse: rageReady, fillProgress: rageReady ? null : rageRatio, dimText: !rageReady, kind: 'action' },
     ];
     btns.forEach((b) => {
       const pressed = this.activeIds && this.activeIds.has(b.id);
