@@ -440,36 +440,73 @@ export class GameRenderer {
     ctx.fillText(t('titleSub'), 640, 258);
     ctx.restore();
 
-    // 第一梯队（两大核心焦点卡片）：每日名将挑战 & 绝境爬塔（6连胜）
+    // 顶部左上边缘小挂件（不重要功能列到边上）：双人同屏 & 好友联机
+    const drawDeskEdgePill = (id, x, y, w, lbl, fn) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(26, 18, 13, 0.78)';
+      ctx.strokeStyle = 'rgba(204, 170, 108, 0.44)';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, x, y, w, 38, 19);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(226, 212, 184, 0.88)';
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, x + w * 0.5, y + 19.5);
+      ctx.restore();
+      this._addBtn(id, x, y, w, 38, fn);
+    };
+    drawDeskEdgePill('mode_pvp', 36, 36, 114, `⚔ ${t('modePvp')}`, () => { game.setMode('pvp'); game.openSelect(); });
+    drawDeskEdgePill('mode_online', 162, 36, 114, `🌐 ${t('modeOnline')}`, () => game.openLobby());
+
+    // Helper: 斜切战帖路径 & 八角兵符路径
+    const drawDeskChamfer = (x, y, w, h, cut = 18) => {
+      ctx.beginPath();
+      ctx.moveTo(x + cut, y); ctx.lineTo(x + w - cut, y); ctx.lineTo(x + w, y + cut);
+      ctx.lineTo(x + w, y + h - cut); ctx.lineTo(x + w - cut, y + h); ctx.lineTo(x + cut, y + h);
+      ctx.lineTo(x, y + h - cut); ctx.lineTo(x, y + cut); ctx.closePath();
+    };
+    const drawDeskOctagon = (cx, cy, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI / 8) + i * (Math.PI / 4);
+        if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.closePath();
+    };
+
+    // 第一梯队（中央双雄斜切战帖大卡）：每日名将挑战 & 绝境爬塔（6连胜）
     const towerDoneToday = game.isTowerClearedToday();
     const dailyBoss = game.getDailyGeneral(game.p1Id);
-    const featY = 304, featW = 356, featH = 98, featGap = 24;
+    const featY = 296, featW = 368, featH = 114, featGap = 28;
     const leftFeatX = 640 - featW - featGap * 0.5;
     const rightFeatX = 640 + featGap * 0.5;
 
-    // 焦点卡A：每日名将挑战
+    // 左大卡：每日名将挑战
     ctx.save();
     const dg = ctx.createLinearGradient(leftFeatX, featY, leftFeatX + featW, featY + featH);
-    dg.addColorStop(0, towerDoneToday ? 'rgba(42,36,32,0.86)' : 'rgba(164, 42, 26, 0.94)');
-    dg.addColorStop(1, towerDoneToday ? 'rgba(26,22,20,0.92)' : 'rgba(66, 20, 14, 0.95)');
+    dg.addColorStop(0, towerDoneToday ? 'rgba(42,36,32,0.88)' : 'rgba(176, 44, 28, 0.96)');
+    dg.addColorStop(1, towerDoneToday ? 'rgba(24,20,18,0.92)' : 'rgba(54, 16, 12, 0.96)');
     ctx.fillStyle = dg;
     ctx.strokeStyle = towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
-    ctx.lineWidth = 2.4;
-    this._drawRoundRect(ctx, leftFeatX, featY, featW, featH, 14);
+    ctx.lineWidth = 2.6;
+    drawDeskChamfer(leftFeatX, featY, featW, featH, 18);
     ctx.fill();
     ctx.stroke();
-    drawGeneralPortrait(ctx, dailyBoss, leftFeatX + 50, featY + featH * 0.5, 32, 1, false);
+    drawGeneralPortrait(ctx, dailyBoss, leftFeatX + 58, featY + featH * 0.5, 36, 1, false);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = towerDoneToday ? '#B5AC9A' : '#FFE68A';
     ctx.font = `900 13px ${FONT_SANS}`;
-    ctx.fillText(towerDoneToday ? '✓ 今日挑战已完成' : '★ 核心玩法 · 每日名将挑战', leftFeatX + 94, featY + 14);
+    ctx.fillText(towerDoneToday ? '✓ 今日挑战已完成' : '★ 核心玩法 · 每日名将挑战', leftFeatX + 106, featY + 18);
     ctx.fillStyle = '#FFF7E4';
-    ctx.font = `900 22px ${FONT_SERIF}`;
-    ctx.fillText(`${dailyBoss.name} · ${dailyBoss.courtesy || '镇守名将'}`, leftFeatX + 94, featY + 36);
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText(`${dailyBoss.name} · ${dailyBoss.courtesy || '镇守名将'}`, leftFeatX + 106, featY + 42);
     ctx.fillStyle = '#FADCA0';
-    ctx.font = `600 13px ${FONT_SANS}`;
-    ctx.fillText(towerDoneToday ? '明日零点刷新 · 可前往绝境爬塔' : '连破2关 · 必得绝世战甲 / 神兵皮肤', leftFeatX + 94, featY + 68);
+    ctx.font = `600 13.5px ${FONT_SANS}`;
+    ctx.fillText(towerDoneToday ? '明日零点刷新 · 可前往绝境爬塔' : '连破2关 · 必得绝世战甲 / 神兵皮肤', leftFeatX + 106, featY + 78);
     ctx.restore();
     if (!towerDoneToday) {
       this._addBtn('mode_tower', leftFeatX, featY, featW, featH, () => {
@@ -478,102 +515,107 @@ export class GameRenderer {
       });
     }
 
-    // 焦点卡B：绝境爬塔（6连胜赢终极皮肤）
+    // 右大卡：绝境爬塔（6连胜赢终极皮肤）
     ctx.save();
     const gg = ctx.createLinearGradient(rightFeatX, featY, rightFeatX + featW, featY + featH);
-    gg.addColorStop(0, 'rgba(118, 42, 184, 0.94)');
-    gg.addColorStop(1, 'rgba(42, 16, 74, 0.95)');
+    gg.addColorStop(0, 'rgba(130, 44, 198, 0.96)');
+    gg.addColorStop(1, 'rgba(38, 14, 68, 0.96)');
     ctx.fillStyle = gg;
-    ctx.strokeStyle = '#E89EFF';
-    ctx.lineWidth = 2.4;
-    this._drawRoundRect(ctx, rightFeatX, featY, featW, featH, 14);
+    ctx.strokeStyle = '#F0B6FF';
+    ctx.lineWidth = 2.6;
+    drawDeskChamfer(rightFeatX, featY, featW, featH, 18);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = 'rgba(24, 10, 42, 0.85)';
+    ctx.fillStyle = 'rgba(24, 10, 42, 0.88)';
     ctx.strokeStyle = '#E890FF';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(rightFeatX + 50, featY + featH * 0.5, 30, 0, Math.PI * 2);
+    ctx.arc(rightFeatX + 58, featY + featH * 0.5, 34, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#F2C6FF';
-    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.font = `900 26px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('巅', rightFeatX + 50, featY + featH * 0.5 + 1);
+    ctx.fillText('巅', rightFeatX + 58, featY + featH * 0.5 + 1);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#F2B8FF';
     ctx.font = `900 13px ${FONT_SANS}`;
-    ctx.fillText('🏔 至尊挑战 · 绝境爬塔（6连胜）', rightFeatX + 94, featY + 14);
+    ctx.fillText('🏔 至尊挑战 · 绝境爬塔（6连胜）', rightFeatX + 106, featY + 18);
     ctx.fillStyle = '#FFF5FF';
-    ctx.font = `900 22px ${FONT_SERIF}`;
-    ctx.fillText('六重险关 · 夺终极神装', rightFeatX + 94, featY + 36);
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText('六重险关 · 夺终极神装', rightFeatX + 106, featY + 42);
     ctx.fillStyle = '#DFB8F2';
-    ctx.font = `600 13px ${FONT_SANS}`;
-    ctx.fillText('前4关单局 · 后2关BO3 · 满胜解锁', rightFeatX + 94, featY + 68);
+    ctx.font = `600 13.5px ${FONT_SANS}`;
+    ctx.fillText('前4关单局 · 后2关BO3 · 满胜解锁', rightFeatX + 106, featY + 78);
     ctx.restore();
     this._addBtn('mode_gauntlet', rightFeatX, featY, featW, featH, () => {
       game.setMode('gauntlet');
       game.openSelect();
     });
 
-    // 第二梯队（中等主力三联）：选将出战 / 人机演武 / 名将宝阁
+    // 第二梯队（异形古风器物徽章）：八角兵符「演武」 & 鎏金双环玉璧「宝阁」（已去除冗余选将按钮！）
     const sp = game.getTotalSkinProgress();
-    const midY = 424, midW = 228, midH = 62, midGap = 22;
-    const midStartX = 640 - (midW * 3 + midGap * 2) * 0.5;
-    const midBtns = [
-      { id: 'start_select', label: '选将出战', sub: '自由点将对决', bg0: '#C9382F', bg1: '#8A1F1A', border: '#FFE484', fn: () => { if (game.mode === 'tower' || game.mode === 'gauntlet') game.setMode('ai'); game.openSelect(); } },
-      { id: 'mode_ai', label: '人机演武', sub: '切磋磨砺武艺', bg0: 'rgba(66,46,26,0.92)', bg1: 'rgba(34,24,15,0.95)', border: '#E5BE6E', fn: () => { game.setMode('ai'); game.openSelect(); } },
-      { id: 'open_skins_title', label: '名将宝阁', sub: `收藏 ${sp.unlocked}/${sp.total}`, bg0: 'rgba(50,36,20,0.92)', bg1: 'rgba(26,18,12,0.95)', border: '#E5BE6E', fn: () => game.openSkins(game.p1Id) },
-    ];
-    midBtns.forEach((b, i) => {
-      const bx = midStartX + i * (midW + midGap);
-      ctx.save();
-      const bgG = ctx.createLinearGradient(bx, midY, bx, midY + midH);
-      bgG.addColorStop(0, b.bg0);
-      bgG.addColorStop(1, b.bg1);
-      ctx.fillStyle = bgG;
-      ctx.strokeStyle = b.border;
-      ctx.lineWidth = i === 0 ? 2.2 : 1.8;
-      this._drawRoundRect(ctx, bx, midY, midW, midH, 11);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#FFF5DF';
-      ctx.font = `800 21px ${FONT_SERIF}`;
-      ctx.fillText(b.label, bx + midW * 0.5, midY + 23);
-      ctx.fillStyle = '#DFCFAF';
-      ctx.font = `600 12.5px ${FONT_SANS}`;
-      ctx.fillText(b.sub, bx + midW * 0.5, midY + 46);
-      ctx.restore();
-      this._addBtn(b.id, bx, midY, midW, midH, b.fn);
+    const bCy = 524, bR = 62;
+    const lBx = 520, rBx = 760;
+
+    // 左：八角兵符「演武」
+    ctx.save();
+    const oG = ctx.createRadialGradient(lBx, bCy - 10, 8, lBx, bCy, bR);
+    oG.addColorStop(0, 'rgba(92, 58, 28, 0.96)');
+    oG.addColorStop(1, 'rgba(30, 20, 13, 0.96)');
+    ctx.fillStyle = oG;
+    ctx.strokeStyle = '#E8BE68';
+    ctx.lineWidth = 2.4;
+    drawDeskOctagon(lBx, bCy, bR);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 148, 0.36)';
+    ctx.lineWidth = 1.2;
+    drawDeskOctagon(lBx, bCy, bR - 8);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText('演武', lBx, bCy - 8);
+    ctx.fillStyle = '#D8C296';
+    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.fillText('人机对决', lBx, bCy + 20);
+    ctx.restore();
+    this._addBtn('mode_ai', lBx - bR, bCy - bR, bR * 2, bR * 2, () => {
+      game.setMode('ai');
+      game.openSelect();
     });
 
-    // 第三梯队（小号弱化区分）：双人同屏 & 好友联机
-    const subY = 514, subW = 152, subH = 36, subGap = 18;
-    const subStartX = 640 - (subW * 2 + subGap) * 0.5;
-    [
-      { id: 'mode_pvp', label: `⚔ ${t('modePvp')}`, fn: () => { game.setMode('pvp'); game.openSelect(); } },
-      { id: 'mode_online', label: `🌐 ${t('modeOnline')}`, fn: () => game.openLobby() },
-    ].forEach((m, i) => {
-      const mx = subStartX + i * (subW + subGap);
-      ctx.save();
-      ctx.fillStyle = 'rgba(22, 16, 12, 0.70)';
-      ctx.strokeStyle = 'rgba(186, 156, 102, 0.34)';
-      ctx.lineWidth = 1.2;
-      this._drawRoundRect(ctx, mx, subY, subW, subH, 18);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(210, 194, 166, 0.84)';
-      ctx.font = `600 14px ${FONT_SANS}`;
-      ctx.fillText(m.label, mx + subW * 0.5, subY + subH * 0.5 + 0.5);
-      ctx.restore();
-      this._addBtn(m.id, mx, subY, subW, subH, m.fn);
-    });
+    // 右：圆形玉璧「宝阁」
+    ctx.save();
+    const cG = ctx.createRadialGradient(rBx, bCy - 10, 8, rBx, bCy, bR);
+    cG.addColorStop(0, 'rgba(62, 54, 34, 0.96)');
+    cG.addColorStop(1, 'rgba(24, 18, 12, 0.96)');
+    ctx.fillStyle = cG;
+    ctx.strokeStyle = '#E8BE68';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(rBx, bCy, bR - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 148, 0.36)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(rBx, bCy, bR - 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText('宝阁', rBx, bCy - 8);
+    ctx.fillStyle = '#D8C296';
+    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.fillText(`${sp.unlocked}/${sp.total} 收藏`, rBx, bCy + 20);
+    ctx.restore();
+    this._addBtn('open_skins_title', rBx - bR, bCy - bR, bR * 2, bR * 2, () => game.openSkins(game.p1Id));
 
     // Language toggle pill (EN / 中文) next to Mute button
     ctx.save();
@@ -640,40 +682,59 @@ export class GameRenderer {
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, W, H);
 
-    // Top-right Language & Mute controls (big touch-friendly buttons)
+    // Top-left Minor Mode Edge Pills (不重要的功能列到左上边缘，与右上 EN/音效 对称，绝不抢主视觉！)
+    const drawEdgeMiniPill = (id, x, y, w, lbl, fn) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(22, 16, 12, 0.72)';
+      ctx.strokeStyle = 'rgba(196, 164, 108, 0.42)';
+      ctx.lineWidth = 1.2;
+      this._drawRoundRect(ctx, x, y, w, 28, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(222, 208, 180, 0.86)';
+      ctx.font = `600 11px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, x + w * 0.5, y + 14.5);
+      ctx.restore();
+      this._addBtn(id, x, y, w, 28, fn);
+    };
+    drawEdgeMiniPill('mode_pvp', 12, 16, 62, '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
+    drawEdgeMiniPill('mode_online', 78, 16, 62, '🌐 联机', () => game.openLobby());
+
+    // Top-right Language & Mute controls
     ctx.save();
-    ctx.fillStyle = 'rgba(26, 18, 13, 0.86)';
-    ctx.strokeStyle = 'rgba(229, 190, 110, 0.72)';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, W - 138, 14, 58, 34, 8);
+    ctx.fillStyle = 'rgba(26, 18, 13, 0.80)';
+    ctx.strokeStyle = 'rgba(229, 190, 110, 0.58)';
+    ctx.lineWidth = 1.3;
+    this._drawRoundRect(ctx, W - 122, 16, 50, 28, 14);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE69A';
-    ctx.font = `700 14px ${FONT_SANS}`;
+    ctx.font = `700 12px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isEn() ? '中文' : 'EN', W - 109, 31);
+    ctx.fillText(isEn() ? '中文' : 'EN', W - 97, 30.5);
     ctx.restore();
-    this._addBtn('lang_toggle', W - 138, 14, 58, 34, () => {
+    this._addBtn('lang_toggle', W - 122, 16, 50, 28, () => {
       toggleLang();
       game.sfx.click();
     });
 
-    // Mute button top right
     ctx.save();
-    ctx.fillStyle = 'rgba(26, 18, 13, 0.86)';
-    ctx.strokeStyle = 'rgba(229, 190, 110, 0.72)';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, W - 72, 14, 58, 34, 8);
+    ctx.fillStyle = 'rgba(26, 18, 13, 0.80)';
+    ctx.strokeStyle = 'rgba(229, 190, 110, 0.58)';
+    ctx.lineWidth = 1.3;
+    this._drawRoundRect(ctx, W - 66, 16, 54, 28, 14);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = game.sfx.muted ? '#B8A890' : '#FFE69A';
-    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.font = `700 11.5px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(game.sfx.muted ? t('muted') : t('sound'), W - 43, 31);
+    ctx.fillText(game.sfx.muted ? t('muted') : t('sound'), W - 39, 30.5);
     ctx.restore();
-    this._addBtn('mute_title', W - 72, 14, 58, 34, () => game.sfx.toggleMute());
+    this._addBtn('mute_title', W - 66, 16, 54, 28, () => game.sfx.toggleMute());
 
     // Golden floating dust / petals for epic title atmosphere
     ctx.save();
@@ -689,9 +750,8 @@ export class GameRenderer {
     ctx.restore();
 
     // 2. Heroic Calligraphy Title & Ancient Scroll Crest
-    const titleY = Math.max(96, Math.round(H * 0.125));
+    const titleY = Math.max(88, Math.round(H * 0.115));
     ctx.save();
-    // Subtle imperial halo behind title
     const tGlow = ctx.createRadialGradient(W * 0.5, titleY, 10, W * 0.5, titleY, 145);
     tGlow.addColorStop(0, 'rgba(229, 190, 110, 0.24)');
     tGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -700,12 +760,11 @@ export class GameRenderer {
     ctx.arc(W * 0.5, titleY, 145, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ornate scroll rule lines above & below subtitle
     ctx.strokeStyle = 'rgba(229, 190, 110, 0.55)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(W * 0.5 - 135, titleY - 36);
-    ctx.lineTo(W * 0.5 + 135, titleY - 36);
+    ctx.moveTo(W * 0.5 - 135, titleY - 34);
+    ctx.lineTo(W * 0.5 + 135, titleY - 34);
     ctx.stroke();
 
     ctx.textAlign = 'center';
@@ -724,19 +783,18 @@ export class GameRenderer {
     if (!isEn()) this._drawSeal(ctx, W * 0.5 + 118, titleY - 12, 26, '武');
 
     ctx.fillStyle = '#F2D694';
-    ctx.font = `700 ${isEn() ? 12.5 : 14}px ${FONT_SANS}`;
-    ctx.fillText(t('titleSub'), W * 0.5, titleY + 38);
+    ctx.font = `700 ${isEn() ? 12.5 : 13.5}px ${FONT_SANS}`;
+    ctx.fillText(t('titleSub'), W * 0.5, titleY + 36);
     ctx.restore();
 
-    // 2.5 Unobstructed Hero Faceoff Showcase between Title and Featured Cards
-    const dailyY = Math.max(352, Math.round(H * 0.465));
-    const stageFootY = dailyY - 12;
-    const heroScale = Math.min(0.84, Math.max(0.68, (dailyY - (titleY + 56)) / 215));
+    // 2.5 Spacious Hero Faceoff Showcase above Featured Cards
+    const dailyY = Math.max(336, Math.round(H * 0.445));
+    const stageFootY = dailyY - 14;
+    const heroScale = Math.min(0.88, Math.max(0.70, (dailyY - (titleY + 52)) / 205));
     ctx.save();
-    // Subtle golden ground horizon glow under the two heroes
     const gLine = ctx.createLinearGradient(32, stageFootY, W - 32, stageFootY);
     gLine.addColorStop(0, 'rgba(229, 190, 110, 0)');
-    gLine.addColorStop(0.5, 'rgba(229, 190, 110, 0.52)');
+    gLine.addColorStop(0.5, 'rgba(229, 190, 110, 0.55)');
     gLine.addColorStop(1, 'rgba(229, 190, 110, 0)');
     ctx.strokeStyle = gLine;
     ctx.lineWidth = 1.6;
@@ -745,7 +803,6 @@ export class GameRenderer {
     ctx.lineTo(W - 32, stageFootY);
     ctx.stroke();
 
-    // Draw P1 & P2 full bodies cleanly standing on stageFootY
     const ox = W * 0.5 - 640 * heroScale;
     const oy = stageFootY - WORLD.groundY * heroScale;
     ctx.translate(ox, oy);
@@ -754,234 +811,272 @@ export class GameRenderer {
     drawFighter(ctx, game.fighters[1], game.globalTime);
     ctx.restore();
 
-    // 3. 第一梯队（最大、最醒目主打焦点大卡）：每日名将挑战 & 绝境爬塔 6连胜
-    const padX = 18;
-    const cardW = W - padX * 2;
-    const dailyH = 80;
+    // Helper: 古风斜切战帖 / 令牌异形路径（切角+顶部燕尾，告别呆板长方形！）
+    const drawChamferCardPath = (x, y, w, h, cut = 18) => {
+      ctx.beginPath();
+      ctx.moveTo(x + cut, y);
+      ctx.lineTo(x + w - cut, y);
+      ctx.lineTo(x + w, y + cut);
+      ctx.lineTo(x + w, y + h - cut);
+      ctx.lineTo(x + w - cut, y + h);
+      ctx.lineTo(x + cut, y + h);
+      ctx.lineTo(x, y + h - cut);
+      ctx.lineTo(x, y + cut);
+      ctx.closePath();
+    };
+
+    // 3. 第一重要（中央绝对主角 · 左右双雄斜切古风战帖大卡）：每日名将挑战 & 绝境爬塔
+    const padX = 16;
+    const cardGap = 12;
+    const heroCardW = Math.floor((W - padX * 2 - cardGap) / 2);
+    const heroCardH = Math.min(204, Math.max(178, Math.round(H * 0.255)));
     const towerDoneToday = game.isTowerClearedToday();
     const dailyBoss = game.getDailyGeneral(game.p1Id);
-    const isTowerActive = game.mode === 'tower' && !towerDoneToday;
+    const pulse = 0.5 + 0.5 * Math.sin(game.globalTime * 3.2);
 
-    // Card A: 每日名将挑战 (主打大卡)
+    // 左雄大卡：每日名将挑战
+    const lx = padX;
     ctx.save();
-    const dGrad = ctx.createLinearGradient(padX, dailyY, padX + cardW, dailyY + dailyH);
+    const dGrad = ctx.createLinearGradient(lx, dailyY, lx + heroCardW, dailyY + heroCardH);
     if (towerDoneToday) {
-      dGrad.addColorStop(0, 'rgba(42, 36, 32, 0.88)');
-      dGrad.addColorStop(1, 'rgba(26, 22, 20, 0.92)');
+      dGrad.addColorStop(0, 'rgba(46, 39, 34, 0.90)');
+      dGrad.addColorStop(1, 'rgba(24, 20, 18, 0.94)');
     } else {
-      dGrad.addColorStop(0, isTowerActive ? 'rgba(186, 44, 28, 0.96)' : 'rgba(128, 36, 22, 0.94)');
-      dGrad.addColorStop(1, 'rgba(54, 18, 14, 0.96)');
+      dGrad.addColorStop(0, 'rgba(176, 44, 28, 0.96)');
+      dGrad.addColorStop(0.55, 'rgba(104, 26, 18, 0.96)');
+      dGrad.addColorStop(1, 'rgba(46, 14, 12, 0.98)');
     }
     ctx.fillStyle = dGrad;
-    ctx.strokeStyle = towerDoneToday ? 'rgba(150, 140, 120, 0.4)' : isTowerActive ? '#FFE68A' : '#E5AE54';
-    ctx.lineWidth = isTowerActive ? 2.6 : 2.1;
+    ctx.strokeStyle = towerDoneToday ? 'rgba(150, 140, 120, 0.45)' : '#FFE484';
+    ctx.lineWidth = 2.4;
     if (!towerDoneToday) {
-      ctx.shadowColor = 'rgba(255, 168, 64, 0.36)';
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = `rgba(255, 174, 68, ${0.28 + pulse * 0.22})`;
+      ctx.shadowBlur = 16;
     }
-    this._drawRoundRect(ctx, padX, dailyY, cardW, dailyH, 14);
+    drawChamferCardPath(lx, dailyY, heroCardW, heroCardH, 16);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    drawGeneralPortrait(ctx, dailyBoss, padX + 44, dailyY + dailyH * 0.5, 28, 1, false);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = towerDoneToday ? '#B5AC9A' : '#FFE68A';
-    ctx.font = `900 12px ${FONT_SANS}`;
-    ctx.fillText(towerDoneToday ? '✓ 今日挑战已完成' : '★ 核心玩法 · 每日名将挑战', padX + 82, dailyY + 10);
+    // 内部鎏金细框线
+    ctx.strokeStyle = towerDoneToday ? 'rgba(150,140,120,0.2)' : 'rgba(255, 228, 132, 0.34)';
+    ctx.lineWidth = 1.0;
+    drawChamferCardPath(lx + 5, dailyY + 5, heroCardW - 10, heroCardH - 10, 12);
+    ctx.stroke();
 
-    ctx.fillStyle = towerDoneToday ? '#D0C8B8' : '#FFF7E4';
+    // 顶部角标丝带
+    ctx.fillStyle = towerDoneToday ? '#564E46' : '#E8AE3C';
+    this._drawRoundRect(ctx, lx + heroCardW * 0.5 - 46, dailyY - 9, 92, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = towerDoneToday ? '#D8CFC0' : '#1E1108';
+    ctx.font = `900 10.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(towerDoneToday ? '✓ 今日已通' : '★ 每日名将', lx + heroCardW * 0.5, dailyY + 1);
+
+    // 居中守关名将大头像 + 鎏金光环
+    const dAvY = dailyY + 54;
+    ctx.strokeStyle = towerDoneToday ? 'rgba(160,150,136,0.4)' : '#FFE484';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(lx + heroCardW * 0.5, dAvY, 34, 0, Math.PI * 2);
+    ctx.stroke();
+    drawGeneralPortrait(ctx, dailyBoss, lx + heroCardW * 0.5, dAvY, 31, 1, false);
+
+    ctx.fillStyle = towerDoneToday ? '#CFC6B6' : '#FFF7E2';
     ctx.font = `900 19px ${FONT_SERIF}`;
-    ctx.fillText(`${dailyBoss.name} · ${dailyBoss.courtesy || '镇守名将'}`, padX + 82, dailyY + 28);
+    ctx.fillText(dailyBoss.name, lx + heroCardW * 0.5, dailyY + 104);
 
-    ctx.fillStyle = towerDoneToday ? '#9E9484' : '#FADCA0';
-    ctx.font = `600 11.5px ${FONT_SANS}`;
-    ctx.fillText(towerDoneToday ? '明日零点刷新 · 可前往绝境爬塔' : '连破2关 · 必得绝世战甲 / 神兵皮肤！', padX + 82, dailyY + 55);
+    ctx.fillStyle = towerDoneToday ? '#9E9484' : '#FAD896';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    ctx.fillText(towerDoneToday ? '明日零点刷新' : '连破2关 · 必得皮肤', lx + heroCardW * 0.5, dailyY + 126);
 
+    // 底部玉印行动按钮
     if (!towerDoneToday) {
-      ctx.fillStyle = isTowerActive ? '#FFE484' : 'rgba(255, 228, 132, 0.24)';
-      ctx.strokeStyle = '#FFE484';
-      ctx.lineWidth = 1.4;
-      this._drawRoundRect(ctx, padX + cardW - 70, dailyY + 24, 58, 32, 16);
+      const btnY = dailyY + heroCardH - 38;
+      const bGrad = ctx.createLinearGradient(lx + 22, btnY, lx + heroCardW - 22, btnY + 26);
+      bGrad.addColorStop(0, '#FFE484');
+      bGrad.addColorStop(1, '#E0A434');
+      ctx.fillStyle = bGrad;
+      this._drawRoundRect(ctx, lx + 24, btnY, heroCardW - 48, 26, 13);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = isTowerActive ? '#22140C' : '#FFE89E';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('去挑战', padX + cardW - 41, dailyY + 40);
+      ctx.fillStyle = '#241208';
+      ctx.font = `900 12.5px ${FONT_SANS}`;
+      ctx.fillText('立即挑战 →', lx + heroCardW * 0.5, btnY + 13.5);
     }
     ctx.restore();
     if (!towerDoneToday) {
-      this._addBtn('mode_tower_card', padX, dailyY, cardW, dailyH, () => {
+      this._addBtn('mode_tower_card', lx, dailyY, heroCardW, heroCardH, () => {
         game.setMode('tower');
         game.openSelect();
       });
     }
 
-    // Card B: 绝境爬塔 · 6连胜赢终极皮肤 (主打大卡!)
-    const gCardY = dailyY + dailyH + 10;
-    const gCardH = 80;
-    const isGauntletActive = game.mode === 'gauntlet';
+    // 右雄大卡：绝境爬塔（6连胜赢终极皮肤）
+    const rx = padX + heroCardW + cardGap;
     ctx.save();
-    const gGrad = ctx.createLinearGradient(padX, gCardY, padX + cardW, gCardY + gCardH);
-    gGrad.addColorStop(0, isGauntletActive ? 'rgba(136, 52, 204, 0.96)' : 'rgba(88, 34, 144, 0.94)');
-    gGrad.addColorStop(1, 'rgba(38, 16, 68, 0.96)');
+    const gGrad = ctx.createLinearGradient(rx, dailyY, rx + heroCardW, dailyY + heroCardH);
+    gGrad.addColorStop(0, 'rgba(134, 46, 206, 0.96)');
+    gGrad.addColorStop(0.55, 'rgba(72, 24, 122, 0.96)');
+    gGrad.addColorStop(1, 'rgba(30, 12, 54, 0.98)');
     ctx.fillStyle = gGrad;
-    ctx.strokeStyle = isGauntletActive ? '#F5C4FF' : '#C884FF';
-    ctx.lineWidth = isGauntletActive ? 2.6 : 2.1;
-    ctx.shadowColor = 'rgba(196, 118, 255, 0.36)';
-    ctx.shadowBlur = 12;
-    this._drawRoundRect(ctx, padX, gCardY, cardW, gCardH, 14);
+    ctx.strokeStyle = '#F0B6FF';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = `rgba(208, 124, 255, ${0.30 + pulse * 0.24})`;
+    ctx.shadowBlur = 16;
+    drawChamferCardPath(rx, dailyY, heroCardW, heroCardH, 16);
     ctx.fill();
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = 'rgba(24, 10, 42, 0.85)';
-    ctx.strokeStyle = '#E890FF';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(240, 182, 255, 0.34)';
+    ctx.lineWidth = 1.0;
+    drawChamferCardPath(rx + 5, dailyY + 5, heroCardW - 10, heroCardH - 10, 12);
+    ctx.stroke();
+
+    // 顶部角标丝带
+    ctx.fillStyle = '#D986FF';
+    this._drawRoundRect(ctx, rx + heroCardW * 0.5 - 46, dailyY - 9, 92, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = '#1E0830';
+    ctx.font = `900 10.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🏔 至尊爬塔', rx + heroCardW * 0.5, dailyY + 1);
+
+    // 居中双环星辰「巅」字浮雕纹章
+    const gAvY = dailyY + 54;
+    ctx.save();
+    ctx.translate(rx + heroCardW * 0.5, gAvY);
+    ctx.rotate(game.globalTime * 0.45);
+    ctx.strokeStyle = 'rgba(242, 194, 255, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.arc(padX + 42, gCardY + gCardH * 0.5, 24, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#F2C6FF';
-    ctx.font = `900 19px ${FONT_SERIF}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('巅', padX + 42, gCardY + gCardH * 0.5 + 1);
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = '#F2B8FF';
-    ctx.font = `900 12px ${FONT_SANS}`;
-    ctx.fillText('🏔 至尊挑战 · 绝境爬塔（6连胜）', padX + 78, gCardY + 10);
-
-    ctx.fillStyle = '#FFF5FF';
-    ctx.font = `900 17.5px ${FONT_SERIF}`;
-    ctx.fillText('六重险关 · 夺终极神装', padX + 78, gCardY + 29);
-
-    ctx.fillStyle = '#DFB8F2';
-    ctx.font = `600 11.5px ${FONT_SANS}`;
-    ctx.fillText('前4关单局 · 后2关BO3 · 满胜解锁', padX + 78, gCardY + 54);
-
-    ctx.fillStyle = isGauntletActive ? '#F5C4FF' : 'rgba(232, 144, 255, 0.24)';
-    ctx.strokeStyle = '#E890FF';
-    ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, padX + cardW - 70, gCardY + 24, 58, 32, 16);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = isGauntletActive ? '#240C38' : '#F4D4FF';
-    ctx.font = `800 12.5px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('去爬塔', padX + cardW - 41, gCardY + 40);
+    ctx.setLineDash([]);
     ctx.restore();
-    this._addBtn('mode_gauntlet', padX, gCardY, cardW, gCardH, () => {
+
+    ctx.fillStyle = 'rgba(28, 10, 48, 0.90)';
+    ctx.strokeStyle = '#F2C0FF';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(rx + heroCardW * 0.5, gAvY, 29, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF2FF';
+    ctx.font = `900 24px ${FONT_SERIF}`;
+    ctx.fillText('巅', rx + heroCardW * 0.5, gAvY + 1);
+
+    ctx.fillStyle = '#FFF4FF';
+    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.fillText('绝境爬塔', rx + heroCardW * 0.5, dailyY + 104);
+
+    ctx.fillStyle = '#E4BEFA';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    ctx.fillText('6连胜 · 夺终极神装', rx + heroCardW * 0.5, dailyY + 126);
+
+    const gBtnY = dailyY + heroCardH - 38;
+    const gbGrad = ctx.createLinearGradient(rx + 22, gBtnY, rx + heroCardW - 22, gBtnY + 26);
+    gbGrad.addColorStop(0, '#F6C8FF');
+    gbGrad.addColorStop(1, '#C56CE8');
+    ctx.fillStyle = gbGrad;
+    this._drawRoundRect(ctx, rx + 24, gBtnY, heroCardW - 48, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = '#200834';
+    ctx.font = `900 12.5px ${FONT_SANS}`;
+    ctx.fillText('登塔破阵 →', rx + heroCardW * 0.5, gBtnY + 13.5);
+    ctx.restore();
+    this._addBtn('mode_gauntlet', rx, dailyY, heroCardW, heroCardH, () => {
       game.setMode('gauntlet');
       game.openSelect();
     });
 
-    // 4. 第二梯队（中等主力三联）：选将对决 / 人机演武 / 名将宝阁
+    // 4. 次重要（中下方 · 两枚异形古风器物徽章：八角青铜兵符「人机演武」 & 鎏金双环玉璧「名将宝阁」，告别长方形！）
     const sp = game.getTotalSkinProgress();
-    const midY = gCardY + gCardH + 12;
-    const midGap = 8;
-    const midW = (cardW - midGap * 2) / 3;
-    const midH = 48;
-    const mainEntries = [
-      {
-        id: 'start_select',
-        title: '选将出战',
-        sub: '自由点将',
-        bg0: '#B8342A',
-        bg1: '#781A14',
-        border: '#FFE484',
-        titleCol: '#FFF6DF',
-        subCol: '#FADCA0',
-        fn: () => {
-          if (game.mode === 'tower' || game.mode === 'gauntlet') game.setMode('ai');
-          game.openSelect();
-        },
-      },
-      {
-        id: 'mode_ai',
-        title: '人机演武',
-        sub: '切磋磨砺',
-        bg0: 'rgba(66, 46, 26, 0.94)',
-        bg1: 'rgba(34, 24, 15, 0.96)',
-        border: 'rgba(229, 190, 110, 0.80)',
-        titleCol: '#FFEAB0',
-        subCol: '#CBB894',
-        fn: () => {
-          game.setMode('ai');
-          game.openSelect();
-        },
-      },
-      {
-        id: 'open_skins_title',
-        title: '名将宝阁',
-        sub: `${sp.unlocked}/${sp.total} 收藏`,
-        bg0: 'rgba(52, 38, 22, 0.94)',
-        bg1: 'rgba(26, 18, 12, 0.96)',
-        border: 'rgba(229, 190, 110, 0.72)',
-        titleCol: '#FFE69A',
-        subCol: '#D4BE8E',
-        fn: () => game.openSkins(game.p1Id),
-      },
-    ];
-    mainEntries.forEach((item, idx) => {
-      const ix = padX + idx * (midW + midGap);
-      ctx.save();
-      const ig = ctx.createLinearGradient(ix, midY, ix, midY + midH);
-      ig.addColorStop(0, item.bg0);
-      ig.addColorStop(1, item.bg1);
-      ctx.fillStyle = ig;
-      ctx.strokeStyle = item.border;
-      ctx.lineWidth = idx === 0 ? 1.9 : 1.5;
-      this._drawRoundRect(ctx, ix, midY, midW, midH, 10);
-      ctx.fill();
-      ctx.stroke();
+    const badgeCy = dailyY + heroCardH + Math.max(66, Math.round((H - (dailyY + heroCardH) - 34) * 0.50));
+    const badgeR = 46;
+    const leftBadgeX = W * 0.30;
+    const rightBadgeX = W * 0.70;
 
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = item.titleCol;
-      ctx.font = `800 15px ${FONT_SERIF}`;
-      ctx.fillText(item.title, ix + midW * 0.5, midY + 18);
-      ctx.fillStyle = item.subCol;
-      ctx.font = `600 10.5px ${FONT_SANS}`;
-      ctx.fillText(item.sub, ix + midW * 0.5, midY + 36);
-      ctx.restore();
-      this._addBtn(item.id, ix, midY, midW, midH, item.fn);
+    // 左徽章：八角青铜兵符 —— 人机演武（点击直接进点将台选将演武）
+    const drawOctagon = (cx, cy, r) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI / 8) + i * (Math.PI / 4);
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+    ctx.save();
+    const octG = ctx.createRadialGradient(leftBadgeX, badgeCy - 8, 6, leftBadgeX, badgeCy, badgeR);
+    octG.addColorStop(0, 'rgba(92, 58, 28, 0.96)');
+    octG.addColorStop(1, 'rgba(32, 22, 14, 0.96)');
+    ctx.fillStyle = octG;
+    ctx.strokeStyle = '#E8BE68';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = 'rgba(232, 190, 104, 0.30)';
+    ctx.shadowBlur = 12;
+    drawOctagon(leftBadgeX, badgeCy, badgeR);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 228, 148, 0.36)';
+    ctx.lineWidth = 1.1;
+    drawOctagon(leftBadgeX, badgeCy, badgeR - 6);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.fillText('演武', leftBadgeX, badgeCy - 6);
+    ctx.fillStyle = '#D8C296';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    ctx.fillText('人机对决', leftBadgeX, badgeCy + 16);
+    ctx.restore();
+    this._addBtn('mode_ai', leftBadgeX - badgeR, badgeCy - badgeR, badgeR * 2, badgeR * 2, () => {
+      game.setMode('ai');
+      game.openSelect();
     });
 
-    // 5. 第三梯队（明显做小、低调弱化区分开）：双人同屏 & 好友联机
-    const subY = midY + midH + 14;
-    const subH = 29;
-    const subW = Math.round((cardW - 44) / 2);
-    const subStartX = Math.round((W - (subW * 2 + 12)) * 0.5);
-    const minorModes = [
-      { id: 'mode_pvp', label: `⚔ ${t('modePvp')}`, fn: () => { game.setMode('pvp'); game.openSelect(); } },
-      { id: 'mode_online', label: `🌐 ${t('modeOnline')}`, fn: () => game.openLobby() },
-    ];
-    minorModes.forEach((m, i) => {
-      const mx = subStartX + i * (subW + 12);
-      ctx.save();
-      ctx.fillStyle = 'rgba(20, 15, 12, 0.66)';
-      ctx.strokeStyle = 'rgba(186, 156, 102, 0.30)';
-      ctx.lineWidth = 1.0;
-      this._drawRoundRect(ctx, mx, subY, subW, subH, 14);
-      ctx.fill();
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(208, 192, 162, 0.80)';
-      ctx.font = `600 11.5px ${FONT_SANS}`;
-      ctx.fillText(m.label, mx + subW * 0.5, subY + subH * 0.5 + 0.5);
-      ctx.restore();
-      this._addBtn(m.id, mx, subY, subW, subH, m.fn);
+    // 右徽章：鎏金双环圆形玉璧 —— 名将宝阁
+    ctx.save();
+    const orbG = ctx.createRadialGradient(rightBadgeX, badgeCy - 8, 6, rightBadgeX, badgeCy, badgeR);
+    orbG.addColorStop(0, 'rgba(62, 54, 34, 0.96)');
+    orbG.addColorStop(1, 'rgba(24, 18, 12, 0.96)');
+    ctx.fillStyle = orbG;
+    ctx.strokeStyle = '#E8BE68';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = 'rgba(232, 190, 104, 0.28)';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(rightBadgeX, badgeCy, badgeR - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 228, 148, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(rightBadgeX, badgeCy, badgeR - 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 19px ${FONT_SERIF}`;
+    ctx.fillText('宝阁', rightBadgeX, badgeCy - 6);
+    ctx.fillStyle = '#D8C296';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    ctx.fillText(`${sp.unlocked}/${sp.total} 收藏`, rightBadgeX, badgeCy + 16);
+    ctx.restore();
+    this._addBtn('open_skins_title', rightBadgeX - badgeR, badgeCy - badgeR, badgeR * 2, badgeR * 2, () => {
+      game.openSkins(game.p1Id);
     });
 
-    // 6. Bottom Record Footer
+    // 5. Bottom Record Footer
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -990,7 +1085,7 @@ export class GameRenderer {
     const rec = game.stats.matches > 0
       ? (isEn() ? `Record: ${game.stats.wins}W / ${game.stats.matches}M` : `累计战绩：${game.stats.wins} 胜 / ${game.stats.matches} 战`)
       : '18位历代名将 · 19大古战场 · 四维动态天象';
-    ctx.fillText(rec, W * 0.5, Math.min(H - 14, subY + subH + 18));
+    ctx.fillText(rec, W * 0.5, H - 15);
     ctx.restore();
   }
 
