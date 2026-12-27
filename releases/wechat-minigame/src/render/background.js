@@ -1207,26 +1207,13 @@ export function drawStageEstablishingShot(ctx, stage, time, progress, matchSub =
   }
   ctx.restore();
 
-  // 4. Dramatic dark vignette + Cinema widescreen letterbox bars
+  // 4. Dramatic soft ink vignette (no hard black bars so portrait stays seamless)
   ctx.save();
-  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, 220, w * 0.5, h * 0.5, 760);
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, 240, w * 0.5, h * 0.5, 780);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(10, 6, 4, 0.72)');
+  vig.addColorStop(1, 'rgba(10, 6, 4, 0.48)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
-
-  // Top & bottom cinema bars
-  ctx.fillStyle = '#0A0705';
-  ctx.fillRect(0, 0, w, 68);
-  ctx.fillRect(0, h - 68, w, 68);
-  ctx.strokeStyle = 'rgba(224, 180, 92, 0.55)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, 68);
-  ctx.lineTo(w, 68);
-  ctx.moveTo(0, h - 68);
-  ctx.lineTo(w, h - 68);
-  ctx.stroke();
 
   // 5. Epic historical title card + crimson seal + inscription
   const titleAlpha = p < 0.14 ? (p / 0.14) : (p > 0.86 ? (1 - p) / 0.14 : 1);

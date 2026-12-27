@@ -485,49 +485,78 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const t = f.stateTime;
   const breath = Math.sin(f.animPhase) * 2.5;
   let torsoLean = 0;
+  let torsoTwistX = 1;
   let bobY = breath;
   let legSwing = 0;
+  let frontLegSwing = null;
+  let backLegSwing = null;
+  let headTilt = 0;
   let weaponAngle = -0.35;
   let weaponExtend = 0;
   let crouch = 0;
+  let offArmAngle = null;
+  let offArmShiftX = 0;
+  let offArmShiftY = 0;
 
   if (f.state === 'walk') {
     legSwing = Math.sin(f.animPhase * 1.1) * 0.42;
     bobY = Math.abs(Math.cos(f.animPhase * 1.1)) * -4;
     torsoLean = 0.11;
+    headTilt = -0.04;
     weaponAngle = -0.25 + Math.sin(f.animPhase) * 0.08;
+    offArmAngle = 2.35 - Math.sin(f.animPhase * 1.1) * 0.38;
   } else if (f.state === 'jump') {
-    legSwing = 0.35;
+    frontLegSwing = 0.45;
+    backLegSwing = -0.22;
     torsoLean = 0.12;
+    headTilt = -0.08;
     weaponAngle = -0.7;
+    offArmAngle = 1.85;
   } else if (f.state === 'dash') {
     torsoLean = 0.42;
     crouch = 12;
-    legSwing = 0.65;
+    frontLegSwing = 0.65;
+    backLegSwing = -0.55;
+    headTilt = -0.15;
     weaponAngle = 0.6;
+    offArmAngle = 2.95;
   } else if (f.state === 'block') {
     crouch = 10;
     torsoLean = -0.1;
+    torsoTwistX = 0.92;
+    headTilt = 0.06;
     weaponAngle = -1.25;
+    offArmAngle = -0.75;
+    offArmShiftX = 10;
   } else if (f.state === 'crouch') {
     crouch = 24;
     torsoLean = 0.24;
     legSwing = 0.28;
     weaponAngle = 0.45;
+    offArmAngle = 2.1;
   } else if (f.state === 'backstab') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
     crouch = 14;
     torsoLean = 0.45;
-    legSwing = 0.55;
+    torsoTwistX = p < 0.4 ? 0.85 : 1.02;
+    frontLegSwing = 0.58;
+    backLegSwing = -0.52;
+    headTilt = -0.18;
     weaponAngle = p < 0.4 ? 0.85 : -1.5 + (p - 0.4) * 3.8;
     weaponExtend = p >= 0.4 ? 38 : 10;
+    offArmAngle = p < 0.4 ? 1.4 : 3.05;
   } else if (f.state === 'plunge') {
     crouch = f.plungeLanded ? 22 : 4;
     torsoLean = f.plungeLanded ? 0.35 : 0.28;
+    frontLegSwing = f.plungeLanded ? 0.45 : 0.25;
+    backLegSwing = f.plungeLanded ? -0.45 : -0.15;
     weaponAngle = f.plungeLanded ? 0.65 : -2.1;
+    offArmAngle = f.plungeLanded ? 3.1 : -1.9;
   } else if (f.state === 'hit') {
     torsoLean = -0.28;
+    headTilt = -0.22;
     weaponAngle = -1.0;
+    offArmAngle = 1.6;
   } else if (f.state === 'knockdown') {
     ctx.translate(0, -18);
     ctx.rotate(-1.38);
@@ -535,36 +564,119 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const pct = Math.min(1, f.chargeTime / f.chargeMax);
     crouch = 12 + pct * 8;
     torsoLean = -0.22 - pct * 0.14;
+    torsoTwistX = 0.90;
+    headTilt = -0.12;
     weaponAngle = -1.95 - pct * 0.25;
+    offArmAngle = 1.35 - pct * 0.45;
   } else if (f.state === 'heavy' || f.state === 'counter') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
-    torsoLean = 0.36;
-    legSwing = 0.45;
-    weaponAngle = -1.95 + Math.min(1, p * 1.45) * 2.95;
+    const swingE = Math.min(1, p * 1.45);
+    crouch = 4 + swingE * 12;
+    torsoLean = -0.15 + swingE * 0.54;
+    torsoTwistX = 0.86 + Math.sin(p * Math.PI) * 0.18;
+    headTilt = -0.10 + swingE * 0.22;
+    frontLegSwing = 0.52 * swingE;
+    backLegSwing = -0.48 * swingE;
+    weaponAngle = -2.05 + swingE * 3.05;
     weaponExtend = Math.sin(Math.min(1, p * 1.3) * Math.PI) * 52;
+    offArmAngle = 1.2 + swingE * 2.05;
+    offArmShiftX = -4 * swingE;
   } else if (f.state === 'attack') {
     const m = f.currentMove;
-    const p = m ? Math.min(1, t / (m.startup + m.active + 0.04)) : 0.5;
-    if (m && m.arc === 'thrust') {
-      torsoLean = 0.3;
-      weaponAngle = 0.02;
-      weaponExtend = Math.sin(p * Math.PI) * 58;
-    } else if (m && m.arc === 'low') {
-      torsoLean = 0.2;
-      weaponAngle = 0.85 - p * 1.75;
-      weaponExtend = Math.sin(p * Math.PI) * 28;
+    const totalDur = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : 0.28;
+    const p = Math.min(1, t / totalDur);
+    // 3-beat martial rhythm: wind-up (0..0.28) -> explosive strike (0.28..0.68) -> follow-through (0.68..1)
+    const wind = p < 0.28 ? p / 0.28 : 1;
+    const strikeRaw = p < 0.28 ? 0 : Math.min(1, (p - 0.28) / 0.40);
+    const strike = 1 - Math.pow(1 - strikeRaw, 3);
+    const rec = p > 0.68 ? (p - 0.68) / 0.32 : 0;
+    const step = (f.comboStep || 0) % 6;
+    const arc = (m && m.arc) || 'mid';
+
+    if (arc === 'thrust' || step === 3) {
+      // Combo 4 / Thrust: deep crouch coil -> explosive forward lunge, back arm pulled like bowstring
+      crouch = 12 * wind - 4 * strike + 4 * rec;
+      torsoLean = -0.12 * wind + 0.48 * strike - 0.12 * rec;
+      torsoTwistX = 0.90 - 0.08 * strike;
+      headTilt = -0.06 * wind + 0.14 * strike;
+      frontLegSwing = -0.10 * wind + 0.64 * strike - 0.14 * rec;
+      backLegSwing = -0.18 * wind - 0.54 * strike + 0.10 * rec;
+      weaponAngle = -0.18 * wind + 0.20 * strike;
+      weaponExtend = -12 * wind + 64 * strike - 24 * rec;
+      offArmAngle = 1.45 * wind + 1.65 * strike;
+      offArmShiftX = 4 * wind - 10 * strike;
+    } else if (step === 1 || arc === 'low') {
+      // Combo 2 / Rising Slash: twist hip sideways, upward diagonal slash, off-hand whips back high
+      crouch = 10 - 6 * strike;
+      torsoLean = 0.26 * wind - 0.40 * strike + 0.12 * rec;
+      torsoTwistX = 0.84 + 0.14 * Math.sin(p * Math.PI);
+      headTilt = 0.12 * wind - 0.24 * strike;
+      frontLegSwing = 0.34 - 0.52 * strike + 0.18 * rec;
+      backLegSwing = -0.32 - 0.18 * strike;
+      weaponAngle = 1.05 - 2.55 * strike + 0.35 * rec;
+      weaponExtend = 28 * Math.sin(strike * Math.PI);
+      offArmAngle = 1.95 + 1.45 * strike;
+      offArmShiftY = -5 * strike;
+    } else if (step === 2 || arc === 'sweep') {
+      // Combo 3 / Spinning Wide Sweep: big torso twist, wide horse stance, sweeping off-hand counterbalance
+      crouch = 10 + 4 * strike;
+      torsoLean = -0.10 * wind + 0.36 * strike - 0.10 * rec;
+      torsoTwistX = 0.80 + 0.24 * strike;
+      headTilt = -0.10 * wind + 0.18 * strike;
+      frontLegSwing = 0.54 * strike;
+      backLegSwing = -0.50 * strike;
+      weaponAngle = -2.05 + 3.05 * strike;
+      weaponExtend = 38 * Math.sin(strike * Math.PI);
+      offArmAngle = 0.75 + 2.45 * strike;
+      offArmShiftX = 8 * (1 - strike) - 6 * strike;
+    } else if (step === 4 || arc === 'cross') {
+      // Combo 5 / Aerial Diagonal Cross-Slash: light leap, scissor legs, wide open martial arms
+      bobY = -Math.sin(p * Math.PI) * 16;
+      crouch = 4 * (1 - strike);
+      torsoLean = -0.14 * wind + 0.42 * strike;
+      torsoTwistX = 0.88 + 0.14 * Math.sin(p * Math.PI);
+      headTilt = -0.14 * wind + 0.20 * strike;
+      frontLegSwing = 0.48 * strike;
+      backLegSwing = 0.16 * strike - 0.25 * rec;
+      weaponAngle = -2.25 + 2.95 * strike;
+      weaponExtend = 36 * Math.sin(strike * Math.PI);
+      offArmAngle = -1.75 + 4.45 * strike;
+      offArmShiftY = -6 * Math.sin(strike * Math.PI);
+    } else if (step === 5 || arc === 'slam') {
+      // Combo 6 / Finisher Heavy Slam: high overhead wind-up -> crushing downward slam into deep stance
+      crouch = -4 * wind + 20 * strike;
+      torsoLean = -0.26 * wind + 0.66 * strike - 0.14 * rec;
+      torsoTwistX = 0.94 + 0.08 * strike;
+      headTilt = -0.22 * wind + 0.34 * strike;
+      frontLegSwing = -0.15 * wind + 0.68 * strike;
+      backLegSwing = -0.54 * strike;
+      weaponAngle = -2.42 + 3.32 * strike;
+      weaponExtend = 46 * Math.sin(strike * Math.PI);
+      offArmAngle = -1.55 + 4.75 * strike;
+      offArmShiftX = -6 * strike;
     } else {
-      torsoLean = 0.24;
-      weaponAngle = -1.75 + p * 2.55;
-      weaponExtend = Math.sin(p * Math.PI) * 32;
+      // Combo 1 / Opening Crisp Slash: quick forward step, crisp downward diagonal cut, off-hand guards ribs
+      crouch = 6 * strike;
+      torsoLean = -0.08 * wind + 0.34 * strike - 0.08 * rec;
+      torsoTwistX = 0.92 + 0.08 * strike;
+      headTilt = 0.10 * strike;
+      frontLegSwing = 0.46 * strike;
+      backLegSwing = -0.34 * strike;
+      weaponAngle = -1.78 + 2.48 * strike;
+      weaponExtend = 30 * Math.sin(strike * Math.PI);
+      offArmAngle = 1.25 + 1.25 * strike;
+      offArmShiftX = 4 * (1 - strike);
     }
-    legSwing = 0.34;
   } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
     torsoLean = 0.32;
-    legSwing = 0.48;
+    torsoTwistX = 0.88 + Math.sin(p * Math.PI * 3) * 0.14;
+    headTilt = -0.10 + Math.sin(p * Math.PI * 2) * 0.12;
+    frontLegSwing = 0.50;
+    backLegSwing = -0.44;
     weaponAngle = -1.9 + Math.sin(p * Math.PI * 3.5) * 1.6;
     weaponExtend = f.id === 'yuefei' ? 54 : 36;
+    offArmAngle = 2.4 + Math.cos(p * Math.PI * 3.5) * 1.1;
     if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 8;
   } else if (f.state === 'victory') {
     // 12-General Signature Victory Poses!
@@ -633,15 +745,18 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     }
   }
 
-  // 2. Back leg & front leg
+  // 2. Back leg & front leg (independent stance strides)
   const hipY = -48 + crouch + bobY * 0.3;
-  drawLeg(ctx, -10, hipY, -legSwing, pal.secondary, ink, isHeavy ? 15 : 12);
-  drawLeg(ctx, 10, hipY, legSwing, pal.primary, ink, isHeavy ? 15 : 12);
+  const bLeg = backLegSwing !== null ? backLegSwing : -legSwing;
+  const fLeg = frontLegSwing !== null ? frontLegSwing : legSwing;
+  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12);
+  drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12);
 
-  // 3. Torso group
+  // 3. Torso group (with dynamic torso lean & waist twist)
   ctx.save();
   ctx.translate(0, hipY);
   ctx.rotate(torsoLean);
+  if (torsoTwistX !== 1) ctx.scale(torsoTwistX, 1);
 
   // Layered lamellar skirt / tassets
   ctx.fillStyle = id === 'guanyu' ? pal.primary : pal.secondary;
@@ -736,25 +851,29 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.fillStyle = pal.accent;
   ctx.fillRect(-8, -11, 16, 10);
 
-  // 4. Head, headgear, face & hair/beard
+  // 4. Head, headgear, face & hair/beard (with dynamic headTilt follow-through)
+  ctx.save();
+  if (headTilt !== 0) {
+    ctx.translate(0, -48);
+    ctx.rotate(headTilt);
+    ctx.translate(0, 48);
+  }
   drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
+  ctx.restore();
 
-  // 4b. Left / Off-hand Arm & Open/Poised 5-Finger Hand (补全副手手臂与清晰手掌，确保全身清晰呈现双手)
+  // 4b. Left / Off-hand Arm & Open/Poised 5-Finger Hand (动态副手联动，告别固定死板)
   const offWave = Math.sin(time * 2.6 + 1.1) * 0.08;
-  let offAng = 2.38 + offWave;
-  let offX = -16, offY = -36;
-  if (f.state === 'block') {
-    offAng = -0.75;
-    offX = -8;
-  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
-    offAng = 2.68;
-    offX = -18;
-  } else if (f.state === 'victory') {
-    offAng = -2.35 + offWave * 0.6;
-    offX = -16;
-  } else if (f.state === 'dash') {
-    offAng = 2.85;
-    offX = -18;
+  let offAng = offArmAngle !== null ? offArmAngle : (2.38 + offWave);
+  let offX = -16 + offArmShiftX;
+  let offY = -36 + offArmShiftY;
+  if (offArmAngle === null) {
+    if (f.state === 'block') {
+      offAng = -0.75;
+      offX = -8;
+    } else if (f.state === 'victory') {
+      offAng = -2.35 + offWave * 0.6;
+      offX = -16;
+    }
   }
   ctx.save();
   ctx.translate(offX, offY);

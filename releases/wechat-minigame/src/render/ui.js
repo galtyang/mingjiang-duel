@@ -24,7 +24,7 @@ export class GameRenderer {
     this.moveKnobY = 0;
     this.isPortrait = true;
     this.battleOrientation = 'portrait'; // 'portrait' (default) | 'landscape' (user-selectable in battle)
-    this.pixelMode = true;
+    this.pixelMode = false;
     this._pixelCanvas = null;
     this._pixelCtx = null;
   }
@@ -286,6 +286,43 @@ export class GameRenderer {
         this._renderResult(ctx, game);
       }
       ctx.restore();
+
+      // Native-resolution stage name & weather plaque (always crisp & visible in portrait battle)
+      if (game.screen === 'battle' && game.stage && !game.paused) {
+        const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
+        const label = `${game.stage.name} · ${wt.icon} ${wt.name}`;
+        ctx.save();
+        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        const tw = ctx.measureText(label).width;
+        const pw = Math.min(stageW - 24, tw + 42);
+        const ph = 24;
+        const px = stageX + (stageW - pw) * 0.5;
+        const hideHud = game.phase === 'entrance' && (game.introElapsed || 0) < 9.40;
+        const py = hideHud ? Math.max(this.safe.top + 8, 12) : Math.max(this.safe.top + 52, 56);
+        ctx.fillStyle = 'rgba(18, 12, 9, 0.72)';
+        ctx.strokeStyle = 'rgba(228, 186, 98, 0.65)';
+        ctx.lineWidth = 1.2;
+        this._drawRoundRect(ctx, px, py, pw, ph, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#B5261E';
+        ctx.strokeStyle = '#FFD98C';
+        ctx.lineWidth = 1;
+        this._drawRoundRect(ctx, px + 6, py + 4, 16, 16, 3.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFF5DF';
+        ctx.font = `900 10px ${FONT_SERIF}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(game.stage.sealChar || '战', px + 14, py + 12.5);
+
+        ctx.fillStyle = '#FFEBB4';
+        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        ctx.fillText(label, px + 26 + (pw - 32) * 0.5, py + 12.5);
+        ctx.restore();
+      }
     }
 
     // Transparent floating thumb-zone controls overlaid on full-screen portrait battle!
@@ -2854,10 +2891,10 @@ export class GameRenderer {
 
     ctx.save();
     // Translucent dramatic crimson-ink tint so the LIVE stage, weather & facing heroes remain visible!
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 80, w * 0.5, h * 0.5, 760);
-    bg.addColorStop(0, 'rgba(82, 22, 14, 0.34)');
-    bg.addColorStop(0.6, 'rgba(24, 12, 8, 0.48)');
-    bg.addColorStop(1, 'rgba(8, 5, 4, 0.78)');
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 120, w * 0.5, h * 0.5, 820);
+    bg.addColorStop(0, 'rgba(82, 22, 14, 0.20)');
+    bg.addColorStop(0.6, 'rgba(24, 12, 8, 0.26)');
+    bg.addColorStop(1, 'rgba(8, 5, 4, 0.42)');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -3170,8 +3207,8 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Persistent Current Battlefield & Live Weather Plaque in Battle HUD!
-    if (game.stage) {
+    // Persistent Current Battlefield & Live Weather Plaque in Battle HUD (landscape only; portrait draws native crisp plaque)
+    if (game.stage && !game.isPortraitMode) {
       const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
       const py = (game.mode === 'tower' || game.mode === 'gauntlet') ? 172 : 142;
       const pw = 310, ph = 28, px = 640 - pw * 0.5;
