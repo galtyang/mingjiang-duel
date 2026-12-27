@@ -100,7 +100,7 @@ const STRINGS = {
   btnBlock: { zh: '挡', en: 'BLK' },
   btnDodgeHint: { zh: '闪', en: 'EVD' },
   btnAtk: { zh: '斩', en: 'ATK' },
-  btnCharge: { zh: '蓄', en: 'ULT' },
+  btnCharge: { zh: '绝', en: 'ULT' },
   skinWardrobe: { zh: '名将宝阁', en: 'ROYAL ARMORY' },
   skinWardrobeBtn: { zh: '名将宝阁', en: 'Armory' },
   skinPreviewBtn: { zh: '宝阁试穿', en: 'Armory' },

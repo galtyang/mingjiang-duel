@@ -61,6 +61,10 @@ export function createFighter(general, slot, x, facing) {
     hitCount: 0,
     comboCounter: 0,
     comboDecay: 0,
+    armorBreakTimer: 0,
+    stunMarkTimer: 0,
+    ultLinkTimer: 0,
+    ultSynergyType: null,
 
     // Cooldowns
     cd: { dash: 0, s1: 0, s2: 0 },
@@ -120,6 +124,10 @@ export function resetFighterForRound(f, x, facing) {
   f.hitIndex = 0;
   f.comboCounter = 0;
   f.comboDecay = 0;
+  f.armorBreakTimer = 0;
+  f.stunMarkTimer = 0;
+  f.ultLinkTimer = 0;
+  f.ultSynergyType = null;
   f.cd.dash = 0;
   f.cd.s1 = 0;
   f.cd.s2 = 0;
@@ -469,6 +477,29 @@ export function startSkill(f, slot, opponent, game) {
     f.superArmor = true;
     f.stateDur = 1.54;
     f.vx = 0;
+    const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
+    const isStunHero = stunIds.includes(f.id);
+    const hasSynergy = isStunHero
+      ? (opponent && (opponent.stunMarkTimer > 0 || f.ultLinkTimer > 0))
+      : (opponent && (opponent.armorBreakTimer > 0 || f.ultLinkTimer > 0));
+    if (hasSynergy) {
+      f.ultSynergyType = isStunHero ? 'sureHit' : 'armorBreak';
+      if (opponent) {
+        opponent.stunMarkTimer = 0;
+        opponent.armorBreakTimer = 0;
+      }
+      f.ultLinkTimer = 0;
+      const msg = f.id === 'xiangyu'
+        ? '★ 霸王连携 · 必中天威 +35%!'
+        : f.id === 'muguiying'
+          ? '★ 梨花天门 · 破甲重创 +35%!'
+          : isStunHero
+            ? '★ 震慑连携 · 绝技必中 +35%!'
+            : '★ 破甲连携 · 绝技破防 +35%!';
+      game.spawnCallout(f.x, f.y - 195, msg, '#FFE484', 28);
+    } else {
+      f.ultSynergyType = null;
+    }
     game.triggerCutIn(f);
     game.sfx.ultCutIn();
   }
@@ -484,6 +515,9 @@ export function updateFighter(f, opp, dt, game) {
   if (f.counterReady > 0) f.counterReady = Math.max(0, f.counterReady - dt);
   if (f.evadeCooldown > 0) f.evadeCooldown = Math.max(0, f.evadeCooldown - dt);
   if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
+  if (f.armorBreakTimer > 0) f.armorBreakTimer = Math.max(0, f.armorBreakTimer - dt);
+  if (f.stunMarkTimer > 0) f.stunMarkTimer = Math.max(0, f.stunMarkTimer - dt);
+  if (f.ultLinkTimer > 0) f.ultLinkTimer = Math.max(0, f.ultLinkTimer - dt);
   if (f.cd.dash > 0) f.cd.dash = Math.max(0, f.cd.dash - dt);
   if (f.cd.s1 > 0) f.cd.s1 = Math.max(0, f.cd.s1 - dt);
   if (f.cd.s2 > 0) f.cd.s2 = Math.max(0, f.cd.s2 - dt);

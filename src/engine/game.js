@@ -547,12 +547,12 @@ export class DuelGame {
 
   getGauntletProfile(floor = this.gauntletFloor) {
     const table = [
-      { diff: 1, hpMult: 1.05, powerMult: 1.02, defMult: 0.96, roundsToWin: 1, skinIdx: 0, label: '第1关 · 一局定胜' },
-      { diff: 2, hpMult: 1.15, powerMult: 1.08, defMult: 0.92, roundsToWin: 1, skinIdx: 1, label: '第2关 · 一局定胜' },
-      { diff: 2, hpMult: 1.25, powerMult: 1.15, defMult: 0.88, roundsToWin: 1, skinIdx: 1, label: '第3关 · 一局定胜' },
-      { diff: 3, hpMult: 1.35, powerMult: 1.22, defMult: 0.85, roundsToWin: 1, skinIdx: 2, label: '第4关 · 一局定胜' },
-      { diff: 3, hpMult: 1.48, powerMult: 1.28, defMult: 0.82, roundsToWin: 2, skinIdx: 2, label: '第5关 · 三局两胜' },
-      { diff: 3, hpMult: 1.65, powerMult: 1.36, defMult: 0.78, roundsToWin: 2, skinIdx: 3, label: '终极关 · 三局两胜' },
+      { diff: 1, pct: 50, hpMult: 0.80, powerMult: 0.68, defMult: 1.18, roundsToWin: 1, skinIdx: 0, label: '第1关(50%实力) · 一局定胜', quote: '这一战我只用50%的实力迎接你的挑战，希望你能顺利去往下一层！' },
+      { diff: 1, pct: 60, hpMult: 0.96, powerMult: 0.82, defMult: 1.08, roundsToWin: 1, skinIdx: 1, label: '第2关(60%实力) · 一局定胜', quote: '能踏上第二重不错，这一场我使出60%的实力，看看你的成色！' },
+      { diff: 2, pct: 70, hpMult: 1.12, powerMult: 0.95, defMult: 0.98, roundsToWin: 1, skinIdx: 1, label: '第3关(70%实力) · 一局定胜', quote: '已过半途？我将拿出70%的本事迎战，可不会再留余地了！' },
+      { diff: 2, pct: 80, hpMult: 1.28, powerMult: 1.09, defMult: 0.90, roundsToWin: 1, skinIdx: 2, label: '第4关(80%实力) · 一局定胜', quote: '第四重守关，80%战力全开！能接住这一关再谈无双！' },
+      { diff: 3, pct: 90, hpMult: 1.44, powerMult: 1.22, defMult: 0.84, roundsToWin: 2, skinIdx: 2, label: '第5关(90%实力) · 三局两胜', quote: '三局两胜，我以90%的真功夫奉陪到底，休想轻易过关！' },
+      { diff: 3, pct: 100, hpMult: 1.60, powerMult: 1.36, defMult: 0.78, roundsToWin: 2, skinIdx: 3, label: '终极关(100%实力) · 三局两胜', quote: '绝境之巅，100%全力以赴！胜过我，这身终极神装便归你！' },
     ];
     return table[Math.max(0, Math.min(5, floor - 1))];
   }
@@ -712,6 +712,7 @@ export class DuelGame {
     this.bot.reset();
     this.round = 1;
     this.matchElapsed = 0;
+    this.weatherShiftCount = 0;
     this.matchWinner = null;
     this.paused = false;
     this.victoryTier = null;
@@ -799,6 +800,9 @@ export class DuelGame {
       } else if (this.mode === 'gauntlet') {
         const gp = this.getGauntletProfile(this.gauntletFloor);
         this.bannerSub = `绝境爬塔 ${this.gauntletFloor}/6 关 · ${gp.label}`;
+        if (this.introDialogue && gp.quote) {
+          this.introDialogue = [this.introDialogue[0], gp.quote];
+        }
       } else {
         this.bannerSub = `${this.fighters[0].data.name}  VS  ${this.fighters[1].data.name}`;
       }
@@ -979,8 +983,12 @@ export class DuelGame {
     const hurt = getHurtbox(defender);
     if (!rectOverlap(box, hurt)) return false;
 
-    // Dash Evasion reward! Dashing right through an incoming strike gives instant feedback & rage
-    if (defender.invuln > 0) {
+    const isUltStrike = !!(opts.isUlt || attacker.state === 'ult');
+    const ultSyn = isUltStrike ? attacker.ultSynergyType : null;
+    const isSureHit = ultSyn === 'sureHit' || !!opts.sureHit;
+
+    // Dash Evasion reward! (Skipped when Ult triggers Sure-Hit synergy, e.g. Xiang Yu stun -> Ult!)
+    if (defender.invuln > 0 && !isSureHit) {
       if ((defender.state === 'dash' || defender.state === 'skill1') && defender.evadeCooldown <= 0) {
         defender.evadeCooldown = 0.45;
         defender.rage = Math.min(defender.maxRage, defender.rage + 10);
@@ -995,8 +1003,9 @@ export class DuelGame {
     const hitY = (Math.max(box.y, hurt.y) + Math.min(box.y + box.h, hurt.y + hurt.h)) * 0.5;
     const pushDir = defender.x >= attacker.x ? 1 : -1;
 
-    // Check Guard / Perfect Parry -> unlocks Weapon Deflect Clash Break!
-    const isBlocking = defender.state === 'block' && !opts.breakGuard;
+    // Check Guard / Perfect Parry -> bypassed if breakGuard or Ult Synergy!
+    const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit;
+    const isBlocking = defender.state === 'block' && !effectiveBreakGuard;
     if (isBlocking && defender.parryWindow > 0) {
       this.sfx.parry();
       this.hitstop = Math.max(this.hitstop, 0.11);
@@ -1014,12 +1023,14 @@ export class DuelGame {
       return true;
     }
 
-    // Historical armor defense mitigation + 3-way archetype counter + weather affinity + 1.45x Ultimate damage boost
+    // Historical armor defense mitigation + 3-way archetype counter + weather affinity + Ultimate & Synergy boosts
     const defMod = (defender.data.stats.defense ?? 1.0) * (defender.weatherAffinity ? defender.weatherAffinity.defMult : 1.0);
     const atkWeatherMod = attacker.weatherAffinity ? attacker.weatherAffinity.atkMult : 1.0;
     const counter = getCounterRelation(attacker.data, defender.data);
     const ultMod = opts.isUlt ? 1.45 : 1.0;
-    const totalMod = defMod * counter.mult * ultMod * atkWeatherMod;
+    const armorBreakBonus = defender.armorBreakTimer > 0 ? 1.15 : 1.0;
+    const synergyMod = ultSyn ? 1.35 : 1.0;
+    const totalMod = defMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod;
 
     if (isBlocking) {
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
@@ -1038,7 +1049,7 @@ export class DuelGame {
     }
 
     // Clean hit (or Guard Break / Counter Hit)
-    const wasGuardBroken = defender.state === 'block' && !!opts.breakGuard;
+    const wasGuardBroken = defender.state === 'block' && effectiveBreakGuard;
     const dmg = Math.max(1, Math.round(opts.dmg * totalMod));
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.flashTimer = 0.14;
@@ -1047,6 +1058,24 @@ export class DuelGame {
 
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
+
+    // Small Skill -> Ultimate Synergy Link (小技能命中施加破甲/震慑印记，联动大招)
+    if (!isUltStrike && (attacker.state === 'skill1' || attacker.state === 'skill2' || opts.isSkill)) {
+      const stunIds = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'yuefei', 'qinqiong', 'zhaokuangyin'];
+      const isStunHero = stunIds.includes(attacker.id);
+      attacker.ultLinkTimer = 6.0;
+      if (isStunHero) {
+        if (defender.stunMarkTimer <= 0) {
+          this.spawnCallout(defender.x, defender.y - 178, '✦ 震慑击晕 · 绝技必中!', '#FFE484', 21);
+        }
+        defender.stunMarkTimer = 6.0;
+      } else {
+        if (defender.armorBreakTimer <= 0) {
+          this.spawnCallout(defender.x, defender.y - 178, '✦ 破甲印记 · 绝技增伤!', '#FF9E64', 21);
+        }
+        defender.armorBreakTimer = 6.0;
+      }
+    }
 
     if (wasGuardBroken) {
       this.sfx.guardBreak();
@@ -1480,13 +1509,15 @@ export class DuelGame {
     } else if (this.phase === 'fighting') {
       this.timer = Math.max(0, this.timer - dt);
       this.matchElapsed += dt;
-      // Dynamic mid-battle weather shift!
-      this.weatherShiftTimer -= dt;
-      if (this.weatherShiftTimer <= 0) {
-        const candidates = WEATHER_LIST.filter((w) => w !== this.weather);
-        const nextW = candidates[Math.floor(Math.random() * candidates.length)] || 'sunny';
-        this._shiftWeather(nextW, true);
-        this.weatherShiftTimer = 18 + Math.random() * 8;
+      // Dynamic mid-battle weather shift! (一场战斗最多变化一次)
+      if ((this.weatherShiftCount || 0) < 1) {
+        this.weatherShiftTimer -= dt;
+        if (this.weatherShiftTimer <= 0) {
+          const candidates = WEATHER_LIST.filter((w) => w !== this.weather);
+          const nextW = candidates[Math.floor(Math.random() * candidates.length)] || 'sunny';
+          this._shiftWeather(nextW, true);
+          this.weatherShiftCount = (this.weatherShiftCount || 0) + 1;
+        }
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet') {
         this.bot.update(p2, p1, dt);
