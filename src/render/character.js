@@ -927,29 +927,42 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
         ctx.stroke();
       }
     } else if (pose === 'grip') {
-      // 真实扣握剑柄/长杆的五指结合细节（4根错落环抱手指 + 指节立体高光 + 虎口斜压大拇指）
-      const fingerY = [-3.6, -1.3, 1.1, 3.3];
-      const fingerL = [7.8, 8.6, 8.0, 6.6];
-      for (let fi = 0; fi < 4; fi++) {
-        ctx.beginPath();
-        ctx.ellipse(2.8, fingerY[fi], fingerL[fi] * 0.54, 1.48, 0.08, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // 指节受光面微高光，增强真人肉感
-        if (!isGhost) {
-          ctx.fillStyle = "rgba(255, 240, 222, 0.42)";
-          ctx.beginPath();
-          ctx.ellipse(1.8, fingerY[fi] - 0.35, 1.6, 0.65, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = hg;
-        }
-      }
-      // 饱满大拇指从虎口侧斜跨压紧剑格/兵柄
+      // 潇洒国漫水墨一体握持手型：流畅掌背 + 自然卷曲合拢指廓 + 虎口斜扣拇指（取消4个并排椭圆生硬感）
       ctx.beginPath();
-      ctx.moveTo(-2.2, -2.4);
-      ctx.quadraticCurveTo(1.8, -6.2, 6.4, -3.8);
-      ctx.quadraticCurveTo(7.2, -2.2, 5.0, -1.3);
-      ctx.quadraticCurveTo(1.4, -1.7, -2.0, -0.3);
+      ctx.moveTo(-2.4, -3.4);
+      ctx.quadraticCurveTo(2.4, -5.4, 6.2, -3.8);
+      ctx.quadraticCurveTo(8.2, -1.6, 7.6, 1.8);
+      ctx.quadraticCurveTo(6.2, 4.8, 1.8, 4.8);
+      ctx.quadraticCurveTo(-1.8, 4.4, -2.4, 2.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 柔和掌背高光
+      if (!isGhost) {
+        ctx.fillStyle = 'rgba(255, 242, 224, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(2.0, -1.4, 3.2, 1.6, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hg;
+      }
+
+      // 两笔极轻柔的写意指缝弧线，自然勾勒卷曲手指结构
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.44)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(2.6, -1.6); ctx.quadraticCurveTo(5.6, -1.2, 7.2, -0.4);
+      ctx.moveTo(2.2,  1.2); ctx.quadraticCurveTo(5.0,  1.6, 6.4,  2.2);
+      ctx.stroke();
+
+      // 虎口侧自然斜扣的饱满大拇指
+      ctx.strokeStyle = isGhost ? ink : skinOutline;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(-2.4, -2.2);
+      ctx.quadraticCurveTo(1.2, -6.2, 5.4, -4.0);
+      ctx.quadraticCurveTo(6.0, -2.6, 3.8, -1.8);
+      ctx.quadraticCurveTo(0.8, -2.2, -2.0, -0.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -1202,21 +1215,30 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
   const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
 
-  // 长柄武器在待机/行走/蓄力/重击/常规攻击(非转花)时开启真实 2-Bone IK 双手前后握杆！
-  const isTwoHandPolearm = !isGhost && !f.backView && isPolearm && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+  // 按历史人物特色分化 5 大握兵流派（告别全员千篇一律双手握！）
+  const spearTwoHandHeroes = ["yuefei", "yangzaixing", "xuerengui", "muguiying"];
+  const oneHandPowerHeroes = ["xiangyu", "lvbu", "changyuchun"];
+  const isSpearTwoHand = spearTwoHandHeroes.includes(id);
+  const isOneHandPower = oneHandPowerHeroes.includes(id);
+  const isGuanYuCalm = id === "guanyu" && (f.state === "idle" || f.state === "walk");
+  const isZhaoFistStance = id === "zhaokuangyin" && (f.state === "idle" || f.state === "walk");
+
+  // 仅沙场枪阵4将在平时双手托枪；其余重兵仅在蓄力/重击/收招重砸发力瞬间自然双手合握
+  const isTwoHandPolearm = !isGhost && !f.backView && isSpearTwoHand && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
     f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
   );
-  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && (
+  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
     f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
   ));
 
   let offHandPose = "open";
-  if (isFistMove || isDingLift) offHandPose = "fist";
+  if (isFistMove || isDingLift || isZhaoFistStance) offHandPose = "fist";
   else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
   else if (isThrowPose) offHandPose = "blade";
+  else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) offHandPose = "fist";
   else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
   else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
-  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手自然剑指护身
+  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手潇洒剑指护身
 
   let offSx = -12 + offArmShiftX;
   let offSy = -39 + offArmShiftY;
@@ -1230,6 +1252,24 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
     offUpperAng = ik.upperA;
     offElbow = ik.elbowB;
+  } else if (isGuanYuCalm) {
+    // 关羽武圣气度：单手斜提青龙刀，左手从容抬至胸前轻捋长须！
+    offUpperAng = 0.88 + Math.sin(time * 2.2) * 0.05;
+    offElbow = -1.78 + Math.sin(time * 2.2) * 0.06;
+    offSx = -10;
+  } else if (isZhaoFistStance) {
+    // 赵匡胤：单手斜持盘龙棍，左手前抬摆出太祖长拳起手架势！
+    offUpperAng = 0.55 + Math.sin(time * 2.8) * 0.06;
+    offElbow = -1.25;
+    offSx = -10;
+  } else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) {
+    // 项羽/吕布/常遇春：单手霸气斜拎重兵，副手自然垂侧蓄劲微握
+    offUpperAng = 2.15 + Math.sin(time * 2.4) * 0.08;
+    offElbow = -0.52;
+  } else if (isShortSword && (f.state === "idle" || f.state === "walk")) {
+    // 韩信/辛弃疾/戚继光/白起/花木兰：单手提腕斜剑，副手潇洒负于身侧/拈剑指
+    offUpperAng = 2.28 + Math.sin(time * 2.6) * 0.07;
+    offElbow = -0.76;
   } else if (isThrowPose) {
     const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
     offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
@@ -1247,7 +1287,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === "block";
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block";
 
   // 若副手处于身体后侧，优先画在躯干后层，呈现真实三维前后遮挡感！
   if (!offArmInFront) {

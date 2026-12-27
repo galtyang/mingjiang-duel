@@ -1144,44 +1144,47 @@ export class GameRenderer {
     ctx.fillStyle = '#B8A88E';
     ctx.font = `500 10px ${FONT_SANS}`;
     const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 11), rx, cardY + 96);
-    if (bio.length > 11) {
-      const line2 = bio.length > 22 ? `${bio.slice(11, 21)}…` : bio.slice(11, 22);
-      ctx.fillText(line2, rx, cardY + 112);
+    ctx.fillText(bio.slice(0, 12), rx, cardY + 90);
+    if (bio.length > 12) {
+      const line2 = bio.length > 24 ? `${bio.slice(12, 23)}…` : bio.slice(12, 24);
+      ctx.fillText(line2, rx, cardY + 104);
     }
 
-    // Quick 4-skin selector row inside right panel (sy = cardY + 148 .. 182, zero overlap!)
+    // Quick 4-skin 2x2 selector grid inside right panel (sy = cardY + 122 .. 182，完整显示皮肤全称不截断!)
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
+    const sw = Math.floor((rw - 5) / 2);
+    const sh = 28;
     [0, 1, 2, 3].forEach((si) => {
       const sInfo = getSkinInfo(activeId, si);
       const unl = unlockedSkins.includes(si);
       const isEq = selSkin === si;
       const isPrev = previewSkinIdx === si;
-      const sw = Math.floor((rw - 9) / 4);
-      const sx = rx + si * (sw + 3);
-      const sy = cardY + 148;
+      const sCol = si % 2;
+      const sRow = Math.floor(si / 2);
+      const sx = rx + sCol * (sw + 5);
+      const sy = cardY + 122 + sRow * (sh + 4);
       ctx.save();
       ctx.fillStyle = isPrev ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
       ctx.strokeStyle = isEq ? '#8FF0A4' : isPrev ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
       ctx.lineWidth = isPrev ? 1.8 : 1.1;
-      this._drawRoundRect(ctx, sx, sy, sw, 34, 6);
+      this._drawRoundRect(ctx, sx, sy, sw, sh, 6);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = isPrev ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
-      ctx.font = `700 9.5px ${FONT_SANS}`;
-      const sn = sInfo.name.slice(0, 3);
-      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 17);
+      const label = unl ? sInfo.name : `🔒${sInfo.name}`;
+      ctx.font = `700 ${label.length > 6 ? 9 : 10}px ${FONT_SANS}`;
+      ctx.fillText(label, sx + sw * 0.5, sy + sh * 0.5 + 0.5);
       ctx.restore();
       if (unl) {
-        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 34, () => {
+        this._addBtn(`sel_skin_${si}`, sx, sy, sw, sh, () => {
           game.setSelectedSkin(activeId, si);
           game.setSelectPreviewSkin(si);
         });
       } else {
-        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 34, () => {
+        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, sh, () => {
           game.setSelectPreviewSkin(si);
         });
       }

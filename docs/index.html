@@ -9293,26 +9293,35 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
         ctx.stroke();
       }
     } else if (pose === 'grip') {
-      const fingerY = [-3.6, -1.3, 1.1, 3.3];
-      const fingerL = [7.8, 8.6, 8.0, 6.6];
-      for (let fi = 0; fi < 4; fi++) {
-        ctx.beginPath();
-        ctx.ellipse(2.8, fingerY[fi], fingerL[fi] * 0.54, 1.48, 0.08, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        if (!isGhost) {
-          ctx.fillStyle = "rgba(255, 240, 222, 0.42)";
-          ctx.beginPath();
-          ctx.ellipse(1.8, fingerY[fi] - 0.35, 1.6, 0.65, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = hg;
-        }
-      }
       ctx.beginPath();
-      ctx.moveTo(-2.2, -2.4);
-      ctx.quadraticCurveTo(1.8, -6.2, 6.4, -3.8);
-      ctx.quadraticCurveTo(7.2, -2.2, 5.0, -1.3);
-      ctx.quadraticCurveTo(1.4, -1.7, -2.0, -0.3);
+      ctx.moveTo(-2.4, -3.4);
+      ctx.quadraticCurveTo(2.4, -5.4, 6.2, -3.8);
+      ctx.quadraticCurveTo(8.2, -1.6, 7.6, 1.8);
+      ctx.quadraticCurveTo(6.2, 4.8, 1.8, 4.8);
+      ctx.quadraticCurveTo(-1.8, 4.4, -2.4, 2.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      if (!isGhost) {
+        ctx.fillStyle = 'rgba(255, 242, 224, 0.36)';
+        ctx.beginPath();
+        ctx.ellipse(2.0, -1.4, 3.2, 1.6, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hg;
+      }
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.44)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(2.6, -1.6); ctx.quadraticCurveTo(5.6, -1.2, 7.2, -0.4);
+      ctx.moveTo(2.2,  1.2); ctx.quadraticCurveTo(5.0,  1.6, 6.4,  2.2);
+      ctx.stroke();
+      ctx.strokeStyle = isGhost ? ink : skinOutline;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(-2.4, -2.2);
+      ctx.quadraticCurveTo(1.2, -6.2, 5.4, -4.0);
+      ctx.quadraticCurveTo(6.0, -2.6, 3.8, -1.8);
+      ctx.quadraticCurveTo(0.8, -2.2, -2.0, -0.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -9537,19 +9546,26 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
   const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
   const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
-  const isTwoHandPolearm = !isGhost && !f.backView && isPolearm && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+  const spearTwoHandHeroes = ["yuefei", "yangzaixing", "xuerengui", "muguiying"];
+  const oneHandPowerHeroes = ["xiangyu", "lvbu", "changyuchun"];
+  const isSpearTwoHand = spearTwoHandHeroes.includes(id);
+  const isOneHandPower = oneHandPowerHeroes.includes(id);
+  const isGuanYuCalm = id === "guanyu" && (f.state === "idle" || f.state === "walk");
+  const isZhaoFistStance = id === "zhaokuangyin" && (f.state === "idle" || f.state === "walk");
+  const isTwoHandPolearm = !isGhost && !f.backView && isSpearTwoHand && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
     f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
   );
-  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && (
+  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
     f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
   ));
   let offHandPose = "open";
-  if (isFistMove || isDingLift) offHandPose = "fist";
+  if (isFistMove || isDingLift || isZhaoFistStance) offHandPose = "fist";
   else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
   else if (isThrowPose) offHandPose = "blade";
+  else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) offHandPose = "fist";
   else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
   else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
-  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手自然剑指护身
+  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手潇洒剑指护身
   let offSx = -12 + offArmShiftX;
   let offSy = -39 + offArmShiftY;
   let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.09);
@@ -9560,6 +9576,20 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
     offUpperAng = ik.upperA;
     offElbow = ik.elbowB;
+  } else if (isGuanYuCalm) {
+    offUpperAng = 0.88 + Math.sin(time * 2.2) * 0.05;
+    offElbow = -1.78 + Math.sin(time * 2.2) * 0.06;
+    offSx = -10;
+  } else if (isZhaoFistStance) {
+    offUpperAng = 0.55 + Math.sin(time * 2.8) * 0.06;
+    offElbow = -1.25;
+    offSx = -10;
+  } else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) {
+    offUpperAng = 2.15 + Math.sin(time * 2.4) * 0.08;
+    offElbow = -0.52;
+  } else if (isShortSword && (f.state === "idle" || f.state === "walk")) {
+    offUpperAng = 2.28 + Math.sin(time * 2.6) * 0.07;
+    offElbow = -0.76;
   } else if (isThrowPose) {
     const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
     offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
@@ -9577,7 +9607,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === "block";
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block";
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
@@ -14091,42 +14121,45 @@ class GameRenderer {
     ctx.fillStyle = '#B8A88E';
     ctx.font = `500 10px ${FONT_SANS}`;
     const bio = activeGen.bio || '';
-    ctx.fillText(bio.slice(0, 11), rx, cardY + 96);
-    if (bio.length > 11) {
-      const line2 = bio.length > 22 ? `${bio.slice(11, 21)}…` : bio.slice(11, 22);
-      ctx.fillText(line2, rx, cardY + 112);
+    ctx.fillText(bio.slice(0, 12), rx, cardY + 90);
+    if (bio.length > 12) {
+      const line2 = bio.length > 24 ? `${bio.slice(12, 23)}…` : bio.slice(12, 24);
+      ctx.fillText(line2, rx, cardY + 104);
     }
     const unlockedSkins = game.getUnlockedSkins(activeId);
     const selSkin = game.getSelectedSkin(activeId);
+    const sw = Math.floor((rw - 5) / 2);
+    const sh = 28;
     [0, 1, 2, 3].forEach((si) => {
       const sInfo = getSkinInfo(activeId, si);
       const unl = unlockedSkins.includes(si);
       const isEq = selSkin === si;
       const isPrev = previewSkinIdx === si;
-      const sw = Math.floor((rw - 9) / 4);
-      const sx = rx + si * (sw + 3);
-      const sy = cardY + 148;
+      const sCol = si % 2;
+      const sRow = Math.floor(si / 2);
+      const sx = rx + sCol * (sw + 5);
+      const sy = cardY + 122 + sRow * (sh + 4);
       ctx.save();
       ctx.fillStyle = isPrev ? 'rgba(212, 165, 68, 0.34)' : 'rgba(28, 20, 16, 0.88)';
       ctx.strokeStyle = isEq ? '#8FF0A4' : isPrev ? '#FFE484' : unl ? sInfo.tier.color : 'rgba(130, 120, 106, 0.35)';
       ctx.lineWidth = isPrev ? 1.8 : 1.1;
-      this._drawRoundRect(ctx, sx, sy, sw, 34, 6);
+      this._drawRoundRect(ctx, sx, sy, sw, sh, 6);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = isPrev ? '#FFF6D8' : unl ? '#E8DCC6' : '#8A7E70';
-      ctx.font = `700 9.5px ${FONT_SANS}`;
-      const sn = sInfo.name.slice(0, 3);
-      ctx.fillText(unl ? sn : `🔒${sn}`, sx + sw * 0.5, sy + 17);
+      const label = unl ? sInfo.name : `🔒${sInfo.name}`;
+      ctx.font = `700 ${label.length > 6 ? 9 : 10}px ${FONT_SANS}`;
+      ctx.fillText(label, sx + sw * 0.5, sy + sh * 0.5 + 0.5);
       ctx.restore();
       if (unl) {
-        this._addBtn(`sel_skin_${si}`, sx, sy, sw, 34, () => {
+        this._addBtn(`sel_skin_${si}`, sx, sy, sw, sh, () => {
           game.setSelectedSkin(activeId, si);
           game.setSelectPreviewSkin(si);
         });
       } else {
-        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, 34, () => {
+        this._addBtn(`sel_skin_view_${si}`, sx, sy, sw, sh, () => {
           game.setSelectPreviewSkin(si);
         });
       }
