@@ -289,6 +289,11 @@ export class GameRenderer {
       }
       ctx.restore();
 
+      // 竖屏专属全屏入场动画（铺满完整 0..stageW x 0..viewH，彻底消除顶部独立矩形与上中分层！）
+      if (game.screen === 'battle' && game.phase === 'entrance' && !game.paused) {
+        this._renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
+      }
+
       // Native-resolution stage name & weather plaque (always crisp & visible in portrait battle)
       if (game.screen === 'battle' && game.stage && !game.paused) {
         const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
@@ -2475,7 +2480,7 @@ export class GameRenderer {
     // Act 3a (4.40~6.20) & Act 3b (6.20~8.00): Live-Arena Hero Walk-In Zoom + Refined HD Face Close-Up
     // Act 4 (8.00~9.40): Giant Zoomed "WHO VS WHO" Slam over Live Battlefield
     // Act 5 (9.40~11.50): Full Live Arena Pre-Battle Banter!
-    if (game.phase === 'entrance') {
+    if (game.phase === 'entrance' && !game.isPortraitMode) {
       const [f0, f1] = game.fighters;
       const el = game.introElapsed || 0;
 
@@ -2754,6 +2759,273 @@ export class GameRenderer {
     ctx.font = `600 26px ${FONT_SERIF}`;
     ctx.fillText(`“${f.data.skills.ult.quote}”`, 640, 344);
     ctx.restore();
+  }
+
+  // 竖屏原生全屏 5 幕入场动画（铺满 0..stageW x 0..viewH，绝不压缩到顶部小盒子，彻底消除上中分层！）
+  _renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop) {
+    const [f0, f1] = game.fighters;
+    const el = game.introElapsed || 0;
+    const cx = stageX + stageW * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(stageX, 0, stageW, viewH);
+    ctx.clip();
+
+    if (el < 2.10) {
+      // 第 1 幕：古战场全景建立镜头（Cover 全屏铺满，无任何独立矩形区域）
+      const coverS = Math.max(stageW / WORLD.width, viewH / WORLD.height);
+      const coverOx = stageX + (stageW - WORLD.width * coverS) * 0.5;
+      const coverOy = (viewH - WORLD.height * coverS) * 0.5;
+      ctx.save();
+      ctx.translate(coverOx, coverOy);
+      ctx.scale(coverS, coverS);
+      drawStageEstablishingShot(ctx, game.stage, game.globalTime, el / 2.10, game.bannerSub);
+      ctx.restore();
+    } else if (el < 4.40) {
+      // 第 2 幕：全屏观战名将面部特写 + 战场风貌
+      const p = (el - 2.10) / 2.30;
+      const fade = Math.max(0, Math.min(1, p < 0.12 ? p / 0.12 : p > 0.88 ? (1 - p) / 0.12 : 1));
+      const vig = ctx.createRadialGradient(cx, viewH * 0.5, stageW * 0.25, cx, viewH * 0.5, viewH * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(10, 6, 4, 0.34)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+
+      const guests = game.spectators || [];
+      const assists = game.spectatorAssists || [];
+      ctx.save();
+      ctx.globalAlpha = fade;
+      if (guests.length >= 2) {
+        const easeIn = Math.min(1, p * 2.8);
+        const slide = (1 - Math.pow(1 - easeIn, 3)) * 34;
+        const specXs = [cx - stageW * 0.24 - slide, cx + stageW * 0.24 + slide];
+        const fy = Math.round(viewH * 0.19);
+        for (let i = 0; i < 2; i++) {
+          const gData = guests[i];
+          const assist = assists[i];
+          const fx = specXs[i];
+          drawHeroFaceCloseUp(ctx, gData, fx, fy, 0.44, game.globalTime, i === 0 ? 1 : -1);
+          const pw = 116, ph = assist ? 36 : 24;
+          const px = fx - pw * 0.5, py = fy + 44;
+          ctx.fillStyle = 'rgba(18, 13, 10, 0.84)';
+          ctx.strokeStyle = assist ? '#FFE478' : 'rgba(229, 190, 110, 0.65)';
+          ctx.lineWidth = assist ? 1.5 : 1.1;
+          this._drawRoundRect(ctx, px, py, pw, ph, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#FFECC0';
+          ctx.font = `800 12px ${FONT_SERIF}`;
+          ctx.fillText(`观战 · ${gData.name}`, fx, py + 4);
+          if (assist) {
+            ctx.fillStyle = '#FFD25A';
+            ctx.font = `700 10px ${FONT_SANS}`;
+            ctx.fillText(`★同朝援(${assist.dynastyLabel})`, fx, py + 20);
+          }
+        }
+      }
+      const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
+      ctx.fillStyle = '#FFE89E';
+      ctx.font = `800 13px ${FONT_SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(`【${game.stage.name}】 ${caption}`, cx, Math.round(viewH * 0.33));
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    } else if (el < 8.00) {
+      // 第 3a / 3b 幕：主将迈步入场 + 全屏无缝高清面部特写圆镜
+      const isP1 = el < 6.20;
+      const slot = isP1 ? 0 : 1;
+      const f = game.fighters[slot];
+      const p = isP1 ? (el - 4.40) / 1.80 : (el - 6.20) / 1.80;
+      const ease = 1 - Math.pow(1 - Math.min(1, p * 2.4), 3);
+      const slideX = (1 - ease) * (isP1 ? -48 : 48);
+
+      // 柔和全屏侧向聚光，无任何分界线
+      const grad = ctx.createLinearGradient(stageX, 0, stageX, viewH);
+      grad.addColorStop(0, 'rgba(12, 8, 6, 0.34)');
+      grad.addColorStop(0.5, 'rgba(12, 8, 6, 0.08)');
+      grad.addColorStop(1, 'rgba(12, 8, 6, 0.24)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+
+      const faceX = cx + slideX;
+      const faceY = Math.round(viewH * 0.20);
+      drawHeroFaceCloseUp(ctx, f.data, faceX, faceY, 0.66, game.globalTime, isP1 ? 1 : -1);
+
+      const assist = f.data.dynastyAssist || (game.spectatorAssists && game.spectatorAssists[slot]);
+      const cardW = Math.min(stageW - 44, 290);
+      const cardH = assist ? 74 : 58;
+      const cardX = faceX - cardW * 0.5;
+      const cardY = faceY + 62;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 12, 9, 0.84)';
+      ctx.strokeStyle = isP1 ? '#F2C866' : '#F0765C';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = isP1 ? '#FFE89E' : '#FFB49E';
+      ctx.font = `900 18px ${FONT_SERIF}`;
+      ctx.fillText(`${f.data.name} · ${f.data.courtesy || '名将'}`, faceX, cardY + 8);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 11.5px ${FONT_SANS}`;
+      ctx.fillText(`${f.data.era} · 兵刃：${f.data.weaponName}`, faceX, cardY + 33);
+      if (assist) {
+        ctx.fillStyle = '#FFD25A';
+        ctx.font = `700 11px ${FONT_SANS}`;
+        ctx.fillText(`★ 同朝观战助威(${assist.dynastyLabel}) · 战力加成`, faceX, cardY + 52);
+      }
+      ctx.restore();
+    } else if (el < 9.40) {
+      // 第 4 幕：全屏无缝「P1 VS P2」书法对决冲击
+      const p = (el - 8.00) / 1.40;
+      const slam = Math.min(1, p / 0.24);
+      const slamEase = 1 - Math.pow(1 - slam, 4);
+      const scaleBounce = p < 0.24 ? (1.85 - 0.85 * slamEase) : (1.0 + (p - 0.24) * 0.06);
+
+      const bg = ctx.createRadialGradient(cx, viewH * 0.34, 40, cx, viewH * 0.38, viewH * 0.72);
+      bg.addColorStop(0, 'rgba(82, 22, 14, 0.22)');
+      bg.addColorStop(0.55, 'rgba(24, 12, 8, 0.20)');
+      bg.addColorStop(1, 'rgba(8, 5, 4, 0.38)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+
+      const vsY = Math.round(viewH * 0.26);
+      // 柔和辐射速度线
+      ctx.save();
+      ctx.translate(cx, vsY);
+      ctx.rotate(game.globalTime * 0.45);
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 206, 98, 0.09)' : 'rgba(230, 74, 42, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * viewH, Math.sin(a) * viewH);
+        ctx.lineTo(Math.cos(a + 0.08) * viewH, Math.sin(a + 0.08) * viewH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const offset = (1 - slamEase) * 90;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      // P1 Name
+      ctx.save();
+      ctx.translate(cx - stageW * 0.27 - offset, vsY);
+      ctx.scale(scaleBounce, scaleBounce);
+      ctx.font = `900 34px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0E08';
+      ctx.lineWidth = 6;
+      ctx.strokeText(f0.data.name, 0, 0);
+      ctx.fillStyle = '#FFE28A';
+      ctx.fillText(f0.data.name, 0, 0);
+      ctx.restore();
+      // P2 Name
+      ctx.save();
+      ctx.translate(cx + stageW * 0.27 + offset, vsY);
+      ctx.scale(scaleBounce, scaleBounce);
+      ctx.font = `900 34px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0A08';
+      ctx.lineWidth = 6;
+      ctx.strokeText(f1.data.name, 0, 0);
+      ctx.fillStyle = '#FF866A';
+      ctx.fillText(f1.data.name, 0, 0);
+      ctx.restore();
+      // VS
+      ctx.save();
+      ctx.translate(cx, vsY);
+      ctx.scale(scaleBounce * 1.1, scaleBounce * 1.1);
+      ctx.font = `italic 900 38px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0A08';
+      ctx.lineWidth = 7;
+      ctx.strokeText('VS', 0, 0);
+      ctx.fillStyle = '#FFF6D6';
+      ctx.fillText('VS', 0, 0);
+      ctx.restore();
+      ctx.restore();
+    } else if (el >= 9.50 && game.introDialogue) {
+      // 第 5 幕：全屏原生清晰战前寒暄气泡（位于中上部，绝不遮挡人物）
+      const p1Active = el >= 9.50 && el < 10.50;
+      const p2Active = el >= 10.50;
+      const drawPortBanter = (fighter, text, isLeft, active, fadeProg) => {
+        const bw = Math.min(stageW - 36, 330);
+        const bh = 62;
+        const bx = cx - bw * 0.5;
+        const by = isLeft ? Math.round(viewH * 0.16) : Math.round(viewH * 0.27);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, fadeProg));
+        ctx.fillStyle = active ? 'rgba(24, 16, 11, 0.92)' : 'rgba(20, 14, 10, 0.72)';
+        ctx.strokeStyle = active ? (isLeft ? '#FFE180' : '#FF8A70') : 'rgba(229, 190, 110, 0.42)';
+        ctx.lineWidth = active ? 2 : 1.2;
+        this._drawRoundRect(ctx, bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        drawGeneralPortrait(ctx, fighter.data, isLeft ? bx + 28 : bx + bw - 28, by + 31, 20, isLeft ? 1 : -1, false);
+        ctx.textAlign = isLeft ? 'left' : 'right';
+        ctx.textBaseline = 'top';
+        const tx = isLeft ? bx + 56 : bx + bw - 56;
+        ctx.fillStyle = isLeft ? '#FFE89E' : '#FFB4A0';
+        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        ctx.fillText(`${fighter.data.name} · ${fighter.data.courtesy || '名将'}`, tx, by + 8);
+        ctx.fillStyle = '#FFF9EC';
+        ctx.font = `600 13px ${FONT_SANS}`;
+        ctx.fillText(`“${text}”`, tx, by + 30);
+        ctx.restore();
+      };
+      if (el >= 9.50) drawPortBanter(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
+      if (el >= 10.50) drawPortBanter(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
+    }
+
+    // 全屏无缝转场柔雾（覆盖完整 0..stageW x 0..viewH，绝无半截黑框）
+    for (const cutT of [2.10, 4.40, 6.20, 8.00, 9.40]) {
+      const dist = Math.abs(el - cutT);
+      if (dist < 0.16) {
+        const veilAlpha = (1 - dist / 0.16) * (cutT === 2.10 || cutT === 9.40 ? 0.58 : 0.36);
+        ctx.fillStyle = `rgba(10, 7, 5, ${veilAlpha})`;
+        ctx.fillRect(stageX, 0, stageW, viewH);
+      }
+    }
+
+    // 右上角原生清晰「跳过开场 →」按钮
+    const skW = 86, skH = 26;
+    const skX = stageX + stageW - skW - 12;
+    const skY = Math.max(this.safe.top + 8, 12);
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.76)';
+    ctx.strokeStyle = 'rgba(232, 188, 96, 0.78)';
+    ctx.lineWidth = 1.2;
+    this._drawRoundRect(ctx, skX, skY, skW, skH, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `700 11.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('跳过开场 →', skX + skW * 0.5, skY + skH * 0.5 + 0.5);
+    ctx.restore();
+
+    // 将按钮映射回 hudScale/hudTop 坐标系，保持点击事件 100% 精准响应
+    if (hudScale > 0) {
+      this._addBtn(
+        'skip_entrance',
+        (skX - stageX) / hudScale,
+        (skY - hudTop) / hudScale,
+        skW / hudScale,
+        skH / hudScale,
+        () => game.skipEntrance()
+      );
+    }
   }
 
   // Act 2: Live-Arena Sideline Camera Pan Overlay (no opaque backdrop — real trees, weather, civilians & guest generals show live!)

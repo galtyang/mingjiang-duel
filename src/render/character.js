@@ -927,21 +927,29 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
         ctx.stroke();
       }
     } else if (pose === 'grip') {
-      // 真实扣握兵柄的五指（4根独立圆润弯曲手指 + 斜压拇指，彻底告别方块手）
-      const fingerY = [-3.4, -1.2, 1.1, 3.2];
-      const fingerL = [7.4, 8.2, 7.8, 6.4];
+      // 真实扣握剑柄/长杆的五指结合细节（4根错落环抱手指 + 指节立体高光 + 虎口斜压大拇指）
+      const fingerY = [-3.6, -1.3, 1.1, 3.3];
+      const fingerL = [7.8, 8.6, 8.0, 6.6];
       for (let fi = 0; fi < 4; fi++) {
         ctx.beginPath();
-        ctx.ellipse(2.6, fingerY[fi], fingerL[fi] * 0.52, 1.45, 0.06, 0, Math.PI * 2);
+        ctx.ellipse(2.8, fingerY[fi], fingerL[fi] * 0.54, 1.48, 0.08, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        // 指节受光面微高光，增强真人肉感
+        if (!isGhost) {
+          ctx.fillStyle = "rgba(255, 240, 222, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(1.8, fingerY[fi] - 0.35, 1.6, 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hg;
+        }
       }
-      // 饱满斜压大拇指
+      // 饱满大拇指从虎口侧斜跨压紧剑格/兵柄
       ctx.beginPath();
-      ctx.moveTo(-1.8, -2.4);
-      ctx.quadraticCurveTo(1.8, -5.8, 5.8, -3.6);
-      ctx.quadraticCurveTo(6.6, -2.2, 4.6, -1.4);
-      ctx.quadraticCurveTo(1.2, -1.8, -1.8, -0.4);
+      ctx.moveTo(-2.2, -2.4);
+      ctx.quadraticCurveTo(1.8, -6.2, 6.4, -3.8);
+      ctx.quadraticCurveTo(7.2, -2.2, 5.0, -1.3);
+      ctx.quadraticCurveTo(1.4, -1.7, -2.0, -0.3);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -1078,74 +1086,177 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.restore();
   };
 
-  // 计算副手运动学与前后层级（自然垂落/后展时画在躯干后层，前伸出拳/双手握兵/格挡/飞刀时画在躯干前层）
-  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
-  const frontShX = 10 + weaponExtend * 0.28;
-  const frontShY = -36;
+  // 双节解析逆向运动学（2-Bone Analytical IK），让副手精准扣握长柄后段真实握点
+  const solveArmIK = (sx, sy, tx, ty, L1, L2, bendSign = 1) => {
+    const dx = tx - sx;
+    const dy = ty - sy;
+    const dist = Math.max(4, Math.min(L1 + L2 - 0.5, Math.hypot(dx, dy)));
+    const baseA = Math.atan2(dy, dx);
+    const cosA = Math.max(-1, Math.min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist)));
+    const cosC = Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2)));
+    const upperA = baseA + bendSign * Math.acos(cosA);
+    const elbowB = bendSign * (Math.acos(cosC) - Math.PI);
+    return { upperA, elbowB };
+  };
+
+  // 先解算近侧持兵主手与兵器最终位置（短兵自然提腕斜指，长柄稳健双持）
+  const idleArmSway = f.state === "idle" ? Math.sin(time * 2.8) * 0.07 : 0;
   const frontAng = weaponAngle + idleArmSway;
-  const twoHandHeroes = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'qinqiong', 'changyuchun', 'yangzaixing', 'zhaokuangyin', 'licunxiao'];
-  const throwSkillHeroes = ['mulan', 'muguiying', 'liguang', 'baiqi', 'hanxin', 'xinqiji', 'xuerengui', 'qijiguang'];
+  const shortSwordHeroes = ["hanxin", "baiqi", "xinqiji", "mulan", "qijiguang"];
+  const polearmHeroes = ["xiangyu", "guanyu", "lvbu", "yuefei", "qinqiong", "changyuchun", "yangzaixing", "zhaokuangyin", "xuerengui", "muguiying", "liguang"];
+  const throwSkillHeroes = ["mulan", "muguiying", "liguang", "baiqi", "hanxin", "xinqiji", "xuerengui", "qijiguang"];
+  const isShortSword = shortSwordHeroes.includes(id);
+  const isPolearm = polearmHeroes.includes(id);
+
   const stepIdx = (f.comboStep || 0) % 6;
-  const curArc = (f.currentMove && f.currentMove.arc) || 'mid';
-  const isFistMove = (f.state === 'attack' && (curArc === 'fist' || curArc === 'uppercut'))
-    || (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult'));
-  const isKickMove = f.state === 'attack' && (curArc === 'kick' || curArc === 'frontKick' || curArc === 'spinKick' || curArc === 'knee');
-  const isDingLift = id === 'xiangyu' && f.state === 'ult';
-  const isTwoHandGrip = !isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && (
-    f.state === 'charge' ||
-    f.state === 'heavy' ||
-    (f.state === 'attack' && (stepIdx === 5 || curArc === 'slam')) ||
-    ((f.state === 'ult' || f.state === 'skill1') && twoHandHeroes.includes(id) && id !== 'licunxiao') ||
-    (f.state === 'ult' && id === 'licunxiao')
-  );
+  const curArc = (f.currentMove && f.currentMove.arc) || "mid";
+  const isFistMove = (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"))
+    || (id === "zhaokuangyin" && (f.state === "skill2" || f.state === "ult"));
+  const isKickMove = f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee");
+  const isDingLift = id === "xiangyu" && f.state === "ult";
   const isThrowPose = !isGhost && !f.backView && (
-    (f.state === 'skill1' || f.state === 'skill2') && throwSkillHeroes.includes(id)
+    (f.state === "skill1" || f.state === "skill2") && throwSkillHeroes.includes(id)
   );
-  let offHandPose = 'open';
-  if (isFistMove || isDingLift) offHandPose = 'fist';
-  else if (isTwoHandGrip) offHandPose = 'grip';
-  else if (isThrowPose) offHandPose = 'blade';
-  else if (f.state === 'charge' || f.state === 'heavy' || f.state === 'counter' || (f.state === 'attack' && (stepIdx === 2 || stepIdx === 3 || curArc === 'frontKick' || curArc === 'knee'))) offHandPose = 'fist';
-  else if (f.state === 'attack' && stepIdx === 4) offHandPose = 'blade';
-  else if (f.state === 'block') offHandPose = 'open';
+
+  // 主手肩-肘-腕三段发力计算
+  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
+  // 短兵剑/刀默认带 -0.44 rad (约25度) 真人提腕斜指角，告别前臂与剑身僵直一条线！
+  const swordNaturalTilt = isShortSword ? -0.44 : 0;
+  let frontUpperAng = frontAng - (isShortSword ? 0.18 : 0.34);
+  let frontElbow = isShortSword ? 0.62 : 0.44;
+  let wristTwist = idleWristWave + swordNaturalTilt;
+  let weaponSpin = 0;
+  let gripSlide = 0;
+
+  if (f.state === "walk") {
+    frontUpperAng = frontAng - 0.32 + Math.sin(f.animPhase * 1.1) * 0.10;
+    frontElbow = (isShortSword ? 0.68 : 0.56) - Math.sin(f.animPhase * 1.1) * 0.12;
+    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
+    const m = f.currentMove;
+    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
+    const pa = Math.min(1, t / durA);
+    const arcA = (m && m.arc) || "mid";
+    if (arcA === "sweep") {
+      frontUpperAng = frontAng - 0.25;
+      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
+      weaponSpin = pa * Math.PI * 2.0;
+      wristTwist = Math.sin(pa * Math.PI) * 0.42 + swordNaturalTilt * 0.4;
+    } else if (arcA === "thrust") {
+      const ext = Math.sin(pa * Math.PI);
+      frontUpperAng = frontAng - 0.45 * (1 - ext);
+      frontElbow = 0.75 * (1 - ext) + 0.06;
+      gripSlide = ext * 16;
+      wristTwist = (pa < 0.28 ? -0.22 : 0.12 * ext) + swordNaturalTilt * (1 - ext);
+    } else if (arcA === "low" || arcA === "cross") {
+      frontUpperAng = frontAng - 0.28;
+      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
+      wristTwist = (pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38)) + swordNaturalTilt * 0.5;
+      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
+      frontUpperAng = frontAng - 0.42;
+      frontElbow = 0.72;
+      wristTwist = -0.25 + swordNaturalTilt;
+    } else {
+      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
+      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
+      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
+      wristTwist = snap + swordNaturalTilt * 0.4;
+    }
+  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
+    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
+    if (id === "xiangyu" && f.state === "ult") {
+      frontUpperAng = frontAng - 0.18;
+      frontElbow = 0.22;
+      wristTwist = 0.15;
+    } else {
+      frontUpperAng = frontAng - 0.26;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
+      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48 + swordNaturalTilt * 0.4;
+      if (f.state !== "ult" || id !== "zhaokuangyin") {
+        weaponSpin = ps * Math.PI * 4.0;
+      }
+    }
+  } else if (f.state === "charge") {
+    frontUpperAng = frontAng - 0.48;
+    frontElbow = 0.82;
+    wristTwist = -0.42 + swordNaturalTilt * 0.5;
+  } else if (f.state === "block") {
+    frontUpperAng = frontAng - 0.52;
+    frontElbow = 0.88;
+    wristTwist = 0.28 + swordNaturalTilt * 0.5;
+  } else if (f.state === "victory") {
+    frontUpperAng = frontAng - 0.22;
+    frontElbow = 0.28;
+    wristTwist = Math.sin(time * 3.2) * 0.16 + swordNaturalTilt;
+  }
+
+  const fShX = 8 + weaponExtend * 0.14;
+  const fShY = -39;
+  const fUpperLen = 21;
+  const fForeLen = 21;
+  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
+  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
+  const fForeAng = frontUpperAng + frontElbow;
+  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
+  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
+  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
+
+  // 长柄武器在待机/行走/蓄力/重击/常规攻击(非转花)时开启真实 2-Bone IK 双手前后握杆！
+  const isTwoHandPolearm = !isGhost && !f.backView && isPolearm && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+    f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
+  );
+  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && (
+    f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
+  ));
+
+  let offHandPose = "open";
+  if (isFistMove || isDingLift) offHandPose = "fist";
+  else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
+  else if (isThrowPose) offHandPose = "blade";
+  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
+  else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
+  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手自然剑指护身
 
   let offSx = -12 + offArmShiftX;
   let offSy = -39 + offArmShiftY;
   let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.09);
   let offElbow = -0.84;
+  let rearGripX = fWrX - Math.cos(weaponFinalAng) * 26;
+  let rearGripY = fWrY - Math.sin(weaponFinalAng) * 26;
+
   if (isTwoHandGrip) {
-    const gripTargetX = frontShX + Math.cos(frontAng) * 14;
-    const gripTargetY = frontShY + Math.sin(frontAng) * 14;
-    const targetAng = Math.atan2(gripTargetY - offSy, gripTargetX - offSx);
-    offUpperAng = targetAng + 0.34;
-    offElbow = -0.66;
+    // 2-Bone IK 精准解算副手握在长柄后段真实握点上
+    const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
+    offUpperAng = ik.upperA;
+    offElbow = ik.elbowB;
   } else if (isThrowPose) {
     const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
     offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
     offElbow = pThrow < 0.35 ? -1.15 : -0.22;
-  } else if (f.state === 'block') {
+  } else if (f.state === "block") {
     offElbow = -1.18;
     if (offArmAngle === null) { offUpperAng = -0.35; offSx = -8; }
-  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
     offElbow = -0.58 + Math.sin(f.stateTime * 18) * 0.25;
-  } else if (f.state === 'walk') {
+  } else if (f.state === "walk") {
     offElbow = -0.68 - Math.sin(f.animPhase * 1.1) * 0.20;
-  } else if (f.state === 'victory') {
+  } else if (f.state === "victory") {
     offElbow = -0.36;
     if (offArmAngle === null) { offUpperAng = -2.2 + Math.sin(time * 2.6) * 0.06; }
-  } else if (f.state === 'jump' || f.state === 'dash') {
+  } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === 'block';
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === "block";
 
   // 若副手处于身体后侧，优先画在躯干后层，呈现真实三维前后遮挡感！
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
       21, 20, isHeavy ? 13 : 11,
-      pal.secondary || pal.primary, pal.accent || '#E5BE6E',
+      pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
-      id === 'licunxiao' && !isGhost,
+      id === "licunxiao" && !isGhost,
       false, true
     );
   }
@@ -1311,97 +1422,28 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     );
   }
 
-  // 5. 近侧持兵主手（真人比例 21+21 连续手臂 + 独立手腕甩动/翻转/掌中转花 + 顶层解剖五指扣握兵柄）
-  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
-  let frontUpperAng = frontAng - 0.34;
-  let frontElbow = 0.44;
-  let wristTwist = idleWristWave;
-  let weaponSpin = 0;
-  let gripSlide = 0;
-
-  if (f.state === "walk") {
-    frontUpperAng = frontAng - 0.38 + Math.sin(f.animPhase * 1.1) * 0.10;
-    frontElbow = 0.56 - Math.sin(f.animPhase * 1.1) * 0.12;
-    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18;
-  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
-    const m = f.currentMove;
-    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
-    const pa = Math.min(1, t / durA);
-    const arcA = (m && m.arc) || "mid";
-    if (arcA === "sweep") {
-      frontUpperAng = frontAng - 0.25;
-      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
-      weaponSpin = pa * Math.PI * 2.0;
-      wristTwist = Math.sin(pa * Math.PI) * 0.42;
-    } else if (arcA === "thrust") {
-      const ext = Math.sin(pa * Math.PI);
-      frontUpperAng = frontAng - 0.45 * (1 - ext);
-      frontElbow = 0.75 * (1 - ext) + 0.06;
-      gripSlide = ext * 18;
-      wristTwist = (pa < 0.28 ? -0.22 : 0.14 * ext);
-    } else if (arcA === "low" || arcA === "cross") {
-      frontUpperAng = frontAng - 0.28;
-      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
-      wristTwist = pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38);
-      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
-      frontUpperAng = frontAng - 0.42;
-      frontElbow = 0.72;
-      wristTwist = -0.25;
-    } else {
-      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
-      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
-      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
-      wristTwist = snap;
-    }
-  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
-    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (id === "xiangyu" && f.state === "ult") {
-      frontUpperAng = frontAng - 0.18;
-      frontElbow = 0.22;
-      wristTwist = 0.15;
-    } else {
-      frontUpperAng = frontAng - 0.26;
-      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
-      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48;
-      if (f.state !== "ult" || id !== "zhaokuangyin") {
-        weaponSpin = ps * Math.PI * 4.0;
-      }
-    }
-  } else if (f.state === "charge") {
-    frontUpperAng = frontAng - 0.48;
-    frontElbow = 0.82;
-    wristTwist = -0.42;
-  } else if (f.state === "block") {
-    frontUpperAng = frontAng - 0.52;
-    frontElbow = 0.88;
-    wristTwist = 0.28;
-  } else if (f.state === "victory") {
-    frontUpperAng = frontAng - 0.22;
-    frontElbow = 0.28;
-    wristTwist = Math.sin(time * 3.2) * 0.16;
-  }
-
-  const fShX = 8 + weaponExtend * 0.14;
-  const fShY = -39;
-  const fUpperLen = 21;
-  const fForeLen = 21;
-  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
-  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
-  const fForeAng = frontUpperAng + frontElbow;
-  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
-  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
-  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
-
-  // 5a. 绘制连续近侧手臂（腕端不画底手，直接由兵器+顶层解剖五指无缝衔接）
+  // 5a. 绘制连续近侧手臂 + 内侧掌心肉垫（托住剑柄/长杆底面）
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
     fUpperLen, fForeLen, isHeavy ? 13.5 : 11.5,
     pal.primary, pal.accent || "#E5BE6E",
     "none", false, false, false
   );
+  if (!isGhost) {
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    ctx.rotate(weaponFinalAng);
+    ctx.fillStyle = skinBase;
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
-  // 5b. 在真实手腕中心绘制兵器（含掌中转花光环）
+  // 5b. 在真实手腕中心绘制兵器（短兵剑格紧贴虎口、剑首露尾；含掌中转花光环）
   ctx.save();
   ctx.translate(fWrX, fWrY);
   if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
@@ -1416,14 +1458,19 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   ctx.rotate(weaponFinalAng);
   if (!isGhost) {
-    ctx.translate(-26 + gripSlide, 0);
+    // 短兵剑/刀精准偏移使护手紧抵虎口、剑尾露于小指外侧；长柄保持平衡握持
+    const gripOffset = isShortSword ? -22 : -26;
+    ctx.translate(gripOffset + gripSlide, 0);
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
 
-  // 5c. 顶层解剖级五指自然扣压在兵柄上方（彻底消灭方块手！）
+  // 5c. 顶层解剖级五指自然扣压在剑柄/长杆上方（主手 + 双持长柄副手双双扣握！）
   if (!isGhost) {
-    drawRealisticHand(fWrX, fWrY, fForeAng + wristTwist * 0.45, "grip", false);
+    drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+    if (isTwoHandGrip) {
+      drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+    }
   }
 
   // Back-view dorsal cloak & embroidered emblem when rotated behind in Royal Armory

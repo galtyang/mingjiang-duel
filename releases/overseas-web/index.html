@@ -9293,19 +9293,26 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
         ctx.stroke();
       }
     } else if (pose === 'grip') {
-      const fingerY = [-3.4, -1.2, 1.1, 3.2];
-      const fingerL = [7.4, 8.2, 7.8, 6.4];
+      const fingerY = [-3.6, -1.3, 1.1, 3.3];
+      const fingerL = [7.8, 8.6, 8.0, 6.6];
       for (let fi = 0; fi < 4; fi++) {
         ctx.beginPath();
-        ctx.ellipse(2.6, fingerY[fi], fingerL[fi] * 0.52, 1.45, 0.06, 0, Math.PI * 2);
+        ctx.ellipse(2.8, fingerY[fi], fingerL[fi] * 0.54, 1.48, 0.08, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        if (!isGhost) {
+          ctx.fillStyle = "rgba(255, 240, 222, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(1.8, fingerY[fi] - 0.35, 1.6, 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hg;
+        }
       }
       ctx.beginPath();
-      ctx.moveTo(-1.8, -2.4);
-      ctx.quadraticCurveTo(1.8, -5.8, 5.8, -3.6);
-      ctx.quadraticCurveTo(6.6, -2.2, 4.6, -1.4);
-      ctx.quadraticCurveTo(1.2, -1.8, -1.8, -0.4);
+      ctx.moveTo(-2.2, -2.4);
+      ctx.quadraticCurveTo(1.8, -6.2, 6.4, -3.8);
+      ctx.quadraticCurveTo(7.2, -2.2, 5.0, -1.3);
+      ctx.quadraticCurveTo(1.4, -1.7, -2.0, -0.3);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -9424,70 +9431,160 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     }
     ctx.restore();
   };
-  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.07 : 0;
-  const frontShX = 10 + weaponExtend * 0.28;
-  const frontShY = -36;
+  const solveArmIK = (sx, sy, tx, ty, L1, L2, bendSign = 1) => {
+    const dx = tx - sx;
+    const dy = ty - sy;
+    const dist = Math.max(4, Math.min(L1 + L2 - 0.5, Math.hypot(dx, dy)));
+    const baseA = Math.atan2(dy, dx);
+    const cosA = Math.max(-1, Math.min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist)));
+    const cosC = Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - dist * dist) / (2 * L1 * L2)));
+    const upperA = baseA + bendSign * Math.acos(cosA);
+    const elbowB = bendSign * (Math.acos(cosC) - Math.PI);
+    return { upperA, elbowB };
+  };
+  const idleArmSway = f.state === "idle" ? Math.sin(time * 2.8) * 0.07 : 0;
   const frontAng = weaponAngle + idleArmSway;
-  const twoHandHeroes = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'qinqiong', 'changyuchun', 'yangzaixing', 'zhaokuangyin', 'licunxiao'];
-  const throwSkillHeroes = ['mulan', 'muguiying', 'liguang', 'baiqi', 'hanxin', 'xinqiji', 'xuerengui', 'qijiguang'];
+  const shortSwordHeroes = ["hanxin", "baiqi", "xinqiji", "mulan", "qijiguang"];
+  const polearmHeroes = ["xiangyu", "guanyu", "lvbu", "yuefei", "qinqiong", "changyuchun", "yangzaixing", "zhaokuangyin", "xuerengui", "muguiying", "liguang"];
+  const throwSkillHeroes = ["mulan", "muguiying", "liguang", "baiqi", "hanxin", "xinqiji", "xuerengui", "qijiguang"];
+  const isShortSword = shortSwordHeroes.includes(id);
+  const isPolearm = polearmHeroes.includes(id);
   const stepIdx = (f.comboStep || 0) % 6;
-  const curArc = (f.currentMove && f.currentMove.arc) || 'mid';
-  const isFistMove = (f.state === 'attack' && (curArc === 'fist' || curArc === 'uppercut'))
-    || (id === 'zhaokuangyin' && (f.state === 'skill2' || f.state === 'ult'));
-  const isKickMove = f.state === 'attack' && (curArc === 'kick' || curArc === 'frontKick' || curArc === 'spinKick' || curArc === 'knee');
-  const isDingLift = id === 'xiangyu' && f.state === 'ult';
-  const isTwoHandGrip = !isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && (
-    f.state === 'charge' ||
-    f.state === 'heavy' ||
-    (f.state === 'attack' && (stepIdx === 5 || curArc === 'slam')) ||
-    ((f.state === 'ult' || f.state === 'skill1') && twoHandHeroes.includes(id) && id !== 'licunxiao') ||
-    (f.state === 'ult' && id === 'licunxiao')
-  );
+  const curArc = (f.currentMove && f.currentMove.arc) || "mid";
+  const isFistMove = (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"))
+    || (id === "zhaokuangyin" && (f.state === "skill2" || f.state === "ult"));
+  const isKickMove = f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee");
+  const isDingLift = id === "xiangyu" && f.state === "ult";
   const isThrowPose = !isGhost && !f.backView && (
-    (f.state === 'skill1' || f.state === 'skill2') && throwSkillHeroes.includes(id)
+    (f.state === "skill1" || f.state === "skill2") && throwSkillHeroes.includes(id)
   );
-  let offHandPose = 'open';
-  if (isFistMove || isDingLift) offHandPose = 'fist';
-  else if (isTwoHandGrip) offHandPose = 'grip';
-  else if (isThrowPose) offHandPose = 'blade';
-  else if (f.state === 'charge' || f.state === 'heavy' || f.state === 'counter' || (f.state === 'attack' && (stepIdx === 2 || stepIdx === 3 || curArc === 'frontKick' || curArc === 'knee'))) offHandPose = 'fist';
-  else if (f.state === 'attack' && stepIdx === 4) offHandPose = 'blade';
-  else if (f.state === 'block') offHandPose = 'open';
+  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
+  const swordNaturalTilt = isShortSword ? -0.44 : 0;
+  let frontUpperAng = frontAng - (isShortSword ? 0.18 : 0.34);
+  let frontElbow = isShortSword ? 0.62 : 0.44;
+  let wristTwist = idleWristWave + swordNaturalTilt;
+  let weaponSpin = 0;
+  let gripSlide = 0;
+  if (f.state === "walk") {
+    frontUpperAng = frontAng - 0.32 + Math.sin(f.animPhase * 1.1) * 0.10;
+    frontElbow = (isShortSword ? 0.68 : 0.56) - Math.sin(f.animPhase * 1.1) * 0.12;
+    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
+    const m = f.currentMove;
+    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
+    const pa = Math.min(1, t / durA);
+    const arcA = (m && m.arc) || "mid";
+    if (arcA === "sweep") {
+      frontUpperAng = frontAng - 0.25;
+      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
+      weaponSpin = pa * Math.PI * 2.0;
+      wristTwist = Math.sin(pa * Math.PI) * 0.42 + swordNaturalTilt * 0.4;
+    } else if (arcA === "thrust") {
+      const ext = Math.sin(pa * Math.PI);
+      frontUpperAng = frontAng - 0.45 * (1 - ext);
+      frontElbow = 0.75 * (1 - ext) + 0.06;
+      gripSlide = ext * 16;
+      wristTwist = (pa < 0.28 ? -0.22 : 0.12 * ext) + swordNaturalTilt * (1 - ext);
+    } else if (arcA === "low" || arcA === "cross") {
+      frontUpperAng = frontAng - 0.28;
+      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
+      wristTwist = (pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38)) + swordNaturalTilt * 0.5;
+      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
+      frontUpperAng = frontAng - 0.42;
+      frontElbow = 0.72;
+      wristTwist = -0.25 + swordNaturalTilt;
+    } else {
+      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
+      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
+      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
+      wristTwist = snap + swordNaturalTilt * 0.4;
+    }
+  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
+    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
+    if (id === "xiangyu" && f.state === "ult") {
+      frontUpperAng = frontAng - 0.18;
+      frontElbow = 0.22;
+      wristTwist = 0.15;
+    } else {
+      frontUpperAng = frontAng - 0.26;
+      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
+      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48 + swordNaturalTilt * 0.4;
+      if (f.state !== "ult" || id !== "zhaokuangyin") {
+        weaponSpin = ps * Math.PI * 4.0;
+      }
+    }
+  } else if (f.state === "charge") {
+    frontUpperAng = frontAng - 0.48;
+    frontElbow = 0.82;
+    wristTwist = -0.42 + swordNaturalTilt * 0.5;
+  } else if (f.state === "block") {
+    frontUpperAng = frontAng - 0.52;
+    frontElbow = 0.88;
+    wristTwist = 0.28 + swordNaturalTilt * 0.5;
+  } else if (f.state === "victory") {
+    frontUpperAng = frontAng - 0.22;
+    frontElbow = 0.28;
+    wristTwist = Math.sin(time * 3.2) * 0.16 + swordNaturalTilt;
+  }
+  const fShX = 8 + weaponExtend * 0.14;
+  const fShY = -39;
+  const fUpperLen = 21;
+  const fForeLen = 21;
+  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
+  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
+  const fForeAng = frontUpperAng + frontElbow;
+  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
+  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
+  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
+  const isTwoHandPolearm = !isGhost && !f.backView && isPolearm && !isFistMove && !isKickMove && !isDingLift && !isThrowPose && Math.abs(weaponSpin) < 0.15 && (
+    f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
+  );
+  const isTwoHandGrip = isTwoHandPolearm || (!isGhost && !f.backView && !isFistMove && !isKickMove && !isDingLift && !isShortSword && (
+    f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
+  ));
+  let offHandPose = "open";
+  if (isFistMove || isDingLift) offHandPose = "fist";
+  else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
+  else if (isThrowPose) offHandPose = "blade";
+  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3 || curArc === "frontKick" || curArc === "knee"))) offHandPose = "fist";
+  else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
+  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手自然剑指护身
   let offSx = -12 + offArmShiftX;
   let offSy = -39 + offArmShiftY;
   let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.09);
   let offElbow = -0.84;
+  let rearGripX = fWrX - Math.cos(weaponFinalAng) * 26;
+  let rearGripY = fWrY - Math.sin(weaponFinalAng) * 26;
   if (isTwoHandGrip) {
-    const gripTargetX = frontShX + Math.cos(frontAng) * 14;
-    const gripTargetY = frontShY + Math.sin(frontAng) * 14;
-    const targetAng = Math.atan2(gripTargetY - offSy, gripTargetX - offSx);
-    offUpperAng = targetAng + 0.34;
-    offElbow = -0.66;
+    const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
+    offUpperAng = ik.upperA;
+    offElbow = ik.elbowB;
   } else if (isThrowPose) {
     const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
     offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
     offElbow = pThrow < 0.35 ? -1.15 : -0.22;
-  } else if (f.state === 'block') {
+  } else if (f.state === "block") {
     offElbow = -1.18;
     if (offArmAngle === null) { offUpperAng = -0.35; offSx = -8; }
-  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
     offElbow = -0.58 + Math.sin(f.stateTime * 18) * 0.25;
-  } else if (f.state === 'walk') {
+  } else if (f.state === "walk") {
     offElbow = -0.68 - Math.sin(f.animPhase * 1.1) * 0.20;
-  } else if (f.state === 'victory') {
+  } else if (f.state === "victory") {
     offElbow = -0.36;
     if (offArmAngle === null) { offUpperAng = -2.2 + Math.sin(time * 2.6) * 0.06; }
-  } else if (f.state === 'jump' || f.state === 'dash') {
+  } else if (f.state === "jump" || f.state === "dash") {
     offElbow = -0.46;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === 'block';
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || f.state === "block";
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
       21, 20, isHeavy ? 13 : 11,
-      pal.secondary || pal.primary, pal.accent || '#E5BE6E',
+      pal.secondary || pal.primary, pal.accent || "#E5BE6E",
       offHandPose,
-      id === 'licunxiao' && !isGhost,
+      id === "licunxiao" && !isGhost,
       false, true
     );
   }
@@ -9630,90 +9727,25 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       isThrowPose && t < 0.38, false
     );
   }
-  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
-  let frontUpperAng = frontAng - 0.34;
-  let frontElbow = 0.44;
-  let wristTwist = idleWristWave;
-  let weaponSpin = 0;
-  let gripSlide = 0;
-  if (f.state === "walk") {
-    frontUpperAng = frontAng - 0.38 + Math.sin(f.animPhase * 1.1) * 0.10;
-    frontElbow = 0.56 - Math.sin(f.animPhase * 1.1) * 0.12;
-    wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18;
-  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
-    const m = f.currentMove;
-    const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
-    const pa = Math.min(1, t / durA);
-    const arcA = (m && m.arc) || "mid";
-    if (arcA === "sweep") {
-      frontUpperAng = frontAng - 0.25;
-      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
-      weaponSpin = pa * Math.PI * 2.0;
-      wristTwist = Math.sin(pa * Math.PI) * 0.42;
-    } else if (arcA === "thrust") {
-      const ext = Math.sin(pa * Math.PI);
-      frontUpperAng = frontAng - 0.45 * (1 - ext);
-      frontElbow = 0.75 * (1 - ext) + 0.06;
-      gripSlide = ext * 18;
-      wristTwist = (pa < 0.28 ? -0.22 : 0.14 * ext);
-    } else if (arcA === "low" || arcA === "cross") {
-      frontUpperAng = frontAng - 0.28;
-      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
-      wristTwist = pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38);
-      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === "fist" || arcA === "uppercut" || arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
-      frontUpperAng = frontAng - 0.42;
-      frontElbow = 0.72;
-      wristTwist = -0.25;
-    } else {
-      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
-      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
-      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
-      wristTwist = snap;
-    }
-  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
-    const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (id === "xiangyu" && f.state === "ult") {
-      frontUpperAng = frontAng - 0.18;
-      frontElbow = 0.22;
-      wristTwist = 0.15;
-    } else {
-      frontUpperAng = frontAng - 0.26;
-      frontElbow = 0.24 + Math.cos(ps * Math.PI * 4) * 0.18;
-      wristTwist = Math.sin(ps * Math.PI * 5) * 0.48;
-      if (f.state !== "ult" || id !== "zhaokuangyin") {
-        weaponSpin = ps * Math.PI * 4.0;
-      }
-    }
-  } else if (f.state === "charge") {
-    frontUpperAng = frontAng - 0.48;
-    frontElbow = 0.82;
-    wristTwist = -0.42;
-  } else if (f.state === "block") {
-    frontUpperAng = frontAng - 0.52;
-    frontElbow = 0.88;
-    wristTwist = 0.28;
-  } else if (f.state === "victory") {
-    frontUpperAng = frontAng - 0.22;
-    frontElbow = 0.28;
-    wristTwist = Math.sin(time * 3.2) * 0.16;
-  }
-  const fShX = 8 + weaponExtend * 0.14;
-  const fShY = -39;
-  const fUpperLen = 21;
-  const fForeLen = 21;
-  const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
-  const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
-  const fForeAng = frontUpperAng + frontElbow;
-  const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
-  const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
-  const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
     fUpperLen, fForeLen, isHeavy ? 13.5 : 11.5,
     pal.primary, pal.accent || "#E5BE6E",
     "none", false, false, false
   );
+  if (!isGhost) {
+    ctx.save();
+    ctx.translate(fWrX, fWrY);
+    ctx.rotate(weaponFinalAng);
+    ctx.fillStyle = skinBase;
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(fWrX, fWrY);
   if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
@@ -9728,12 +9760,16 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   ctx.rotate(weaponFinalAng);
   if (!isGhost) {
-    ctx.translate(-26 + gripSlide, 0);
+    const gripOffset = isShortSword ? -22 : -26;
+    ctx.translate(gripOffset + gripSlide, 0);
     drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
   }
   ctx.restore();
   if (!isGhost) {
-    drawRealisticHand(fWrX, fWrY, fForeAng + wristTwist * 0.45, "grip", false);
+    drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+    if (isTwoHandGrip) {
+      drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
+    }
   }
   if (f.backView && !isGhost) {
     const waveB = Math.sin(time * 3.8) * 5;
@@ -13323,6 +13359,9 @@ class GameRenderer {
         this._renderResult(ctx, game);
       }
       ctx.restore();
+      if (game.screen === 'battle' && game.phase === 'entrance' && !game.paused) {
+        this._renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop);
+      }
       if (game.screen === 'battle' && game.stage && !game.paused) {
         const wt = WEATHER_TYPES[game.weather || getStageDefaultWeather(game.stage)] || WEATHER_TYPES.sunny;
         const label = `${game.stage.name} · ${wt.icon} ${wt.name}`;
@@ -15219,7 +15258,7 @@ class GameRenderer {
       ctx.fill();
       ctx.restore();
     }
-    if (game.phase === 'entrance') {
+    if (game.phase === 'entrance' && !game.isPortraitMode) {
       const [f0, f1] = game.fighters;
       const el = game.introElapsed || 0;
       if (el < 2.10) {
@@ -15465,6 +15504,244 @@ class GameRenderer {
     ctx.font = `600 26px ${FONT_SERIF}`;
     ctx.fillText(`“${f.data.skills.ult.quote}”`, 640, 344);
     ctx.restore();
+  }
+  _renderPortraitEntrance(ctx, game, stageX, stageW, viewH, hudScale, hudTop) {
+    const [f0, f1] = game.fighters;
+    const el = game.introElapsed || 0;
+    const cx = stageX + stageW * 0.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(stageX, 0, stageW, viewH);
+    ctx.clip();
+    if (el < 2.10) {
+      const coverS = Math.max(stageW / WORLD.width, viewH / WORLD.height);
+      const coverOx = stageX + (stageW - WORLD.width * coverS) * 0.5;
+      const coverOy = (viewH - WORLD.height * coverS) * 0.5;
+      ctx.save();
+      ctx.translate(coverOx, coverOy);
+      ctx.scale(coverS, coverS);
+      drawStageEstablishingShot(ctx, game.stage, game.globalTime, el / 2.10, game.bannerSub);
+      ctx.restore();
+    } else if (el < 4.40) {
+      const p = (el - 2.10) / 2.30;
+      const fade = Math.max(0, Math.min(1, p < 0.12 ? p / 0.12 : p > 0.88 ? (1 - p) / 0.12 : 1));
+      const vig = ctx.createRadialGradient(cx, viewH * 0.5, stageW * 0.25, cx, viewH * 0.5, viewH * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(10, 6, 4, 0.34)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+      const guests = game.spectators || [];
+      const assists = game.spectatorAssists || [];
+      ctx.save();
+      ctx.globalAlpha = fade;
+      if (guests.length >= 2) {
+        const easeIn = Math.min(1, p * 2.8);
+        const slide = (1 - Math.pow(1 - easeIn, 3)) * 34;
+        const specXs = [cx - stageW * 0.24 - slide, cx + stageW * 0.24 + slide];
+        const fy = Math.round(viewH * 0.19);
+        for (let i = 0; i < 2; i++) {
+          const gData = guests[i];
+          const assist = assists[i];
+          const fx = specXs[i];
+          drawHeroFaceCloseUp(ctx, gData, fx, fy, 0.44, game.globalTime, i === 0 ? 1 : -1);
+          const pw = 116, ph = assist ? 36 : 24;
+          const px = fx - pw * 0.5, py = fy + 44;
+          ctx.fillStyle = 'rgba(18, 13, 10, 0.84)';
+          ctx.strokeStyle = assist ? '#FFE478' : 'rgba(229, 190, 110, 0.65)';
+          ctx.lineWidth = assist ? 1.5 : 1.1;
+          this._drawRoundRect(ctx, px, py, pw, ph, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#FFECC0';
+          ctx.font = `800 12px ${FONT_SERIF}`;
+          ctx.fillText(`观战 · ${gData.name}`, fx, py + 4);
+          if (assist) {
+            ctx.fillStyle = '#FFD25A';
+            ctx.font = `700 10px ${FONT_SANS}`;
+            ctx.fillText(`★同朝援(${assist.dynastyLabel})`, fx, py + 20);
+          }
+        }
+      }
+      const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
+      ctx.fillStyle = '#FFE89E';
+      ctx.font = `800 13px ${FONT_SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(`【${game.stage.name}】 ${caption}`, cx, Math.round(viewH * 0.33));
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    } else if (el < 8.00) {
+      const isP1 = el < 6.20;
+      const slot = isP1 ? 0 : 1;
+      const f = game.fighters[slot];
+      const p = isP1 ? (el - 4.40) / 1.80 : (el - 6.20) / 1.80;
+      const ease = 1 - Math.pow(1 - Math.min(1, p * 2.4), 3);
+      const slideX = (1 - ease) * (isP1 ? -48 : 48);
+      const grad = ctx.createLinearGradient(stageX, 0, stageX, viewH);
+      grad.addColorStop(0, 'rgba(12, 8, 6, 0.34)');
+      grad.addColorStop(0.5, 'rgba(12, 8, 6, 0.08)');
+      grad.addColorStop(1, 'rgba(12, 8, 6, 0.24)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+      const faceX = cx + slideX;
+      const faceY = Math.round(viewH * 0.20);
+      drawHeroFaceCloseUp(ctx, f.data, faceX, faceY, 0.66, game.globalTime, isP1 ? 1 : -1);
+      const assist = f.data.dynastyAssist || (game.spectatorAssists && game.spectatorAssists[slot]);
+      const cardW = Math.min(stageW - 44, 290);
+      const cardH = assist ? 74 : 58;
+      const cardX = faceX - cardW * 0.5;
+      const cardY = faceY + 62;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 12, 9, 0.84)';
+      ctx.strokeStyle = isP1 ? '#F2C866' : '#F0765C';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = isP1 ? '#FFE89E' : '#FFB49E';
+      ctx.font = `900 18px ${FONT_SERIF}`;
+      ctx.fillText(`${f.data.name} · ${f.data.courtesy || '名将'}`, faceX, cardY + 8);
+      ctx.fillStyle = '#E8D8B8';
+      ctx.font = `600 11.5px ${FONT_SANS}`;
+      ctx.fillText(`${f.data.era} · 兵刃：${f.data.weaponName}`, faceX, cardY + 33);
+      if (assist) {
+        ctx.fillStyle = '#FFD25A';
+        ctx.font = `700 11px ${FONT_SANS}`;
+        ctx.fillText(`★ 同朝观战助威(${assist.dynastyLabel}) · 战力加成`, faceX, cardY + 52);
+      }
+      ctx.restore();
+    } else if (el < 9.40) {
+      const p = (el - 8.00) / 1.40;
+      const slam = Math.min(1, p / 0.24);
+      const slamEase = 1 - Math.pow(1 - slam, 4);
+      const scaleBounce = p < 0.24 ? (1.85 - 0.85 * slamEase) : (1.0 + (p - 0.24) * 0.06);
+      const bg = ctx.createRadialGradient(cx, viewH * 0.34, 40, cx, viewH * 0.38, viewH * 0.72);
+      bg.addColorStop(0, 'rgba(82, 22, 14, 0.22)');
+      bg.addColorStop(0.55, 'rgba(24, 12, 8, 0.20)');
+      bg.addColorStop(1, 'rgba(8, 5, 4, 0.38)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(stageX, 0, stageW, viewH);
+      const vsY = Math.round(viewH * 0.26);
+      ctx.save();
+      ctx.translate(cx, vsY);
+      ctx.rotate(game.globalTime * 0.45);
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 206, 98, 0.09)' : 'rgba(230, 74, 42, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * viewH, Math.sin(a) * viewH);
+        ctx.lineTo(Math.cos(a + 0.08) * viewH, Math.sin(a + 0.08) * viewH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      const offset = (1 - slamEase) * 90;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.save();
+      ctx.translate(cx - stageW * 0.27 - offset, vsY);
+      ctx.scale(scaleBounce, scaleBounce);
+      ctx.font = `900 34px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0E08';
+      ctx.lineWidth = 6;
+      ctx.strokeText(f0.data.name, 0, 0);
+      ctx.fillStyle = '#FFE28A';
+      ctx.fillText(f0.data.name, 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cx + stageW * 0.27 + offset, vsY);
+      ctx.scale(scaleBounce, scaleBounce);
+      ctx.font = `900 34px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0A08';
+      ctx.lineWidth = 6;
+      ctx.strokeText(f1.data.name, 0, 0);
+      ctx.fillStyle = '#FF866A';
+      ctx.fillText(f1.data.name, 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cx, vsY);
+      ctx.scale(scaleBounce * 1.1, scaleBounce * 1.1);
+      ctx.font = `italic 900 38px ${FONT_SERIF}`;
+      ctx.strokeStyle = '#1B0A08';
+      ctx.lineWidth = 7;
+      ctx.strokeText('VS', 0, 0);
+      ctx.fillStyle = '#FFF6D6';
+      ctx.fillText('VS', 0, 0);
+      ctx.restore();
+      ctx.restore();
+    } else if (el >= 9.50 && game.introDialogue) {
+      const p1Active = el >= 9.50 && el < 10.50;
+      const p2Active = el >= 10.50;
+      const drawPortBanter = (fighter, text, isLeft, active, fadeProg) => {
+        const bw = Math.min(stageW - 36, 330);
+        const bh = 62;
+        const bx = cx - bw * 0.5;
+        const by = isLeft ? Math.round(viewH * 0.16) : Math.round(viewH * 0.27);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, fadeProg));
+        ctx.fillStyle = active ? 'rgba(24, 16, 11, 0.92)' : 'rgba(20, 14, 10, 0.72)';
+        ctx.strokeStyle = active ? (isLeft ? '#FFE180' : '#FF8A70') : 'rgba(229, 190, 110, 0.42)';
+        ctx.lineWidth = active ? 2 : 1.2;
+        this._drawRoundRect(ctx, bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+        drawGeneralPortrait(ctx, fighter.data, isLeft ? bx + 28 : bx + bw - 28, by + 31, 20, isLeft ? 1 : -1, false);
+        ctx.textAlign = isLeft ? 'left' : 'right';
+        ctx.textBaseline = 'top';
+        const tx = isLeft ? bx + 56 : bx + bw - 56;
+        ctx.fillStyle = isLeft ? '#FFE89E' : '#FFB4A0';
+        ctx.font = `800 12.5px ${FONT_SERIF}`;
+        ctx.fillText(`${fighter.data.name} · ${fighter.data.courtesy || '名将'}`, tx, by + 8);
+        ctx.fillStyle = '#FFF9EC';
+        ctx.font = `600 13px ${FONT_SANS}`;
+        ctx.fillText(`“${text}”`, tx, by + 30);
+        ctx.restore();
+      };
+      if (el >= 9.50) drawPortBanter(f0, game.introDialogue[0], true, p1Active, (el - 9.50) / 0.25);
+      if (el >= 10.50) drawPortBanter(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
+    }
+    for (const cutT of [2.10, 4.40, 6.20, 8.00, 9.40]) {
+      const dist = Math.abs(el - cutT);
+      if (dist < 0.16) {
+        const veilAlpha = (1 - dist / 0.16) * (cutT === 2.10 || cutT === 9.40 ? 0.58 : 0.36);
+        ctx.fillStyle = `rgba(10, 7, 5, ${veilAlpha})`;
+        ctx.fillRect(stageX, 0, stageW, viewH);
+      }
+    }
+    const skW = 86, skH = 26;
+    const skX = stageX + stageW - skW - 12;
+    const skY = Math.max(this.safe.top + 8, 12);
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.76)';
+    ctx.strokeStyle = 'rgba(232, 188, 96, 0.78)';
+    ctx.lineWidth = 1.2;
+    this._drawRoundRect(ctx, skX, skY, skW, skH, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `700 11.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('跳过开场 →', skX + skW * 0.5, skY + skH * 0.5 + 0.5);
+    ctx.restore();
+    if (hudScale > 0) {
+      this._addBtn(
+        'skip_entrance',
+        (skX - stageX) / hudScale,
+        (skY - hudTop) / hudScale,
+        skW / hudScale,
+        skH / hudScale,
+        () => game.skipEntrance()
+      );
+    }
   }
   _renderSpectatorCloseUp(ctx, game, prog) {
     const w = WORLD.width, h = WORLD.height;
