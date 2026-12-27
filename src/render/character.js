@@ -509,6 +509,22 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     crouch = 10;
     torsoLean = -0.1;
     weaponAngle = -1.25;
+  } else if (f.state === 'crouch') {
+    crouch = 24;
+    torsoLean = 0.24;
+    legSwing = 0.28;
+    weaponAngle = 0.45;
+  } else if (f.state === 'backstab') {
+    const p = Math.min(1, t / Math.max(0.2, f.stateDur));
+    crouch = 14;
+    torsoLean = 0.45;
+    legSwing = 0.55;
+    weaponAngle = p < 0.4 ? 0.85 : -1.5 + (p - 0.4) * 3.8;
+    weaponExtend = p >= 0.4 ? 38 : 10;
+  } else if (f.state === 'plunge') {
+    crouch = f.plungeLanded ? 22 : 4;
+    torsoLean = f.plungeLanded ? 0.35 : 0.28;
+    weaponAngle = f.plungeLanded ? 0.65 : -2.1;
   } else if (f.state === 'hit') {
     torsoLean = -0.28;
     weaponAngle = -1.0;

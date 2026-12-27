@@ -46,6 +46,24 @@ export function bootGame() {
     if (!s) return false;
     const x = s.screenSpace ? px : wx;
     const y = s.screenSpace ? py : wy;
+    if (s.isCircle) {
+      const dx = x - s.cx;
+      const dy = y - s.cy;
+      const hitR = s.R + 28;
+      if (sliderPointerId === null && (dx * dx + dy * dy > hitR * hitR)) {
+        return false;
+      }
+      const maxOffset = Math.max(14, s.R - s.knobR * 0.72);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxOffset && dist > 0) {
+        renderer.moveKnobX = dx / dist;
+        renderer.moveKnobY = dy / dist;
+      } else {
+        renderer.moveKnobX = Math.max(-1, Math.min(1, dx / maxOffset));
+        renderer.moveKnobY = Math.max(-1, Math.min(1, dy / maxOffset));
+      }
+      return true;
+    }
     const padX = s.screenSpace ? 28 : 42;
     const padY = s.screenSpace ? 26 : 36;
     if (sliderPointerId === null) {
@@ -57,6 +75,7 @@ export function bootGame() {
     const maxOffset = Math.max(16, s.w * 0.5 - s.knobR * 0.85);
     const raw = Math.max(-1, Math.min(1, (x - cx) / maxOffset));
     renderer.moveKnobX = raw;
+    renderer.moveKnobY = 0;
     return true;
   }
 
@@ -67,12 +86,15 @@ export function bootGame() {
     let right = keys.has('KeyD') || (game.mode === 'ai' && keys.has('ArrowRight'));
     let jump = keys.has('KeyW') || (game.mode === 'ai' && keys.has('ArrowUp'));
     let block = keys.has('KeyS') || (game.mode === 'ai' && keys.has('ArrowDown'));
+    let crouch = keys.has('KeyC');
     let attackHeld = keys.has('KeyJ');
 
-    // Continuous horizontal slide joystick
+    // Continuous 360-degree joystick (Left/Right move, Up=Jump, Down=Crouch)
     if (sliderPointerId !== null) {
-      if (renderer.moveKnobX < -0.16) left = true;
-      else if (renderer.moveKnobX > 0.16) right = true;
+      if (renderer.moveKnobX < -0.22) left = true;
+      else if (renderer.moveKnobX > 0.22) right = true;
+      if (renderer.moveKnobY < -0.35) jump = true;
+      else if (renderer.moveKnobY > 0.35) crouch = true;
     }
 
     for (const id of activeTouches.values()) {
@@ -86,6 +108,7 @@ export function bootGame() {
     inp.left = left;
     inp.right = right;
     inp.jump = jump;
+    inp.crouch = crouch;
     inp.block = block;
     inp.attackHeld = attackHeld;
 
@@ -178,6 +201,7 @@ export function bootGame() {
         if (p.id === sliderPointerId) {
           sliderPointerId = null;
           renderer.moveKnobX = 0;
+          renderer.moveKnobY = 0;
         }
         activeTouches.delete(p.id);
       }

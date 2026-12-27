@@ -72,7 +72,7 @@ export function createFighter(general, slot, x, facing) {
     plungeLanded: false,
 
     // Cooldowns
-    cd: { dash: 0, s1: 0, s2: 0 },
+    cd: { dash: 0, s1: 0, s2: 0, backstab: 0 },
 
     // Secondary physics for cape / beard / tassel / ribbon
     sway: 0,
@@ -87,6 +87,7 @@ export function createFighter(general, slot, x, facing) {
       left: false,
       right: false,
       jump: false,
+      crouch: false,
       block: false,
       attackPressed: false,
       attackHeld: false,
@@ -136,13 +137,14 @@ export function resetFighterForRound(f, x, facing) {
   f.cd.dash = 0;
   f.cd.s1 = 0;
   f.cd.s2 = 0;
+  f.cd.backstab = 0;
   f.afterimages = [];
   f.slashArcs = [];
 }
 
 export function getHurtbox(f) {
   const halfW = f.id === 'xiangyu' ? 40 : f.id === 'mulan' ? 30 : 34;
-  const h = f.state === 'knockdown' ? 62 : f.id === 'xiangyu' ? 148 : 140;
+  const h = f.state === 'knockdown' ? 62 : f.state === 'crouch' ? 88 : f.id === 'xiangyu' ? 148 : 140;
   return {
     x: f.x - halfW,
     y: f.y - h,
@@ -582,6 +584,7 @@ export function updateFighter(f, opp, dt, game) {
   if (f.cd.dash > 0) f.cd.dash = Math.max(0, f.cd.dash - dt);
   if (f.cd.s1 > 0) f.cd.s1 = Math.max(0, f.cd.s1 - dt);
   if (f.cd.s2 > 0) f.cd.s2 = Math.max(0, f.cd.s2 - dt);
+  if (f.cd.backstab > 0) f.cd.backstab = Math.max(0, f.cd.backstab - dt);
   if (f.comboWindow > 0) f.comboWindow = Math.max(0, f.comboWindow - dt);
   if (f.comboDecay > 0) {
     f.comboDecay -= dt;
@@ -628,8 +631,8 @@ export function updateFighter(f, opp, dt, game) {
   const prevStateTime = f.stateTime;
   f.stateTime += dt;
 
-  // Can accept new actions from neutral/walk/block/jump
-  const canAct = ['idle', 'walk', 'block', 'jump'].includes(f.state);
+  // Can accept new actions from neutral/walk/block/jump/crouch
+  const canAct = ['idle', 'walk', 'block', 'jump', 'crouch'].includes(f.state);
 
   if (canAct && game.phase === 'fighting') {
     if (inp.ultPressed && f.rage >= f.maxRage) {
@@ -665,6 +668,21 @@ export function updateFighter(f, opp, dt, game) {
         game.sfx.dash();
         game.spawnDust(f.x, WORLD.groundY, 6, -dir);
       }
+    } else if (inp.attackPressed && (inp.crouch || f.state === 'crouch') && grounded && f.cd.backstab <= 0) {
+      // Crouch + Attack: Shadow-Step Behind Opponent & Backstab Strike!
+      f.state = 'backstab';
+      f.stateTime = 0;
+      f.stateDur = 0.42;
+      f.invuln = 0.24;
+      f.cd.backstab = 2.5;
+      f.moveHitSet.clear();
+      f.comboStep = 0;
+      f.comboWindow = 0;
+      f.facing = opp.x >= f.x ? 1 : -1;
+      f.vx = f.facing * 920;
+      game.sfx.dash();
+      game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
+      game.spawnCallout(f.x, f.y - 155, '★ 影袭绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;
@@ -689,6 +707,9 @@ export function updateFighter(f, opp, dt, game) {
       }
       f.state = 'block';
       f.vx *= Math.pow(0.005, dt);
+    } else if (inp.crouch && grounded) {
+      f.state = 'crouch';
+      f.vx *= Math.pow(0.01, dt);
     } else {
       // Standard walk / jump
       if (inp.jump && grounded) {
@@ -918,6 +939,53 @@ export function updateFighter(f, opp, dt, game) {
       if (f.stateTime >= f.stateDur) {
         f.state = 'idle';
       }
+    }
+  } else if (f.state === 'backstab') {
+    const t = f.stateTime;
+    if (t < 0.17) {
+      if (Math.random() < 0.85) {
+        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.18, maxLife: 0.18 });
+      }
+    } else if (prevStateTime < 0.17 && t >= 0.17) {
+      // Snap behind opponent & turn to strike their back!
+      const behindDir = opp.x >= f.x ? 1 : -1;
+      f.x = clampWall(opp.x + behindDir * 78);
+      f.facing = opp.x >= f.x ? 1 : -1;
+      f.vx = 0;
+      addSlashArc(f, {
+        radius: 130,
+        startAngle: -1.45,
+        endAngle: 1.05,
+        thickness: 24,
+        life: 0.24,
+        color: f.data.palette.glow || '#FFE484',
+        kind: 'cross',
+      });
+      game.sfx.whoosh(true);
+    } else {
+      f.vx *= Math.pow(0.02, dt);
+    }
+    if (t >= 0.18 && t <= 0.32 && !f.moveHitSet.has(0)) {
+      const box = {
+        x: f.facing > 0 ? f.x - 10 : f.x - 150,
+        y: f.y - 135,
+        w: 160,
+        h: 120,
+      };
+      if (game.tryHit(f, opp, box, {
+        dmg: 54 * f.data.stats.power,
+        knockX: 250,
+        knockY: -120,
+        hitstun: 0.34,
+        hitstop: 0.065,
+        heavy: true,
+        rageGain: 12,
+      })) {
+        f.moveHitSet.add(0);
+      }
+    }
+    if (t >= f.stateDur) {
+      f.state = grounded ? 'idle' : 'jump';
     }
   } else if (f.state === 'skill1') {
     updateSkill1(f, opp, prevStateTime, dt, game);

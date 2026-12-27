@@ -21,6 +21,7 @@ export class GameRenderer {
     this.screenTouchRegions = [];
     this.moveSlider = null;
     this.moveKnobX = 0;
+    this.moveKnobY = 0;
     this.isPortrait = true;
     this.battleOrientation = 'portrait'; // 'portrait' (default) | 'landscape' (user-selectable in battle)
     this.pixelMode = true;
@@ -120,23 +121,31 @@ export class GameRenderer {
     }
 
     // Compute transform inside the stage:
-    // In portrait battle/result, fill 100% of screen height (full-screen combat!) & track fighters smoothly!
+    // In portrait battle/result, dynamically zoom & pan so BOTH fighters stay inside the screen at all times!
     let scale = Math.min(stageW / WORLD.width, viewH / WORLD.height);
     let ox = stageX + (stageW - WORLD.width * scale) * 0.5;
     let oy = (viewH - WORLD.height * scale) * 0.5;
     const isPortraitFullBattle = this.isPortrait && (game.screen === 'battle' || game.screen === 'result');
     if (isPortraitFullBattle) {
-      scale = viewH / WORLD.height;
       const p1x = game.fighters[0]?.x ?? 360;
       const p2x = game.fighters[1]?.x ?? 920;
+      const span = Math.abs(p1x - p2x) + 340;
+      const minScale = stageW / WORLD.width;
+      const maxScale = viewH / WORLD.height;
+      const targetScale = Math.max(minScale, Math.min(maxScale, stageW / span));
+      if (!this._portraitCamScale) this._portraitCamScale = targetScale;
+      this._portraitCamScale += (targetScale - this._portraitCamScale) * 0.16;
+      scale = this._portraitCamScale;
+
       const targetCamX = (game.cineCam && game.cineCam.zoom > 1.001) ? game.cineCam.x : (p1x + p2x) * 0.5;
-      this._portraitCamX += (targetCamX - this._portraitCamX) * 0.16;
+      this._portraitCamX += (targetCamX - this._portraitCamX) * 0.18;
       const visW = stageW / scale;
       const halfVis = visW * 0.5;
       const camX = Math.max(halfVis, Math.min(WORLD.width - halfVis, this._portraitCamX));
       ox = stageX + stageW * 0.5 - camX * scale;
-      oy = 0;
+      oy = (viewH - WORLD.height * scale) * 0.48;
     }
+    this._worldTransform = { scale, ox, oy };
 
     ctx.save();
     ctx.beginPath();
@@ -217,8 +226,8 @@ export class GameRenderer {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, battleSceneCtx);
         this._renderBattleWorld(wctx, game, true);
       });
-      this._renderBattleWorldCallouts(ctx, game);
       if (!isPortraitFullBattle) {
+        this._renderBattleWorldCallouts(ctx, game);
         this._renderBattle(ctx, game, true);
       }
     } else if (game.screen === 'result') {
@@ -226,8 +235,8 @@ export class GameRenderer {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, battleSceneCtx);
         this._renderBattleWorld(wctx, game, true);
       });
-      this._renderBattleWorldCallouts(ctx, game);
       if (!isPortraitFullBattle) {
+        this._renderBattleWorldCallouts(ctx, game);
         this._renderResult(ctx, game);
       }
     } else if (game.screen === 'title') {
@@ -255,6 +264,11 @@ export class GameRenderer {
     }
 
     ctx.restore();
+
+    // Crisp Screen-Space Callouts in Portrait Full-Screen (high-res readable text regardless of zoom!)
+    if (isPortraitFullBattle) {
+      this._renderBattleWorldCallouts(ctx, game, this._worldTransform);
+    }
 
     // In portrait full-screen battle/result, render HUD, banners & result fitted to screen width
     if (isPortraitFullBattle) {
@@ -2168,20 +2182,23 @@ export class GameRenderer {
     }
   }
 
-  _renderBattleWorldCallouts(ctx, game) {
-    // Floating damage & skill callouts rendered crisply above pixel world
+  _renderBattleWorldCallouts(ctx, game, screenTransform = null) {
+    // Floating damage & skill callouts rendered crisply in high-res screen coordinates
     for (const c of game.callouts) {
       const a = Math.max(0, Math.min(1, (c.life / c.maxLife) * 1.4));
+      const sx = screenTransform ? screenTransform.ox + c.x * screenTransform.scale : c.x;
+      const sy = screenTransform ? screenTransform.oy + c.y * screenTransform.scale : c.y;
+      const sz = screenTransform ? Math.max(15, Math.min(24, Math.round(c.size * 0.72))) : c.size;
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.font = `900 ${c.size}px ${FONT_SERIF}`;
+      ctx.font = `900 ${sz}px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(20, 14, 10, 0.85)';
-      ctx.lineWidth = 4;
-      ctx.strokeText(c.text, c.x, c.y);
+      ctx.strokeStyle = 'rgba(14, 10, 8, 0.92)';
+      ctx.lineWidth = screenTransform ? 3.5 : 4;
+      ctx.strokeText(c.text, sx, sy);
       ctx.fillStyle = c.color;
-      ctx.fillText(c.text, c.x, c.y);
+      ctx.fillText(c.text, sx, sy);
       ctx.restore();
     }
   }
@@ -2425,21 +2442,21 @@ export class GameRenderer {
         if (el >= 10.50) drawBanterCard(f1, game.introDialogue[1], false, p2Active, (el - 10.50) / 0.25);
       }
 
-      // Always-available Skip Entrance button across all 5 acts
+      // Compact Skip Entrance pill in top-right corner so center fighters & close-ups are unobstructed
       ctx.save();
-      ctx.fillStyle = 'rgba(26, 18, 12, 0.90)';
-      ctx.strokeStyle = 'rgba(232, 188, 96, 0.85)';
-      ctx.lineWidth = 1.8;
-      this._drawRoundRect(ctx, 1104, 656, 138, 40, 20);
+      ctx.fillStyle = 'rgba(20, 14, 10, 0.72)';
+      ctx.strokeStyle = 'rgba(232, 188, 96, 0.75)';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, 1126, 22, 128, 36, 18);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFE89E';
-      ctx.font = `700 15px ${FONT_SANS}`;
+      ctx.font = `700 14px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('跳过开场 →', 1173, 676);
+      ctx.fillText('跳过开场 →', 1190, 40);
       ctx.restore();
-      this._addBtn('skip_entrance', 1104, 656, 138, 40, () => game.skipEntrance());
+      this._addBtn('skip_entrance', 1126, 22, 128, 36, () => game.skipEntrance());
     }
 
     // All-3-Tier Post-Battle Victory & Defeat Dialogue Theater (>70% Crush / 15-70% Win / <15% Narrow)
@@ -2632,15 +2649,15 @@ export class GameRenderer {
     const caption = game.stage.crowdCaption || `${game.stage.name} · 群雄助威，三军观战`;
     ctx.fillText(`【${game.stage.name}】 ${caption}`, w * 0.5, 34);
 
-    // Bottom subtle live crowd roster note (with same-dynasty assist highlight!)
+    // Bottom subtle live crowd roster note (compact & unobtrusive at very bottom edge)
     const guests = game.spectators || [];
     const assists = game.spectatorAssists || [];
     if (guests.length >= 2) {
       const a0 = assists[0] ? `★同朝援(${assists[0].dynastyLabel})` : '';
       const a1 = assists[1] ? `★同朝援(${assists[1].dynastyLabel})` : '';
-      ctx.fillStyle = (a0 || a1) ? '#FFE488' : '#E6D4B2';
-      ctx.font = `700 16px ${FONT_SANS}`;
-      ctx.fillText(`场边观战名将：${guests[0].name}${a0} · ${guests[1].name}${a1}`, w * 0.5, h - 33);
+      ctx.fillStyle = (a0 || a1) ? 'rgba(255, 228, 136, 0.88)' : 'rgba(230, 212, 178, 0.78)';
+      ctx.font = `600 13px ${FONT_SANS}`;
+      ctx.fillText(`场边观战：${guests[0].name}${a0} · ${guests[1].name}${a1}`, w * 0.5, h - 16);
     }
     ctx.restore();
   }
@@ -3213,8 +3230,64 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  _drawMoveSlider(ctx, x, y, w, h, knobR, screenSpace, activeLeft, activeRight) {
-    this.moveSlider = { x, y, w, h, knobR, screenSpace };
+  _drawMoveSlider(ctx, x, y, w, h, knobR, screenSpace, activeLeft, activeRight, isCircle = false) {
+    if (isCircle) {
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const R = Math.min(w, h) * 0.5;
+      this.moveSlider = { x, y, w, h, knobR, screenSpace, isCircle: true, cx, cy, R };
+      const nx = Math.max(-1, Math.min(1, this.moveKnobX || (activeRight ? 1 : activeLeft ? -1 : 0)));
+      const ny = Math.max(-1, Math.min(1, this.moveKnobY || 0));
+      const maxOff = Math.max(14, R - knobR * 0.72);
+      const kx = cx + nx * maxOff;
+      const ky = cy + ny * maxOff;
+      const moving = Math.hypot(nx, ny) > 0.2;
+
+      ctx.save();
+      ctx.fillStyle = moving ? 'rgba(26, 20, 14, 0.44)' : 'rgba(18, 14, 10, 0.30)';
+      ctx.strokeStyle = moving ? '#F2D07E' : 'rgba(224, 181, 86, 0.52)';
+      ctx.lineWidth = moving ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(224, 181, 86, 0.20)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(R * 0.22)}px ${FONT_SANS}`;
+      ctx.fillStyle = nx < -0.22 ? '#FFE68A' : 'rgba(240, 224, 188, 0.55)';
+      ctx.fillText('◀', cx - R * 0.72, cy);
+      ctx.fillStyle = nx > 0.22 ? '#FFE68A' : 'rgba(240, 224, 188, 0.55)';
+      ctx.fillText('▶', cx + R * 0.72, cy);
+      ctx.fillStyle = ny < -0.35 ? '#8CF0D4' : 'rgba(180, 240, 224, 0.65)';
+      ctx.fillText('▲跃', cx, cy - R * 0.70);
+      ctx.fillStyle = ny > 0.35 ? '#FFB478' : 'rgba(255, 200, 150, 0.65)';
+      ctx.fillText('▼蹲', cx, cy + R * 0.70);
+
+      ctx.save();
+      ctx.translate(kx, ky);
+      const kg = ctx.createRadialGradient(-knobR * 0.25, -knobR * 0.25, 2, 0, 0, knobR);
+      kg.addColorStop(0, moving ? 'rgba(255, 233, 163, 0.92)' : 'rgba(224, 192, 122, 0.78)');
+      kg.addColorStop(1, moving ? 'rgba(160, 108, 36, 0.85)' : 'rgba(72, 52, 32, 0.72)');
+      ctx.fillStyle = kg;
+      ctx.strokeStyle = moving ? '#FFF7D6' : 'rgba(229, 197, 123, 0.85)';
+      ctx.lineWidth = moving ? 2.6 : 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, knobR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
+    this.moveSlider = { x, y, w, h, knobR, screenSpace, isCircle: false };
     const cx = x + w * 0.5;
     const cy = y + h * 0.5;
     const maxOff = Math.max(16, w * 0.5 - knobR * 0.85);
@@ -3526,15 +3599,11 @@ export class GameRenderer {
     const atkBorder = (canCounter || chargeReady) ? '#FFF6BE' : 'rgba(242, 201, 125, 0.72)';
     const u = Math.min(stageW / 390, 1.05);
 
-    // 1. Transparent floating horizontal slide joystick (left half)
-    ctx.save();
-    ctx.globalAlpha = 0.78;
-    this._drawMoveSlider(ctx, stageX + 16 * u, midY - 4 * u, 152 * u, 58 * u, 26 * u, true, p1.input.left, p1.input.right);
-    ctx.restore();
+    // 1. Transparent floating 360-degree circular joystick (Left/Right move, Up=Jump, Down=Crouch)
+    this._drawMoveSlider(ctx, stageX + 20 * u, midY - 46 * u, 118 * u, 118 * u, 24 * u, true, p1.input.left, p1.input.right, true);
 
-    // 2. Transparent Mobility (Jump) & Defense (Block/Dodge)
+    // 2. Transparent Defense (Block/Dodge)
     const mobDefBtns = [
-      { id: 'jump', cx: stageX + 92 * u, cy: midY - 62 * u, r: 27 * u, label: t('btnJump'), sub: '▲', bg: 'rgba(28, 86, 72, 0.36)', border: 'rgba(140, 240, 212, 0.72)', shape: 'roundedSquare', kind: 'move' },
       { id: 'block', cx: rightX - 138 * u, cy: midY + 74 * u, r: 28 * u, label: t('btnBlock'), sub: t('btnDodgeHint'), bg: 'rgba(30, 56, 88, 0.36)', border: 'rgba(158, 212, 255, 0.72)', shape: 'shield', kind: 'action' },
     ];
     mobDefBtns.forEach((b) => {
