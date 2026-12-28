@@ -20,6 +20,16 @@ function isCrazyGamesBuild() {
   return window.__CRAZYGAMES_BUILD__ === true || !!(window.CrazyGames && window.CrazyGames.SDK);
 }
 
+function isOverseasBuild() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  return window.__OVERSEAS_BUILD__ === true || isCrazyGamesBuild() || !!(window.PokiSDK);
+}
+
+function isItchFreeBonusBuild() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  return window.__ITCH_BUILD__ === true;
+}
+
 function getCrazyGamesEnv() {
   if (!isCrazyGamesBuild()) return 'none';
   if (_cgInitDone) return _cgEnv;
@@ -690,6 +700,12 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hook
     } catch (_) { notifyEnd(); }
   }
 
+  // 4.5 海外 itch.io 纯净离线版：无广告 SDK，点击激励项直接免等发奖
+  if (isItchFreeBonusBuild()) {
+    if (onReward) onReward();
+    return { ok: true, mode: 'itch_free_bonus' };
+  }
+
   // 5. 未配置正式广告位 ID 或网页体验模式：回退至内置 3 秒模拟激励视频弹窗
   if (onFallbackUI) onFallbackUI();
   else onReward();
@@ -867,4 +883,4 @@ function navigateToDouyinSidebar(onSuccess, onFail) {
   }
 }
 
-module.exports = { isDouyin, isWeChat, isMiniGame, isCrazyGamesBuild, getCrazyGamesEnv, isCrazyGamesSdkActive, registerPlatformMuteListener, initCrazyGamesSdk, notifyCrazyGamesLoadingStop, resetPlatformRuntimeForTests, getPlatformKind, createMainCanvas, createOffscreenCanvas, getViewport, raf, nowMs, isTouchDevice, vibrate, getSafeAreaInsets, bindResize, bindPointer, bindKeyboard, createAudioEngine, saveLocal, loadLocal, removeLocal, clearAllPlatformStorage, copyTextUniversal, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, showPlatformRewardedAd, requestPlatformMidgameAd, showRewardedAd, bindAppLifecycle, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, checkDouyinSidebarAvailable, navigateToDouyinSidebar };
+module.exports = { isDouyin, isWeChat, isMiniGame, isCrazyGamesBuild, isOverseasBuild, isItchFreeBonusBuild, getCrazyGamesEnv, isCrazyGamesSdkActive, registerPlatformMuteListener, initCrazyGamesSdk, notifyCrazyGamesLoadingStop, resetPlatformRuntimeForTests, getPlatformKind, createMainCanvas, createOffscreenCanvas, getViewport, raf, nowMs, isTouchDevice, vibrate, getSafeAreaInsets, bindResize, bindPointer, bindKeyboard, createAudioEngine, saveLocal, loadLocal, removeLocal, clearAllPlatformStorage, copyTextUniversal, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, showPlatformRewardedAd, requestPlatformMidgameAd, showRewardedAd, bindAppLifecycle, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, checkDouyinSidebarAvailable, navigateToDouyinSidebar };

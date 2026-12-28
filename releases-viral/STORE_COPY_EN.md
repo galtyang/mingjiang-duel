@@ -1,13 +1,13 @@
-# One-Tap Fighter: Dynasty — Global Store Copy (CrazyGames / itch.io / Poki)
+# One-Tap Fighter — Global Store Copy (itch.io / CrazyGames / Poki)
 
-## Game Title (<= 35 chars)
-One-Tap Fighter: Dynasty
+## Game Title (<= 35 chars, matches in-game title screen)
+One-Tap Fighter
 
 ## Short Tagline
 18 Legendary Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelite & 2P Local!
 
 ## Full Description
-Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty**, a fast-paced 1v1 martial arts fighting game built for instant play on both desktop and mobile browsers!
+Step into ink-and-gold ancient battlefields in **One-Tap Fighter**, a fast-paced 1v1 martial arts fighting game built for instant play on both desktop and mobile browsers!
 
 ### Key Highlights
 - **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and cinematic ultimates.

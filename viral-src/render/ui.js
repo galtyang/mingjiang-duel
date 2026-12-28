@@ -997,10 +997,11 @@ export class GameRenderer {
         ctx.stroke();
         ctx.shadowBlur = 0;
         const wxFreeRev = game.isWxFreeAdMode();
+        const itchFreeRev = game.isItchFreeMode && game.isItchFreeMode();
         ctx.fillStyle = '#FFFDF2';
         ctx.font = `900 ${en ? 16.5 : 18.5}px ${FONT_SERIF}`;
         ctx.fillText(
-          en ? '▶ WATCH AD · FULL HP REVIVE!' : (wxFreeRev ? '✦ 首版限免 · 满态重振破阵！' : '▶ 看广告满态重振 · 乘胜破阵！'),
+          en ? (itchFreeRev ? '✦ FREE BONUS · FULL HP REVIVE!' : '▶ WATCH AD · FULL HP REVIVE!') : (wxFreeRev ? '✦ 首版限免 · 满态重振破阵！' : '▶ 看广告满态重振 · 乘胜破阵！'),
           0,
           -9,
           bW - 18
@@ -1008,7 +1009,7 @@ export class GameRenderer {
         ctx.fillStyle = '#FFEBA6';
         ctx.font = `700 11px ${FONT_SANS}`;
         ctx.fillText(
-          en ? 'Rewarded Ad · Full HP + 55% Rage + Knockback' : (wxFreeRev ? '首版限免福利 · 恢复满体力 + 55%怒气 + 震退对手' : '激励广告 · 恢复满体力 + 55%怒气 + 震退对手'),
+          en ? (itchFreeRev ? 'Free Revive · Full HP + 55% Rage + Knockback' : 'Rewarded Ad · Full HP + 55% Rage + Knockback') : (wxFreeRev ? '首版限免福利 · 恢复满体力 + 55%怒气 + 震退对手' : '激励广告 · 恢复满体力 + 55%怒气 + 震退对手'),
           0,
           14,
           bW - 18
@@ -1189,10 +1190,11 @@ export class GameRenderer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const wxFreeRogue = game.isWxFreeAdMode();
+        const itchFreeRogue = game.isItchFreeMode && game.isItchFreeMode();
         ctx.fillStyle = '#FFFDF2';
         ctx.font = `900 ${en ? 16 : 18}px ${FONT_SERIF}`;
         ctx.fillText(
-          en ? '★ WATCH AD · TAKE ALL 3 TACTICS!' : (wxFreeRogue ? '✦ 首版限免「全都要！」（三张全收！）' : '★ 看广告「全都要！」（三张全收！）'),
+          en ? (itchFreeRogue ? '★ FREE BONUS · TAKE ALL 3 TACTICS!' : '★ WATCH AD · TAKE ALL 3 TACTICS!') : (wxFreeRogue ? '✦ 首版限免「全都要！」（三张全收！）' : '★ 看广告「全都要！」（三张全收！）'),
           cx,
           adTop + 21,
           cardW - 16
@@ -1200,7 +1202,7 @@ export class GameRenderer {
         ctx.fillStyle = '#FFEAA6';
         ctx.font = `700 11px ${FONT_SANS}`;
         ctx.fillText(
-          en ? 'Rewarded Ad · Claim all 3 blessings & advance!' : (wxFreeRogue ? '首版限免福利 · 战力瞬间暴涨，直冲下一层！' : '激励广告 · 战力瞬间暴涨，直冲下一层！'),
+          en ? (itchFreeRogue ? 'Free Bonus · Claim all 3 blessings & advance!' : 'Rewarded Ad · Claim all 3 blessings & advance!') : (wxFreeRogue ? '首版限免福利 · 战力瞬间暴涨，直冲下一层！' : '激励广告 · 战力瞬间暴涨，直冲下一层！'),
           cx,
           adTop + 43,
           cardW - 16
@@ -1224,7 +1226,7 @@ export class GameRenderer {
         ctx.fillStyle = '#FFFDF0';
         ctx.font = `800 ${en ? 12.5 : 13.5}px ${FONT_SANS}`;
         ctx.fillText(
-          en ? '▶ Watch Ad · Reroll (Guaranteed Epic / Legend!)' : (wxFreeRogue ? '✦ 首版限免刷新词条 · 保底出【紫/金神卡】！' : '▶ 看广告刷新词条 · 保底出【紫/金神卡】！'),
+          en ? (itchFreeRogue ? '✦ Free Bonus · Reroll (Guaranteed Epic / Legend!)' : '▶ Watch Ad · Reroll (Guaranteed Epic / Legend!)') : (wxFreeRogue ? '✦ 首版限免刷新词条 · 保底出【紫/金神卡】！' : '▶ 看广告刷新词条 · 保底出【紫/金神卡】！'),
           cx,
           rrY + rrH * 0.5 + 0.5,
           cardW - 16
@@ -1919,8 +1921,9 @@ export class GameRenderer {
     };
     drawEdgeMiniPill('mode_pvp', 12, 12, en ? 64 : 54, en ? '⚔ 2P Local' : '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
 
-    // 顶部醒目翠金「⚔ 好友约战」入口（微信首版未配 WSS 或 CrazyGames 隐藏不必要国内约战时自动适配）
-    if (game.isOnlineFeatureVisible() && !game.isCrazyGames) {
+    // 顶部醒目翠金「⚔ 好友约战」入口（微信首版未配 WSS 或海外版隐藏国内约战时自动适配）
+    const hideCnHeader = game.isCrazyGames || game.isOverseas;
+    if (game.isOnlineFeatureVisible() && !hideCnHeader) {
       ctx.save();
       const frX = en ? 80 : 70, frY = 12, frW = 104, frH = 25;
       const frG = ctx.createLinearGradient(frX, frY, frX + frW, frY);
@@ -1939,12 +1942,12 @@ export class GameRenderer {
       ctx.fillText(en ? '⚔ Friend BO3' : '⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
       ctx.restore();
       this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
-    } else if (game.isCrazyGames) {
-      // CrazyGames 顶部快捷「⚔ Free Duel (VS AI)」入口，方便玩家自由选将切磋
+    } else if (hideCnHeader) {
+      // 海外版顶部快捷「⚔ Free Duel (VS AI)」入口，方便玩家自由选将切磋
       drawEdgeMiniPill('mode_ai_cg', 80, 12, 74, en ? '⚔ Free Duel' : '⚔ 自由演武', () => { game.setMode('ai'); game.openSelect(); });
     }
 
-    if (game.douyinSidebarReady && !game.isCrazyGames) {
+    if (game.douyinSidebarReady && !hideCnHeader) {
       ctx.save();
       const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
       const sbG = ctx.createLinearGradient(sbX, sbY, sbX + sbW, sbY);
@@ -1965,14 +1968,14 @@ export class GameRenderer {
       this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
     }
 
-    if (!game.isCrazyGames) {
+    if (!hideCnHeader) {
       drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, en ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
     }
     const audioMode = game.sfx.getAudioMode();
     const audioLabel = en
       ? (audioMode === 'muted' ? '🔇 Mute' : audioMode === 'sfxOnly' ? '⚔ SFX' : '🎵 Sound')
       : (audioMode === 'muted' ? '🔇静音' : audioMode === 'sfxOnly' ? '⚔仅效' : '🎵全音');
-    const audioW = game.isCrazyGames ? 68 : 52;
+    const audioW = hideCnHeader ? 68 : 52;
     drawEdgeMiniPill('mute_title', W - 12 - audioW, 12, audioW, audioLabel, () => {
       const m = game.sfx.cycleAudioMode();
       const tip = en
@@ -3062,8 +3065,9 @@ export class GameRenderer {
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#FFFDF2';
       ctx.font = `900 ${en ? 13.5 : 15}px ${FONT_SERIF}`;
+      const itchFreeLogin = game.isItchFreeMode && game.isItchFreeMode();
       const adBtnLbl = en
-        ? '▶ Watch Ad · 2x Bonus'
+        ? (itchFreeLogin ? '✦ Free Bonus · 2x Gift' : '▶ Watch Ad · 2x Bonus')
         : (game.isWxFreeAdMode() ? '✦ 首版限免 · 奖励 ×2' : '▶ 看广告 · 奖励 ×2');
       ctx.fillText(adBtnLbl, adX + adW * 0.5, btnY + 20, adW - 10);
       ctx.fillStyle = '#FFEAA4';
@@ -8369,10 +8373,10 @@ export class GameRenderer {
                         id: 'gauntlet_ad_revive',
                         guide: '',
                         title: en
-                          ? `▶ WATCH AD · CONTINUE F${game.gauntletFloor}`
+                          ? ((game.isItchFreeMode && game.isItchFreeMode()) ? `✦ FREE CONTINUE · F${game.gauntletFloor}` : `▶ WATCH AD · CONTINUE F${game.gauntletFloor}`)
                           : (game.isWxFreeAdMode() ? `✦ 首版限免续战 · 第 ${game.gauntletFloor} 关 ▶` : `看广告续战 · 第 ${game.gauntletFloor} 关 ▶`),
                         sub: en
-                          ? 'Rewarded Continue (1x) · Keep your Tower streak'
+                          ? ((game.isItchFreeMode && game.isItchFreeMode()) ? 'Free Continue (1x) · Keep your Tower streak' : 'Rewarded Continue (1x) · Keep your Tower streak')
                           : (game.isWxFreeAdMode() ? '首版限免（限 1 次）· 保留爬塔连胜进度不重置' : '激励广告（限 1 次）· 保留爬塔连胜进度不重置'),
                         c0: '#DC8618', c1: '#7A420C', base3d: '#462406', glow: 'rgba(255, 198, 72, 0.68)', border: '#FFF4A8',
                         fn: () => game.reviveGauntletWithAd(),
@@ -8578,7 +8582,9 @@ export class GameRenderer {
           ctx.textBaseline = 'middle';
           ctx.fillText(
             en
-              ? `▶ Watch Ad · 3x Score Bonus (+${extraPts} Pts)`
+              ? ((game.isItchFreeMode && game.isItchFreeMode())
+                ? `✦ Free Bonus · 3x Score (+${extraPts} Pts)`
+                : `▶ Watch Ad · 3x Score Bonus (+${extraPts} Pts)`)
               : (game.isWxFreeAdMode()
                 ? `✦ 首版限免 · 本局战区积分 ×3（额外 +${extraPts} 分）`
                 : `▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分）`),
@@ -8847,7 +8853,9 @@ export class GameRenderer {
           ctx.textBaseline = 'middle';
           ctx.fillText(
             en
-              ? `▶ Watch Ad · 3x Score Bonus (+${extraPts} Pts!)`
+              ? ((game.isItchFreeMode && game.isItchFreeMode())
+                ? `✦ Free Bonus · 3x Score (+${extraPts} Pts!)`
+                : `▶ Watch Ad · 3x Score Bonus (+${extraPts} Pts!)`)
               : (game.isWxFreeAdMode()
                 ? `✦ 首版限免 · 本局战区积分 ×3（额外 +${extraPts} 分！）`
                 : `▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分！）`),

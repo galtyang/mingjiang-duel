@@ -1,11 +1,11 @@
 // Lightweight zero-dependency ZH / EN localization for WeChat, CrazyGames & Overseas H5 releases
-const { loadLocal, saveLocal, isWeChat, isDouyin, isCrazyGamesBuild } = require('../platform/adapter.js');
+const { loadLocal, saveLocal, isWeChat, isDouyin, isCrazyGamesBuild, isOverseasBuild } = require('../platform/adapter.js');
 
 function detectDefaultLang() {
   const saved = loadLocal('mingjiang_lang', '');
   if (saved === 'en' || saved === 'zh') return saved;
   if (isWeChat || isDouyin) return 'zh';
-  if (isCrazyGamesBuild()) return 'en';
+  if (isCrazyGamesBuild() || isOverseasBuild()) return 'en';
   try {
     const nav = (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'zh';
     return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';

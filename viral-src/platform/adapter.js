@@ -20,6 +20,16 @@ export function isCrazyGamesBuild() {
   return window.__CRAZYGAMES_BUILD__ === true || !!(window.CrazyGames && window.CrazyGames.SDK);
 }
 
+export function isOverseasBuild() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  return window.__OVERSEAS_BUILD__ === true || isCrazyGamesBuild() || !!(window.PokiSDK);
+}
+
+export function isItchFreeBonusBuild() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  return window.__ITCH_BUILD__ === true;
+}
+
 export function getCrazyGamesEnv() {
   if (!isCrazyGamesBuild()) return 'none';
   if (_cgInitDone) return _cgEnv;
@@ -688,6 +698,12 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
       });
       return { ok: true, mode: 'poki_ad' };
     } catch (_) { notifyEnd(); }
+  }
+
+  // 4.5 海外 itch.io 纯净离线版：无广告 SDK，点击激励项直接免等发奖
+  if (isItchFreeBonusBuild()) {
+    if (onReward) onReward();
+    return { ok: true, mode: 'itch_free_bonus' };
   }
 
   // 5. 未配置正式广告位 ID 或网页体验模式：回退至内置 3 秒模拟激励视频弹窗

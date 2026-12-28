@@ -369,12 +369,12 @@ const baseHtml = fs.readFileSync(path.join(ROOT, 'dist/mingjiang-viral.html'), '
 function buildOverseasHtml(sdkHeadSnippet = '', sdkBootSnippet = '', replaceBoot = false) {
   let out = baseHtml
     .replace('<html lang="zh-CN">', '<html lang="en">')
-    .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/, '<meta name="apple-mobile-web-app-title" content="One-Tap Fighter: Dynasty" />')
+    .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/, '<meta name="apple-mobile-web-app-title" content="One-Tap Fighter" />')
     .replace(/%E6%AD%A6/g, '%E2%9A%94')
-    .replace(/<title>[^<]*<\/title>/, '<title>One-Tap Fighter: Dynasty — 1v1 Martial Arts Fighter</title>')
+    .replace(/<title>[^<]*<\/title>/, '<title>One-Tap Fighter — 1v1 Martial Arts Fighter</title>')
     .replace(
       /<meta name="description" content="[^"]*"\s*\/>/,
-      '<meta name="description" content="One-Tap Fighter: Dynasty — Fast-paced one-finger 1v1 ancient martial arts fighting game with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelite Tower, and 2P Local duels." />'
+      '<meta name="description" content="One-Tap Fighter — Fast-paced one-finger 1v1 ancient martial arts fighting game with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelite Tower, and 2P Local duels." />'
     );
   if (sdkHeadSnippet) {
     out = out.replace('</head>', `  ${sdkHeadSnippet}\n</head>`);
@@ -385,14 +385,13 @@ function buildOverseasHtml(sdkHeadSnippet = '', sdkBootSnippet = '', replaceBoot
   return out;
 }
 
-// 4A. itch.io & Cloudflare Pages（100% 离线零外链）
-fs.writeFileSync(path.join(ITCH_DIR, 'index.html'), buildOverseasHtml(), 'utf8');
-if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(ITCH_DIR, 'cover.jpg'));
-if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(ITCH_DIR, 'icon.jpg'));
+// 4A. itch.io & Cloudflare Pages（100% 离线纯净单文件，强制默认英文、跳过中国 12+ 隐私窗、激励改 Free Bonus）
+const itchHead = `<script>window.__OVERSEAS_BUILD__ = true; window.__ITCH_BUILD__ = true;</script>`;
+fs.writeFileSync(path.join(ITCH_DIR, 'index.html'), buildOverseasHtml(itchHead), 'utf8');
 
 // 4B. CrazyGames SDK v3 完整正式包（含 __CRAZYGAMES_BUILD__ 标识 + 异步 await initCrazyGamesSdk() 先就绪后启动）
 const cgHead = [
-  `<script>window.__CRAZYGAMES_BUILD__ = true;</script>`,
+  `<script>window.__CRAZYGAMES_BUILD__ = true; window.__OVERSEAS_BUILD__ = true;</script>`,
   `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>`,
 ].join('\n  ');
 const cgBoot = `(function () {
@@ -413,7 +412,10 @@ if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(CG_DIR, 'cove
 if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(CG_DIR, 'icon.jpg'));
 
 // 4C. Poki SDK v2 预接入包
-const pokiHead = `<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>`;
+const pokiHead = [
+  `<script>window.__OVERSEAS_BUILD__ = true;</script>`,
+  `<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>`,
+].join('\n  ');
 const pokiBoot = `try { if (window.PokiSDK && window.PokiSDK.init) { window.PokiSDK.init().then(function(){ try { window.PokiSDK.gameLoadingFinished(); } catch(_){} }).catch(function(){}); } } catch (_) {}`;
 fs.writeFileSync(path.join(POKI_DIR, 'index.html'), buildOverseasHtml(pokiHead, pokiBoot), 'utf8');
 if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(POKI_DIR, 'cover.jpg'));
@@ -422,16 +424,16 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(POKI_DIR, 'icon
 // =========================================================================
 // 5. 新版海外英文商店文案 (releases-viral/STORE_COPY_EN.md)
 // =========================================================================
-const storeCopyEn = `# One-Tap Fighter: Dynasty — Global Store Copy (CrazyGames / itch.io / Poki)
+const storeCopyEn = `# One-Tap Fighter — Global Store Copy (itch.io / CrazyGames / Poki)
 
-## Game Title (<= 35 chars)
-One-Tap Fighter: Dynasty
+## Game Title (<= 35 chars, matches in-game title screen)
+One-Tap Fighter
 
 ## Short Tagline
 18 Legendary Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelite & 2P Local!
 
 ## Full Description
-Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty**, a fast-paced 1v1 martial arts fighting game built for instant play on both desktop and mobile browsers!
+Step into ink-and-gold ancient battlefields in **One-Tap Fighter**, a fast-paced 1v1 martial arts fighting game built for instant play on both desktop and mobile browsers!
 
 ### Key Highlights
 - **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and cinematic ultimates.

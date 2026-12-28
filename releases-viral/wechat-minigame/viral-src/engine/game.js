@@ -8,7 +8,7 @@ const { BotAI } = require('../ai/bot.js');
 const { SoundEffects } = require('../audio/sfx.js');
 const { FriendRoomClient } = require('../net/wechatRoom.js');
 const { isEn, generalDisplayName, weatherDisplayName, weatherDisplayDesc, skinDisplayName, weaponSkinDisplayName } = require('../i18n/lang.js');
-const { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, requestPlatformMidgameAd, isCrazyGamesBuild, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, isWeChat, copyTextUniversal } = require('../platform/adapter.js');
+const { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, requestPlatformMidgameAd, isCrazyGamesBuild, isOverseasBuild, isItchFreeBonusBuild, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, isWeChat, copyTextUniversal } = require('../platform/adapter.js');
 
 class DuelGame {
   constructor() {
@@ -16,6 +16,8 @@ class DuelGame {
     this.bot = new BotAI(1);
     this.room = new FriendRoomClient();
     this.isCrazyGames = isCrazyGamesBuild();
+    this.isOverseas = isOverseasBuild();
+    this.isItchFree = isItchFreeBonusBuild();
     this.adBlockingPause = false;
     this._hadRewardedAdThisRound = false;
     if (isWeChat && PLATFORM_NET_CONFIG && PLATFORM_NET_CONFIG.wechatRelayUrl && this.room.setWsUrl) {
@@ -189,9 +191,10 @@ class DuelGame {
     // Persistent win record (saved locally or via wx.setStorageSync / CrazyGames SDK.data)
     this.stats = loadLocal('mingjiang_stats', { wins: 0, matches: 0 });
     this.paused = false;
-    // CrazyGames 要求直达核心玩法，跳过中国大陆 12+ 首次隐私遮罩
-    this.privacyAgreed = this.isCrazyGames ? true : (loadLocal('mingjiang_privacy_agreed_v1', false) === true);
-    this.privacyModalOpen = this.isCrazyGames ? false : !this.privacyAgreed;
+    // 海外发行版（CrazyGames / itch.io / Poki）直达核心玩法，跳过中国大陆 12+ 首次隐私遮罩
+    const skipCnPrivacy = this.isCrazyGames || this.isOverseas;
+    this.privacyAgreed = skipCnPrivacy ? true : (loadLocal('mingjiang_privacy_agreed_v1', false) === true);
+    this.privacyModalOpen = skipCnPrivacy ? false : !this.privacyAgreed;
     this.privacyDeclined = false;
     this.revokeConfirmStep = false;
     this.complianceModalOpen = false;
@@ -918,6 +921,11 @@ class DuelGame {
     return isWeChatAuditFreeAdMode(PLATFORM_AD_CONFIG);
   }
 
+  // itch.io 纯净离线版无第三方广告 SDK：英文版激励按钮切换为「✦ Free Bonus」直领，零假广告违和感
+  isItchFreeMode() {
+    return !!this.isItchFree;
+  }
+
   // 微信首版未配已备案自建 WSS 域名时返回 false：首页自动隐藏联机按钮，零域名成本稳过审；填好 wechatRelayUrl 即秒开！
   isOnlineFeatureVisible() {
     return isWeChatOnlineAllowed(PLATFORM_NET_CONFIG);
@@ -1168,7 +1176,7 @@ class DuelGame {
 
   isTacticRequiresAd() {
     // CrazyGames 2026 QA 红线：实时战斗画面严禁出现激励广告按钮，3 枚军师锦囊纯免费策略技！
-    if (this.isCrazyGames) return false;
+    if (this.isCrazyGames || this.isOverseas) return false;
     if (this.isWxFreeAdMode()) return false;
     if (this.mode === 'roguelike') {
       return (this.rogueFloor || 1) >= 2;
