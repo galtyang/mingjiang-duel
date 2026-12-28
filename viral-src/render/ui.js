@@ -1143,16 +1143,16 @@ export class GameRenderer {
         ctx.restore();
       }
 
-      // 竖屏原生大号居中暂停菜单（清晰大按钮，一指精准点击，支持返回点将/直回首页！）
+      // 竖屏原生大号居中暂停菜单（含独立「背景音乐」「打击音效」双开关 + 返回点将/直回首页！）
       if (game.paused) {
         this.buttons = [];
         ctx.save();
         ctx.fillStyle = 'rgba(10, 7, 5, 0.80)';
         ctx.fillRect(stageX, 0, stageW, viewH);
-        const mw = Math.min(stageW - 40, 316);
-        const mh = 344;
+        const mw = Math.min(stageW - 40, 320);
+        const mh = 398;
         const mx = stageX + (stageW - mw) * 0.5;
-        const my = Math.max(safeTop + 40, (viewH - mh) * 0.5);
+        const my = Math.max(safeTop + 32, (viewH - mh) * 0.5);
         const mbg = ctx.createLinearGradient(mx, my, mx, my + mh);
         mbg.addColorStop(0, '#2B1B12');
         mbg.addColorStop(1, '#140C08');
@@ -1164,10 +1164,53 @@ export class GameRenderer {
         ctx.stroke();
 
         ctx.fillStyle = '#FFE89E';
-        ctx.font = `900 28px ${FONT_SERIF}`;
+        ctx.font = `900 26px ${FONT_SERIF}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('休战暂歇', mx + mw * 0.5, my + 44);
+        ctx.fillText('休战暂歇', mx + mw * 0.5, my + 38);
+
+        // 并排独立音频双开关：🎵 音乐：开/关  &  ⚔ 音效：开/关
+        const aGap = 10;
+        const aW = Math.floor((mw - 44 - aGap) * 0.5);
+        const aH = 42;
+        const aY = my + 68;
+        const audioSwitches = [
+          {
+            id: 'pause_bgm_toggle',
+            x: mx + 22,
+            on: !game.sfx.bgmMuted,
+            label: game.sfx.bgmMuted ? '🎵 音乐：关' : '🎵 音乐：开',
+            fn: () => {
+              game.sfx.toggleBgmMute();
+              game.showToast(game.sfx.bgmMuted ? '已关闭背景音乐' : '✓ 已开启国风动态背景音乐', '#FFE88E', 1.8);
+            },
+          },
+          {
+            id: 'pause_sfx_toggle',
+            x: mx + 22 + aW + aGap,
+            on: !game.sfx.sfxMuted,
+            label: game.sfx.sfxMuted ? '⚔ 音效：关' : '⚔ 音效：开',
+            fn: () => {
+              game.sfx.toggleSfxMute();
+              if (!game.sfx.sfxMuted) game.sfx.click();
+              game.showToast(game.sfx.sfxMuted ? '已关闭打击音效' : '✓ 已开启招式打击音效', '#88FFA8', 1.8);
+            },
+          },
+        ];
+        audioSwitches.forEach((sw) => {
+          ctx.fillStyle = sw.on ? 'rgba(22, 108, 72, 0.94)' : 'rgba(56, 40, 32, 0.94)';
+          ctx.strokeStyle = sw.on ? '#88FFC0' : 'rgba(200, 178, 146, 0.55)';
+          ctx.lineWidth = 1.6;
+          this._drawRoundRect(ctx, sw.x, aY, aW, aH, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = sw.on ? '#F6FFF9' : '#CFC0A8';
+          ctx.font = `800 13.5px ${FONT_SANS}`;
+          ctx.fillText(sw.label, sw.x + aW * 0.5, aY + aH * 0.5 + 0.5);
+          if (hudScale > 0) {
+            this._addBtn(sw.id, (sw.x - stageX) / hudScale, (aY - hudTop) / hudScale, aW / hudScale, aH / hudScale, sw.fn);
+          }
+        });
 
         const pBtns = [
           { id: 'resume', label: '▶ 继续激战', bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
@@ -1177,7 +1220,7 @@ export class GameRenderer {
         ];
         const bw = mw - 44, bh = 50, bx = mx + 22;
         pBtns.forEach((b, idx) => {
-          const by = my + 82 + idx * 60;
+          const by = my + 126 + idx * 62;
           ctx.fillStyle = b.bg;
           ctx.strokeStyle = b.border;
           ctx.lineWidth = 2;
@@ -1797,7 +1840,15 @@ export class GameRenderer {
     }
 
     drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, isEn() ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
-    drawEdgeMiniPill('mute_title', W - 64, 12, 52, game.sfx.muted ? t('muted') : t('sound'), () => game.sfx.toggleMute());
+    const audioMode = game.sfx.getAudioMode();
+    const audioLabel = isEn()
+      ? (audioMode === 'muted' ? 'Mute' : audioMode === 'sfxOnly' ? 'SFX' : 'Audio')
+      : (audioMode === 'muted' ? '🔇静音' : audioMode === 'sfxOnly' ? '⚔仅效' : '🎵全音');
+    drawEdgeMiniPill('mute_title', W - 64, 12, 52, audioLabel, () => {
+      const m = game.sfx.cycleAudioMode();
+      const tip = m === 'all' ? '🎵 已开启国风背景音乐 + 打击音效' : (m === 'sfxOnly' ? '⚔ 已关闭背景音乐（保留打击音效）' : '🔇 已切换为全部静音');
+      game.showToast(tip, '#FFE88E', 1.9);
+    });
 
     // 金火星飘落氛围
     ctx.save();
@@ -4757,20 +4808,39 @@ export class GameRenderer {
       ctx.fillStyle = 'rgba(26, 18, 13, 0.96)';
       ctx.strokeStyle = '#FFE484';
       ctx.lineWidth = 3;
-      this._drawRoundRect(ctx, 410, 124, 460, 498, 20);
+      this._drawRoundRect(ctx, 410, 88, 460, 560, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#FFE89E';
-      ctx.font = `900 56px ${FONT_SERIF}`;
+      ctx.font = `900 50px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('休战暂歇', 640, 194);
+      ctx.fillText('休战暂歇', 640, 148);
+
+      // 横屏并排双音频独立开关
+      const lSwitches = [
+        { id: 'pause_bgm_toggle', x: 470, on: !game.sfx.bgmMuted, label: game.sfx.bgmMuted ? '🎵 音乐：关' : '🎵 音乐：开', fn: () => game.sfx.toggleBgmMute() },
+        { id: 'pause_sfx_toggle', x: 648, on: !game.sfx.sfxMuted, label: game.sfx.sfxMuted ? '⚔ 音效：关' : '⚔ 音效：开', fn: () => { game.sfx.toggleSfxMute(); if (!game.sfx.sfxMuted) game.sfx.click(); } },
+      ];
+      lSwitches.forEach((sw) => {
+        ctx.fillStyle = sw.on ? 'rgba(22, 108, 72, 0.94)' : 'rgba(56, 40, 32, 0.94)';
+        ctx.strokeStyle = sw.on ? '#88FFC0' : 'rgba(200, 178, 146, 0.55)';
+        ctx.lineWidth = 2;
+        this._drawRoundRect(ctx, sw.x, 194, 162, 50, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = sw.on ? '#F6FFF9' : '#CFC0A8';
+        ctx.font = `800 18px ${FONT_SANS}`;
+        ctx.fillText(sw.label, sw.x + 81, 220);
+        this._addBtn(sw.id, sw.x, 194, 162, 50, sw.fn);
+      });
+
       const btns = [
-        { id: 'resume', label: '▶ 继续激战', y: 256, bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
-        { id: 'restart', label: '↻ 重开对决', y: 334, bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
-        { id: 'quit', label: '◀ 返回点将', y: 412, bg: '#7A3214', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
-        { id: 'home', label: '⌂ 返回首页', y: 490, bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
+        { id: 'resume', label: '▶ 继续激战', y: 266, bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
+        { id: 'restart', label: '↻ 重开对决', y: 344, bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
+        { id: 'quit', label: '◀ 返回点将', y: 422, bg: '#7A3214', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
+        { id: 'home', label: '⌂ 返回首页', y: 500, bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
       ];
       btns.forEach((b) => {
         ctx.fillStyle = b.bg;
@@ -6770,20 +6840,22 @@ export class GameRenderer {
   }
 
   _drawMuteButton(ctx, game, x, y) {
+    const mode = game.sfx.getAudioMode();
+    const label = mode === 'muted' ? '静音' : mode === 'sfxOnly' ? '仅效' : '全音';
     ctx.save();
     ctx.fillStyle = 'rgba(28, 20, 15, 0.72)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.55)';
+    ctx.strokeStyle = mode === 'muted' ? 'rgba(180, 160, 130, 0.45)' : 'rgba(212, 165, 68, 0.65)';
     ctx.lineWidth = 1.8;
     this._drawRoundRect(ctx, x, y, 56, 38, 8);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#F2E5C9';
+    ctx.fillStyle = mode === 'muted' ? '#B8A890' : '#F2E5C9';
     ctx.font = `600 15px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(game.sfx.muted ? '静音' : '音效', x + 28, y + 20);
+    ctx.fillText(label, x + 28, y + 20);
     ctx.restore();
-    this._addBtn('mute_toggle', x, y, 56, 38, () => game.sfx.toggleMute());
+    this._addBtn('mute_toggle', x, y, 56, 38, () => game.sfx.cycleAudioMode());
   }
 
   // 竖屏专属 93% 大占比古风战绩结算页（通关时把 98px 巨型 3D「下一关 · 继续挑战 ▶」提拔至屏幕正中绝对 C 位！）

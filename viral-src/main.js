@@ -8,6 +8,7 @@ import {
   bindResize,
   bindPointer,
   bindKeyboard,
+  bindAppLifecycle,
   raf,
   nowMs,
 } from './platform/adapter.js';
@@ -21,6 +22,12 @@ export function bootGame() {
     globalThis.__mjGame = game;
     globalThis.__mjRenderer = renderer;
   }
+
+  // 审核级前后台音频生命周期：切后台/锁屏立刻静音，切回前台自动恢复
+  bindAppLifecycle(
+    () => game.sfx.setSystemMute('background', true),
+    () => game.sfx.setSystemMute('background', false),
+  );
 
   let viewW = 1280;
   let viewH = 720;

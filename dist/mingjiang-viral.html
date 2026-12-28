@@ -356,6 +356,7 @@ function clearAllPlatformStorage(keys = []) {
     'mingjiang_gauntlet_clear_date',
     'mingjiang_ws_url',
     'mingjiang_douyin_sidebar_date',
+    'mingjiang_audio_pref_v1',
     ...keys,
   ];
   for (const k of defaults) removeLocal(k);
@@ -385,8 +386,10 @@ function copyTextUniversal(text) {
   } catch (_) {}
   return false;
 }
-function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel) {
+function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
+  const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
+  const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
   if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
     const unitId = String(cfg.wechatRewardedId || '').trim();
     if (unitId && !unitId.includes('PLACEHOLDER')) {
@@ -394,19 +397,22 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel) {
         const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
           ad.offClose(handleClose);
+          notifyEnd();
           if (!res || res.isEnded) onReward();
           else if (onCancel) onCancel();
         };
         ad.onClose(handleClose);
+        notifyStart();
         ad.show().catch(() => {
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
+            notifyEnd();
             if (onFallbackUI) onFallbackUI();
             else onReward();
           });
         });
         return;
-      } catch (_) {}
+      } catch (_) { notifyEnd(); }
     }
   }
   if (isDouyin && typeof tt.createRewardedVideoAd === 'function') {
@@ -416,49 +422,83 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel) {
         const ad = tt.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
           ad.offClose(handleClose);
+          notifyEnd();
           if (res && res.isEnded) onReward();
           else if (onCancel) onCancel();
         };
         ad.onClose(handleClose);
+        notifyStart();
         ad.show().catch(() => {
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
+            notifyEnd();
             if (onFallbackUI) onFallbackUI();
             else onReward();
           });
         });
         return;
-      } catch (_) {}
+      } catch (_) { notifyEnd(); }
     }
   }
   if (typeof window !== 'undefined' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
     try {
+      notifyStart();
       window.CrazyGames.SDK.ad.requestAd('rewarded', {
-        adFinished: () => onReward(),
+        adStarted: () => notifyStart(),
+        adFinished: () => { notifyEnd(); onReward(); },
         adError: () => {
+          notifyEnd();
           if (onFallbackUI) onFallbackUI();
           else if (onCancel) onCancel();
         },
       });
       return;
-    } catch (_) {}
+    } catch (_) { notifyEnd(); }
   }
   if (typeof window !== 'undefined' && window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') {
     try {
+      notifyStart();
       window.PokiSDK.rewardedBreak().then((success) => {
+        notifyEnd();
         if (success) onReward();
         else if (onCancel) onCancel();
       }).catch(() => {
+        notifyEnd();
         if (onFallbackUI) onFallbackUI();
       });
       return;
-    } catch (_) {}
+    } catch (_) { notifyEnd(); }
   }
   if (onFallbackUI) onFallbackUI();
   else onReward();
 }
 function showRewardedAd(onReward, onFallbackUI, adConfig) {
   return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
+}
+function bindAppLifecycle(onHide, onShow) {
+  if (isMiniGame && miniApi) {
+    if (typeof miniApi.onHide === 'function') miniApi.onHide(() => { try { onHide && onHide(); } catch (_) {} });
+    if (typeof miniApi.onShow === 'function') miniApi.onShow(() => { try { onShow && onShow(); } catch (_) {} });
+    return () => {};
+  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  const handleVis = () => {
+    if (document.hidden) onHide && onHide();
+    else onShow && onShow();
+  };
+  const handleBlur = () => { onHide && onHide(); };
+  const handleFocus = () => { if (!document.hidden) onShow && onShow(); };
+  const handlePageHide = () => { onHide && onHide(); };
+  document.addEventListener('visibilitychange', handleVis);
+  window.addEventListener('blur', handleBlur);
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('pagehide', handlePageHide);
+  return () => {
+    document.removeEventListener('visibilitychange', handleVis);
+    window.removeEventListener('blur', handleBlur);
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('pagehide', handlePageHide);
+  };
 }
 function notifyPlatformGameplay(state) {
   if (typeof window === 'undefined') return;
@@ -3352,25 +3392,254 @@ if (typeof Image !== 'undefined' || (typeof wx !== 'undefined' && typeof wx.crea
 }
 
 /* viral-src/audio/sfx.js */
+const BGM_NOTES = {
+  D2: 73.42, E2: 82.41, A2: 110.00, B2: 123.47,
+  D3: 146.83, E3: 164.81, Fs3: 185.00, A3: 220.00, B3: 246.94,
+  D4: 293.66, E4: 329.63, Fs4: 369.99, A4: 440.00, B4: 493.88,
+  D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.00,
+};
+const BGM_THEMES = {
+  menu: {
+    bpm: 76,
+    melody: ['D4', null, 'Fs4', 'A4', 'B4', null, 'A4', 'Fs4', 'E4', null, 'Fs4', 'E4', 'D4', null, 'A3', null],
+    bass:   ['D3', null, null, null, 'B2', null, null, null, 'E3', null, null, null, 'A2', null, null, null],
+    drum:   [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], // 极轻远鼓点缀
+  },
+  battle: {
+    bpm: 124,
+    melody: ['D4', 'A4', 'B4', 'A4', 'Fs4', 'E4', 'D4', null, 'E4', 'Fs4', 'A4', 'B4', 'D5', 'B4', 'A4', 'Fs4'],
+    bass:   ['D2', null, 'D2', null, 'A2', null, 'B2', null, 'E2', null, 'E2', null, 'A2', null, 'A2', null],
+    drum:   [2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 1, 2, 0, 2, 1], // 2=重战鼓, 1=小堂鼓
+  },
+  boss: {
+    bpm: 134,
+    melody: ['D5', 'D5', 'B4', 'A4', 'Fs4', 'A4', 'B4', 'D5', 'E5', 'D5', 'B4', 'A4', 'Fs4', 'E4', 'D4', 'A4'],
+    bass:   ['D2', 'D2', null, 'D2', 'B2', null, 'A2', null, 'E2', 'E2', null, 'E2', 'A2', 'A2', 'B2', 'A2'],
+    drum:   [2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 2, 1, 2], // 激昂密集战阵鼓
+  },
+};
 class SoundEffects {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.masterGain = null;
+    this.bgmGain = null;
+    this.sfxGain = null;
     this.noiseBuffer = null;
+    const savedAudio = loadLocal('mingjiang_audio_pref_v1', null);
+    this.bgmMuted = savedAudio ? !!savedAudio.bgmMuted : false;
+    this.sfxMuted = savedAudio ? !!savedAudio.sfxMuted : false;
+    this.systemMuteReasons = new Set();
+    this.userInteracted = false;
+    this.bgmScene = 'menu'; // 'menu' | 'battle' | 'boss' | 'silent'
+    this.bgmIntense = false;
+    this.bgmStep = 0;
+    this.bgmStepTimer = 0;
+    this.duckTimer = 0;
+    this.duckDuration = 0;
+  }
+  get muted() {
+    return this.bgmMuted && this.sfxMuted;
+  }
+  set muted(val) {
+    const m = !!val;
+    this.bgmMuted = m;
+    this.sfxMuted = m;
+    this._syncGains();
+  }
+  getAudioMode() {
+    if (this.bgmMuted && this.sfxMuted) return 'muted';
+    if (this.bgmMuted && !this.sfxMuted) return 'sfxOnly';
+    return 'all';
+  }
+  isSystemMuted() {
+    return this.systemMuteReasons.size > 0;
+  }
+  _persistPrefs(allowSave = true) {
+    if (!allowSave) return;
+    if (loadLocal('mingjiang_privacy_agreed_v1', false) !== true) return;
+    saveLocal('mingjiang_audio_pref_v1', {
+      bgmMuted: this.bgmMuted,
+      sfxMuted: this.sfxMuted,
+    });
   }
   unlock() {
-    if (this.muted) return;
+    this.userInteracted = true;
     if (!this.ctx) {
       this.ctx = createAudioEngine();
-      if (this.ctx) this._buildNoise();
+      if (this.ctx) {
+        this._buildBuses();
+        this._buildNoise();
+      }
     }
-    if (this.ctx && this.ctx.state === 'suspended' && this.ctx.resume) {
+    this._syncGains();
+    if (this.ctx && !this.isSystemMuted() && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
       try { this.ctx.resume(); } catch (_) {}
     }
   }
+  _buildBuses() {
+    if (!this.ctx || typeof this.ctx.createGain !== 'function') return;
+    try {
+      this.masterGain = this.ctx.createGain();
+      this.bgmGain = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.bgmGain.connect(this.masterGain);
+      this.sfxGain.connect(this.masterGain);
+      this.masterGain.connect(this.ctx.destination);
+      this._syncGains();
+    } catch (_) {
+      this.masterGain = null;
+      this.bgmGain = null;
+      this.sfxGain = null;
+    }
+  }
+  _syncGains() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime || 0;
+    const sysMuted = this.isSystemMuted();
+    try {
+      if (this.masterGain && this.masterGain.gain) {
+        this.masterGain.gain.setTargetAtTime(sysMuted ? 0 : 1, now, 0.025);
+      }
+      if (this.bgmGain && this.bgmGain.gain) {
+        const duckScale = this.duckTimer > 0 ? 0.24 : 1.0;
+        const targetBgm = (sysMuted || this.bgmMuted || this.bgmScene === 'silent') ? 0 : (0.34 * duckScale);
+        this.bgmGain.gain.setTargetAtTime(targetBgm, now, 0.06);
+      }
+      if (this.sfxGain && this.sfxGain.gain) {
+        this.sfxGain.gain.setTargetAtTime((sysMuted || this.sfxMuted) ? 0 : 0.96, now, 0.015);
+      }
+    } catch (_) {}
+  }
+  setSystemMute(reason, muted) {
+    const key = String(reason || 'system');
+    if (muted) this.systemMuteReasons.add(key);
+    else this.systemMuteReasons.delete(key);
+    this._syncGains();
+    if (!this.ctx) return;
+    try {
+      if (this.isSystemMuted()) {
+        if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+          this.ctx.suspend();
+        }
+      } else if (this.userInteracted && (!this.bgmMuted || !this.sfxMuted)) {
+        if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+          this.ctx.resume();
+        }
+      }
+    } catch (_) {}
+  }
+  toggleBgmMute() {
+    this.bgmMuted = !this.bgmMuted;
+    if (!this.bgmMuted) this.unlock();
+    this._syncGains();
+    this._persistPrefs(true);
+    return this.bgmMuted;
+  }
+  toggleSfxMute() {
+    this.sfxMuted = !this.sfxMuted;
+    if (!this.sfxMuted) this.unlock();
+    this._syncGains();
+    this._persistPrefs(true);
+    return this.sfxMuted;
+  }
+  cycleAudioMode() {
+    const cur = this.getAudioMode();
+    if (cur === 'all') {
+      this.bgmMuted = true;
+      this.sfxMuted = false;
+    } else if (cur === 'sfxOnly') {
+      this.bgmMuted = true;
+      this.sfxMuted = true;
+    } else {
+      this.bgmMuted = false;
+      this.sfxMuted = false;
+      this.unlock();
+    }
+    this._syncGains();
+    this._persistPrefs(true);
+    if (!this.sfxMuted) this.click();
+    return this.getAudioMode();
+  }
   toggleMute() {
-    this.muted = !this.muted;
-    return this.muted;
+    const next = this.cycleAudioMode();
+    return next === 'muted';
+  }
+  duckBgm(duration = 1.55) {
+    this.duckDuration = Math.max(this.duckDuration, duration);
+    this.duckTimer = Math.max(this.duckTimer, duration);
+    this._syncGains();
+  }
+  setBgmState(scene = 'menu', intense = false) {
+    const valid = BGM_THEMES[scene] ? scene : (scene === 'silent' ? 'silent' : 'menu');
+    if (this.bgmScene !== valid) {
+      this.bgmScene = valid;
+      this.bgmStep = 0;
+      this.bgmStepTimer = 0.08;
+      this._syncGains();
+    }
+    this.bgmIntense = !!intense;
+  }
+  updateBgm(dt, scene = null, intense = false) {
+    if (scene !== null) this.setBgmState(scene, intense);
+    if (this.duckTimer > 0) {
+      this.duckTimer = Math.max(0, this.duckTimer - dt);
+      if (this.duckTimer <= 0) this._syncGains();
+    }
+    if (!this.userInteracted || this.bgmMuted || this.isSystemMuted() || this.bgmScene === 'silent' || !this.ctx) {
+      return;
+    }
+    const theme = BGM_THEMES[this.bgmScene];
+    if (!theme) return;
+    const effectiveBpm = theme.bpm * (this.bgmIntense && this.bgmScene !== 'menu' ? 1.18 : 1.0);
+    const stepDur = 60 / effectiveBpm / 2; // 八分音符步长
+    this.bgmStepTimer -= dt;
+    if (this.bgmStepTimer <= 0) {
+      this.bgmStepTimer = Math.max(0.05, stepDur);
+      this._playBgmStep(theme, this.bgmStep, this.bgmScene, this.bgmIntense);
+      this.bgmStep = (this.bgmStep + 1) % 16;
+    }
+  }
+  _playBgmStep(theme, step, scene, intense) {
+    const melKey = theme.melody[step];
+    const bassKey = theme.bass[step];
+    const drumFlag = theme.drum[step];
+    if (melKey && BGM_NOTES[melKey]) {
+      const f = BGM_NOTES[melKey];
+      if (scene === 'menu') {
+        this._guzhengPluck(f, 0.14, 0.72);
+      } else if (scene === 'boss') {
+        this._guzhengPluck(f, 0.15, 0.34);
+        if (step % 4 === 0) this._fluteNote(f, 0.09, 0.42);
+      } else {
+        this._guzhengPluck(f, 0.14, 0.32);
+      }
+    }
+    if (bassKey && BGM_NOTES[bassKey]) {
+      this._guqinBass(BGM_NOTES[bassKey], scene === 'menu' ? 0.14 : 0.18, scene === 'menu' ? 1.05 : 0.44);
+    }
+    if (drumFlag === 2) {
+      this._bgmDrum(106, 0.28, true);
+    } else if (drumFlag === 1) {
+      this._bgmDrum(scene === 'menu' ? 92 : 168, scene === 'menu' ? 0.10 : 0.15, false);
+    }
+    if (intense && scene !== 'menu' && (step % 2 === 0)) {
+      this._bgmDrum(86, 0.20, true);
+    }
+  }
+  _guzhengPluck(freq, vol, dur) {
+    this._toneBus(this.bgmGain, freq, freq * 0.998, dur, vol, 'triangle', 0);
+    this._toneBus(this.bgmGain, freq * 2, freq * 1.995, dur * 0.45, vol * 0.34, 'sine', 0);
+  }
+  _guqinBass(freq, vol, dur) {
+    this._toneBus(this.bgmGain, freq, freq * 0.994, dur, vol, 'sine', 0);
+    this._toneBus(this.bgmGain, freq * 1.5, freq * 1.495, dur * 0.55, vol * 0.22, 'triangle', 0);
+  }
+  _fluteNote(freq, vol, dur) {
+    this._toneBus(this.bgmGain, freq * 0.98, freq, dur, vol, 'sine', 0.015);
+  }
+  _bgmDrum(pitch, vol, heavy) {
+    this._toneBus(this.bgmGain, pitch, Math.max(34, pitch * 0.44), heavy ? 0.22 : 0.12, vol, 'sine', 0);
+    this._noiseBus(this.bgmGain, heavy ? 0.09 : 0.05, heavy ? 460 : 1200, 1.0, vol * 0.36, 0);
   }
   _buildNoise() {
     if (!this.ctx || !this.ctx.createBuffer) return;
@@ -3380,8 +3649,8 @@ class SoundEffects {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     this.noiseBuffer = buf;
   }
-  _tone(freq, endFreq, dur, vol = 0.16, type = 'triangle', delay = 0) {
-    if (this.muted || !this.ctx) return;
+  _toneBus(bus, freq, endFreq, dur, vol = 0.16, type = 'triangle', delay = 0) {
+    if (!this.ctx || this.isSystemMuted()) return;
     try {
       const t = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
@@ -3393,13 +3662,13 @@ class SoundEffects {
       gain.gain.linearRampToValueAtTime(vol, t + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(bus || this.ctx.destination);
       osc.start(t);
       osc.stop(t + dur + 0.02);
     } catch (_) {}
   }
-  _noise(dur, freq, q = 1.2, vol = 0.15, delay = 0) {
-    if (this.muted || !this.ctx || !this.noiseBuffer) return;
+  _noiseBus(bus, dur, freq, q = 1.2, vol = 0.15, delay = 0) {
+    if (!this.ctx || !this.noiseBuffer || this.isSystemMuted()) return;
     try {
       const t = this.ctx.currentTime + delay;
       const src = this.ctx.createBufferSource();
@@ -3413,10 +3682,18 @@ class SoundEffects {
       gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(bus || this.ctx.destination);
       src.start(t);
       src.stop(t + dur + 0.02);
     } catch (_) {}
+  }
+  _tone(freq, endFreq, dur, vol = 0.16, type = 'triangle', delay = 0) {
+    if (this.sfxMuted || this.isSystemMuted() || !this.ctx) return;
+    this._toneBus(this.sfxGain, freq, endFreq, dur, vol, type, delay);
+  }
+  _noise(dur, freq, q = 1.2, vol = 0.15, delay = 0) {
+    if (this.sfxMuted || this.isSystemMuted() || !this.ctx) return;
+    this._noiseBus(this.sfxGain, dur, freq, q, vol, delay);
   }
   click() {
     this.unlock();
@@ -3426,6 +3703,19 @@ class SoundEffects {
     this.unlock();
     this._noise(heavy ? 0.2 : 0.12, heavy ? 420 : 880, 0.8, heavy ? 0.14 : 0.09);
     if (heavy) this._tone(180, 75, 0.16, 0.08, 'sine');
+  }
+  whooshByArchetype(archetype = 'heavy', heavy = false) {
+    this.unlock();
+    if (archetype === 'swift') {
+      this._noise(heavy ? 0.18 : 0.10, heavy ? 1350 : 1900, 1.4, heavy ? 0.14 : 0.10);
+      this._tone(heavy ? 540 : 720, 290, 0.10, 0.07, 'sine');
+    } else if (archetype === 'tactic') {
+      this._noise(heavy ? 0.18 : 0.11, heavy ? 980 : 1480, 1.8, heavy ? 0.12 : 0.08);
+      this._tone(heavy ? 880 : 1120, 620, 0.12, 0.06, 'triangle');
+    } else {
+      this._noise(heavy ? 0.22 : 0.14, heavy ? 360 : 620, 0.7, heavy ? 0.17 : 0.11);
+      this._tone(heavy ? 150 : 210, 58, 0.18, heavy ? 0.12 : 0.07, 'sine');
+    }
   }
   hitLight() {
     this.unlock();
@@ -3437,6 +3727,21 @@ class SoundEffects {
     this._noise(0.18, 650, 0.7, 0.25);
     this._tone(150, 42, 0.24, 0.28, 'sawtooth');
     this._tone(95, 36, 0.28, 0.22, 'sine');
+  }
+  hitByArchetype(archetype = 'heavy', heavy = false) {
+    this.unlock();
+    if (archetype === 'swift') {
+      this._noise(heavy ? 0.15 : 0.08, heavy ? 1850 : 2300, 1.6, heavy ? 0.22 : 0.16);
+      this._tone(heavy ? 360 : 480, 120, heavy ? 0.18 : 0.10, heavy ? 0.22 : 0.15, 'triangle');
+      if (heavy) this._tone(1180, 680, 0.14, 0.11, 'sine');
+    } else if (archetype === 'tactic') {
+      this._noise(heavy ? 0.16 : 0.09, heavy ? 1450 : 1950, 1.9, heavy ? 0.20 : 0.15);
+      this._tone(heavy ? 660 : 880, 320, heavy ? 0.20 : 0.12, heavy ? 0.17 : 0.12, 'triangle');
+      this._tone(heavy ? 180 : 260, 74, heavy ? 0.20 : 0.11, heavy ? 0.20 : 0.13, 'sine');
+    } else {
+      if (heavy) this.hitHeavy();
+      else this.hitLight();
+    }
   }
   block() {
     this.unlock();
@@ -3464,6 +3769,7 @@ class SoundEffects {
   }
   ultCutIn() {
     this.unlock();
+    this.duckBgm(1.85);
     this._tone(140, 48, 0.55, 0.32, 'sawtooth', 0);
     this._tone(440, 220, 0.45, 0.16, 'triangle', 0.05);
     this._tone(660, 587, 0.6, 0.11, 'sine', 0.1);
@@ -3471,6 +3777,7 @@ class SoundEffects {
   }
   koGong() {
     this.unlock();
+    this.duckBgm(1.6);
     this._tone(185, 168, 1.15, 0.26, 'triangle', 0);
     this._tone(278, 252, 0.95, 0.14, 'sine', 0.02);
     this._tone(92, 44, 0.7, 0.28, 'sine', 0);
@@ -3478,9 +3785,18 @@ class SoundEffects {
   }
   victory() {
     this.unlock();
-    const notes = [261.6, 293.7, 329.6, 392.0, 523.3];
+    this.duckBgm(1.5);
+    const notes = [293.66, 329.63, 369.99, 440.0, 587.33];
     notes.forEach((f, i) => {
       this._tone(f, f * 1.005, i === notes.length - 1 ? 0.65 : 0.22, 0.13, 'triangle', i * 0.11);
+    });
+  }
+  defeat() {
+    this.unlock();
+    this.duckBgm(1.4);
+    const notes = [369.99, 329.63, 293.66, 220.0];
+    notes.forEach((f, i) => {
+      this._tone(f, f * 0.99, i === notes.length - 1 ? 0.75 : 0.24, 0.12, 'sine', i * 0.14);
     });
   }
   counterSlash() {
@@ -3508,6 +3824,7 @@ class SoundEffects {
   }
   ultFinish() {
     this.unlock();
+    this.duckBgm(1.4);
     this._tone(132, 46, 0.72, 0.34, 'sawtooth', 0);
     this._tone(392, 523.3, 0.52, 0.15, 'triangle', 0.04);
     this._noise(0.42, 850, 0.6, 0.22, 0);
@@ -3721,7 +4038,7 @@ function startComboAttack(f, step, game) {
     }
   }
   f.vx = f.facing * lungeVx;
-  game.sfx.whoosh(isLast);
+  game.sfx.whooshByArchetype(f.data.archetype, isLast);
 }
 function startPlungeAttack(f, game) {
   f.state = 'plunge';
@@ -3743,7 +4060,7 @@ function startPlungeAttack(f, game) {
     color: f.data.palette.glow,
     kind: 'arc',
   });
-  game.sfx.whoosh(true);
+  game.sfx.whooshByArchetype(f.data.archetype, true);
 }
 function startHeavyAttack(f, chargeTime, game) {
   const spd = f.data.stats.attackSpeed || 1;
@@ -3768,7 +4085,7 @@ function startHeavyAttack(f, chargeTime, game) {
       game.matchStats[f.slot].perfectFlashes = (game.matchStats[f.slot].perfectFlashes || 0) + 1;
     }
     if (game.sfx.perfectFlash) game.sfx.perfectFlash();
-    else game.sfx.whoosh(true);
+    else game.sfx.whooshByArchetype(f.data.archetype, true);
     game.hitstop = Math.max(game.hitstop, 0.08);
     game.flashAlpha = Math.max(game.flashAlpha, 0.34);
     game.zoomPulse(1.11, 0.28, f.x + f.facing * 50, f.y - 80);
@@ -3776,7 +4093,7 @@ function startHeavyAttack(f, chargeTime, game) {
     game.spawnSparks(f.x + f.facing * 26, f.y - 76, '#FFFCE0', 22);
     game.spawnCallout(f.x, f.y - 172, '⚡ 完美一闪!', '#FFE870', 32);
   } else {
-    game.sfx.whoosh(true);
+    game.sfx.whooshByArchetype(f.data.archetype, true);
     game.spawnCallout(f.x, f.y - 165, full ? '蓄力破防' : '破防重击', full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
     if (full) {
       game.spawnShockwave(f.x, f.y - 70, '#FFE484', 120);
@@ -7942,11 +8259,13 @@ class DuelGame {
   reviveGauntletWithAd() {
     if (this.mode !== 'gauntlet' || this.gauntletReviveUsed) return;
     const grantRevive = () => {
+      this.sfx.setSystemMute('ad', false);
       this.gauntletReviveUsed = true;
       this.adOverlay = null;
       this.startMatch();
     };
     showPlatformRewardedAd(PLATFORM_AD_CONFIG, grantRevive, () => {
+      this.sfx.setSystemMute('ad', true);
       this.adOverlay = {
         active: true,
         timer: 3.5,
@@ -7956,7 +8275,11 @@ class DuelGame {
         onComplete: grantRevive,
       };
     }, () => {
+      this.sfx.setSystemMute('ad', false);
       this.showToast('需完整观看激励广告才可恢复爬塔机会', '#FFE084', 2.4);
+    }, {
+      onAdStart: () => this.sfx.setSystemMute('ad', true),
+      onAdEnd: () => this.sfx.setSystemMute('ad', false),
     });
   }
   _saveViralState() {
@@ -8090,10 +8413,12 @@ class DuelGame {
   }
   _watchViralRewardedAd(title, sub, onReward) {
     const complete = () => {
+      this.sfx.setSystemMute('ad', false);
       this.adOverlay = null;
       if (onReward) onReward();
     };
     showPlatformRewardedAd(PLATFORM_AD_CONFIG, complete, () => {
+      this.sfx.setSystemMute('ad', true);
       this.adOverlay = {
         active: true,
         timer: 3.0,
@@ -8103,7 +8428,11 @@ class DuelGame {
         onComplete: complete,
       };
     }, () => {
+      this.sfx.setSystemMute('ad', false);
       this.showToast('需完整观看激励广告才可领取奖励', '#FFE084', 2.4);
+    }, {
+      onAdStart: () => this.sfx.setSystemMute('ad', true),
+      onAdEnd: () => this.sfx.setSystemMute('ad', false),
     });
   }
   getViralProfile(floor = this.viralFloor) {
@@ -9070,14 +9399,14 @@ class DuelGame {
       this.spawnSparks(hitX, hitY, '#FFFFFF', 18);
       vibrate('heavy');
     } else if (opts.heavy || isRogueCrit) {
-      this.sfx.hitHeavy();
+      this.sfx.hitByArchetype(attacker.data.archetype, true);
       this.shake(11, 0.20);
       if (opts.isUlt) this.zoomPulse(1.06, 0.22, hitX, hitY);
       this.spawnInkBurst(hitX, hitY, isRogueCrit ? '#FFE468' : attacker.data.palette.glow, 18);
       this.spawnSparks(hitX, hitY, '#FCE39C', 14);
       vibrate('heavy');
     } else {
-      this.sfx.hitLight();
+      this.sfx.hitByArchetype(attacker.data.archetype, false);
       this.shake(5, 0.10);
       this.spawnInkBurst(hitX, hitY, attacker.data.palette.glow, 8);
       this.spawnSparks(hitX, hitY, '#FCE39C', 7);
@@ -9489,9 +9818,29 @@ class DuelGame {
       }
     }
   }
+  _resolveBgmState() {
+    if (this.privacyModalOpen || this.privacyDeclined || (this.adOverlay && this.adOverlay.active)) {
+      return { scene: 'silent', intense: false };
+    }
+    if (this.screen === 'battle') {
+      if (this.paused) return { scene: 'menu', intense: false };
+      const isBossBattle =
+        (this.mode === 'viral' && this.viralFloor >= 2) ||
+        (this.mode === 'tower' && this.towerFloor >= 2) ||
+        (this.mode === 'gauntlet' && this.gauntletFloor >= 5) ||
+        (this.mode === 'roguelike' && this.rogueFloor % 3 === 0);
+      const [p1, p2] = this.fighters || [];
+      const lowHp = !!(p1 && p2 && (p1.hp / Math.max(1, p1.maxHp) < 0.30 || p2.hp / Math.max(1, p2.maxHp) < 0.30));
+      const intense = this.phase === 'fighting' && (this.bossEnraged || lowHp || this.timer <= 15);
+      return { scene: isBossBattle ? 'boss' : 'battle', intense };
+    }
+    return { scene: 'menu', intense: false };
+  }
   update(rawDt) {
     const dt = Math.min(rawDt, 0.05);
     this.globalTime += dt;
+    const bgmInfo = this._resolveBgmState();
+    this.sfx.updateBgm(dt, bgmInfo.scene, bgmInfo.intense);
     if (this.viralToast) {
       this.viralToast.timer -= dt;
       if (this.viralToast.timer <= 0) this.viralToast = null;
@@ -9501,6 +9850,7 @@ class DuelGame {
       if (this.adOverlay.timer <= 0) {
         const cb = this.adOverlay.onComplete;
         this.adOverlay = null;
+        this.sfx.setSystemMute('ad', false);
         if (cb) cb();
       }
       return;
@@ -9829,9 +10179,12 @@ class DuelGame {
           }
           this.screen = 'result';
           this.phase = 'matchEnd';
-          this.sfx.victory();
+          const localSlot = (this.mode === 'online' && this.room && this.room.role === 'guest') ? 1 : 0;
+          const isLocalWin = this.matchWinner && this.matchWinner.slot === localSlot;
+          if (isLocalWin) this.sfx.victory();
+          else this.sfx.defeat();
           notifyPlatformGameplay('stop');
-          if (this.matchWinner && this.matchWinner.slot === 0) notifyPlatformGameplay('happytime');
+          if (isLocalWin) notifyPlatformGameplay('happytime');
         } else if (!(this.mode === 'online' && this.room.role === 'guest')) {
           this.round += 1;
           this._startRound();
@@ -20261,10 +20614,10 @@ class GameRenderer {
         ctx.save();
         ctx.fillStyle = 'rgba(10, 7, 5, 0.80)';
         ctx.fillRect(stageX, 0, stageW, viewH);
-        const mw = Math.min(stageW - 40, 316);
-        const mh = 344;
+        const mw = Math.min(stageW - 40, 320);
+        const mh = 398;
         const mx = stageX + (stageW - mw) * 0.5;
-        const my = Math.max(safeTop + 40, (viewH - mh) * 0.5);
+        const my = Math.max(safeTop + 32, (viewH - mh) * 0.5);
         const mbg = ctx.createLinearGradient(mx, my, mx, my + mh);
         mbg.addColorStop(0, '#2B1B12');
         mbg.addColorStop(1, '#140C08');
@@ -20275,10 +20628,51 @@ class GameRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#FFE89E';
-        ctx.font = `900 28px ${FONT_SERIF}`;
+        ctx.font = `900 26px ${FONT_SERIF}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('休战暂歇', mx + mw * 0.5, my + 44);
+        ctx.fillText('休战暂歇', mx + mw * 0.5, my + 38);
+        const aGap = 10;
+        const aW = Math.floor((mw - 44 - aGap) * 0.5);
+        const aH = 42;
+        const aY = my + 68;
+        const audioSwitches = [
+          {
+            id: 'pause_bgm_toggle',
+            x: mx + 22,
+            on: !game.sfx.bgmMuted,
+            label: game.sfx.bgmMuted ? '🎵 音乐：关' : '🎵 音乐：开',
+            fn: () => {
+              game.sfx.toggleBgmMute();
+              game.showToast(game.sfx.bgmMuted ? '已关闭背景音乐' : '✓ 已开启国风动态背景音乐', '#FFE88E', 1.8);
+            },
+          },
+          {
+            id: 'pause_sfx_toggle',
+            x: mx + 22 + aW + aGap,
+            on: !game.sfx.sfxMuted,
+            label: game.sfx.sfxMuted ? '⚔ 音效：关' : '⚔ 音效：开',
+            fn: () => {
+              game.sfx.toggleSfxMute();
+              if (!game.sfx.sfxMuted) game.sfx.click();
+              game.showToast(game.sfx.sfxMuted ? '已关闭打击音效' : '✓ 已开启招式打击音效', '#88FFA8', 1.8);
+            },
+          },
+        ];
+        audioSwitches.forEach((sw) => {
+          ctx.fillStyle = sw.on ? 'rgba(22, 108, 72, 0.94)' : 'rgba(56, 40, 32, 0.94)';
+          ctx.strokeStyle = sw.on ? '#88FFC0' : 'rgba(200, 178, 146, 0.55)';
+          ctx.lineWidth = 1.6;
+          this._drawRoundRect(ctx, sw.x, aY, aW, aH, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = sw.on ? '#F6FFF9' : '#CFC0A8';
+          ctx.font = `800 13.5px ${FONT_SANS}`;
+          ctx.fillText(sw.label, sw.x + aW * 0.5, aY + aH * 0.5 + 0.5);
+          if (hudScale > 0) {
+            this._addBtn(sw.id, (sw.x - stageX) / hudScale, (aY - hudTop) / hudScale, aW / hudScale, aH / hudScale, sw.fn);
+          }
+        });
         const pBtns = [
           { id: 'resume', label: '▶ 继续激战', bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
           { id: 'restart', label: '↻ 重开对决', bg: '#4E341C', border: '#E8BE68', fn: () => (game.mode === 'roguelike' ? game.startRoguelike() : game.startMatch()) },
@@ -20287,7 +20681,7 @@ class GameRenderer {
         ];
         const bw = mw - 44, bh = 50, bx = mx + 22;
         pBtns.forEach((b, idx) => {
-          const by = my + 82 + idx * 60;
+          const by = my + 126 + idx * 62;
           ctx.fillStyle = b.bg;
           ctx.strokeStyle = b.border;
           ctx.lineWidth = 2;
@@ -20833,7 +21227,15 @@ class GameRenderer {
       this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
     }
     drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, isEn() ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
-    drawEdgeMiniPill('mute_title', W - 64, 12, 52, game.sfx.muted ? t('muted') : t('sound'), () => game.sfx.toggleMute());
+    const audioMode = game.sfx.getAudioMode();
+    const audioLabel = isEn()
+      ? (audioMode === 'muted' ? 'Mute' : audioMode === 'sfxOnly' ? 'SFX' : 'Audio')
+      : (audioMode === 'muted' ? '🔇静音' : audioMode === 'sfxOnly' ? '⚔仅效' : '🎵全音');
+    drawEdgeMiniPill('mute_title', W - 64, 12, 52, audioLabel, () => {
+      const m = game.sfx.cycleAudioMode();
+      const tip = m === 'all' ? '🎵 已开启国风背景音乐 + 打击音效' : (m === 'sfxOnly' ? '⚔ 已关闭背景音乐（保留打击音效）' : '🔇 已切换为全部静音');
+      game.showToast(tip, '#FFE88E', 1.9);
+    });
     ctx.save();
     for (let i = 0; i < 16; i++) {
       const px = ((i * 67 + game.globalTime * (14 + (i % 4) * 5)) % (W + 40)) - 20;
@@ -23426,19 +23828,35 @@ class GameRenderer {
       ctx.fillStyle = 'rgba(26, 18, 13, 0.96)';
       ctx.strokeStyle = '#FFE484';
       ctx.lineWidth = 3;
-      this._drawRoundRect(ctx, 410, 124, 460, 498, 20);
+      this._drawRoundRect(ctx, 410, 88, 460, 560, 20);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFE89E';
-      ctx.font = `900 56px ${FONT_SERIF}`;
+      ctx.font = `900 50px ${FONT_SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('休战暂歇', 640, 194);
+      ctx.fillText('休战暂歇', 640, 148);
+      const lSwitches = [
+        { id: 'pause_bgm_toggle', x: 470, on: !game.sfx.bgmMuted, label: game.sfx.bgmMuted ? '🎵 音乐：关' : '🎵 音乐：开', fn: () => game.sfx.toggleBgmMute() },
+        { id: 'pause_sfx_toggle', x: 648, on: !game.sfx.sfxMuted, label: game.sfx.sfxMuted ? '⚔ 音效：关' : '⚔ 音效：开', fn: () => { game.sfx.toggleSfxMute(); if (!game.sfx.sfxMuted) game.sfx.click(); } },
+      ];
+      lSwitches.forEach((sw) => {
+        ctx.fillStyle = sw.on ? 'rgba(22, 108, 72, 0.94)' : 'rgba(56, 40, 32, 0.94)';
+        ctx.strokeStyle = sw.on ? '#88FFC0' : 'rgba(200, 178, 146, 0.55)';
+        ctx.lineWidth = 2;
+        this._drawRoundRect(ctx, sw.x, 194, 162, 50, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = sw.on ? '#F6FFF9' : '#CFC0A8';
+        ctx.font = `800 18px ${FONT_SANS}`;
+        ctx.fillText(sw.label, sw.x + 81, 220);
+        this._addBtn(sw.id, sw.x, 194, 162, 50, sw.fn);
+      });
       const btns = [
-        { id: 'resume', label: '▶ 继续激战', y: 256, bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
-        { id: 'restart', label: '↻ 重开对决', y: 334, bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
-        { id: 'quit', label: '◀ 返回点将', y: 412, bg: '#7A3214', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
-        { id: 'home', label: '⌂ 返回首页', y: 490, bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
+        { id: 'resume', label: '▶ 继续激战', y: 266, bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
+        { id: 'restart', label: '↻ 重开对决', y: 344, bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
+        { id: 'quit', label: '◀ 返回点将', y: 422, bg: '#7A3214', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
+        { id: 'home', label: '⌂ 返回首页', y: 500, bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
       ];
       btns.forEach((b) => {
         ctx.fillStyle = b.bg;
@@ -25148,20 +25566,22 @@ class GameRenderer {
     ctx.restore();
   }
   _drawMuteButton(ctx, game, x, y) {
+    const mode = game.sfx.getAudioMode();
+    const label = mode === 'muted' ? '静音' : mode === 'sfxOnly' ? '仅效' : '全音';
     ctx.save();
     ctx.fillStyle = 'rgba(28, 20, 15, 0.72)';
-    ctx.strokeStyle = 'rgba(212, 165, 68, 0.55)';
+    ctx.strokeStyle = mode === 'muted' ? 'rgba(180, 160, 130, 0.45)' : 'rgba(212, 165, 68, 0.65)';
     ctx.lineWidth = 1.8;
     this._drawRoundRect(ctx, x, y, 56, 38, 8);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#F2E5C9';
+    ctx.fillStyle = mode === 'muted' ? '#B8A890' : '#F2E5C9';
     ctx.font = `600 15px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(game.sfx.muted ? '静音' : '音效', x + 28, y + 20);
+    ctx.fillText(label, x + 28, y + 20);
     ctx.restore();
-    this._addBtn('mute_toggle', x, y, 56, 38, () => game.sfx.toggleMute());
+    this._addBtn('mute_toggle', x, y, 56, 38, () => game.sfx.cycleAudioMode());
   }
   _renderResultPortrait(ctx, game, W = 420, H = 760) {
     const w = game.matchWinner || game.fighters[0];
@@ -27022,6 +27442,10 @@ function bootGame() {
     globalThis.__mjGame = game;
     globalThis.__mjRenderer = renderer;
   }
+  bindAppLifecycle(
+    () => game.sfx.setSystemMute('background', true),
+    () => game.sfx.setSystemMute('background', false),
+  );
   let viewW = 1280;
   let viewH = 720;
   function resize() {

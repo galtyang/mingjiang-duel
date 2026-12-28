@@ -205,7 +205,7 @@ export function startComboAttack(f, step, game) {
     }
   }
   f.vx = f.facing * lungeVx;
-  game.sfx.whoosh(isLast);
+  game.sfx.whooshByArchetype(f.data.archetype, isLast);
 }
 
 export function startPlungeAttack(f, game) {
@@ -228,13 +228,13 @@ export function startPlungeAttack(f, game) {
     color: f.data.palette.glow,
     kind: 'arc',
   });
-  game.sfx.whoosh(true);
+  game.sfx.whooshByArchetype(f.data.archetype, true);
 }
 
 export function startHeavyAttack(f, chargeTime, game) {
   const spd = f.data.stats.attackSpeed || 1;
   const norm = Math.min(1.05, Math.max(0, chargeTime / Math.max(0.5, f.chargeMax || 0.72)));
-  // 《跳一跳》式鎏金完美蓄力区间 [0.56, 0.88]：精准松手爆发「天地一闪 · 完美破防」！
+  // 鎏金完美蓄力区间 [0.56, 0.88]：精准松手爆发「天地一闪 · 完美破防」
   const isPerfectFlash = norm >= 0.56 && norm <= 0.88;
   const full = isPerfectFlash || chargeTime >= f.chargeMax - 0.02;
   const ratio = Math.min(1, Math.max(0, (chargeTime - 0.22) / (f.chargeMax - 0.22)));
@@ -255,7 +255,7 @@ export function startHeavyAttack(f, chargeTime, game) {
       game.matchStats[f.slot].perfectFlashes = (game.matchStats[f.slot].perfectFlashes || 0) + 1;
     }
     if (game.sfx.perfectFlash) game.sfx.perfectFlash();
-    else game.sfx.whoosh(true);
+    else game.sfx.whooshByArchetype(f.data.archetype, true);
     game.hitstop = Math.max(game.hitstop, 0.08);
     game.flashAlpha = Math.max(game.flashAlpha, 0.34);
     game.zoomPulse(1.11, 0.28, f.x + f.facing * 50, f.y - 80);
@@ -263,7 +263,7 @@ export function startHeavyAttack(f, chargeTime, game) {
     game.spawnSparks(f.x + f.facing * 26, f.y - 76, '#FFFCE0', 22);
     game.spawnCallout(f.x, f.y - 172, '⚡ 完美一闪!', '#FFE870', 32);
   } else {
-    game.sfx.whoosh(true);
+    game.sfx.whooshByArchetype(f.data.archetype, true);
     game.spawnCallout(f.x, f.y - 165, full ? '蓄力破防' : '破防重击', full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
     if (full) {
       game.spawnShockwave(f.x, f.y - 70, '#FFE484', 120);

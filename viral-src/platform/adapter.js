@@ -345,6 +345,7 @@ export function clearAllPlatformStorage(keys = []) {
     'mingjiang_gauntlet_clear_date',
     'mingjiang_ws_url',
     'mingjiang_douyin_sidebar_date',
+    'mingjiang_audio_pref_v1',
     ...keys,
   ];
   for (const k of defaults) removeLocal(k);
@@ -376,9 +377,12 @@ export function copyTextUniversal(text) {
   return false;
 }
 
-// 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，未配正式 ID 或预览环境平滑回退
-export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel) {
+// 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，自动触发广告期静音钩子
+export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
+  const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
+  const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
+
   // 1. 微信小游戏原生激励视频
   if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
     const unitId = String(cfg.wechatRewardedId || '').trim();
@@ -387,19 +391,22 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
         const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
           ad.offClose(handleClose);
+          notifyEnd();
           if (!res || res.isEnded) onReward();
           else if (onCancel) onCancel();
         };
         ad.onClose(handleClose);
+        notifyStart();
         ad.show().catch(() => {
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
+            notifyEnd();
             if (onFallbackUI) onFallbackUI();
             else onReward();
           });
         });
         return;
-      } catch (_) {}
+      } catch (_) { notifyEnd(); }
     }
   }
 
@@ -411,47 +418,56 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
         const ad = tt.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
           ad.offClose(handleClose);
+          notifyEnd();
           if (res && res.isEnded) onReward();
           else if (onCancel) onCancel();
         };
         ad.onClose(handleClose);
+        notifyStart();
         ad.show().catch(() => {
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
+            notifyEnd();
             if (onFallbackUI) onFallbackUI();
             else onReward();
           });
         });
         return;
-      } catch (_) {}
+      } catch (_) { notifyEnd(); }
     }
   }
 
   // 3. 海外 CrazyGames SDK v3 激励视频
   if (typeof window !== 'undefined' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
     try {
+      notifyStart();
       window.CrazyGames.SDK.ad.requestAd('rewarded', {
-        adFinished: () => onReward(),
+        adStarted: () => notifyStart(),
+        adFinished: () => { notifyEnd(); onReward(); },
         adError: () => {
+          notifyEnd();
           if (onFallbackUI) onFallbackUI();
           else if (onCancel) onCancel();
         },
       });
       return;
-    } catch (_) {}
+    } catch (_) { notifyEnd(); }
   }
 
   // 4. 海外 Poki SDK 激励视频
   if (typeof window !== 'undefined' && window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') {
     try {
+      notifyStart();
       window.PokiSDK.rewardedBreak().then((success) => {
+        notifyEnd();
         if (success) onReward();
         else if (onCancel) onCancel();
       }).catch(() => {
+        notifyEnd();
         if (onFallbackUI) onFallbackUI();
       });
       return;
-    } catch (_) {}
+    } catch (_) { notifyEnd(); }
   }
 
   // 5. 未配置正式广告位 ID 或网页体验模式：回退至内置 3 秒模拟激励视频弹窗
@@ -461,6 +477,33 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
 
 export function showRewardedAd(onReward, onFallbackUI, adConfig) {
   return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
+}
+
+// 统一前后台生命周期监听（微信 onHide/onShow + 抖音 onHide/onShow + 浏览器 visibilitychange/pagehide/blur/focus）
+export function bindAppLifecycle(onHide, onShow) {
+  if (isMiniGame && miniApi) {
+    if (typeof miniApi.onHide === 'function') miniApi.onHide(() => { try { onHide && onHide(); } catch (_) {} });
+    if (typeof miniApi.onShow === 'function') miniApi.onShow(() => { try { onShow && onShow(); } catch (_) {} });
+    return () => {};
+  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  const handleVis = () => {
+    if (document.hidden) onHide && onHide();
+    else onShow && onShow();
+  };
+  const handleBlur = () => { onHide && onHide(); };
+  const handleFocus = () => { if (!document.hidden) onShow && onShow(); };
+  const handlePageHide = () => { onHide && onHide(); };
+  document.addEventListener('visibilitychange', handleVis);
+  window.addEventListener('blur', handleBlur);
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('pagehide', handlePageHide);
+  return () => {
+    document.removeEventListener('visibilitychange', handleVis);
+    window.removeEventListener('blur', handleBlur);
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('pagehide', handlePageHide);
+  };
 }
 
 // 海外平台（CrazyGames / Poki）游戏状态生命周期通知

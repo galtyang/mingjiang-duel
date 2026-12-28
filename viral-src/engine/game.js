@@ -715,11 +715,13 @@ export class DuelGame {
   reviveGauntletWithAd() {
     if (this.mode !== 'gauntlet' || this.gauntletReviveUsed) return;
     const grantRevive = () => {
+      this.sfx.setSystemMute('ad', false);
       this.gauntletReviveUsed = true;
       this.adOverlay = null;
       this.startMatch();
     };
     showPlatformRewardedAd(PLATFORM_AD_CONFIG, grantRevive, () => {
+      this.sfx.setSystemMute('ad', true);
       this.adOverlay = {
         active: true,
         timer: 3.5,
@@ -729,7 +731,11 @@ export class DuelGame {
         onComplete: grantRevive,
       };
     }, () => {
+      this.sfx.setSystemMute('ad', false);
       this.showToast('需完整观看激励广告才可恢复爬塔机会', '#FFE084', 2.4);
+    }, {
+      onAdStart: () => this.sfx.setSystemMute('ad', true),
+      onAdEnd: () => this.sfx.setSystemMute('ad', false),
     });
   }
 
@@ -875,10 +881,12 @@ export class DuelGame {
 
   _watchViralRewardedAd(title, sub, onReward) {
     const complete = () => {
+      this.sfx.setSystemMute('ad', false);
       this.adOverlay = null;
       if (onReward) onReward();
     };
     showPlatformRewardedAd(PLATFORM_AD_CONFIG, complete, () => {
+      this.sfx.setSystemMute('ad', true);
       this.adOverlay = {
         active: true,
         timer: 3.0,
@@ -888,7 +896,11 @@ export class DuelGame {
         onComplete: complete,
       };
     }, () => {
+      this.sfx.setSystemMute('ad', false);
       this.showToast('需完整观看激励广告才可领取奖励', '#FFE084', 2.4);
+    }, {
+      onAdStart: () => this.sfx.setSystemMute('ad', true),
+      onAdEnd: () => this.sfx.setSystemMute('ad', false),
     });
   }
 
@@ -1945,14 +1957,14 @@ export class DuelGame {
       this.spawnSparks(hitX, hitY, '#FFFFFF', 18);
       vibrate('heavy');
     } else if (opts.heavy || isRogueCrit) {
-      this.sfx.hitHeavy();
+      this.sfx.hitByArchetype(attacker.data.archetype, true);
       this.shake(11, 0.20);
       if (opts.isUlt) this.zoomPulse(1.06, 0.22, hitX, hitY);
       this.spawnInkBurst(hitX, hitY, isRogueCrit ? '#FFE468' : attacker.data.palette.glow, 18);
       this.spawnSparks(hitX, hitY, '#FCE39C', 14);
       vibrate('heavy');
     } else {
-      this.sfx.hitLight();
+      this.sfx.hitByArchetype(attacker.data.archetype, false);
       this.shake(5, 0.10);
       this.spawnInkBurst(hitX, hitY, attacker.data.palette.glow, 8);
       this.spawnSparks(hitX, hitY, '#FCE39C', 7);
@@ -2402,9 +2414,32 @@ export class DuelGame {
     }
   }
 
+  _resolveBgmState() {
+    if (this.privacyModalOpen || this.privacyDeclined || (this.adOverlay && this.adOverlay.active)) {
+      return { scene: 'silent', intense: false };
+    }
+    if (this.screen === 'battle') {
+      if (this.paused) return { scene: 'menu', intense: false };
+      const isBossBattle =
+        (this.mode === 'viral' && this.viralFloor >= 2) ||
+        (this.mode === 'tower' && this.towerFloor >= 2) ||
+        (this.mode === 'gauntlet' && this.gauntletFloor >= 5) ||
+        (this.mode === 'roguelike' && this.rogueFloor % 3 === 0);
+      const [p1, p2] = this.fighters || [];
+      const lowHp = !!(p1 && p2 && (p1.hp / Math.max(1, p1.maxHp) < 0.30 || p2.hp / Math.max(1, p2.maxHp) < 0.30));
+      const intense = this.phase === 'fighting' && (this.bossEnraged || lowHp || this.timer <= 15);
+      return { scene: isBossBattle ? 'boss' : 'battle', intense };
+    }
+    return { scene: 'menu', intense: false };
+  }
+
   update(rawDt) {
     const dt = Math.min(rawDt, 0.05);
     this.globalTime += dt;
+
+    // 实时驱动纯 WebAudio 动态国风五声音阶 BGM（自动切曲 + 危急提速 + 大招 Ducking）
+    const bgmInfo = this._resolveBgmState();
+    this.sfx.updateBgm(dt, bgmInfo.scene, bgmInfo.intense);
 
     if (this.viralToast) {
       this.viralToast.timer -= dt;
@@ -2416,6 +2451,7 @@ export class DuelGame {
       if (this.adOverlay.timer <= 0) {
         const cb = this.adOverlay.onComplete;
         this.adOverlay = null;
+        this.sfx.setSystemMute('ad', false);
         if (cb) cb();
       }
       return;
@@ -2777,9 +2813,12 @@ export class DuelGame {
           }
           this.screen = 'result';
           this.phase = 'matchEnd';
-          this.sfx.victory();
+          const localSlot = (this.mode === 'online' && this.room && this.room.role === 'guest') ? 1 : 0;
+          const isLocalWin = this.matchWinner && this.matchWinner.slot === localSlot;
+          if (isLocalWin) this.sfx.victory();
+          else this.sfx.defeat();
           notifyPlatformGameplay('stop');
-          if (this.matchWinner && this.matchWinner.slot === 0) notifyPlatformGameplay('happytime');
+          if (isLocalWin) notifyPlatformGameplay('happytime');
         } else if (!(this.mode === 'online' && this.room.role === 'guest')) {
           this.round += 1;
           this._startRound();
