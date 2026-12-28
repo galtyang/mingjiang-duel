@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 const ROOT = process.cwd();
 const ARTIFACT_DIR = '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/54f262bc-b0ce-4a9c-9b5f-0201b453731a';
 const COVER_SRC = path.join(ARTIFACT_DIR, 'mingjiang_store_cover_1798289902669.jpg');
-const ICON_SRC = path.join(ARTIFACT_DIR, 'mingjiang_game_icon_1798289888480.jpg');
+const ICON_SRC = path.join(ARTIFACT_DIR, 'icon_onetap_guanyu_1798438149095.jpg');
 
 // 1. 先构建最新版本 B 单文件 HTML
 execSync('node build-viral.mjs', { stdio: 'inherit' });
