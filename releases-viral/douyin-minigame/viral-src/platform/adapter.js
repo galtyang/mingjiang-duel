@@ -377,16 +377,35 @@ export function copyTextUniversal(text) {
   return false;
 }
 
+// 微信首版过审防驳回判定①：处于微信小游戏且尚未填入正式流量主 adunit-xxxx 时，自动切至「首版限免」直领，杜绝假广告倒计时驳回！
+export function isWeChatAuditFreeAdMode(adConfig, forceWeChat = null) {
+  const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
+  if (!inWx) return false;
+  const unitId = String((adConfig && adConfig.wechatRewardedId) || '').trim();
+  return !unitId || unitId.includes('PLACEHOLDER');
+}
+
+// 微信首版过审防驳回判定②：处于微信小游戏且尚未配置已备案自建 WSS 域名时，自动隐藏联机大厅防微信拦截网络报错！
+export function isWeChatOnlineAllowed(netConfig, forceWeChat = null) {
+  const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
+  if (!inWx) return true;
+  return !!String((netConfig && netConfig.wechatRelayUrl) || '').trim();
+}
+
 // 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，自动触发广告期静音钩子
 export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
   const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
   const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
 
-  // 1. 微信小游戏原生激励视频
-  if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
-    const unitId = String(cfg.wechatRewardedId || '').trim();
-    if (unitId && !unitId.includes('PLACEHOLDER')) {
+  // 1. 微信小游戏原生激励视频（未填正式 adunit 时直接首版限免发奖，绝不弹出模拟假广告倒计时！）
+  if (isWeChat) {
+    if (isWeChatAuditFreeAdMode(cfg, true)) {
+      if (onReward) onReward();
+      return { ok: true, mode: 'wx_audit_free' };
+    }
+    if (typeof wx.createRewardedVideoAd === 'function') {
+      const unitId = String(cfg.wechatRewardedId || '').trim();
       try {
         const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
@@ -401,11 +420,11 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
             notifyEnd();
-            if (onFallbackUI) onFallbackUI();
-            else onReward();
+            // 微信真机偶发无广告填充时温和提示，绝不伪造假广告遮罩
+            if (onCancel) onCancel();
           });
         });
-        return;
+        return { ok: true, mode: 'wechat_ad' };
       } catch (_) { notifyEnd(); }
     }
   }
@@ -530,7 +549,7 @@ export function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '名将格斗 · 玩家客服与建议反馈',
+        sendMessageTitle: '一指格斗：名将 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }

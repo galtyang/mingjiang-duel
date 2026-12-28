@@ -54,9 +54,9 @@ export class BotAI {
     const justRecovered = this.wasHurt && !isHurtNow;
     this.wasHurt = isHurtNow;
     if (justRecovered && this.escapeCounterCd <= 0 && d >= 2 && !(bot.data && bot.data.isSoldier) && dist < 210) {
-      const triggerRate = d >= 3 ? (enraged ? 0.56 : 0.48) : 0.26;
+      const triggerRate = d >= 3 ? (enraged ? 0.45 : 0.38) : 0.26;
       if (Math.random() < triggerRate) {
-        this.escapeCounterCd = d >= 3 ? 2.2 : 2.8;
+        this.escapeCounterCd = d >= 3 ? 2.6 : 2.8;
         this.attackCadence = 0;
         this.thinkTimer = 0;
         if (bot.rage >= bot.maxRage && Math.random() < 0.50) {
@@ -369,7 +369,7 @@ export class BotAI {
     } else if (this.intent === 'combo') {
       inp.left = dir < 0 && dist > 92;
       inp.right = dir > 0 && dist > 92;
-      const cad = enraged ? 0.18 : d >= 3 ? 0.21 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
+      const cad = enraged ? 0.20 : d >= 3 ? 0.24 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
       if (dist < 152 && this.attackCadence <= 0) {
         if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < (enraged ? 0.52 : 0.32)) {
           inp.ultPressed = true;

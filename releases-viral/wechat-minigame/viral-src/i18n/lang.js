@@ -58,8 +58,8 @@ export const EN_ARCHETYPES = {
 };
 
 const STRINGS = {
-  titleMain: { zh: '名将格斗', en: 'DYNASTY FIGHTERS' },
-  titleSub: { zh: '关公战秦琼 · 历代名将 1V1 动作格斗 · 一指连招弹反', en: 'Ancient Chinese Generals 1v1 Fighter · One-Finger Combos & Parries' },
+  titleMain: { zh: '一指格斗：名将', en: 'ONE-TAP FIGHTER' },
+  titleSub: { zh: '单指极简动作格斗 · 关公战秦琼 · 一指连招弹反一闪', en: 'One-Tap Dynasty 1v1 Fighter · Instant Combos, Parries & Flash-Slash' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
   modeDaily: { zh: '每日名将', en: 'Daily Boss' },

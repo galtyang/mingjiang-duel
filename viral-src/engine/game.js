@@ -2,18 +2,21 @@
 
 import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
 import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
+import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, PLATFORM_NET_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
 import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
 import { BotAI } from '../ai/bot.js';
 import { SoundEffects } from '../audio/sfx.js';
 import { FriendRoomClient } from '../net/wechatRoom.js';
-import { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, copyTextUniversal } from '../platform/adapter.js';
+import { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, isWeChat, copyTextUniversal } from '../platform/adapter.js';
 
 export class DuelGame {
   constructor() {
     this.sfx = new SoundEffects();
     this.bot = new BotAI(1);
     this.room = new FriendRoomClient();
+    if (isWeChat && PLATFORM_NET_CONFIG && PLATFORM_NET_CONFIG.wechatRelayUrl && this.room.setWsUrl) {
+      this.room.setWsUrl(PLATFORM_NET_CONFIG.wechatRelayUrl);
+    }
 
     // Top-level screen: 'title' | 'select' | 'skins' | 'lobby' | 'battle' | 'result'
     this.screen = 'title';
@@ -837,10 +840,20 @@ export class DuelGame {
 
   submitComplianceReport() {
     this.sfx.click();
-    const txt = `[名将格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    const txt = `[一指格斗：名将违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
     this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
+  }
+
+  // 微信首版未填正式 adunit-xxxx 时返回 true：全游戏「看广告」按钮自动变为「✦ 首版限免」直领，杜绝假广告倒计时驳回！
+  isWxFreeAdMode() {
+    return isWeChatAuditFreeAdMode(PLATFORM_AD_CONFIG);
+  }
+
+  // 微信首版未配已备案自建 WSS 域名时返回 false：首页自动隐藏联机按钮，零域名成本稳过审；填好 wechatRelayUrl 即秒开！
+  isOnlineFeatureVisible() {
+    return isWeChatOnlineAllowed(PLATFORM_NET_CONFIG);
   }
 
   revokePrivacyAndReset() {
@@ -1072,6 +1085,7 @@ export class DuelGame {
   }
 
   isTacticRequiresAd() {
+    if (this.isWxFreeAdMode()) return false;
     if (this.mode === 'roguelike') {
       return (this.rogueFloor || 1) >= 2;
     }

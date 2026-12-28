@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Dynasty Fighters — Fast-paced 1v1 ancient Chinese historical martial arts fighter with 18 legendary generals, one-finger perfect parry & flash-slash combos, Endless Roguelike mode, and live Best-of-3 friend duels." />
+  <meta name="description" content="One-Tap Fighter: Dynasty — Fast-paced one-finger 1v1 ancient Chinese martial arts fighter with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelike mode, and live Best-of-3 friend duels." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="名将格斗" />
+  <meta name="apple-mobile-web-app-title" content="一指格斗：名将" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E6%AD%A6%3C/text%3E%3C/svg%3E" />
-  <title>Dynasty Fighters — Ancient Chinese 1v1 Martial Fighter</title>
+  <title>One-Tap Fighter: Dynasty — 1v1 Ancient Martial Arts Game</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #181310; touch-action: none; }
@@ -386,13 +386,28 @@ function copyTextUniversal(text) {
   } catch (_) {}
   return false;
 }
+function isWeChatAuditFreeAdMode(adConfig, forceWeChat = null) {
+  const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
+  if (!inWx) return false;
+  const unitId = String((adConfig && adConfig.wechatRewardedId) || '').trim();
+  return !unitId || unitId.includes('PLACEHOLDER');
+}
+function isWeChatOnlineAllowed(netConfig, forceWeChat = null) {
+  const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
+  if (!inWx) return true;
+  return !!String((netConfig && netConfig.wechatRelayUrl) || '').trim();
+}
 function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
   const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
   const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
-  if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
-    const unitId = String(cfg.wechatRewardedId || '').trim();
-    if (unitId && !unitId.includes('PLACEHOLDER')) {
+  if (isWeChat) {
+    if (isWeChatAuditFreeAdMode(cfg, true)) {
+      if (onReward) onReward();
+      return { ok: true, mode: 'wx_audit_free' };
+    }
+    if (typeof wx.createRewardedVideoAd === 'function') {
+      const unitId = String(cfg.wechatRewardedId || '').trim();
       try {
         const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
         const handleClose = (res) => {
@@ -407,11 +422,10 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hook
           ad.load().then(() => ad.show()).catch(() => {
             ad.offClose(handleClose);
             notifyEnd();
-            if (onFallbackUI) onFallbackUI();
-            else onReward();
+            if (onCancel) onCancel();
           });
         });
-        return;
+        return { ok: true, mode: 'wechat_ad' };
       } catch (_) { notifyEnd(); }
     }
   }
@@ -521,7 +535,7 @@ function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '名将格斗 · 玩家客服与建议反馈',
+        sendMessageTitle: '一指格斗：名将 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }
@@ -628,8 +642,8 @@ const EN_ARCHETYPES = {
   tactic: 'Tactic',
 };
 const STRINGS = {
-  titleMain: { zh: '名将格斗', en: 'DYNASTY FIGHTERS' },
-  titleSub: { zh: '关公战秦琼 · 历代名将 1V1 动作格斗 · 一指连招弹反', en: 'Ancient Chinese Generals 1v1 Fighter · One-Finger Combos & Parries' },
+  titleMain: { zh: '一指格斗：名将', en: 'ONE-TAP FIGHTER' },
+  titleSub: { zh: '单指极简动作格斗 · 关公战秦琼 · 一指连招弹反一闪', en: 'One-Tap Dynasty 1v1 Fighter · Instant Combos, Parries & Flash-Slash' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
   modeDaily: { zh: '每日名将', en: 'Daily Boss' },
@@ -805,26 +819,26 @@ const VIRAL_STAGES_PROFILE = [
     floor: 3,
     tag: '第 3 关',
     title: '无双封神',
-    subtitle: '55秒高难硬仗 · 首通+50分',
+    subtitle: '58秒无双硬仗 · 首通+50分',
     clearRate: '★★★★★ 无双',
     accent: '#E69CFF',
     badge: '无双决胜 · 首通战区 +50 分',
     diff: 3,
-    hpMult: 1.58,
-    powerMult: 1.26,
-    defMult: 0.88,
+    hpMult: 1.42,
+    powerMult: 1.18,
+    defMult: 0.92,
     skinIdx: 3,
     roundsToWin: 1,
-    roundTime: 55,
+    roundTime: 58,
     rewardPts: 50,
     repeatPts: 15,
     expReward: 150,
     repeatExp: 45,
     freeTactics: false,
     bossRage: true,
-    rageBurst: 42,
-    rageDmgBonus: 1.14,
-    rageShieldDur: 1.6,
+    rageBurst: 35,
+    rageDmgBonus: 1.11,
+    rageShieldDur: 1.3,
     quote: '无双之巅，唯强手可登！单局硬碰硬，胜我便名震九州！',
   },
 ];
@@ -931,20 +945,23 @@ const VIRAL_ROGUE_CARDS = [
   { id: 'immortal', name: '九转回春', rarity: 'legend', seal: '罡', color: '#F6A8FF', desc: '【绝世】危急濒危自动绝处回春并瞬回 45% 体力（每层限1次）！', maxStack: 1 },
 ];
 const PLATFORM_AD_CONFIG = {
-  wechatRewardedId: '', // 微信流量主激励视频 ID，例如 'adunit-xxxxxxxxxxxxxxxx'
+  wechatRewardedId: '', // 微信流量主激励视频 ID，例如 'adunit-xxxxxxxxxxxxxxxx'（未填时微信首版自动切至「首版限免」直领，防审核驳回！）
   douyinRewardedId: '', // 抖音流量主激励视频 ID，例如 'xxxxxxxxxxxx'
 };
+const PLATFORM_NET_CONFIG = {
+  wechatRelayUrl: '', // 例如 'wss://duel.yourdomain.com/ws'
+};
 const COMPLIANCE_INFO = {
-  appName: '名将格斗',
+  appName: '一指格斗：名将',
   version: 'V1.0',
   ageTag: '12+',
-  copyrightOwner: '名将格斗独立研发团队（可替换为个人姓名/企业主体）',
+  copyrightOwner: '一指格斗：名将独立研发团队（可替换为个人姓名/企业主体）',
   copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
   icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
   supportEmail: 'support@mingjiangduel.game',
   healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
   privacySummary: [
-    '欢迎体验《名将格斗》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '欢迎体验《一指格斗：名将》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
     '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
     '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
     '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
@@ -1018,21 +1035,21 @@ function buildViralShareText({ provinceName, heroName, enemyName, won, floor, ma
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
-    return `【名将格斗·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
+    return `【一指格斗：名将·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来单指切磋破纪录！`;
   }
   if (won && floor >= 3) {
-    return `【名将格斗·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
+    return `【一指格斗：名将·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
   }
   if (won && floor >= 2) {
-    return `【名将格斗·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
+    return `【一指格斗：名将·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
   }
   if (won) {
-    return `【名将格斗】刚用${rankTag}${heroName}${speedTag}连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
+    return `【一指格斗：名将】刚用${rankTag}${heroName}${speedTag}单指连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
   }
   if (enemyHpPct <= 28) {
-    return `【名将格斗】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
+    return `【一指格斗：名将】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
   }
-  return `【名将格斗】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指连招格斗！`;
+  return `【一指格斗：名将】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋单指连招格斗！`;
 }
 
 /* viral-src/data/generals.js */
@@ -6603,9 +6620,9 @@ class BotAI {
     const justRecovered = this.wasHurt && !isHurtNow;
     this.wasHurt = isHurtNow;
     if (justRecovered && this.escapeCounterCd <= 0 && d >= 2 && !(bot.data && bot.data.isSoldier) && dist < 210) {
-      const triggerRate = d >= 3 ? (enraged ? 0.56 : 0.48) : 0.26;
+      const triggerRate = d >= 3 ? (enraged ? 0.45 : 0.38) : 0.26;
       if (Math.random() < triggerRate) {
-        this.escapeCounterCd = d >= 3 ? 2.2 : 2.8;
+        this.escapeCounterCd = d >= 3 ? 2.6 : 2.8;
         this.attackCadence = 0;
         this.thinkTimer = 0;
         if (bot.rage >= bot.maxRage && Math.random() < 0.50) {
@@ -6880,7 +6897,7 @@ class BotAI {
     } else if (this.intent === 'combo') {
       inp.left = dir < 0 && dist > 92;
       inp.right = dir > 0 && dist > 92;
-      const cad = enraged ? 0.18 : d >= 3 ? 0.21 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
+      const cad = enraged ? 0.20 : d >= 3 ? 0.24 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
       if (dist < 152 && this.attackCadence <= 0) {
         if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < (enraged ? 0.52 : 0.32)) {
           inp.ultPressed = true;
@@ -7185,8 +7202,8 @@ class FriendRoomClient {
   _bindPlatformShare() {
     const buildCard = () => ({
       title: this.roomCode
-        ? `【名将格斗·3局2胜】房号 ${this.roomCode}，速来1v1格斗切磋！`
-        : '【名将格斗】关公战秦琼 · 3局2胜好友约战！',
+        ? `【一指格斗：名将·3局2胜】房号 ${this.roomCode}，单指来1v1切磋！`
+        : '【一指格斗：名将】关公战秦琼 · 单指连招3局2胜约战！',
       query: this.roomCode
         ? `room=${this.roomCode}&p1=${this.meta.p1Id || 'guanyu'}&stage=${this.meta.stageId || 'julu'}`
         : '',
@@ -7239,7 +7256,7 @@ class FriendRoomClient {
     const isDy = platform === 'douyin';
     const platTag = isDy ? '抖音好友' : '微信好友';
     const query = `room=${code}&p1=${p1Id}&stage=${stageId}&from=${isDy ? 'dy' : 'wx'}`;
-    const title = `【名将格斗 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接1v1开打！（房号 ${code}）`;
+    const title = `【一指格斗：名将 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接单指1v1开打！（房号 ${code}）`;
     const shareUrl = this.buildInviteUrl(code, p1Id, stageId, isDy ? 'douyin' : 'wechat');
     this.lastShareUrl = shareUrl;
     this.lastSharePlatform = isDy ? 'douyin' : 'wechat';
@@ -7258,8 +7275,8 @@ class FriendRoomClient {
       } catch (_) {}
     }
     const copyContent = isDy
-      ? `⚔️【名将格斗 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我 1v1 切磋：\n${shareUrl}`
-      : `⚔️【名将格斗 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
+      ? `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我单指 1v1 切磋：\n${shareUrl}`
+      : `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
     copyTextRobust(copyContent);
     this.statusText = `已复制${platTag}对战链接（房号 ${code}）· 粘贴发给TA即可秒进开打！`;
     return { ok: true, mode: 'clipboard', platform: isDy ? 'douyin' : 'wechat', code, shareUrl };
@@ -7662,6 +7679,9 @@ class DuelGame {
     this.sfx = new SoundEffects();
     this.bot = new BotAI(1);
     this.room = new FriendRoomClient();
+    if (isWeChat && PLATFORM_NET_CONFIG && PLATFORM_NET_CONFIG.wechatRelayUrl && this.room.setWsUrl) {
+      this.room.setWsUrl(PLATFORM_NET_CONFIG.wechatRelayUrl);
+    }
     this.screen = 'title';
     this.mode = 'viral'; // 'viral' | 'roguelike' | 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
@@ -8411,10 +8431,16 @@ class DuelGame {
   }
   submitComplianceReport() {
     this.sfx.click();
-    const txt = `[名将格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    const txt = `[一指格斗：名将违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
     this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
+  }
+  isWxFreeAdMode() {
+    return isWeChatAuditFreeAdMode(PLATFORM_AD_CONFIG);
+  }
+  isOnlineFeatureVisible() {
+    return isWeChatOnlineAllowed(PLATFORM_NET_CONFIG);
   }
   revokePrivacyAndReset() {
     this.sfx.click();
@@ -8627,6 +8653,7 @@ class DuelGame {
     return getViralHeroRank(exp);
   }
   isTacticRequiresAd() {
+    if (this.isWxFreeAdMode()) return false;
     if (this.mode === 'roguelike') {
       return (this.rogueFloor || 1) >= 2;
     }
@@ -20692,12 +20719,13 @@ class GameRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
+        const wxFreeRev = game.isWxFreeAdMode();
         ctx.fillStyle = '#FFFDF2';
         ctx.font = `900 18.5px ${FONT_SERIF}`;
-        ctx.fillText('▶ 看广告满态重振 · 乘胜破阵！', 0, -9);
+        ctx.fillText(wxFreeRev ? '✦ 首版限免 · 满态重振破阵！' : '▶ 看广告满态重振 · 乘胜破阵！', 0, -9);
         ctx.fillStyle = '#FFEBA6';
         ctx.font = `700 11.5px ${FONT_SANS}`;
-        ctx.fillText('激励广告 · 恢复满体力 + 55%怒气 + 震退对手', 0, 14);
+        ctx.fillText(wxFreeRev ? '首版限免福利 · 恢复满体力 + 55%怒气 + 震退对手' : '激励广告 · 恢复满体力 + 55%怒气 + 震退对手', 0, 14);
         ctx.restore();
         if (hudScale > 0) {
           this._addBtn('viral_accept_revive', (bX - stageX) / hudScale, (bY - hudTop) / hudScale, bW / hudScale, bH / hudScale, () => game.acceptViralRevive());
@@ -20837,12 +20865,13 @@ class GameRenderer {
         ctx.shadowBlur = 0;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        const wxFreeRogue = game.isWxFreeAdMode();
         ctx.fillStyle = '#FFFDF2';
         ctx.font = `900 18px ${FONT_SERIF}`;
-        ctx.fillText('★ 看广告「全都要！」（三张全收！）', cx, adTop + 21);
+        ctx.fillText(wxFreeRogue ? '✦ 首版限免「全都要！」（三张全收！）' : '★ 看广告「全都要！」（三张全收！）', cx, adTop + 21);
         ctx.fillStyle = '#FFEAA6';
         ctx.font = `700 11px ${FONT_SANS}`;
-        ctx.fillText('激励广告 · 战力瞬间暴涨，直冲下一层！', cx, adTop + 43);
+        ctx.fillText(wxFreeRogue ? '首版限免福利 · 战力瞬间暴涨，直冲下一层！' : '激励广告 · 战力瞬间暴涨，直冲下一层！', cx, adTop + 43);
         if (hudScale > 0) {
           this._addBtn('rogue_take_all_ad', (cardX - stageX) / hudScale, (adTop - hudTop) / hudScale, cardW / hudScale, allH / hudScale, () => game.takeAllRogueCardsWithAd());
         }
@@ -20860,7 +20889,7 @@ class GameRenderer {
         ctx.stroke();
         ctx.fillStyle = '#FFFDF0';
         ctx.font = `800 13.5px ${FONT_SANS}`;
-        ctx.fillText('▶ 看广告刷新词条 · 保底出【紫/金神卡】！', cx, rrY + rrH * 0.5 + 0.5);
+        ctx.fillText(wxFreeRogue ? '✦ 首版限免刷新词条 · 保底出【紫/金神卡】！' : '▶ 看广告刷新词条 · 保底出【紫/金神卡】！', cx, rrY + rrH * 0.5 + 0.5);
         if (hudScale > 0) {
           this._addBtn('rogue_reroll_ad', (cardX - stageX) / hudScale, (rrY - hudTop) / hudScale, cardW / hudScale, rrH / hudScale, () => game.rerollRogueDraftWithAd());
         }
@@ -21179,7 +21208,9 @@ class GameRenderer {
       this._addBtn(id, x, y, w, 38, fn);
     };
     drawDeskEdgePill('mode_pvp', 36, 36, 114, `⚔ ${t('modePvp')}`, () => { game.setMode('pvp'); game.openSelect(); });
-    drawDeskEdgePill('mode_online', 162, 36, 114, `🌐 ${t('modeOnline')}`, () => game.openLobby());
+    if (game.isOnlineFeatureVisible()) {
+      drawDeskEdgePill('mode_online', 162, 36, 114, `🌐 ${t('modeOnline')}`, () => game.openLobby());
+    }
     const drawDeskChamfer = (x, y, w, h, cut = 18) => {
       ctx.beginPath();
       ctx.moveTo(x + cut, y); ctx.lineTo(x + w - cut, y); ctx.lineTo(x + w, y + cut);
@@ -21445,24 +21476,26 @@ class GameRenderer {
       this._addBtn(id, x, y, w, 25, fn);
     };
     drawEdgeMiniPill('mode_pvp', 12, 12, 54, '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
-    ctx.save();
-    const frX = 70, frY = 12, frW = 104, frH = 25;
-    const frG = ctx.createLinearGradient(frX, frY, frX + frW, frY);
-    frG.addColorStop(0, 'rgba(20, 118, 72, 0.94)');
-    frG.addColorStop(1, 'rgba(16, 86, 88, 0.94)');
-    ctx.fillStyle = frG;
-    ctx.strokeStyle = '#88FFC0';
-    ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, frX, frY, frW, frH, 12.5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#F2FFF8';
-    ctx.font = `800 10.5px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
-    ctx.restore();
-    this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
+    if (game.isOnlineFeatureVisible()) {
+      ctx.save();
+      const frX = 70, frY = 12, frW = 104, frH = 25;
+      const frG = ctx.createLinearGradient(frX, frY, frX + frW, frY);
+      frG.addColorStop(0, 'rgba(20, 118, 72, 0.94)');
+      frG.addColorStop(1, 'rgba(16, 86, 88, 0.94)');
+      ctx.fillStyle = frG;
+      ctx.strokeStyle = '#88FFC0';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, frX, frY, frW, frH, 12.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F2FFF8';
+      ctx.font = `800 10.5px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
+      ctx.restore();
+      this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
+    }
     if (game.douyinSidebarReady) {
       ctx.save();
       const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
@@ -21504,28 +21537,46 @@ class GameRenderer {
       ctx.fill();
     }
     ctx.restore();
-    const titleY = Math.max(64, Math.round(H * 0.078));
+    const titleY = Math.max(62, Math.round(H * 0.075));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
-    ctx.lineWidth = 7;
-    ctx.font = `900 ${isEn() ? 31 : 46}px ${FONT_SERIF}`;
-    ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
-    const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 24);
+    ctx.lineWidth = 6.5;
+    ctx.font = `900 ${isEn() ? 30 : 38}px ${FONT_SERIF}`;
+    const titleCenterX = W * 0.5 - (isEn() ? 0 : 12);
+    ctx.strokeText(t('titleMain'), titleCenterX, titleY, W - 56);
+    const titleGrad = ctx.createLinearGradient(0, titleY - 22, 0, titleY + 22);
     titleGrad.addColorStop(0, '#FFFDF2');
     titleGrad.addColorStop(0.55, '#FFE292');
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
-    ctx.fillText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
-    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 108, titleY - 10, 23, '武', '#C62820');
-    ctx.fillStyle = '#FFE4A2';
-    ctx.font = `700 11px ${FONT_SANS}`;
-    ctx.fillText('◆ 关公战秦琼 · 一指连招弹反 · 34省区战区榜', W * 0.5, titleY + 30);
+    ctx.fillText(t('titleMain'), titleCenterX, titleY, W - 56);
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + 148), titleY - 8, 21, '武', '#C62820');
+    const tagW = Math.min(W - 36, 304);
+    const tagH = 21;
+    const tagX = (W - tagW) * 0.5;
+    const tagY = titleY + 22;
+    const tagG = ctx.createLinearGradient(tagX, tagY, tagX + tagW, tagY);
+    tagG.addColorStop(0, 'rgba(136, 32, 16, 0.92)');
+    tagG.addColorStop(0.5, 'rgba(182, 56, 18, 0.96)');
+    tagG.addColorStop(1, 'rgba(136, 32, 16, 0.92)');
+    ctx.fillStyle = tagG;
+    ctx.strokeStyle = '#FFE484';
+    ctx.lineWidth = 1.3;
+    ctx.shadowColor = 'rgba(255, 198, 72, 0.45)';
+    ctx.shadowBlur = 8;
+    this._drawRoundRect(ctx, tagX, tagY, tagW, tagH, 10.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#FFFDF2';
+    ctx.font = `900 10.8px ${FONT_SANS}`;
+    ctx.fillText(isEn() ? '⚡ ONE-TAP COMBOS · PARRY · 18 DYNASTY GENERALS' : '⚡ 单指格斗 · 一指连招 · 弹反一闪 · 关公战秦琼', W * 0.5, tagY + tagH * 0.5 + 0.5, tagW - 14);
     ctx.restore();
     const rankX = 14;
-    const rankY = titleY + 42;
+    const rankY = titleY + 49;
     const rankW = W - 28;
     const rankH = 52;
     ctx.save();
@@ -22356,7 +22407,7 @@ class GameRenderer {
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#FFFDF2';
       ctx.font = `900 15px ${FONT_SERIF}`;
-      ctx.fillText('▶ 看广告 · 奖励 ×2', adX + adW * 0.5, btnY + 20);
+      ctx.fillText(game.isWxFreeAdMode() ? '✦ 首版限免 · 奖励 ×2' : '▶ 看广告 · 奖励 ×2', adX + adW * 0.5, btnY + 20);
       ctx.fillStyle = '#FFEAA4';
       ctx.font = `700 10px ${FONT_SANS}`;
       ctx.fillText(`积分+${todayRew.pts * 2} · 历练+${todayRew.exp * 2}`, adX + adW * 0.5, btnY + 39, adW - 10);
@@ -26809,8 +26860,8 @@ class GameRenderer {
                     ? {
                         id: 'gauntlet_ad_revive',
                         guide: '',
-                        title: `看广告续战 · 第 ${game.gauntletFloor} 关 ▶`,
-                        sub: '激励广告（限 1 次）· 保留爬塔连胜进度不重置',
+                        title: game.isWxFreeAdMode() ? `✦ 首版限免续战 · 第 ${game.gauntletFloor} 关 ▶` : `看广告续战 · 第 ${game.gauntletFloor} 关 ▶`,
+                        sub: game.isWxFreeAdMode() ? '首版限免（限 1 次）· 保留爬塔连胜进度不重置' : '激励广告（限 1 次）· 保留爬塔连胜进度不重置',
                         c0: '#DC8618',
                         c1: '#7A420C',
                         base3d: '#462406',
@@ -27013,7 +27064,14 @@ class GameRenderer {
           ctx.font = `800 13.5px ${FONT_SANS}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分）`, statX + statW * 0.5, subActY + subActH * 0.5, statW - 18);
+          ctx.fillText(
+            game.isWxFreeAdMode()
+              ? `✦ 首版限免 · 本局战区积分 ×3（额外 +${extraPts} 分）`
+              : `▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分）`,
+            statX + statW * 0.5,
+            subActY + subActH * 0.5,
+            statW - 18
+          );
           this._addBtn('res_triple_score', statX, subActY, statW, subActH, () => game.claimViralTripleScore());
         }
         ctx.restore();
@@ -27220,7 +27278,14 @@ class GameRenderer {
           ctx.font = `900 14px ${FONT_SANS}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分！）`, statX + statW * 0.5, subActY + subActH * 0.5, statW - 20);
+          ctx.fillText(
+            game.isWxFreeAdMode()
+              ? `✦ 首版限免 · 本局战区积分 ×3（额外 +${extraPts} 分！）`
+              : `▶ 看广告 · 本局战区积分 ×3（额外 +${extraPts} 分！）`,
+            statX + statW * 0.5,
+            subActY + subActH * 0.5,
+            statW - 20
+          );
           this._addBtn('res_triple_score', statX, subActY, statW, subActH, () => game.claimViralTripleScore());
         }
         ctx.restore();
@@ -27489,7 +27554,7 @@ class GameRenderer {
                 : isP1Win
                   ? { id: 'gauntlet_next', label: `下一关 · 第 ${game.gauntletFloor + 1} 关 ▶`, bg: '#D62818', fn: () => game.nextGauntletFloor() }
                   : canAdRevive
-                    ? { id: 'gauntlet_ad_revive', label: '📺 看广告重振(限1次)', bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
+                    ? { id: 'gauntlet_ad_revive', label: game.isWxFreeAdMode() ? '✦ 首版限免重振(限1次)' : '📺 看广告重振(限1次)', bg: '#C87818', fn: () => game.reviveGauntletWithAd() }
                     : { id: 'gauntlet_retry', label: '重新爬塔', bg: '#C42E24', fn: () => game.startGauntlet() })
             : isTower
               ? (isTowerCleared

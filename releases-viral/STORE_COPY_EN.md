@@ -1,10 +1,10 @@
-# Dynasty Fighters (名将格斗) — Version B Global Store Copy
+# One-Tap Fighter: Dynasty (一指格斗：名将) — Version B Global Store Copy
 
 ## Short Tagline (itch.io / CrazyGames / Poki)
 18 Legendary Chinese Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelike & Live Best-of-3 Friend Duels!
 
 ## Full Description
-Step into ink-and-gold ancient battlefields in **Dynasty Fighters (名将格斗)**, an adrenaline-pumping 1v1 historical martial arts fighting game built for instant play on both mobile and desktop!
+Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty (一指格斗：名将)**, an adrenaline-pumping 1v1 historical martial arts fighting game built for instant play on both mobile and desktop!
 
 ### Key Highlights
 - **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and full-screen cinematic ultimates.

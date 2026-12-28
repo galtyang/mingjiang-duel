@@ -6,8 +6,8 @@ const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'copyright-materials');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const SOFT_NAME = '名将格斗小游戏软件';
-const SOFT_SHORT = '名将格斗';
+const SOFT_NAME = '一指格斗名将小游戏软件';
+const SOFT_SHORT = '一指格斗：名将';
 const SOFT_VER = 'V1.0';
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -172,8 +172,8 @@ function imgDataUri(absPath) {
   return `data:image/${ext};base64,${b64}`;
 }
 
-const shotTitle = imgDataUri(path.join(SHOT_BASE, 'step_221_shot_1_mjgd_1_title.png'));
-const shotCompliance = imgDataUri(path.join(SHOT_BASE, 'step_223_shot_1_mjgd_2_compliance.png'));
+const shotTitle = imgDataUri(path.join(SHOT_BASE, 'step_229_shot_1_onetap_1_title.png'));
+const shotCompliance = imgDataUri(path.join(SHOT_BASE, 'step_231_shot_1_onetap_2_compliance.png'));
 const shotResult = imgDataUri(path.join(SHOT_BASE, 'step_136_shot_1_qa3_result_next.png'));
 const shotFight = imgDataUri(path.join(SHOT_BASE, 'step_140_shot_2_qa4_boss2_fight.png'));
 const shotLobbyHost = imgDataUri(path.join(SHOT_BASE, 'step_148_shot_1_qa5_lobby_host.png'));
