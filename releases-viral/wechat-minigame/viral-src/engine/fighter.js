@@ -1,4 +1,5 @@
 // Core 2D Fighter state machine — zero DOM dependencies (WeChat Mini Game ready)
+const { isEn } = require('../i18n/lang.js');
 
 const WORLD = {
   width: 1280,
@@ -261,10 +262,10 @@ function startHeavyAttack(f, chargeTime, game) {
     game.zoomPulse(1.11, 0.28, f.x + f.facing * 50, f.y - 80);
     game.spawnShockwave(f.x, f.y - 72, '#FFE878', 170);
     game.spawnSparks(f.x + f.facing * 26, f.y - 76, '#FFFCE0', 22);
-    game.spawnCallout(f.x, f.y - 172, '⚡ 完美一闪!', '#FFE870', 32);
+    game.spawnCallout(f.x, f.y - 172, isEn() ? '⚡ FLASH-SLASH!' : '⚡ 完美一闪!', '#FFE870', 32);
   } else {
     game.sfx.whooshByArchetype(f.data.archetype, true);
-    game.spawnCallout(f.x, f.y - 165, full ? '蓄力破防' : '破防重击', full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
+    game.spawnCallout(f.x, f.y - 165, isEn() ? (full ? 'FULL GUARD BREAK' : 'HEAVY BREAK') : (full ? '蓄力破防' : '破防重击'), full ? '#FFE484' : '#FF8C52', full ? 26 : 22);
     if (full) {
       game.spawnShockwave(f.x, f.y - 70, '#FFE484', 120);
     }
@@ -286,7 +287,7 @@ function startCounter(f, opp, game) {
   game.zoomPulse(1.09, 0.28, (f.x + opp.x) * 0.5, f.y - 80);
   game.flashAlpha = Math.max(game.flashAlpha, 0.28);
   game.spawnShockwave(f.x, f.y - 70, '#FFE484', 150);
-  game.spawnCallout(f.x, f.y - 165, '弹反!', '#FFE484', 28);
+  game.spawnCallout(f.x, f.y - 165, isEn() ? 'PARRY!' : '弹反!', '#FFE484', 28);
 }
 
 // Weapon Deflect / Clash Break: rapidly press Attack after blocking to cross-clash & push both generals apart to reset neutral!
@@ -338,7 +339,7 @@ function triggerWeaponDeflect(f, opp, game) {
   game.spawnShockwave(midX, midY, '#FFFFFF', 110);
   game.spawnDust(f.x, WORLD.groundY, 8, -sepDir);
   game.spawnDust(opp.x, WORLD.groundY, 10, sepDir);
-  game.spawnCallout(midX, midY - 46, '架开!', '#FFE68A', 34);
+  game.spawnCallout(midX, midY - 46, isEn() ? 'DEFLECT!' : '架开!', '#FFE68A', 34);
 }
 
 function startSkill(f, slot, opponent, game) {
@@ -580,24 +581,24 @@ function startSkill(f, slot, opponent, game) {
       }
       if (syn === 'rageSteal') {
         f.rage = Math.min(f.maxRage, f.rage + 30);
-        game.spawnCallout(f.x, f.y - 185, '兵仙连携!', '#7CE8FF', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? 'STRATEGIST LINK!' : '兵仙连携!', '#7CE8FF', 26);
       } else if (syn === 'lifeDrain') {
         const heal = Math.round(f.maxHp * 0.14);
         f.hp = Math.min(f.maxHp, f.hp + heal);
-        game.spawnCallout(f.x, f.y - 185, '回元连携!', '#7CF096', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? 'VITAL LINK!' : '回元连携!', '#7CF096', 26);
       } else if (syn === 'windShadow') {
-        game.spawnCallout(f.x, f.y - 185, '疾风连携!', '#D8A6FF', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? 'GALE LINK!' : '疾风连携!', '#D8A6FF', 26);
       } else if (syn === 'bleedBurst') {
         if (opponent && opponent.bleedTimer > 0) {
           const burst = Math.round(opponent.bleedTimer * 26);
           opponent.hp = Math.max(1, opponent.hp - burst);
           opponent.bleedTimer = 0;
         }
-        game.spawnCallout(f.x, f.y - 185, '武安连携!', '#FF6B78', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? 'CRIMSON LINK!' : '武安连携!', '#FF6B78', 26);
       } else if (syn === 'stunSureHit') {
-        game.spawnCallout(f.x, f.y - 185, f.id === 'xiangyu' ? '霸王连携!' : '震慑连携!', '#FFE484', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? (f.id === 'xiangyu' ? 'HEGEMON LINK!' : 'STUN LINK!') : (f.id === 'xiangyu' ? '霸王连携!' : '震慑连携!'), '#FFE484', 26);
       } else {
-        game.spawnCallout(f.x, f.y - 185, '破甲连携!', '#FF9E64', 26);
+        game.spawnCallout(f.x, f.y - 185, isEn() ? 'SUNDER LINK!' : '破甲连携!', '#FF9E64', 26);
       }
     } else {
       f.ultSynergyType = null;
@@ -733,7 +734,7 @@ function updateFighter(f, opp, dt, game) {
       f.vx = f.facing * 920;
       game.sfx.dash();
       game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
-      game.spawnCallout(f.x, f.y - 155, '绕背!', f.data.palette.glow || '#FFE484', 22);
+      game.spawnCallout(f.x, f.y - 155, isEn() ? 'FLANK!' : '绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;

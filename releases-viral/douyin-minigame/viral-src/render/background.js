@@ -2,6 +2,7 @@
 const { WORLD } = require('../engine/fighter.js');
 const { createOffscreenCanvas } = require('../platform/adapter.js');
 const { drawGeneralPortrait } = require('./character.js');
+const { isEn, generalDisplayName } = require('../i18n/lang.js');
 
 let paperPatternCanvas = null;
 
@@ -995,15 +996,20 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
       ctx.font = '700 10.5px "PingFang SC", sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(assist ? `★援·${guest.name}` : `观·${guest.name}`, avX + 13, badgeY + 0.5);
+      const gLabel = generalDisplayName(guest);
+      ctx.fillText(
+        isEn() ? (assist ? `★${gLabel}` : gLabel) : (assist ? `★援·${guest.name}` : `观·${guest.name}`),
+        avX + 13,
+        badgeY + 0.5
+      );
 
       // 仅在开场或同朝援阵时弹出轻盈古风短笺，实战不喧宾夺主
       if (isEntrance || assist) {
-        const cheers = assist
-          ? ['同朝援阵 · 攻+8%', '与君共破阵！']
-          : ['将军威武！', '好一招！'];
+        const cheers = isEn()
+          ? (assist ? ['Dynasty Boost +8%!', 'Strike Together!'] : ['Well Fought!', 'Great Strike!'])
+          : (assist ? ['同朝援阵 · 攻+8%', '与君共破阵！'] : ['将军威武！', '好一招！']);
         const cheerTxt = cheers[Math.floor(time * 0.75 + sideIdx) % cheers.length];
-        const bw = assist ? 96 : 64;
+        const bw = isEn() ? (assist ? 108 : 74) : (assist ? 96 : 64);
         ctx.fillStyle = 'rgba(20, 15, 11, 0.88)';
         ctx.strokeStyle = assist ? 'rgba(244, 206, 114, 0.75)' : 'rgba(204, 166, 92, 0.45)';
         ctx.lineWidth = 1.1;

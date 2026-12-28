@@ -2,6 +2,7 @@
 
 import { DuelGame } from './engine/game.js';
 import { GameRenderer } from './render/ui.js';
+import { isEn } from './i18n/lang.js';
 import {
   createMainCanvas,
   getViewport,
@@ -9,6 +10,10 @@ import {
   bindPointer,
   bindKeyboard,
   bindAppLifecycle,
+  initCrazyGamesSdk,
+  registerPlatformMuteListener,
+  notifyCrazyGamesLoadingStop,
+  isCrazyGamesBuild,
   raf,
   nowMs,
 } from './platform/adapter.js';
@@ -28,6 +33,16 @@ export function bootGame() {
     () => game.sfx.setSystemMute('background', true),
     () => game.sfx.setSystemMute('background', false),
   );
+
+  // CrazyGames SDK v3 音频 muteAudio 同步 + 首屏 loadingStop 上报
+  registerPlatformMuteListener((muted) => {
+    game.sfx.setSystemMute('platform', !!muted);
+  });
+  if (isCrazyGamesBuild()) {
+    initCrazyGamesSdk().then(() => {
+      notifyCrazyGamesLoadingStop();
+    }).catch(() => {});
+  }
 
   let viewW = 390;
   let viewH = 844;
@@ -96,7 +111,7 @@ export function bootGame() {
   const getLocalFighter = () => game.fighters[getLocalSlot()] || game.fighters[0];
 
   function syncTouchToFighter() {
-    if (game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.phase === 'rogueDraft') return;
+    if (game.adBlockingPause || game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.phase === 'rogueDraft') return;
     const localSlot = getLocalSlot();
     const inp = game.fighters[localSlot].input;
     const singleSideKeys = game.mode !== 'pvp';
@@ -200,6 +215,7 @@ export function bootGame() {
 
   bindPointer(canvas, {
     onDown(pts) {
+      if (game.adBlockingPause) return;
       game.sfx.unlock();
       for (const p of pts) {
         const w = renderer.screenToWorld(p.x, p.y);
@@ -232,7 +248,7 @@ export function bootGame() {
       }
     },
     onMove(pts) {
-      if (game.screen !== 'battle' || game.paused) return;
+      if (game.adBlockingPause || game.screen !== 'battle' || game.paused) return;
       for (const p of pts) {
         const w = renderer.screenToWorld(p.x, p.y);
         if (p.id === sliderPointerId) {
@@ -264,18 +280,26 @@ export function bootGame() {
 
   const keys = new Set();
   bindKeyboard((code, isDown) => {
+    if (game.adBlockingPause) {
+      if (!isDown) keys.delete(code);
+      return;
+    }
     if (isDown) {
       game.sfx.unlock();
       const firstPress = !keys.has(code);
       keys.add(code);
+      if (firstPress && game.screen === 'battle' && (code === 'Escape' || code === 'KeyP')) {
+        if (typeof game.setPaused === 'function') game.setPaused(!game.paused);
+        else game.paused = !game.paused;
+        return;
+      }
       if (firstPress && game.screen === 'battle' && !game.paused) {
         const localF = getLocalFighter();
         if (code === 'KeyJ') localF.input.attackPressed = true;
         else if (code === 'Space') localF.input.dashPressed = true;
-        else if (code === 'KeyU') localF.input.s1Pressed = true;
-        else if (code === 'KeyI') localF.input.s2Pressed = true;
+        else if (code === 'KeyU' || code === 'KeyK') localF.input.s1Pressed = true;
+        else if (code === 'KeyI' || code === 'KeyL') localF.input.s2Pressed = true;
         else if (code === 'KeyO') localF.input.ultPressed = true;
-        else if (code === 'Escape' || code === 'KeyP') game.paused = !game.paused;
 
         if (game.mode === 'pvp') {
           const p2 = game.fighters[1];
@@ -301,7 +325,7 @@ export function bootGame() {
     const rawDt = (curTs - last) / 1000;
     last = curTs;
     const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
-    if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
+    if (game.adBlockingPause || game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
       if (activeTouches.size > 0 || sliderPointerId !== null) {
         activeTouches.clear();
         sliderPointerId = null;
@@ -311,14 +335,16 @@ export function bootGame() {
       lastScreen = game.screen;
     }
     try {
-      syncTouchToFighter();
-      if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
-        const localSlot = getLocalSlot();
-        game.room.sendInput(game.fighters[localSlot].input, curTs);
-      }
-      game.update(dt);
-      if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected' && game.room.role === 'host') {
-        game.room.sendHostState(game, curTs);
+      if (!game.adBlockingPause) {
+        syncTouchToFighter();
+        if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
+          const localSlot = getLocalSlot();
+          game.room.sendInput(game.fighters[localSlot].input, curTs);
+        }
+        game.update(dt);
+        if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected' && game.room.role === 'host') {
+          game.room.sendHostState(game, curTs);
+        }
       }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[game.update]', err);
@@ -336,7 +362,7 @@ export function bootGame() {
         ctx.font = 'bold 14px sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('渲染异常，请查看控制台:', 16, 60);
+        ctx.fillText(isEn() ? 'Render error (see console):' : '渲染异常，请查看控制台:', 16, 60);
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '12px sans-serif';
         ctx.fillText(String((err && err.message) || err || 'unknown').slice(0, 120), 16, 86, Math.max(200, viewW - 32));

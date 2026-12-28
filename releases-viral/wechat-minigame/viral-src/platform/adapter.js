@@ -1,15 +1,164 @@
-// Unified runtime adapter: WeChat Mini Game (wx), Douyin Mini Game (tt), CrazyGames, Poki & Web Browser
+// Unified runtime adapter: WeChat Mini Game (wx), Douyin Mini Game (tt), CrazyGames SDK v3, Poki & Web Browser
 
 const isDouyin = typeof tt !== 'undefined' && typeof tt.createCanvas === 'function';
 const isWeChat = !isDouyin && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
 const isMiniGame = isWeChat || isDouyin;
 const miniApi = isDouyin ? tt : (isWeChat ? wx : null);
 
+let _cgInitDone = false;
+let _cgInitPromise = null;
+let _cgEnv = 'none'; // 'crazygames' | 'local' | 'disabled' | 'none'
+let _cgLoadingStarted = false;
+let _cgLoadingStopped = false;
+let _cgGameplayActive = false;
+let _cgSettingsBound = false;
+let _cgMuteAudio = false;
+const _cgMuteListeners = new Set();
+
+function isCrazyGamesBuild() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  return window.__CRAZYGAMES_BUILD__ === true || !!(window.CrazyGames && window.CrazyGames.SDK);
+}
+
+function getCrazyGamesEnv() {
+  if (!isCrazyGamesBuild()) return 'none';
+  if (_cgInitDone) return _cgEnv;
+  try {
+    const env = window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.environment;
+    if (typeof env === 'string' && env) return env;
+  } catch (_) {}
+  return _cgEnv;
+}
+
+function isCrazyGamesSdkActive() {
+  if (isMiniGame || typeof window === 'undefined') return false;
+  if (!(window.CrazyGames && window.CrazyGames.SDK)) return false;
+  if (!_cgInitDone) return false;
+  return _cgEnv === 'crazygames' || _cgEnv === 'local';
+}
+
+function _emitPlatformMute(muted) {
+  _cgMuteAudio = !!muted;
+  _cgMuteListeners.forEach((cb) => {
+    try { cb(_cgMuteAudio); } catch (_) {}
+  });
+}
+
+function registerPlatformMuteListener(cb) {
+  if (typeof cb !== 'function') return () => {};
+  _cgMuteListeners.add(cb);
+  if (isCrazyGamesSdkActive()) {
+    try { cb(_cgMuteAudio); } catch (_) {}
+  }
+  return () => {
+    _cgMuteListeners.delete(cb);
+  };
+}
+
+function initCrazyGamesSdk(options = {}) {
+  if (options && typeof options.onMuteChange === 'function') {
+    _cgMuteListeners.add(options.onMuteChange);
+  }
+  if (_cgInitPromise) return _cgInitPromise;
+
+  if (isMiniGame || typeof window === 'undefined' || !window.CrazyGames || !window.CrazyGames.SDK) {
+    _cgInitDone = true;
+    _cgEnv = 'none';
+    return Promise.resolve({ active: false, env: 'none', muteAudio: false });
+  }
+
+  const sdk = window.CrazyGames.SDK;
+  const timeoutMs = Math.max(400, Number(options.timeoutMs) || 3200);
+
+  _cgInitPromise = (async () => {
+    let timedOut = false;
+    try {
+      if (typeof sdk.init === 'function') {
+        await Promise.race([
+          Promise.resolve(sdk.init()),
+          new Promise((resolve) => setTimeout(() => { timedOut = true; resolve(); }, timeoutMs)),
+        ]);
+      }
+    } catch (_) {
+      _cgInitDone = true;
+      _cgEnv = 'disabled';
+      return { active: false, env: 'disabled', muteAudio: false };
+    }
+
+    let env = 'disabled';
+    try {
+      const rawEnv = sdk.environment;
+      if (rawEnv === 'crazygames' || rawEnv === 'local' || rawEnv === 'disabled') {
+        env = rawEnv;
+      } else if (!timedOut && sdk.game) {
+        env = 'local';
+      }
+    } catch (_) {
+      env = 'disabled';
+    }
+    if (timedOut && env !== 'crazygames' && env !== 'local') {
+      env = 'disabled';
+    }
+
+    _cgEnv = env;
+    _cgInitDone = true;
+    const active = env === 'crazygames' || env === 'local';
+
+    if (active && sdk.game) {
+      if (!_cgLoadingStarted && typeof sdk.game.loadingStart === 'function') {
+        _cgLoadingStarted = true;
+        try { sdk.game.loadingStart(); } catch (_) {}
+      }
+      try {
+        const initMuted = !!(sdk.game.settings && sdk.game.settings.muteAudio);
+        _emitPlatformMute(initMuted);
+      } catch (_) {}
+      if (!_cgSettingsBound && typeof sdk.game.addSettingsChangeListener === 'function') {
+        _cgSettingsBound = true;
+        try {
+          sdk.game.addSettingsChangeListener((key, value) => {
+            if (key === 'muteAudio') _emitPlatformMute(!!value);
+          });
+        } catch (_) {}
+      }
+    }
+
+    return { active, env, muteAudio: _cgMuteAudio };
+  })();
+
+  return _cgInitPromise;
+}
+
+function notifyCrazyGamesLoadingStop() {
+  if (_cgLoadingStopped || !isCrazyGamesSdkActive()) return false;
+  _cgLoadingStopped = true;
+  try {
+    const sdk = window.CrazyGames && window.CrazyGames.SDK;
+    if (sdk && sdk.game && typeof sdk.game.loadingStop === 'function') {
+      sdk.game.loadingStop();
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+function resetPlatformRuntimeForTests() {
+  _cgInitDone = false;
+  _cgInitPromise = null;
+  _cgEnv = 'none';
+  _cgLoadingStarted = false;
+  _cgLoadingStopped = false;
+  _cgGameplayActive = false;
+  _cgSettingsBound = false;
+  _cgMuteAudio = false;
+  _cgMuteListeners.clear();
+}
+
 function getPlatformKind() {
   if (isDouyin) return 'douyin';
   if (isWeChat) return 'wechat';
   if (typeof window !== 'undefined') {
-    if (window.CrazyGames && window.CrazyGames.SDK) return 'crazygames';
+    if (isCrazyGamesBuild()) return 'crazygames';
     if (window.PokiSDK) return 'poki';
   }
   return 'web';
@@ -315,16 +464,30 @@ function createAudioEngine() {
 function saveLocal(key, val) {
   try {
     const s = JSON.stringify(val);
-    if (isMiniGame && miniApi && typeof miniApi.setStorageSync === 'function') miniApi.setStorageSync(key, s);
-    else if (typeof localStorage !== 'undefined') localStorage.setItem(key, s);
+    if (isMiniGame && miniApi && typeof miniApi.setStorageSync === 'function') {
+      miniApi.setStorageSync(key, s);
+      return;
+    }
+    if (isCrazyGamesSdkActive() && window.CrazyGames.SDK.data && typeof window.CrazyGames.SDK.data.setItem === 'function') {
+      try { window.CrazyGames.SDK.data.setItem(key, s); } catch (_) {}
+    }
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, s);
   } catch (_) {}
 }
 
 function loadLocal(key, fallback) {
   try {
-    const s = (isMiniGame && miniApi && typeof miniApi.getStorageSync === 'function')
-      ? miniApi.getStorageSync(key)
-      : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null);
+    let s = null;
+    if (isMiniGame && miniApi && typeof miniApi.getStorageSync === 'function') {
+      s = miniApi.getStorageSync(key);
+    } else {
+      if (isCrazyGamesSdkActive() && window.CrazyGames.SDK.data && typeof window.CrazyGames.SDK.data.getItem === 'function') {
+        try { s = window.CrazyGames.SDK.data.getItem(key); } catch (_) {}
+      }
+      if (!s && typeof localStorage !== 'undefined') {
+        s = localStorage.getItem(key);
+      }
+    }
     if (!s) return fallback;
     return JSON.parse(s);
   } catch (_) {
@@ -334,8 +497,14 @@ function loadLocal(key, fallback) {
 
 function removeLocal(key) {
   try {
-    if (isMiniGame && miniApi && typeof miniApi.removeStorageSync === 'function') miniApi.removeStorageSync(key);
-    else if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+    if (isMiniGame && miniApi && typeof miniApi.removeStorageSync === 'function') {
+      miniApi.removeStorageSync(key);
+      return;
+    }
+    if (isCrazyGamesSdkActive() && window.CrazyGames.SDK.data && typeof window.CrazyGames.SDK.data.removeItem === 'function') {
+      try { window.CrazyGames.SDK.data.removeItem(key); } catch (_) {}
+    }
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
   } catch (_) {}
 }
 
@@ -402,7 +571,7 @@ function isWeChatOnlineAllowed(netConfig, forceWeChat = null) {
   return !!String((netConfig && netConfig.wechatRelayUrl) || '').trim();
 }
 
-// 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，自动触发广告期静音钩子
+// 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames SDK v3 / Poki，自动触发广告期静音与暂停钩子
 function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
   const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
@@ -461,26 +630,48 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hook
             else onReward();
           });
         });
-        return;
+        return { ok: true, mode: 'douyin_ad' };
       } catch (_) { notifyEnd(); }
     }
   }
 
-  // 3. 海外 CrazyGames SDK v3 激励视频
-  if (typeof window !== 'undefined' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
+  // 3. 海外 CrazyGames SDK v3 激励视频（严守 2026 QA 红线：仅 adStarted 才静音暂停，adError/disabled 绝不弹假广告！）
+  if (isCrazyGamesBuild()) {
+    if (!isCrazyGamesSdkActive() || !window.CrazyGames || !window.CrazyGames.SDK || !window.CrazyGames.SDK.ad || typeof window.CrazyGames.SDK.ad.requestAd !== 'function') {
+      if (onCancel) onCancel('ad_unavailable');
+      return { ok: false, mode: 'crazygames_disabled' };
+    }
+    let started = false;
+    let settled = false;
     try {
-      notifyStart();
       window.CrazyGames.SDK.ad.requestAd('rewarded', {
-        adStarted: () => notifyStart(),
-        adFinished: () => { notifyEnd(); onReward(); },
-        adError: () => {
-          notifyEnd();
-          if (onFallbackUI) onFallbackUI();
-          else if (onCancel) onCancel();
+        adStarted: () => {
+          if (settled || started) return;
+          started = true;
+          notifyStart();
+        },
+        adFinished: () => {
+          if (settled) return;
+          settled = true;
+          if (started) notifyEnd();
+          if (onReward) onReward();
+        },
+        adError: (err) => {
+          if (settled) return;
+          settled = true;
+          if (started) notifyEnd();
+          if (onCancel) onCancel('ad_error', err);
         },
       });
-      return;
-    } catch (_) { notifyEnd(); }
+      return { ok: true, mode: 'crazygames_rewarded' };
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        if (started) notifyEnd();
+        if (onCancel) onCancel('ad_exception', err);
+      }
+      return { ok: false, mode: 'crazygames_error' };
+    }
   }
 
   // 4. 海外 Poki SDK 激励视频
@@ -495,13 +686,58 @@ function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hook
         notifyEnd();
         if (onFallbackUI) onFallbackUI();
       });
-      return;
+      return { ok: true, mode: 'poki_ad' };
     } catch (_) { notifyEnd(); }
   }
 
   // 5. 未配置正式广告位 ID 或网页体验模式：回退至内置 3 秒模拟激励视频弹窗
   if (onFallbackUI) onFallbackUI();
   else onReward();
+  return { ok: true, mode: 'fallback_sim' };
+}
+
+// 海外 CrazyGames SDK v3 过关/重开自然断点 Midgame 插屏广告（仅 adStarted 才静音暂停，任何错误/冷却无缝继续绝不卡死）
+function requestPlatformMidgameAd(hooks = {}) {
+  const onStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
+  const onEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
+  const finish = (info) => { try { if (hooks && hooks.onComplete) hooks.onComplete(info); } catch (_) {} };
+
+  if (!isCrazyGamesSdkActive() || !window.CrazyGames || !window.CrazyGames.SDK || !window.CrazyGames.SDK.ad || typeof window.CrazyGames.SDK.ad.requestAd !== 'function') {
+    finish({ shown: false, reason: 'inactive' });
+    return { ok: false, mode: 'midgame_skipped' };
+  }
+
+  let started = false;
+  let settled = false;
+  try {
+    window.CrazyGames.SDK.ad.requestAd('midgame', {
+      adStarted: () => {
+        if (settled || started) return;
+        started = true;
+        onStart();
+      },
+      adFinished: () => {
+        if (settled) return;
+        settled = true;
+        if (started) onEnd();
+        finish({ shown: true, reason: 'finished' });
+      },
+      adError: (err) => {
+        if (settled) return;
+        settled = true;
+        if (started) onEnd();
+        finish({ shown: false, reason: 'error', error: err });
+      },
+    });
+    return { ok: true, mode: 'crazygames_midgame' };
+  } catch (err) {
+    if (!settled) {
+      settled = true;
+      if (started) onEnd();
+      finish({ shown: false, reason: 'exception', error: err });
+    }
+    return { ok: false, mode: 'crazygames_midgame_error' };
+  }
 }
 
 function showRewardedAd(onReward, onFallbackUI, adConfig) {
@@ -535,14 +771,25 @@ function bindAppLifecycle(onHide, onShow) {
   };
 }
 
-// 海外平台（CrazyGames / Poki）游戏状态生命周期通知
+// 海外平台（CrazyGames SDK v3 / Poki）游戏状态生命周期通知（对 CrazyGames 严格成对去重，仅在 active 环境上报）
 function notifyPlatformGameplay(state) {
   if (typeof window === 'undefined') return;
   try {
-    if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game) {
-      if (state === 'start') window.CrazyGames.SDK.game.gameplayStart();
-      else if (state === 'stop') window.CrazyGames.SDK.game.gameplayStop();
-      else if (state === 'happytime') window.CrazyGames.SDK.game.happytime();
+    if (isCrazyGamesSdkActive() && window.CrazyGames.SDK.game) {
+      const g = window.CrazyGames.SDK.game;
+      if (state === 'start') {
+        if (!_cgGameplayActive && typeof g.gameplayStart === 'function') {
+          _cgGameplayActive = true;
+          g.gameplayStart();
+        }
+      } else if (state === 'stop') {
+        if (_cgGameplayActive && typeof g.gameplayStop === 'function') {
+          _cgGameplayActive = false;
+          g.gameplayStop();
+        }
+      } else if (state === 'happytime' && typeof g.happytime === 'function') {
+        g.happytime();
+      }
     }
   } catch (_) {}
   try {
@@ -620,4 +867,4 @@ function navigateToDouyinSidebar(onSuccess, onFail) {
   }
 }
 
-module.exports = { isDouyin, isWeChat, isMiniGame, getPlatformKind, createMainCanvas, createOffscreenCanvas, getViewport, raf, nowMs, isTouchDevice, vibrate, getSafeAreaInsets, bindResize, bindPointer, bindKeyboard, createAudioEngine, saveLocal, loadLocal, removeLocal, clearAllPlatformStorage, copyTextUniversal, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, showPlatformRewardedAd, showRewardedAd, bindAppLifecycle, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, checkDouyinSidebarAvailable, navigateToDouyinSidebar };
+module.exports = { isDouyin, isWeChat, isMiniGame, isCrazyGamesBuild, getCrazyGamesEnv, isCrazyGamesSdkActive, registerPlatformMuteListener, initCrazyGamesSdk, notifyCrazyGamesLoadingStop, resetPlatformRuntimeForTests, getPlatformKind, createMainCanvas, createOffscreenCanvas, getViewport, raf, nowMs, isTouchDevice, vibrate, getSafeAreaInsets, bindResize, bindPointer, bindKeyboard, createAudioEngine, saveLocal, loadLocal, removeLocal, clearAllPlatformStorage, copyTextUniversal, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, showPlatformRewardedAd, requestPlatformMidgameAd, showRewardedAd, bindAppLifecycle, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, checkDouyinSidebarAvailable, navigateToDouyinSidebar };

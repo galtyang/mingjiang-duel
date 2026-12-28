@@ -1,10 +1,11 @@
-// Lightweight zero-dependency ZH / EN localization for WeChat & Overseas H5 releases
-import { loadLocal, saveLocal, isWeChat } from '../platform/adapter.js';
+// Lightweight zero-dependency ZH / EN localization for WeChat, CrazyGames & Overseas H5 releases
+import { loadLocal, saveLocal, isWeChat, isDouyin, isCrazyGamesBuild } from '../platform/adapter.js';
 
 function detectDefaultLang() {
   const saved = loadLocal('mingjiang_lang', '');
   if (saved === 'en' || saved === 'zh') return saved;
-  if (isWeChat) return 'zh';
+  if (isWeChat || isDouyin) return 'zh';
+  if (isCrazyGamesBuild()) return 'en';
   try {
     const nav = (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'zh';
     return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
@@ -21,6 +22,13 @@ export function getLang() {
 
 export function isEn() {
   return currentLang === 'en';
+}
+
+export function setLang(lang) {
+  if (lang !== 'zh' && lang !== 'en') return currentLang;
+  currentLang = lang;
+  saveLocal('mingjiang_lang', currentLang);
+  return currentLang;
 }
 
 export function toggleLang() {
@@ -51,15 +59,69 @@ export const EN_GENERAL_NAMES = {
   soldier: 'Vanguard Guard',
 };
 
+export const EN_GENERAL_PROFILES = {
+  xiangyu:      { era: 'Chu-Han Era',      weapon: 'Sky-Piercer Halberd',  title: 'Hegemon of Chu',      s1: 'Sink the Boats',   s2: 'Mountain Lift',    ult: 'Cauldron Smash',    bio: 'Overlord of Western Chu with unmatched brute force and devastating guard-crushing sweeps.' },
+  guanyu:       { era: 'Three Kingdoms',   weapon: 'Green Dragon Blade',   title: 'God of War',          s1: 'Trailing Blade',   s2: 'Lone Blade',       ult: 'Azure Dragon Roar', bio: 'Peerless blade master of Shu Han whose sweeping crescent arcs command battlefield spacing.' },
+  yuefei:       { era: 'Southern Song',    weapon: 'Liquan Divine Spear',  title: 'Loyal Marshal',       s1: 'Back-Thrust',      s2: 'Crimson River',    ult: 'Wrath of Loyalty',  bio: 'Undefeated Song strategist wielding lightning spear combos and resolute counter-thrusts.' },
+  mulan:        { era: 'Northern Wei',     weapon: 'Twin Blossom Blades',  title: 'Heroine of Frontier', s1: 'Gale Step',        s2: 'Frontier Dash',    ult: 'Moonlit Steel',     bio: 'Agile dual-blade warrior who dances past enemy strikes with blinding aerial slashes.' },
+  lvbu:         { era: 'Late Han',         weapon: 'Sky Piercer Ji',       title: 'Flying General',      s1: 'Thousand Sweep',   s2: 'Peerless Flurry',  ult: 'War God Descent',   bio: 'The fiercest duelists\' nightmare, overwhelming opponents with relentless halberd reach.' },
+  huoqubing:    { era: 'Western Han',      weapon: 'Han Cavalry Lance',    title: 'Champion Marquis',    s1: 'Steppes Charge',   s2: 'Northern Gale',    ult: 'Seal Langjuxu',     bio: 'Young cavalry prodigy who struck deep across the desert with unstoppable spear thrusts.' },
+  baiqi:        { era: 'Warring States',   weapon: 'Obsidian Greatsword',  title: 'Lord of Wu\'an',      s1: 'Cold Edge',        s2: 'Changping Trap',   ult: 'Sword Formation',   bio: 'Master tactician of Qin whose lethal greatsword inflicts bleeding bursts and decisive traps.' },
+  muguiying:    { era: 'Northern Song',    weapon: 'Pear-Blossom Spear',   title: 'Grand Commander',     s1: 'Petal Barrage',    s2: 'Dragon Breaker',   ult: 'Heaven Gate Raid',  bio: 'Famed female marshal blending graceful spear flurries with tactical formation breakers.' },
+  qinqiong:     { era: 'Early Tang',       weapon: 'Twin Golden Maces',    title: 'Guardian General',    s1: 'Trump Mace',       s2: 'Mountain Guard',   ult: 'Twin Mace Tempest', bio: 'Chivalrous Tang vanguard wielding twin gilded maces that shatter heavy armor.' },
+  xinqiji:      { era: 'Southern Song',    weapon: 'Longquan Longsword',   title: 'Sword Poet',          s1: 'Drunken Blade',    s2: 'Battle Ballad',    ult: 'Autumn Muster',     bio: 'Poet-general who takes a sip of wine before slicing foes with razor-sharp sword waves.' },
+  hanxin:       { era: 'Western Han',      weapon: 'Command Banner Sword', title: 'Immortal Strategist', s1: 'Tenfold Ambush',   s2: 'Back to the River', ult: 'Grand Strategy',    bio: 'Military genius of Han who drains enemy rage and turns every opening into victory.' },
+  qijiguang:    { era: 'Ming Dynasty',     weapon: 'Qi Family Saber',      title: 'Sea Pacifier',        s1: 'Fire Dragon Wave', s2: 'Mandarin Slash',   ult: 'Calm the Seas',     bio: 'Coastal defense innovator pairing swift saber draws with disciplined counter-formations.' },
+  licunxiao:    { era: 'Late Tang',        weapon: 'Yu-King Mace & Claw',  title: 'Flying Tiger',        s1: 'Tiger Seize',      s2: 'Armor Shatter',    ult: 'Unmatched Valor',   bio: 'Legendary heavyweight duelist famed across the realm for crushing armor in single blows.' },
+  xuerengui:    { era: 'Tang Dynasty',     weapon: 'Halberd & Sky Bow',    title: 'White-Robe Archer',   s1: 'Dragon Gate Rush', s2: 'White-Robe Gale',  ult: 'Three Arrows Peak', bio: 'Sharpshooter and halberdier who settled Mount Tianshan with three legendary arrows.' },
+  yangzaixing:  { era: 'Southern Song',    weapon: 'Iron Loyalty Spear',   title: 'Fearless Rider',      s1: 'Lone Charge',      s2: 'Xiaoshang Fury',   ult: 'Silver Spear Soul', bio: 'Courageous spearman who charged alone through hostile lines with ferocious momentum.' },
+  changyuchun:  { era: 'Early Ming',       weapon: 'Gilded Tiger Spear',   title: 'Vanguard of 100K',    s1: 'Caishi Assault',   s2: 'Hundred-Thousand', ult: 'Tiger Vanguard',    bio: 'Unstoppable Ming spear vanguard renowned for bold river-crossing blitz attacks.' },
+  liguang:      { era: 'Western Han',      weapon: 'Stone-Piercer Bow',    title: 'Flying Archer',       s1: 'Desert Gale',      s2: 'Parthian Shot',    ult: 'Arrow Through Stone', bio: 'Frontier marksman whose legendary bowshot sank deep into solid rock.' },
+  zhaokuangyin: { era: 'Northern Song',    weapon: 'Dragon Coil Staff',    title: 'Emperor Taizu',       s1: 'Dragon Sweep',     s2: 'Taizu Long Fist',  ult: 'Unite the Realm',   bio: 'Martial founder of Song mastering both the Dragon Staff and blistering Long Fist combos.' },
+};
+
+export const EN_STAGE_NAMES = {
+  hulao:     { name: 'Hulao Pass',       sub: 'Sunset Frontier Gate',   seal: 'PASS' },
+  xiangfan:  { name: 'Xiangfan Flood',   sub: 'Stormy River Citadel',   seal: 'RAIN' },
+  julu:      { name: 'Julu Scorched',    sub: 'Blazing Chu Frontline',  seal: 'FIRE' },
+  gaixia:    { name: 'Gaixia Plains',    sub: 'Dusk Thunder Battlefield', seal: 'CHU' },
+  qilian:    { name: 'Qilian Desert',    sub: 'Golden Steppe Dunes',    seal: 'SAND' },
+  zhuxian:   { name: 'Zhuxian Town',     sub: 'Autumn Song Banner',     seal: 'YUE' },
+  changping: { name: 'Changping Gorge',  sub: 'Moonlit Ravine Ambush',  seal: 'QIN' },
+  yanyun:    { name: 'Yanyun Great Wall', sub: 'Snowy Northern Rampart', seal: 'WALL' },
+  tianmen:   { name: 'Heaven Gate Array', sub: 'Mystic Twilight Matrix', seal: 'HEX' },
+  xuanwu:    { name: 'Xuanwu Gate',      sub: 'Imperial Tang Dawn',     seal: 'TANG' },
+  beigu:     { name: 'Beigu Pavilion',   sub: 'Lantern River Night',    seal: 'JADE' },
+  taizhou:   { name: 'Taizhou Harbor',   sub: 'Stormy Coastal Defense', seal: 'SEA' },
+  chibi:     { name: 'Red Cliffs',       sub: 'East Wind Fire Ships',   seal: 'RIVER' },
+  jinyang:   { name: 'Jinyang Fortress', sub: 'Iron Bastion Sunset',    seal: 'IRON' },
+  tianshan:  { name: 'Mount Tianshan',   sub: 'Frost Peak Frontier',    seal: 'SNOW' },
+  xiaoshang: { name: 'Xiaoshang Bridge', sub: 'Winter Bridge Last Stand', seal: 'SNOW' },
+  caishi:    { name: 'Caishi Cliff',     sub: 'River Assault Landing',  seal: 'WAVE' },
+  longcheng: { name: 'Longcheng Steppes', sub: 'Frontier Sunset Sands', seal: 'DRGN' },
+  chenqiao:  { name: 'Chenqiao Road',    sub: 'Spring Imperial Dawn',   seal: 'SONG' },
+};
+
+export const EN_WEATHER_NAMES = {
+  auto:      { name: 'Auto',      short: 'Auto', desc: 'Matches battlefield climate' },
+  sunny:     { name: 'Clear Sun', short: 'Sun',  desc: 'Bright sky · Clear sight' },
+  cloudy:    { name: 'Overcast',  short: 'Cloud', desc: 'Heavy clouds · Tense air' },
+  rainstorm: { name: 'Storm',     short: 'Rain', desc: 'Thunder & torrential rain' },
+  snowstorm: { name: 'Blizzard',  short: 'Snow', desc: 'Biting snow & frost winds' },
+};
+
 export const EN_ARCHETYPES = {
   heavy: 'Heavy',
   swift: 'Swift',
   tactic: 'Tactic',
 };
 
+export const EN_SKIN_TIERS = ['Classic Armor', 'Azure Warplate', 'Crimson Royal', 'Peerless Sovereign'];
+export const EN_WEAPON_SKIN_TIERS = ['Original Forge', 'Gilded Dragon', 'Celestial Relic'];
+
 const STRINGS = {
   titleMain: { zh: '一指格斗', en: 'ONE-TAP FIGHTER' },
-  titleSub: { zh: '单指极简动作格斗 · 关公战秦琼 · 一指连招弹反一闪', en: 'One-Tap Dynasty 1v1 Fighter · Instant Combos, Parries & Flash-Slash' },
+  titleSub: { zh: '单指极简动作格斗 · 关公战秦琼 · 一指连招弹反一闪', en: 'Dynasty 1v1 Fighter · Instant Combos, Parries & Flash-Slash' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
   modeDaily: { zh: '每日名将', en: 'Daily Boss' },
@@ -67,7 +129,7 @@ const STRINGS = {
   modeOnline: { zh: '好友联机', en: 'Online 1v1' },
   ctaSelect: { zh: '挥师选将', en: 'CHOOSE HERO' },
   ctaDaily: { zh: '挑战名将', en: 'DAILY DUEL' },
-  footerTag: { zh: '18位历史名将 · 19大战场 · 微信小游戏架构', en: '18 Historical Generals · 19 Battlefields · 3-Way Counter' },
+  footerTag: { zh: '18位历史名将 · 19大战场 · 微信小游戏架构', en: '18 Historical Generals · 19 Battlefields · Instant Action' },
   selectTitle: { zh: '点 将 台', en: 'SELECT GENERAL' },
   back: { zh: '返回', en: 'Back' },
   startBattle: { zh: '登坛开战', en: 'FIGHT!' },
@@ -110,8 +172,8 @@ const STRINGS = {
   skinEquipArmor: { zh: '装备此战甲', en: 'Equip Armor' },
   skinEquipWeapon: { zh: '装备此神兵', en: 'Equip Weapon' },
   skinLocked: { zh: '未解锁', en: 'Locked' },
-  skinUnlockHint: { zh: '通关「每日名将」解锁', en: 'Clear Daily Boss to unlock' },
-  skinGoDaily: { zh: '前往每日名将', en: 'Challenge Daily Boss' },
+  skinUnlockHint: { zh: '通关「每日破阵」或「绝境爬塔」解锁', en: 'Clear Daily Challenge or 6-Floor Tower to unlock' },
+  skinGoDaily: { zh: '前往每日挑战', en: 'Go to Daily Challenge' },
   poseIdle: { zh: '待机', en: 'Idle' },
   poseAttack: { zh: '挥斩', en: 'Slash' },
   poseBlock: { zh: '格挡', en: 'Block' },
@@ -137,6 +199,60 @@ export function generalDisplayName(data) {
     return `${leaderEn}'s Guard`;
   }
   return EN_GENERAL_NAMES[data.id] || data.name;
+}
+
+export function generalProfileEn(data) {
+  if (!data) return { era: 'Dynasty', weapon: 'Blade', title: 'General', s1: 'Skill 1', s2: 'Skill 2', ult: 'Ultimate', bio: '' };
+  if (data.isSoldier) {
+    const leaderEn = EN_GENERAL_NAMES[data.leaderId] || 'General';
+    return { era: 'Vanguard', weapon: 'Iron Spear & Shield', title: `${leaderEn}'s Vanguard`, s1: 'Spear Thrust', s2: 'Shield Bash', ult: 'Phalanx', bio: 'Elite vanguard captain guarding the general\'s camp.' };
+  }
+  return EN_GENERAL_PROFILES[data.id] || { era: 'Ancient China', weapon: 'Signature Weapon', title: 'General', s1: 'Skill 1', s2: 'Skill 2', ult: 'Ultimate', bio: '' };
+}
+
+export function stageDisplayName(stage) {
+  if (!stage) return '';
+  if (currentLang !== 'en') return stage.name;
+  const e = EN_STAGE_NAMES[stage.id];
+  return e ? e.name : stage.name;
+}
+
+export function stageDisplaySub(stage) {
+  if (!stage) return '';
+  if (currentLang !== 'en') return stage.subtitle || '';
+  const e = EN_STAGE_NAMES[stage.id];
+  return e ? e.sub : (stage.subtitle || '');
+}
+
+export function stageDisplaySeal(stage) {
+  if (!stage) return currentLang === 'en' ? 'WAR' : '战';
+  if (currentLang !== 'en') return stage.sealChar || '战';
+  const e = EN_STAGE_NAMES[stage.id];
+  return e ? e.seal : 'WAR';
+}
+
+export function weatherDisplayName(weatherId, fallbackZh = '') {
+  if (currentLang !== 'en') return fallbackZh;
+  const e = EN_WEATHER_NAMES[weatherId];
+  return e ? e.name : (fallbackZh || 'Clear');
+}
+
+export function weatherDisplayDesc(weatherId, fallbackZh = '') {
+  if (currentLang !== 'en') return fallbackZh;
+  const e = EN_WEATHER_NAMES[weatherId];
+  return e ? e.desc : fallbackZh;
+}
+
+export function skinDisplayName(info, idx = 0) {
+  if (!info) return currentLang === 'en' ? (EN_SKIN_TIERS[idx] || 'Armor Skin') : '';
+  if (currentLang !== 'en') return info.name || '';
+  return info.nameEn || EN_SKIN_TIERS[idx] || `Armor Tier ${idx + 1}`;
+}
+
+export function weaponSkinDisplayName(info, idx = 0) {
+  if (!info) return currentLang === 'en' ? (EN_WEAPON_SKIN_TIERS[idx] || 'Weapon Skin') : '';
+  if (currentLang !== 'en') return info.name || '';
+  return info.nameEn || EN_WEAPON_SKIN_TIERS[idx] || `Weapon Tier ${idx + 1}`;
 }
 
 export function archetypeDisplayName(archId, fallbackZh) {

@@ -3,6 +3,7 @@
 const { WORLD } = require('../engine/fighter.js');
 const { createOffscreenCanvas } = require('../platform/adapter.js');
 const { getHeroArtImage, HERO_FACE_FOCUS } = require('../data/artAssets.js');
+const { isEn } = require('../i18n/lang.js');
 
 let _portraitPixelCanvas = null;
 let _portraitPixelCtx = null;
@@ -267,7 +268,7 @@ function drawFighter(ctx, f, time) {
     ctx.fillStyle = '#FFE484';
     ctx.font = 'bold 20px "Songti SC", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('速按架开!', f.x, f.y - 168);
+    ctx.fillText(isEn() ? 'DEFLECT NOW!' : '速按架开!', f.x, f.y - 168);
     ctx.restore();
   }
 
@@ -298,7 +299,7 @@ function drawFighter(ctx, f, time) {
       ctx.fillStyle = '#FFE484';
       ctx.font = 'bold 18px "Songti SC", serif';
       ctx.textAlign = 'center';
-      ctx.fillText('重击蓄势', f.x, f.y - 168);
+      ctx.fillText(isEn() ? 'FLASH READY!' : '重击蓄势', f.x, f.y - 168);
     }
     ctx.restore();
   }

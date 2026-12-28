@@ -366,19 +366,21 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(DY_DIR, 'icon.j
 // =========================================================================
 const baseHtml = fs.readFileSync(path.join(ROOT, 'dist/mingjiang-viral.html'), 'utf8');
 
-function buildOverseasHtml(sdkHeadSnippet = '', sdkBootSnippet = '') {
+function buildOverseasHtml(sdkHeadSnippet = '', sdkBootSnippet = '', replaceBoot = false) {
   let out = baseHtml
     .replace('<html lang="zh-CN">', '<html lang="en">')
-    .replace(/<title>[^<]*<\/title>/, '<title>One-Tap Fighter: Dynasty — 1v1 Ancient Martial Arts Game</title>')
+    .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/, '<meta name="apple-mobile-web-app-title" content="One-Tap Fighter: Dynasty" />')
+    .replace(/%E6%AD%A6/g, '%E2%9A%94')
+    .replace(/<title>[^<]*<\/title>/, '<title>One-Tap Fighter: Dynasty — 1v1 Martial Arts Fighter</title>')
     .replace(
       /<meta name="description" content="[^"]*"\s*\/>/,
-      '<meta name="description" content="One-Tap Fighter: Dynasty — Fast-paced one-finger 1v1 ancient Chinese martial arts fighter with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelike mode, and live Best-of-3 friend duels." />'
+      '<meta name="description" content="One-Tap Fighter: Dynasty — Fast-paced one-finger 1v1 ancient martial arts fighting game with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelite Tower, and 2P Local duels." />'
     );
   if (sdkHeadSnippet) {
     out = out.replace('</head>', `  ${sdkHeadSnippet}\n</head>`);
   }
   if (sdkBootSnippet) {
-    out = out.replace('bootGame();', `${sdkBootSnippet}\nbootGame();`);
+    out = out.replace('bootGame();', replaceBoot ? sdkBootSnippet : `${sdkBootSnippet}\nbootGame();`);
   }
   return out;
 }
@@ -388,10 +390,25 @@ fs.writeFileSync(path.join(ITCH_DIR, 'index.html'), buildOverseasHtml(), 'utf8')
 if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(ITCH_DIR, 'cover.jpg'));
 if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(ITCH_DIR, 'icon.jpg'));
 
-// 4B. CrazyGames SDK v3 预接入包
-const cgHead = `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>`;
-const cgBoot = `try { if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.init) { window.CrazyGames.SDK.init().catch(function(){}); } } catch (_) {}`;
-fs.writeFileSync(path.join(CG_DIR, 'index.html'), buildOverseasHtml(cgHead, cgBoot), 'utf8');
+// 4B. CrazyGames SDK v3 完整正式包（含 __CRAZYGAMES_BUILD__ 标识 + 异步 await initCrazyGamesSdk() 先就绪后启动）
+const cgHead = [
+  `<script>window.__CRAZYGAMES_BUILD__ = true;</script>`,
+  `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>`,
+].join('\n  ');
+const cgBoot = `(function () {
+  var booted = false;
+  function startOnce() {
+    if (booted) return;
+    booted = true;
+    bootGame();
+  }
+  try {
+    initCrazyGamesSdk({ timeoutMs: 3200 }).then(startOnce, startOnce);
+  } catch (_) {
+    startOnce();
+  }
+})();`;
+fs.writeFileSync(path.join(CG_DIR, 'index.html'), buildOverseasHtml(cgHead, cgBoot, true), 'utf8');
 if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(CG_DIR, 'cover.jpg'));
 if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(CG_DIR, 'icon.jpg'));
 
@@ -405,28 +422,37 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(POKI_DIR, 'icon
 // =========================================================================
 // 5. 新版海外英文商店文案 (releases-viral/STORE_COPY_EN.md)
 // =========================================================================
-const storeCopyEn = `# One-Tap Fighter: Dynasty (一指格斗) — Version B Global Store Copy
+const storeCopyEn = `# One-Tap Fighter: Dynasty — Global Store Copy (CrazyGames / itch.io / Poki)
 
-## Short Tagline (itch.io / CrazyGames / Poki)
-18 Legendary Chinese Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelike & Live Best-of-3 Friend Duels!
+## Game Title (<= 35 chars)
+One-Tap Fighter: Dynasty
+
+## Short Tagline
+18 Legendary Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelite & 2P Local!
 
 ## Full Description
-Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty (一指格斗)**, an adrenaline-pumping 1v1 historical martial arts fighting game built for instant play on both mobile and desktop!
+Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty**, a fast-paced 1v1 martial arts fighting game built for instant play on both desktop and mobile browsers!
 
 ### Key Highlights
-- **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and full-screen cinematic ultimates.
-- **One-Finger Flash-Slash OR Classic Controls**: Seamlessly toggle between effortless One-Finger combat (hold Attack inside the golden sweet-spot to unleash a Guard-Breaking **Perfect Flash-Slash**, tap **Parry** to counter-riposte) and full Classic Arcade controls!
-- **Endless Roguelike Martial Tower**: Defeat scaling historical guardians and draft 1 of 3 ancient Art-of-War blessings after every floor — build explosive vampiric, critical, infinite-rage, or counter-parry synergies!
-- **Daily 3-Stage Challenge & 6-Floor Gauntlet**: Conquer escalating Master & Peerless guardians to unlock collectible armor & weapon skins across 126 royal armory cosmetics.
-- **Live Best-of-3 Friend Duels**: Generate a 6-digit room link in one tap and duel friends in real time (Best of 3), or play 2P Local on the same device.
+- **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and cinematic ultimates.
+- **One-Finger Flash-Slash OR Classic Controls**: Toggle anytime between effortless One-Finger combat (tap Attack for auto-closing combos, hold inside the golden sweet-spot for a guard-breaking **Perfect Flash**, tap **Parry** on red flashes to riposte) and full Classic Arcade controls.
+- **Endless Roguelite Martial Tower**: Defeat scaling bosses and draft 1 of 3 ancient Art-of-War tactics after every floor — build explosive vampiric, critical, infinite-fury, or counter-parry synergies!
+- **Daily 3-Stage Trial & 6-Floor Tower**: Conquer daily blessings, climb the 6-floor gauntlet, and unlock 126 collectible armor & weapon skins in the Royal Armory.
+- **2P Local Versus**: Share one keyboard with a friend for instant head-to-head martial duels.
 
 ## Controls
-- **Mobile Touch (One-Finger Mode)**: Virtual joystick (Move / Jump / Crouch) · Tap **Slash** (Multi-hit combo) / Hold **Slash** (Golden Flash-Slash Guard-Break) · **Parry / Dodge** · **Smart Skill / Ultimate**
-- **Desktop Keyboard (P1)**: \`A\` / \`D\` Move · \`W\` Jump · \`S\` Crouch / Block · \`J\` Attack (Hold = Flash-Slash) · \`K\` Skill 1 · \`L\` Skill 2 · \`U\` Ultimate · \`Space\` Dash
-- **2P Local Keyboard**: Arrow Keys + \`1\` / \`2\` / \`3\` / \`4\`
+- **Desktop Keyboard (1P)**: \`A\` / \`D\` Move · \`W\` Jump · \`C\` Crouch · \`S\` Parry / Block (Direction + \`S\` = Dodge) · \`J\` or \`Space\` Attack (Tap = Combo, Hold = Golden Flash-Slash) · \`U\` / \`K\` Skill 1 · \`I\` / \`L\` Skill 2 · \`O\` Ultimate · \`Esc\` / \`P\` Pause
+- **2P Local Keyboard**: P2 uses \`←\` / \`→\` Move · \`↑\` Jump · \`↓\` Block/Dodge · Numpad \`1\` Attack · \`4\` / \`5\` Skills · \`6\` Ultimate
+- **Mobile & Touch**: Virtual 360° Joystick + One-Finger 3-Button Deck (Attack / Parry-Dash / Smart Skill-Ultimate), or switch to Classic Multi-Button layout mid-battle.
+
+## CrazyGames HTML5 SDK v3 Integration Summary
+- \`SDK.init()\` awaited before boot with \`environment\` guard (\`'crazygames'\` / \`'local'\` / \`'disabled'\`).
+- \`loadingStart\` / \`loadingStop\`, strict paired \`gameplayStart\` / \`gameplayStop\`, and \`happytime()\` on major victories.
+- \`requestAd('midgame')\` & \`requestAd('rewarded')\` with audio-mute/pause strictly inside \`adStarted\`, graceful \`adError\` fallback, zero ad-stacking, and zero rewarded buttons inside active combat.
+- \`SDK.game.settings.muteAudio\` & \`addSettingsChangeListener\` synced with game audio, plus \`SDK.data\` cloud save sync.
 
 ## Recommended Tags
-\`fighting\`, \`martial-arts\`, \`roguelike\`, \`1v1\`, \`action\`, \`2d\`, \`html5\`, \`mobile-friendly\`, \`historical\`, \`boss-rush\`
+\`fighting\`, \`martial-arts\`, \`roguelike\`, \`1v1\`, \`action\`, \`2d\`, \`2-player\`, \`boss-rush\`, \`mobile\`, \`sword\`
 `;
 fs.writeFileSync(path.join(OUT_ROOT, 'STORE_COPY_EN.md'), storeCopyEn, 'utf8');
 

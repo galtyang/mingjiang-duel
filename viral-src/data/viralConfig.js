@@ -1,51 +1,56 @@
 // 全民破阵 · 爆款实验版核心配置：全国34省市战区荣誉榜 + 每日3关宗师冲榜 + 3大军师锦囊 + 微信群战书生成
 
 export const VIRAL_PROVINCES = [
-  { id: 'GD', name: '广东', base: 14820 },
-  { id: 'JS', name: '江苏', base: 13690 },
-  { id: 'ZJ', name: '浙江', base: 12940 },
-  { id: 'SD', name: '山东', base: 12180 },
-  { id: 'SH', name: '上海', base: 11850 },
-  { id: 'BJ', name: '北京', base: 11520 },
-  { id: 'SC', name: '四川', base: 11260 },
-  { id: 'HEN', name: '河南', base: 10940 },
-  { id: 'HB', name: '湖北', base: 10310 },
-  { id: 'HN', name: '湖南', base: 9960 },
-  { id: 'FJ', name: '福建', base: 9420 },
-  { id: 'AH', name: '安徽', base: 8950 },
-  { id: 'HEB', name: '河北', base: 8620 },
-  { id: 'SX', name: '陕西', base: 8290 },
-  { id: 'CQ', name: '重庆', base: 7980 },
-  { id: 'LN', name: '辽宁', base: 7650 },
-  { id: 'JX', name: '江西', base: 7320 },
-  { id: 'GX', name: '广西', base: 7040 },
-  { id: 'YN', name: '云南', base: 6780 },
-  { id: 'TJ', name: '天津', base: 6510 },
-  { id: 'SHX', name: '山西', base: 6220 },
-  { id: 'HLJ', name: '黑龙江', base: 5940 },
-  { id: 'JL', name: '吉林', base: 5680 },
-  { id: 'GZ', name: '贵州', base: 5410 },
-  { id: 'GS', name: '甘肃', base: 5120 },
-  { id: 'NMG', name: '内蒙古', base: 4860 },
-  { id: 'XJ', name: '新疆', base: 4590 },
-  { id: 'HI', name: '海南', base: 4320 },
-  { id: 'NX', name: '宁夏', base: 3960 },
-  { id: 'QH', name: '青海', base: 3710 },
-  { id: 'XZ', name: '西藏', base: 3480 },
-  { id: 'HK', name: '香港', base: 5210 },
-  { id: 'MO', name: '澳门', base: 4120 },
-  { id: 'TW', name: '台湾', base: 6080 },
+  { id: 'GD', name: '广东', en: 'Guangdong', base: 14820 },
+  { id: 'JS', name: '江苏', en: 'Jiangsu', base: 13690 },
+  { id: 'ZJ', name: '浙江', en: 'Zhejiang', base: 12940 },
+  { id: 'SD', name: '山东', en: 'Shandong', base: 12180 },
+  { id: 'SH', name: '上海', en: 'Shanghai', base: 11850 },
+  { id: 'BJ', name: '北京', en: 'Beijing', base: 11520 },
+  { id: 'SC', name: '四川', en: 'Sichuan', base: 11260 },
+  { id: 'HEN', name: '河南', en: 'Henan', base: 10940 },
+  { id: 'HB', name: '湖北', en: 'Hubei', base: 10310 },
+  { id: 'HN', name: '湖南', en: 'Hunan', base: 9960 },
+  { id: 'FJ', name: '福建', en: 'Fujian', base: 9420 },
+  { id: 'AH', name: '安徽', en: 'Anhui', base: 8950 },
+  { id: 'HEB', name: '河北', en: 'Hebei', base: 8620 },
+  { id: 'SX', name: '陕西', en: 'Shaanxi', base: 8290 },
+  { id: 'CQ', name: '重庆', en: 'Chongqing', base: 7980 },
+  { id: 'LN', name: '辽宁', en: 'Liaoning', base: 7650 },
+  { id: 'JX', name: '江西', en: 'Jiangxi', base: 7320 },
+  { id: 'GX', name: '广西', en: 'Guangxi', base: 7040 },
+  { id: 'YN', name: '云南', en: 'Yunnan', base: 6780 },
+  { id: 'TJ', name: '天津', en: 'Tianjin', base: 6510 },
+  { id: 'SHX', name: '山西', en: 'Shanxi', base: 6220 },
+  { id: 'HLJ', name: '黑龙江', en: 'Heilongjiang', base: 5940 },
+  { id: 'JL', name: '吉林', en: 'Jilin', base: 5680 },
+  { id: 'GZ', name: '贵州', en: 'Guizhou', base: 5410 },
+  { id: 'GS', name: '甘肃', en: 'Gansu', base: 5120 },
+  { id: 'NMG', name: '内蒙古', en: 'Inner Mongolia', base: 4860 },
+  { id: 'XJ', name: '新疆', en: 'Xinjiang', base: 4590 },
+  { id: 'HI', name: '海南', en: 'Hainan', base: 4320 },
+  { id: 'NX', name: '宁夏', en: 'Ningxia', base: 3960 },
+  { id: 'QH', name: '青海', en: 'Qinghai', base: 3710 },
+  { id: 'XZ', name: '西藏', en: 'Tibet', base: 3480 },
+  { id: 'HK', name: '香港', en: 'Hong Kong', base: 5210 },
+  { id: 'MO', name: '澳门', en: 'Macao', base: 4120 },
+  { id: 'TW', name: '台湾', en: 'Taiwan', base: 6080 },
 ];
 
 export const VIRAL_STAGES_PROFILE = [
   {
     floor: 1,
     tag: '第 1 关',
+    tagEn: 'Stage 1',
     title: '牛刀小试',
+    titleEn: 'Vanguard Trial',
     subtitle: '轻松破营 · 锦囊免费体验',
+    subtitleEn: 'Warm-up Duel · Free Tactics',
     clearRate: '★ 新锐难',
+    clearRateEn: '★ Rookie',
     accent: '#78F0A4',
     badge: '新锐试锋 · 锦囊免费试用',
+    badgeEn: 'Warm-up · Tactics Free',
     diff: 1,
     hpMult: 0.72,
     powerMult: 0.72,
@@ -63,15 +68,21 @@ export const VIRAL_STAGES_PROFILE = [
     rageDmgBonus: 1.0,
     rageShieldDur: 0,
     quote: '报上名来！先过我这先锋营，再谈替家乡冲榜！',
+    quoteEn: 'State your name! Break my vanguard before claiming the leaderboard!',
   },
   {
     floor: 2,
     tag: '第 2 关',
+    tagEn: 'Stage 2',
     title: '宗师名将',
+    titleEn: 'Master General',
     subtitle: '半程激昂 · 首通解锁名将皮',
+    subtitleEn: 'Mid-Fight Surge · Unlock Skin',
     clearRate: '★★★ 宗师',
+    clearRateEn: '★★★ Master',
     accent: '#FF8658',
     badge: '宗师守关 · 激昂斗志来袭',
+    badgeEn: 'Master Boss · Enrage at 50% HP',
     diff: 2,
     hpMult: 1.18,
     powerMult: 1.05,
@@ -89,15 +100,21 @@ export const VIRAL_STAGES_PROFILE = [
     rageDmgBonus: 1.10,
     rageShieldDur: 1.2,
     quote: '能闯至此关算有几分本事！待我斗志激昂，看你如何接招！',
+    quoteEn: 'Impressive to reach me! Let us see how you handle my battle surge!',
   },
   {
     floor: 3,
     tag: '第 3 关',
+    tagEn: 'Stage 3',
     title: '无双封神',
+    titleEn: 'Peerless Legend',
     subtitle: '58秒无双硬仗 · 首通+50分',
+    subtitleEn: '58s Final Boss · First Clear +50',
     clearRate: '★★★★★ 无双',
+    clearRateEn: '★★★★★ Legend',
     accent: '#E69CFF',
     badge: '无双决胜 · 首通战区 +50 分',
+    badgeEn: 'Final Duel · First Clear +50 Pts',
     diff: 3,
     hpMult: 1.42,
     powerMult: 1.18,
@@ -115,42 +132,97 @@ export const VIRAL_STAGES_PROFILE = [
     rageDmgBonus: 1.11,
     rageShieldDur: 1.3,
     quote: '无双之巅，唯强手可登！单局硬碰硬，胜我便名震九州！',
+    quoteEn: 'Only the strongest reach the summit! Defeat me and shake the realm!',
   },
 ];
 
 export const VIRAL_TACTICS = [
-  { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回26%体力' },
-  { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气' },
-  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
+  { id: 'heal',   name: '回春',   en: 'Heal',   icon: '🍵', color: '#58E89E', desc: '瞬回26%体力',       descEn: 'Restore +26% HP instantly' },
+  { id: 'rage',   name: '借东风', en: 'Rage+',  icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气',       descEn: 'Gain +60% Rage instantly' },
+  { id: 'shield', name: '金刚盾', en: 'Shield', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%', descEn: '3.2s Super Armor (-45% DMG)' },
 ];
 
 // 每日 24 点轮换的「今日天命」我方专属祝福（仅对我方生效，绝不反向强化 Boss！）
 export const VIRAL_DAILY_MODIFIERS = [
-  { id: 'shura',    seal: '锋', name: '锐锋破竹', tag: '我方攻+35%', shortRule: '我方全招式伤害 +35%', desc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！', tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！', color: '#FF6B5A' },
-  { id: 'parryHeal',seal: '壁', name: '铁壁回春', tag: '弹反瞬回体', shortRule: '我方弹反/格挡瞬回体力', desc: '今日我方专属天命：您每次成功格挡或完美弹反，立即回复自身体力！', tip: '紧盯顶部红光预警按「弹反」，一边破招反杀一边持续回血！', color: '#58F0A8' },
-  { id: 'rageStorm',seal: '怒', name: '烈火蓄势', tag: '我方双倍怒', shortRule: '我方怒气回复速度翻倍', desc: '今日我方专属天命：您的普攻、受击与技能攒怒速度翻倍，绝技连发！', tip: '善用小技能衔接满怒大招触发连携，一局轰出 2~3 次全屏绝技！', color: '#FFB84D' },
-  { id: 'comboWind',seal: '风', name: '连招如风', tag: '连击伤翻倍', shortRule: '我方连击倍率加成翻倍', desc: '今日我方专属天命：您打出高连击段数时，连击增伤倍率额外翻倍！', tip: '疾骑快攻名将连续压制叠连段，打出畅快淋漓的连击爆发！', color: '#7CE8FF' },
-  { id: 'desperate',seal: '昂', name: '背水一战', tag: '残血攻+40%', shortRule: '我方体力<40% 攻+40%', desc: '今日我方专属天命：当您体力低于 40% 时全攻暴涨 +40%，绝境越战越勇！', tip: '残血别慌！趁 +40% 攻击加成打出「完美一闪」或大招极限翻盘！', color: '#FF86D0' },
-  { id: 'flashGod', seal: '闪', name: '疾影一闪', tag: '一闪+35%伤', shortRule: '我方完美一闪额外 +35% 伤', desc: '今日我方专属天命：您长按蓄力触发「完美一闪」时额外造成 +35% 破防伤害！', tip: '按住主战键看外围鎏金环松手，一刀破防重创第 3 关无双 Boss！', color: '#FFE878' },
+  {
+    id: 'shura', seal: '锋', sealEn: 'ATK', name: '锐锋破竹', nameEn: 'Keen Edge',
+    tag: '我方攻+35%', tagEn: 'Your ATK +35%',
+    shortRule: '我方全招式伤害 +35%', shortRuleEn: 'All your attacks & skills deal +35% DMG',
+    desc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！',
+    descEn: 'Today\'s Player Blessing: All your strikes, skills & ultimates deal +35% damage!',
+    tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！',
+    tipEn: 'Tip: Rush down the boss early with Heavy generals to trigger fast guard breaks!',
+    color: '#FF6B5A',
+  },
+  {
+    id: 'parryHeal', seal: '壁', sealEn: 'DEF', name: '铁壁回春', nameEn: 'Iron Renewal',
+    tag: '弹反瞬回体', tagEn: 'Parry Heals HP',
+    shortRule: '我方弹反/格挡瞬回体力', shortRuleEn: 'Blocks & Perfect Parries restore your HP',
+    desc: '今日我方专属天命：您每次成功格挡或完美弹反，立即回复自身体力！',
+    descEn: 'Today\'s Player Blessing: Every Block or Perfect Parry instantly heals your HP!',
+    tip: '紧盯顶部红光预警按「弹反」，一边破招反杀一边持续回血！',
+    tipEn: 'Tip: Watch the red warning banner and tap Parry to counter-strike while healing!',
+    color: '#58F0A8',
+  },
+  {
+    id: 'rageStorm', seal: '怒', sealEn: 'RAG', name: '烈火蓄势', nameEn: 'Blazing Fury',
+    tag: '我方双倍怒', tagEn: '2x Rage Gain',
+    shortRule: '我方怒气回复速度翻倍', shortRuleEn: 'Your Rage builds 2x faster on hits & skills',
+    desc: '今日我方专属天命：您的普攻、受击与技能攒怒速度翻倍，绝技连发！',
+    descEn: 'Today\'s Player Blessing: Your Rage fills twice as fast for frequent Ultimates!',
+    tip: '善用小技能衔接满怒大招触发连携，一局轰出 2~3 次全屏绝技！',
+    tipEn: 'Tip: Chain skills into full-rage Ultimates to unleash 2–3 cinematic finishers!',
+    color: '#FFB84D',
+  },
+  {
+    id: 'comboWind', seal: '风', sealEn: 'CMB', name: '连招如风', nameEn: 'Gale Combo',
+    tag: '连击伤翻倍', tagEn: '2x Combo Bonus',
+    shortRule: '我方连击倍率加成翻倍', shortRuleEn: 'Your combo damage scaling is doubled',
+    desc: '今日我方专属天命：您打出高连击段数时，连击增伤倍率额外翻倍！',
+    descEn: 'Today\'s Player Blessing: High hit-streaks gain double combo damage multipliers!',
+    tip: '疾骑快攻名将连续压制叠连段，打出畅快淋漓的连击爆发！',
+    tipEn: 'Tip: Pick Swift generals to chain relentless multi-hit pressure combos!',
+    color: '#7CE8FF',
+  },
+  {
+    id: 'desperate', seal: '昂', sealEn: 'GRT', name: '背水一战', nameEn: 'Last Stand',
+    tag: '残血攻+40%', tagEn: 'Low HP +40% ATK',
+    shortRule: '我方体力<40% 攻+40%', shortRuleEn: 'Below 40% HP, your attack jumps +40%',
+    desc: '今日我方专属天命：当您体力低于 40% 时全攻暴涨 +40%，绝境越战越勇！',
+    descEn: 'Today\'s Player Blessing: Drop below 40% HP to ignite +40% attack for epic comebacks!',
+    tip: '残血别慌！趁 +40% 攻击加成打出「完美一闪」或大招极限翻盘！',
+    tipEn: 'Tip: Stay calm at low HP—land a Flash-Slash or Ultimate with +40% power!',
+    color: '#FF86D0',
+  },
+  {
+    id: 'flashGod', seal: '闪', sealEn: 'FLS', name: '疾影一闪', nameEn: 'Flash Mastery',
+    tag: '一闪+35%伤', tagEn: 'Flash +35% DMG',
+    shortRule: '我方完美一闪额外 +35% 伤', shortRuleEn: 'Perfect Flash-Slash deals +35% extra DMG',
+    desc: '今日我方专属天命：您长按蓄力触发「完美一闪」时额外造成 +35% 破防伤害！',
+    descEn: 'Today\'s Player Blessing: Hold Attack & release in the golden ring for +35% Flash DMG!',
+    tip: '按住主战键看外围鎏金环松手，一刀破防重创第 3 关无双 Boss！',
+    tipEn: 'Tip: Hold Attack until the golden ring peaks to shatter Stage 3 boss guard!',
+    color: '#FFE878',
+  },
 ];
 
 // 每日登录「7 日连签阶梯大礼」（7 天循环领不完 + 累计连签送开局怒气祝福！）
 export const VIRAL_LOGIN_REWARDS = [
-  { day: 1, title: '积分 +10',   sub: '官爵历练 +30',     pts: 10,  exp: 30,  kind: 'pts',    icon: '🏅', accent: '#78F0A4' },
-  { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    icon: '🔥', accent: '#7CE0FF' },
-  { day: 3, title: '限定神兵皮', sub: '永久兵器+20分',    pts: 20,  exp: 50,  kind: 'weapon', icon: '⚔',  accent: '#FFD86B', major: true },
-  { day: 4, title: '积分 +25',   sub: '历练+60·战气升',   pts: 25,  exp: 60,  kind: 'pts',    icon: '⚡', accent: '#98D8FF' },
-  { day: 5, title: '名将战甲皮', sub: '永久战甲+30分',    pts: 30,  exp: 80,  kind: 'armor',  icon: '🛡', accent: '#FF9E64', major: true },
-  { day: 6, title: '积分 +40',   sub: '历练+90·满战气',   pts: 40,  exp: 90,  kind: 'pts',    icon: '👑', accent: '#E8A4FF' },
-  { day: 7, title: '史诗双皮肤大礼', sub: '永久战甲+神兵双外观 + 100 战区积分 + 160 历练！', pts: 100, exp: 160, kind: 'bundle', icon: '🎁', accent: '#FFE878', grand: true },
+  { day: 1, title: '积分 +10', titleEn: '+10 Pts', sub: '官爵历练 +30', subEn: '+30 Hero XP', pts: 10, exp: 30, kind: 'pts', icon: '🏅', accent: '#78F0A4' },
+  { day: 2, title: '积分 +15', titleEn: '+15 Pts', sub: '历练+45·启战气', subEn: '+45 XP · Aura', pts: 15, exp: 45, kind: 'pts', icon: '🔥', accent: '#7CE0FF' },
+  { day: 3, title: '限定神兵皮', titleEn: 'Weapon Skin', sub: '永久兵器+20分', subEn: 'Perm Weapon +20', pts: 20, exp: 50, kind: 'weapon', icon: '⚔', accent: '#FFD86B', major: true },
+  { day: 4, title: '积分 +25', titleEn: '+25 Pts', sub: '历练+60·战气升', subEn: '+60 XP · Surge', pts: 25, exp: 60, kind: 'pts', icon: '⚡', accent: '#98D8FF' },
+  { day: 5, title: '名将战甲皮', titleEn: 'Armor Skin', sub: '永久战甲+30分', subEn: 'Perm Armor +30', pts: 30, exp: 80, kind: 'armor', icon: '🛡', accent: '#FF9E64', major: true },
+  { day: 6, title: '积分 +40', titleEn: '+40 Pts', sub: '历练+90·满战气', subEn: '+90 XP · Max', pts: 40, exp: 90, kind: 'pts', icon: '👑', accent: '#E8A4FF' },
+  { day: 7, title: '史诗双皮肤大礼', titleEn: 'Epic Twin-Skin Chest', sub: '永久战甲+神兵双外观 + 100 战区积分 + 160 历练！', subEn: 'Perm Armor + Weapon Skins + 100 Pts + 160 XP!', pts: 100, exp: 160, kind: 'bundle', icon: '🎁', accent: '#FFE878', grand: true },
 ];
 
 export function getLoginStreakBonus(streakDays = 0) {
   const s = Math.max(0, Number(streakDays) || 0);
-  if (s >= 6) return { ragePct: 35, label: '连签6天+ · 开局自带+35%怒气', short: '开局+35%怒' };
-  if (s >= 4) return { ragePct: 25, label: '连签4天+ · 开局自带+25%怒气', short: '开局+25%怒' };
-  if (s >= 2) return { ragePct: 15, label: '连签2天+ · 开局自带+15%怒气', short: '开局+15%怒' };
-  return { ragePct: 0, label: '连签满2天解锁：开局自带+15%怒气祝福！', short: '连签2天送怒气' };
+  if (s >= 6) return { ragePct: 35, label: '连签6天+ · 开局自带+35%怒气', labelEn: '6+ Day Streak · Start with +35% Rage', short: '开局+35%怒', shortEn: 'Start +35% Rage' };
+  if (s >= 4) return { ragePct: 25, label: '连签4天+ · 开局自带+25%怒气', labelEn: '4+ Day Streak · Start with +25% Rage', short: '开局+25%怒', shortEn: 'Start +25% Rage' };
+  if (s >= 2) return { ragePct: 15, label: '连签2天+ · 开局自带+15%怒气', labelEn: '2+ Day Streak · Start with +15% Rage', short: '开局+15%怒', shortEn: 'Start +15% Rage' };
+  return { ragePct: 0, label: '连签满2天解锁：开局自带+15%怒气祝福！', labelEn: 'Reach 2-Day Streak: Start duels with +15% Rage!', short: '连签2天送怒气', shortEn: '2-Day Rage Bonus' };
 }
 
 export function getDailyModifier(dayKey = '') {
@@ -161,12 +233,12 @@ export function getDailyModifier(dayKey = '') {
 
 // 18 位名将独立「官爵武魂」长线养成阶梯（永不封顶，驱动全名将收集与练满！）
 export const VIRAL_HERO_RANKS = [
-  { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
-  { level: 2, title: '都尉',   minExp: 50,   color: '#94E8B8', seal: '都' },
-  { level: 3, title: '偏将军', minExp: 140,  color: '#7CE0FF', seal: '偏' },
-  { level: 4, title: '镇国大将', minExp: 300, color: '#FFD86B', seal: '镇' },
-  { level: 5, title: '封疆柱国', minExp: 560, color: '#FF9858', seal: '柱' },
-  { level: 6, title: '无双武圣', minExp: 960, color: '#F09EFF', seal: '圣' },
+  { level: 1, title: '校尉',     titleEn: 'Captain',     minExp: 0,   color: '#D8C6A8', seal: '尉', sealEn: 'I' },
+  { level: 2, title: '都尉',     titleEn: 'Commander',   minExp: 50,  color: '#94E8B8', seal: '都', sealEn: 'II' },
+  { level: 3, title: '偏将军',   titleEn: 'Brigadier',   minExp: 140, color: '#7CE0FF', seal: '偏', sealEn: 'III' },
+  { level: 4, title: '镇国大将', titleEn: 'Grand Gen.',  minExp: 300, color: '#FFD86B', seal: '镇', sealEn: 'IV' },
+  { level: 5, title: '封疆柱国', titleEn: 'Marshal',     minExp: 560, color: '#FF9858', seal: '柱', sealEn: 'V' },
+  { level: 6, title: '无双武圣', titleEn: 'War Saint',   minExp: 960, color: '#F09EFF', seal: '圣', sealEn: 'S' },
 ];
 
 export function getViralHeroRank(exp = 0) {
@@ -179,15 +251,22 @@ export function getViralHeroRank(exp = 0) {
     }
   }
   const extraStar = cur.level >= 6 ? Math.floor((exp - cur.minExp) / 200) : 0;
-  return { ...cur, exp, next, extraStar, fullTitle: extraStar > 0 ? `${cur.title}★${extraStar}` : cur.title };
+  return {
+    ...cur,
+    exp,
+    next,
+    extraStar,
+    fullTitle: extraStar > 0 ? `${cur.title}★${extraStar}` : cur.title,
+    fullTitleEn: extraStar > 0 ? `${cur.titleEn} ★${extraStar}` : cur.titleEn,
+  };
 }
 
 export function getViralComboTier(combo) {
-  if (combo >= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', color: '#FF70FF', glow: '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
-  if (combo >= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow: '#FFB830', mult: 1.24, dmgBonus: 1.24 };
-  if (combo >= 8)  return { min: 8,  title: '横扫千军', label: '横扫千军', color: '#FF8644', glow: '#FF6024', mult: 1.16, dmgBonus: 1.16 };
-  if (combo >= 5)  return { min: 5,  title: '锐不可当', label: '锐不可当', color: '#66E8FF', glow: '#40C8FF', mult: 1.10, dmgBonus: 1.10 };
-  if (combo >= 3)  return { min: 3,  title: '势如破竹', label: '势如破竹', color: '#B8FF94', glow: '#58E078', mult: 1.05, dmgBonus: 1.05 };
+  if (combo >= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', labelEn: 'BLADE IMMORTAL', color: '#FF70FF', glow: '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
+  if (combo >= 12) return { min: 12, title: '天下无双', label: '天下无双', labelEn: 'PEERLESS',       color: '#FFE670', glow: '#FFB830', mult: 1.24, dmgBonus: 1.24 };
+  if (combo >= 8)  return { min: 8,  title: '横扫千军', label: '横扫千军', labelEn: 'UNSTOPPABLE',    color: '#FF8644', glow: '#FF6024', mult: 1.16, dmgBonus: 1.16 };
+  if (combo >= 5)  return { min: 5,  title: '锐不可当', label: '锐不可当', labelEn: 'RELENTLESS',     color: '#66E8FF', glow: '#40C8FF', mult: 1.10, dmgBonus: 1.10 };
+  if (combo >= 3)  return { min: 3,  title: '势如破竹', label: '势如破竹', labelEn: 'RISING STORM',   color: '#B8FF94', glow: '#58E078', mult: 1.05, dmgBonus: 1.05 };
   return null;
 }
 
@@ -220,20 +299,20 @@ export function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
 // 无尽肉鸽「百将演武」14 张古代兵法神技卡池（蓝·良策 / 紫·奇谋 / 金·绝世）
 // =========================================================================
 export const VIRAL_ROGUE_CARDS = [
-  { id: 'vamp',     name: '青囊汲气', rarity: 'epic',   seal: '汲', color: '#FF6478', desc: '每次命中转化 12% 攻势为自身体力回复', maxStack: 3 },
-  { id: 'crit',     name: '虎啸会心', rarity: 'rare',   seal: '暴', color: '#FFAE4C', desc: '会心率 +26%，会心一击造成 1.80× 威力', maxStack: 3 },
-  { id: 'flash',    name: '雷霆一闪', rarity: 'epic',   seal: '闪', color: '#FFE878', desc: '蓄力一闪威力 +50% 且必破防', maxStack: 3 },
-  { id: 'combo',    name: '破军连击', rarity: 'rare',   seal: '连', color: '#7CE8FF', desc: '每次连击额外增伤 +6%（最高叠至 +120%）', maxStack: 3 },
-  { id: 'rageGain', name: '连环火计', rarity: 'rare',   seal: '怒', color: '#FF8642', desc: '怒气回复速度 +70%，绝技释放不停', maxStack: 3 },
-  { id: 'ultPow',   name: '借风破阵', rarity: 'epic',   seal: '绝', color: '#D88CFF', desc: '开局自带 +50% 怒气，绝技大招威力 +35%', maxStack: 2 },
-  { id: 'beserk',   name: '背水一战', rarity: 'epic',   seal: '昂', color: '#FF5448', desc: '体力低于 45% 时，全场攻势威力 +48%', maxStack: 2 },
-  { id: 'execute',  name: '破阵夺旗', rarity: 'rare',   seal: '破', color: '#FF8C72', desc: '对体力低于 32% 的对手额外造成 +65% 终结伤', maxStack: 2 },
-  { id: 'parry',    name: '八卦金钟', rarity: 'rare',   seal: '御', color: '#64E8B8', desc: '所受攻势减免 16%，完美弹反瞬回 15% 体力', maxStack: 3 },
-  { id: 'vital',    name: '华佗秘方', rarity: 'rare',   seal: '寿', color: '#64F096', desc: '立即回复 45% 体力，且体力上限永久 +20%', maxStack: 3 },
-  { id: 'swift',    name: '轻功绝影', rarity: 'rare',   seal: '影', color: '#88C8FF', desc: '攻势威力 +18%，技能冷却缩减 22%', maxStack: 3 },
-  { id: 'thorns',   name: '玄甲反震', rarity: 'rare',   seal: '震', color: '#B4D0FF', desc: '受击时反震 30% 劲力并震退近身对手', maxStack: 2 },
-  { id: 'wushuang', name: '无双战尊', rarity: 'legend', seal: '尊', color: '#FFE468', desc: '【绝世】全攻 +30%、减伤 18%、体力上限 +25%！', maxStack: 2 },
-  { id: 'immortal', name: '九转回春', rarity: 'legend', seal: '罡', color: '#F6A8FF', desc: '【绝世】危急濒危自动绝处回春并瞬回 45% 体力（每层限1次）！', maxStack: 1 },
+  { id: 'vamp',     name: '青囊汲气', nameEn: 'Vampiric Qi',     rarity: 'epic',   seal: '汲', sealEn: 'V', color: '#FF6478', desc: '每次命中转化 12% 攻势为自身体力回复',                   descEn: 'Convert 12% of all damage dealt into HP',                maxStack: 3 },
+  { id: 'crit',     name: '虎啸会心', nameEn: 'Tiger Crit',      rarity: 'rare',   seal: '暴', sealEn: 'C', color: '#FFAE4C', desc: '会心率 +26%，会心一击造成 1.80× 威力',                 descEn: '+26% Crit Chance; Crits deal 1.80x damage',              maxStack: 3 },
+  { id: 'flash',    name: '雷霆一闪', nameEn: 'Thunder Flash',   rarity: 'epic',   seal: '闪', sealEn: 'F', color: '#FFE878', desc: '蓄力一闪威力 +50% 且必破防',                           descEn: 'Flash-Slash +50% damage & always breaks guard',          maxStack: 3 },
+  { id: 'combo',    name: '破军连击', nameEn: 'Chain Breaker',   rarity: 'rare',   seal: '连', sealEn: 'X', color: '#7CE8FF', desc: '每次连击额外增伤 +6%（最高叠至 +120%）',               descEn: '+6% extra damage per combo hit (up to +120%)',           maxStack: 3 },
+  { id: 'rageGain', name: '连环火计', nameEn: 'Chain Fire',      rarity: 'rare',   seal: '怒', sealEn: 'R', color: '#FF8642', desc: '怒气回复速度 +70%，绝技释放不停',                       descEn: '+70% Rage generation for rapid Ultimates',               maxStack: 3 },
+  { id: 'ultPow',   name: '借风破阵', nameEn: 'East Wind Ult',   rarity: 'epic',   seal: '绝', sealEn: 'U', color: '#D88CFF', desc: '开局自带 +50% 怒气，绝技大招威力 +35%',                 descEn: 'Start each floor with +50% Rage; Ult DMG +35%',          maxStack: 2 },
+  { id: 'beserk',   name: '背水一战', nameEn: 'Desperate Fury',  rarity: 'epic',   seal: '昂', sealEn: 'B', color: '#FF5448', desc: '体力低于 45% 时，全场攻势威力 +48%',                   descEn: 'Deal +48% attack damage while below 45% HP',             maxStack: 2 },
+  { id: 'execute',  name: '破阵夺旗', nameEn: 'Banner Execute',  rarity: 'rare',   seal: '破', sealEn: 'E', color: '#FF8C72', desc: '对体力低于 32% 的对手额外造成 +65% 终结伤',             descEn: '+65% finisher damage against foes under 32% HP',         maxStack: 2 },
+  { id: 'parry',    name: '八卦金钟', nameEn: 'Eight-Trigram',   rarity: 'rare',   seal: '御', sealEn: 'P', color: '#64E8B8', desc: '所受攻势减免 16%，完美弹反瞬回 15% 体力',               descEn: '-16% damage taken; Perfect Parry heals 15% HP',          maxStack: 3 },
+  { id: 'vital',    name: '华佗秘方', nameEn: 'Hua Tuo Elixir',  rarity: 'rare',   seal: '寿', sealEn: 'H', color: '#64F096', desc: '立即回复 45% 体力，且体力上限永久 +20%',               descEn: 'Heal 45% HP now & permanently gain +20% Max HP',         maxStack: 3 },
+  { id: 'swift',    name: '轻功绝影', nameEn: 'Phantom Stride',  rarity: 'rare',   seal: '影', sealEn: 'S', color: '#88C8FF', desc: '攻势威力 +18%，技能冷却缩减 22%',                       descEn: '+18% Attack Power & -22% Skill Cooldown',                maxStack: 3 },
+  { id: 'thorns',   name: '玄甲反震', nameEn: 'Iron Thorns',     rarity: 'rare',   seal: '震', sealEn: 'T', color: '#B4D0FF', desc: '受击时反震 30% 劲力并震退近身对手',                     descEn: 'Reflect 30% melee damage & knock back attackers',        maxStack: 2 },
+  { id: 'wushuang', name: '无双战尊', nameEn: 'Peerless Lord',   rarity: 'legend', seal: '尊', sealEn: '★', color: '#FFE468', desc: '【绝世】全攻 +30%、减伤 18%、体力上限 +25%！',           descEn: '[LEGEND] +30% ATK, -18% DMG Taken & +25% Max HP!',       maxStack: 2 },
+  { id: 'immortal', name: '九转回春', nameEn: 'Nine-Lives Qi',   rarity: 'legend', seal: '罡', sealEn: '✦', color: '#F6A8FF', desc: '【绝世】危急濒危自动绝处回春并瞬回 45% 体力（每层限1次）！', descEn: '[LEGEND] Auto-revive with 45% HP once per floor!',   maxStack: 1 },
 ];
 
 // 统一商业化激励视频广告位配置（拿到微信/抖音正式广告位 ID 后直接填入此处，无需改业务代码）
@@ -332,7 +411,24 @@ export function summarizeRogueMods(ownedCounts = {}) {
   };
 }
 
-export function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, mode = 'viral', rogueCardsCount = 0 }) {
+export function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, mode = 'viral', rogueCardsCount = 0, en = false }) {
+  if (en) {
+    const rankTag = heroRankTitle ? `[${heroRankTitle}] ` : '';
+    const speedTag = elapsedSec > 0 ? ` in ${Math.round(elapsedSec)}s` : '';
+    if (mode === 'roguelike') {
+      return `[One-Tap Fighter] Reached Floor ${floor} in Endless Roguelike with ${rankTag}${heroName} (${rogueCardsCount} Tactics, Max ${maxCombo} Combo)! Can you beat my run?`;
+    }
+    if (won && floor >= 3) {
+      return `[One-Tap Fighter] Defeated Final Boss ${enemyName}${speedTag} with ${rankTag}${heroName} for ${provinceName}! Max ${maxCombo} Combo · ${perfectFlashes} Perfect Flash-Slashes!`;
+    }
+    if (won) {
+      return `[One-Tap Fighter] Cleared Stage ${floor} vs ${enemyName}${speedTag} with ${rankTag}${heroName}! Max ${maxCombo} Combo · ${parries} Parries · Top ${beatPct}%!`;
+    }
+    if (enemyHpPct <= 28) {
+      return `[One-Tap Fighter] So close! ${enemyName} survived with only ${enemyHpPct}% HP! Hit a ${maxCombo} Combo with ${heroName}—revenge time!`;
+    }
+    return `[One-Tap Fighter] Facing ${enemyName} with ${heroName} (${maxCombo} Combo)! Jump into One-Tap Fighter: Dynasty!`;
+  }
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
