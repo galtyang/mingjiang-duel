@@ -1,11 +1,11 @@
 // Unified runtime adapter: WeChat Mini Game (wx), Douyin Mini Game (tt), CrazyGames, Poki & Web Browser
 
-export const isDouyin = typeof tt !== 'undefined' && typeof tt.createCanvas === 'function';
-export const isWeChat = !isDouyin && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
-export const isMiniGame = isWeChat || isDouyin;
+const isDouyin = typeof tt !== 'undefined' && typeof tt.createCanvas === 'function';
+const isWeChat = !isDouyin && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
+const isMiniGame = isWeChat || isDouyin;
 const miniApi = isDouyin ? tt : (isWeChat ? wx : null);
 
-export function getPlatformKind() {
+function getPlatformKind() {
   if (isDouyin) return 'douyin';
   if (isWeChat) return 'wechat';
   if (typeof window !== 'undefined') {
@@ -38,29 +38,37 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.
   _patchRoundRect(CanvasRenderingContext2D.prototype);
 }
 
-export function createMainCanvas() {
+let _mainCanvasCache = null;
+
+function createMainCanvas() {
+  if (_mainCanvasCache) return _mainCanvasCache;
   if (isMiniGame && miniApi) {
     const c = miniApi.createCanvas();
     try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    _mainCanvasCache = c;
     return c;
   }
   const existing = document.getElementById('gameCanvas');
-  if (existing) return existing;
+  if (existing) {
+    _mainCanvasCache = existing;
+    return existing;
+  }
   const c = document.createElement('canvas');
   c.id = 'gameCanvas';
   document.body.appendChild(c);
+  _mainCanvasCache = c;
   return c;
 }
 
-export function createOffscreenCanvas(w, h) {
+function createOffscreenCanvas(w, h) {
   let c;
   if (isMiniGame && miniApi) {
     c = miniApi.createCanvas();
   } else {
     c = document.createElement('canvas');
   }
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w || 1));
+  c.height = Math.max(1, Math.round(h || 1));
   try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
   return c;
 }
@@ -88,16 +96,18 @@ function _ensureSafeProbe() {
   return el;
 }
 
-export function getViewport() {
+function getViewport() {
   if (isMiniGame && miniApi) {
-    const info = typeof miniApi.getWindowInfo === 'function'
-      ? miniApi.getWindowInfo()
-      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : { windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
-    return {
-      width: info.windowWidth || 390,
-      height: info.windowHeight || 844,
-      dpr: Math.min(info.pixelRatio || 2, 2.5),
-    };
+    let info = null;
+    try {
+      info = typeof miniApi.getWindowInfo === 'function'
+        ? miniApi.getWindowInfo()
+        : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : null);
+    } catch (_) {}
+    const w = (info && info.windowWidth > 60) ? info.windowWidth : 390;
+    const h = (info && info.windowHeight > 60) ? info.windowHeight : 844;
+    const dpr = Math.max(1, Math.min((info && info.pixelRatio) || 2, 2.5));
+    return { width: Math.round(w), height: Math.round(h), dpr };
   }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -114,21 +124,21 @@ export function getViewport() {
   };
 }
 
-export function raf(cb) {
+function raf(cb) {
   if (typeof requestAnimationFrame === 'function') {
     return requestAnimationFrame(cb);
   }
   return setTimeout(() => cb(Date.now()), 16);
 }
 
-export function nowMs() {
+function nowMs() {
   if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
     return performance.now();
   }
   return Date.now();
 }
 
-export function isTouchDevice() {
+function isTouchDevice() {
   if (isMiniGame) return true;
   if (typeof window === 'undefined') return false;
   return (
@@ -138,7 +148,7 @@ export function isTouchDevice() {
   );
 }
 
-export function vibrate(type = 'light') {
+function vibrate(type = 'light') {
   try {
     if (isMiniGame && miniApi && typeof miniApi.vibrateShort === 'function') {
       miniApi.vibrateShort({ type });
@@ -149,7 +159,7 @@ export function vibrate(type = 'light') {
   } catch (_) {}
 }
 
-export function getSafeAreaInsets() {
+function getSafeAreaInsets() {
   if (isMiniGame && miniApi) {
     try {
       const info = typeof miniApi.getWindowInfo === 'function' ? miniApi.getWindowInfo() : miniApi.getSystemInfoSync();
@@ -179,7 +189,7 @@ export function getSafeAreaInsets() {
   return { left: 0, right: 0, top: 0, bottom: 0 };
 }
 
-export function bindResize(cb) {
+function bindResize(cb) {
   if (isMiniGame && miniApi) {
     if (typeof miniApi.onWindowResize === 'function') {
       miniApi.onWindowResize(cb);
@@ -204,7 +214,7 @@ export function bindResize(cb) {
   };
 }
 
-export function bindPointer(canvas, handlers) {
+function bindPointer(canvas, handlers) {
   if (isMiniGame && miniApi) {
     const mapTouches = (res) =>
       (res.changedTouches || []).map((t) => ({
@@ -270,7 +280,7 @@ export function bindPointer(canvas, handlers) {
   };
 }
 
-export function bindKeyboard(onKeyChange) {
+function bindKeyboard(onKeyChange) {
   if (isMiniGame || typeof window === 'undefined') return () => {};
   const down = (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || ['Space'].includes(e.code)) {
@@ -289,7 +299,7 @@ export function bindKeyboard(onKeyChange) {
   };
 }
 
-export function createAudioEngine() {
+function createAudioEngine() {
   if (isMiniGame && miniApi && typeof miniApi.createWebAudioContext === 'function') {
     try { return miniApi.createWebAudioContext(); } catch (_) {}
   }
@@ -302,7 +312,7 @@ export function createAudioEngine() {
   return null;
 }
 
-export function saveLocal(key, val) {
+function saveLocal(key, val) {
   try {
     const s = JSON.stringify(val);
     if (isMiniGame && miniApi && typeof miniApi.setStorageSync === 'function') miniApi.setStorageSync(key, s);
@@ -310,7 +320,7 @@ export function saveLocal(key, val) {
   } catch (_) {}
 }
 
-export function loadLocal(key, fallback) {
+function loadLocal(key, fallback) {
   try {
     const s = (isMiniGame && miniApi && typeof miniApi.getStorageSync === 'function')
       ? miniApi.getStorageSync(key)
@@ -322,14 +332,14 @@ export function loadLocal(key, fallback) {
   }
 }
 
-export function removeLocal(key) {
+function removeLocal(key) {
   try {
     if (isMiniGame && miniApi && typeof miniApi.removeStorageSync === 'function') miniApi.removeStorageSync(key);
     else if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
   } catch (_) {}
 }
 
-export function clearAllPlatformStorage(keys = []) {
+function clearAllPlatformStorage(keys = []) {
   const defaults = [
     'mingjiang_privacy_agreed_v1',
     'mingjiang_viral_v1',
@@ -351,7 +361,7 @@ export function clearAllPlatformStorage(keys = []) {
   for (const k of defaults) removeLocal(k);
 }
 
-export function copyTextUniversal(text) {
+function copyTextUniversal(text) {
   try {
     if (isMiniGame && miniApi && typeof miniApi.setClipboardData === 'function') {
       miniApi.setClipboardData({ data: String(text || '') });
@@ -378,7 +388,7 @@ export function copyTextUniversal(text) {
 }
 
 // 微信首版过审防驳回判定①：处于微信小游戏且尚未填入正式流量主 adunit-xxxx 时，自动切至「首版限免」直领，杜绝假广告倒计时驳回！
-export function isWeChatAuditFreeAdMode(adConfig, forceWeChat = null) {
+function isWeChatAuditFreeAdMode(adConfig, forceWeChat = null) {
   const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
   if (!inWx) return false;
   const unitId = String((adConfig && adConfig.wechatRewardedId) || '').trim();
@@ -386,14 +396,14 @@ export function isWeChatAuditFreeAdMode(adConfig, forceWeChat = null) {
 }
 
 // 微信首版过审防驳回判定②：处于微信小游戏且尚未配置已备案自建 WSS 域名时，自动隐藏联机大厅防微信拦截网络报错！
-export function isWeChatOnlineAllowed(netConfig, forceWeChat = null) {
+function isWeChatOnlineAllowed(netConfig, forceWeChat = null) {
   const inWx = forceWeChat === null ? isWeChat : !!forceWeChat;
   if (!inWx) return true;
   return !!String((netConfig && netConfig.wechatRelayUrl) || '').trim();
 }
 
 // 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，自动触发广告期静音钩子
-export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
+function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
   const cfg = adConfig || {};
   const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
   const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
@@ -494,12 +504,12 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
   else onReward();
 }
 
-export function showRewardedAd(onReward, onFallbackUI, adConfig) {
+function showRewardedAd(onReward, onFallbackUI, adConfig) {
   return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
 }
 
 // 统一前后台生命周期监听（微信 onHide/onShow + 抖音 onHide/onShow + 浏览器 visibilitychange/pagehide/blur/focus）
-export function bindAppLifecycle(onHide, onShow) {
+function bindAppLifecycle(onHide, onShow) {
   if (isMiniGame && miniApi) {
     if (typeof miniApi.onHide === 'function') miniApi.onHide(() => { try { onHide && onHide(); } catch (_) {} });
     if (typeof miniApi.onShow === 'function') miniApi.onShow(() => { try { onShow && onShow(); } catch (_) {} });
@@ -526,7 +536,7 @@ export function bindAppLifecycle(onHide, onShow) {
 }
 
 // 海外平台（CrazyGames / Poki）游戏状态生命周期通知
-export function notifyPlatformGameplay(state) {
+function notifyPlatformGameplay(state) {
   if (typeof window === 'undefined') return;
   try {
     if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game) {
@@ -544,7 +554,7 @@ export function notifyPlatformGameplay(state) {
 }
 
 // 平台原生客服会话或邮箱兜底
-export function openPlatformCustomerService(contactEmail = '') {
+function openPlatformCustomerService(contactEmail = '') {
   try {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
@@ -563,7 +573,7 @@ export function openPlatformCustomerService(contactEmail = '') {
 }
 
 // 不同意隐私协议时退出小游戏
-export function exitPlatformApp() {
+function exitPlatformApp() {
   try {
     if (isWeChat && typeof wx.exitMiniProgram === 'function') {
       wx.exitMiniProgram({});
@@ -578,7 +588,7 @@ export function exitPlatformApp() {
 }
 
 // 抖音小游戏审核必查加分能力：侧边栏复访检测与跳转
-export function checkDouyinSidebarAvailable(cb) {
+function checkDouyinSidebarAvailable(cb) {
   if (!isDouyin || typeof tt.checkScene !== 'function') {
     if (cb) cb(false);
     return;
@@ -594,7 +604,7 @@ export function checkDouyinSidebarAvailable(cb) {
   }
 }
 
-export function navigateToDouyinSidebar(onSuccess, onFail) {
+function navigateToDouyinSidebar(onSuccess, onFail) {
   if (!isDouyin || typeof tt.navigateToScene !== 'function') {
     if (onFail) onFail();
     return;
@@ -609,3 +619,5 @@ export function navigateToDouyinSidebar(onSuccess, onFail) {
     if (onFail) onFail();
   }
 }
+
+module.exports = { isDouyin, isWeChat, isMiniGame, getPlatformKind, createMainCanvas, createOffscreenCanvas, getViewport, raf, nowMs, isTouchDevice, vibrate, getSafeAreaInsets, bindResize, bindPointer, bindKeyboard, createAudioEngine, saveLocal, loadLocal, removeLocal, clearAllPlatformStorage, copyTextUniversal, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, showPlatformRewardedAd, showRewardedAd, bindAppLifecycle, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, checkDouyinSidebarAvailable, navigateToDouyinSidebar };

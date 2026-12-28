@@ -1,7 +1,7 @@
 // Historically inspired ancient Chinese generals roster
 // Each general features authentic visual traits, weapon type, stats, and 3 signature skills.
 
-export const GENERALS = [
+const GENERALS = [
   {
     id: 'xiangyu',
     name: '项羽',
@@ -1031,7 +1031,7 @@ export const GENERALS = [
 ];
 
 // 6 distinct Small-Skill -> Ultimate Synergy Types across all 18 generals
-export const SYNERGY_TYPES = {
+const SYNERGY_TYPES = {
   stunSureHit: { id: 'stunSureHit', name: '霸王震慑', desc: '小技震慑击晕 → 绝技必中(无视闪避/格挡)+35%伤', color: '#FFE484' },
   armorBreak: { id: 'armorBreak', name: '梨花破甲', desc: '小技施加破甲(+15%易伤) → 绝技必破防+35%伤', color: '#FF9E64' },
   rageSteal: { id: 'rageSteal', name: '兵仙奇谋', desc: '小技夺怒18点 → 绝技返还30%怒气+30%伤', color: '#7CE8FF' },
@@ -1093,11 +1093,11 @@ GENERALS.forEach((g) => {
   });
 });
 
-export const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
+const GENERAL_MAP = Object.fromEntries(GENERALS.map((g) => [g.id, g]));
 
 // 2 daily-tower skins + 1 Ultimate Gauntlet (6-win tower) exclusive skin per general
 // 每款皮肤绑定独立国漫动态主题（theme）、双眸燃芒色（eyeGlow）与实效短句（fxDesc），彻底告别简单改色！
-export const GENERAL_SKINS = {
+const GENERAL_SKINS = {
   xiangyu: [
     { name: '江东墨霸', theme: 'inkWave',    eyeGlow: '#66D0FF', fxDesc: '江东墨涛翻涌 · 宣纸金箔飘飞', palette: { primary: '#141B24', secondary: '#244A68', accent: '#E8C563', trim: '#1C3044', glow: '#4AA8E8', plume: '#5AC4FF' } },
     { name: '赤焰破釜', theme: 'flameWings', eyeGlow: '#FF8638', fxDesc: '破釜焚船烈焰 · 熔岩火星冲霄', palette: { primary: '#3A1412', secondary: '#D93B20', accent: '#FFE066', trim: '#6B1A12', glow: '#FF7032', plume: '#FF9E36' } },
@@ -1190,14 +1190,14 @@ export const GENERAL_SKINS = {
   ],
 };
 
-export const SKIN_TIERS = [
+const SKIN_TIERS = [
   { id: 0, name: '传世', en: 'Classic',  stars: 1, color: '#C8B89A', glow: 'rgba(212, 185, 130, 0.35)' },
   { id: 1, name: '珍品', en: 'Rare',     stars: 2, color: '#F2C452', glow: 'rgba(242, 196, 82, 0.55)' },
   { id: 2, name: '绝世', en: 'Mythic',   stars: 3, color: '#FF7048', glow: 'rgba(255, 112, 72, 0.68)' },
   { id: 3, name: '终极', en: 'Ultimate', stars: 4, color: '#E890FF', glow: 'rgba(220, 110, 255, 0.80)' },
 ];
 
-export const WEAPON_SKINS = {
+const WEAPON_SKINS = {
   xiangyu: [
     { name: '鎏金裂穹戟', desc: '赤金锻锋，挥戟带熔岩星火', blade: '#FFE28A', edge: '#FF9436', aura: '#FFB838', spark: 'flame' },
     { name: '幽冥霸王戟', desc: '玄铁淬火，暗红雷芒绕刃', blade: '#9E6CFF', edge: '#FF4052', aura: '#D93860', spark: 'void' },
@@ -1272,7 +1272,7 @@ export const WEAPON_SKINS = {
   ],
 };
 
-export function getSkinInfo(generalId, skinIdx = 0) {
+function getSkinInfo(generalId, skinIdx = 0) {
   const g = GENERAL_MAP[generalId];
   const tier = SKIN_TIERS[skinIdx] || SKIN_TIERS[0];
   if (!g) return { name: '原皮', theme: null, eyeGlow: null, fxDesc: '名将传世原貌 · 国潮厚涂水墨', palette: {}, tier };
@@ -1291,7 +1291,7 @@ export function getSkinInfo(generalId, skinIdx = 0) {
     : { name: '原皮', theme: null, eyeGlow: null, fxDesc: '名将传世原貌 · 国潮厚涂水墨', palette: g.palette, tier: SKIN_TIERS[0] };
 }
 
-export function getWeaponSkinInfo(generalId, weaponIdx = 0) {
+function getWeaponSkinInfo(generalId, weaponIdx = 0) {
   const g = GENERAL_MAP[generalId];
   const tier = SKIN_TIERS[weaponIdx] || SKIN_TIERS[0];
   const baseName = g ? g.weaponName : '原配神兵';
@@ -1333,7 +1333,7 @@ const HERO_SKIN_ORNAMENTS = {
   liguang:      { back: 'desertWolf',  crown: 'marshalGold',  flag: '飞' },
 };
 
-export function applyGeneralSkin(general, skinIdx = 0) {
+function applyGeneralSkin(general, skinIdx = 0) {
   if (!general || !skinIdx) {
     return general
       ? { ...general, skinIdx: 0, isUltimate: false, skinTheme: null, skinFxDesc: '名将传世原貌 · 国潮厚涂水墨' }
@@ -1362,7 +1362,7 @@ export function applyGeneralSkin(general, skinIdx = 0) {
   };
 }
 
-export function applyWeaponSkin(general, weaponIdx = 0) {
+function applyWeaponSkin(general, weaponIdx = 0) {
   if (!general) return general;
   const wInfo = getWeaponSkinInfo(general.id, weaponIdx);
   if (!weaponIdx) return { ...general, weaponSkinIdx: 0, weaponSkin: wInfo };
@@ -1380,7 +1380,7 @@ export function applyWeaponSkin(general, weaponIdx = 0) {
 
 // 3-way martial archetype counter triangle (三军克制):
 // 重锋 (heavy) > 疾骑 (swift) > 阵谋 (tactic) > 重锋 (heavy)
-export const ARCHETYPES = {
+const ARCHETYPES = {
   heavy:  { id: 'heavy',  name: '重锋', desc: '重兵破阵', beats: 'swift',  color: '#E0603C' },
   swift:  { id: 'swift',  name: '疾骑', desc: '轻骑奇袭', beats: 'tactic', color: '#42B4D6' },
   tactic: { id: 'tactic', name: '阵谋', desc: '兵法阵战', beats: 'heavy',  color: '#5CC270' },
@@ -1412,7 +1412,7 @@ GENERALS.forEach((g) => {
 });
 
 // 18 Generals -> Unique Historical Home Stage (+bonus) & Weak Stage (-debuff)
-export const GENERAL_STAGE_AFFINITY = {
+const GENERAL_STAGE_AFFINITY = {
   lvbu:         { home: 'hulao',     weak: 'chibi',     homeNote: '虎牢关三英战吕布 · 威震群雄', weakNote: '赤壁水泽 · 赤兔铁骑难骋' },
   guanyu:       { home: 'xiangfan',  weak: 'chibi',     homeNote: '襄樊水淹七军 · 威震华夏',     weakNote: '江东水师主场 · 荆州受掣' },
   xiangyu:      { home: 'julu',      weak: 'gaixia',    homeNote: '巨鹿破釜沉舟 · 九战破秦',     weakNote: '垓下四面楚歌 · 霸王困局' },
@@ -1442,7 +1442,7 @@ GENERALS.forEach((g) => {
   }
 });
 
-export function getStageAffinity(general, stageId) {
+function getStageAffinity(general, stageId) {
   if (!general || !stageId) return { status: 'neutral', label: '', short: '', color: '#C8B89A', note: '' };
   const aff = GENERAL_STAGE_AFFINITY[general.id];
   if (!aff) return { status: 'neutral', label: '', short: '', color: '#C8B89A', note: '' };
@@ -1469,7 +1469,7 @@ export function getStageAffinity(general, stageId) {
   return { status: 'neutral', label: '', short: '', color: '#C8B89A', note: '' };
 }
 
-export function applyStageAffinity(general, stageId) {
+function applyStageAffinity(general, stageId) {
   if (!general || !general.stats) return general;
   const aff = getStageAffinity(general, stageId);
   if (aff.status === 'home') {
@@ -1502,7 +1502,7 @@ export function applyStageAffinity(general, stageId) {
   return { ...general, stageAffinity: aff, startRageBonus: 0 };
 }
 
-export const GENERAL_DYNASTY = {
+const GENERAL_DYNASTY = {
   xiangyu:      { key: 'qinchu', label: '秦楚之际' },
   baiqi:        { key: 'qinchu', label: '先秦' },
   hanxin:       { key: 'han',    label: '大汉' },
@@ -1523,7 +1523,7 @@ export const GENERAL_DYNASTY = {
   qijiguang:    { key: 'ming',   label: '大明' },
 };
 
-export function isSameDynasty(g1, g2) {
+function isSameDynasty(g1, g2) {
   if (!g1 || !g2) return null;
   const d1 = GENERAL_DYNASTY[g1.id];
   const d2 = GENERAL_DYNASTY[g2.id];
@@ -1531,7 +1531,7 @@ export function isSameDynasty(g1, g2) {
   return d1;
 }
 
-export const GENERAL_WEATHER_AFFINITY = {
+const GENERAL_WEATHER_AFFINITY = {
   lvbu:         { fav: 'sunny',     weak: 'rainstorm', favNote: '晴空战神威',     weakNote: '暴雨泥泞滞骑' },
   guanyu:       { fav: 'rainstorm', weak: 'sunny',     favNote: '水淹七军威势',   weakNote: '酷日水势难借' },
   xiangyu:      { fav: 'rainstorm', weak: 'snowstorm', favNote: '暴风破阵气盛',   weakNote: '寒雪冻甲耗力' },
@@ -1552,7 +1552,7 @@ export const GENERAL_WEATHER_AFFINITY = {
   zhaokuangyin: { fav: 'sunny',     weak: 'cloudy',    favNote: '旭日黄袍龙兴',   weakNote: '阴霾龙气受敛' },
 };
 
-export function getWeatherAffinity(general, weatherId) {
+function getWeatherAffinity(general, weatherId) {
   if (!general || !weatherId) return { status: 'neutral', atkMult: 1, spdMult: 1, defMult: 1, label: '', color: '#C8B89A' };
   const aff = GENERAL_WEATHER_AFFINITY[general.id];
   if (!aff) return { status: 'neutral', atkMult: 1, spdMult: 1, defMult: 1, label: '', color: '#C8B89A' };
@@ -1565,7 +1565,7 @@ export function getWeatherAffinity(general, weatherId) {
   return { status: 'neutral', atkMult: 1, spdMult: 1, defMult: 1, label: '', color: '#C8B89A' };
 }
 
-export function getCounterRelation(attacker, defender) {
+function getCounterRelation(attacker, defender) {
   const a = attacker && attacker.archetype && ARCHETYPES[attacker.archetype];
   const d = defender && defender.archetype && ARCHETYPES[defender.archetype];
   if (!a || !d) return { mult: 1.0, status: 'neutral', label: '' };
@@ -1575,7 +1575,7 @@ export function getCounterRelation(attacker, defender) {
 }
 
 // Pre-battle intro quotes & rival banter + narrow-victory respect quotes (<15% HP)
-export const INTRO_QUOTES = {
+const INTRO_QUOTES = {
   xiangyu:   { open: '力拔山兮气盖世，何人敢接孤一戟！', reply: '区区阵前之敌，且看霸王破阵！' },
   guanyu:    { open: '关某青龙刀在此，请阁下赐教！', reply: '既逢豪杰，温酒未凉，请出招！' },
   yuefei:    { open: '精忠报国，沥泉枪下不容退步！', reply: '撼山易，撼岳家军难，接招吧！' },
@@ -1615,7 +1615,7 @@ const RIVAL_DIALOGUES = {
   'zhaokuangyin:yuefei': ['岳卿精忠报国，朕以盘龙棍与卿切磋！', '微臣岳飞，不敢怠慢，请太祖赐教！'],
 };
 
-export const NARROW_WIN_QUOTES = {
+const NARROW_WIN_QUOTES = {
   xiangyu:      '好个硬骨头！天下英雄，唯君可称敌手！',
   guanyu:       '阁下武艺超群，关某险些败走，请受一拜！',
   yuefei:       '将军神勇非常，岳某侥幸险胜，佩服！',
@@ -1636,7 +1636,7 @@ export const NARROW_WIN_QUOTES = {
   zhaokuangyin: '好俊的武艺！朕险胜半招，阁下确乃当世英才！',
 };
 
-export const NARROW_LOSE_QUOTES = {
+const NARROW_LOSE_QUOTES = {
   xiangyu:      '哈哈！只差半招，痛快！来日再分高下！',
   guanyu:       '只输一筹，关某心服口服，来日再讨教！',
   yuefei:       '将军武略过人，岳某虽败犹荣，告辞！',
@@ -1659,7 +1659,7 @@ export const NARROW_LOSE_QUOTES = {
 };
 
 // >70% HP 碾压大胜：胜方冷哼霸气 + 败方叹服承认强大
-export const CRUSH_WIN_QUOTES = {
+const CRUSH_WIN_QUOTES = {
   xiangyu:      '哼，不堪一击！世间竟无一人可接孤三戟？',
   guanyu:       '哼，酒尚温热，尔等已然伏诛，何足道哉！',
   yuefei:       '哼，阵脚未稳便敢迎战，回去再练十年吧！',
@@ -1680,7 +1680,7 @@ export const CRUSH_WIN_QUOTES = {
   zhaokuangyin: '哼，盘龙棍尚未使出三成力，胜负已定！',
 };
 
-export const CRUSH_LOSE_QUOTES = {
+const CRUSH_LOSE_QUOTES = {
   xiangyu:      '可恨……竟有如此神力，今日是我大意了！',
   guanyu:       '强得惊人……关某今日技不如人，佩服！',
   yuefei:       '将军威势如山，岳某望尘莫及，心服口服。',
@@ -1703,7 +1703,7 @@ export const CRUSH_LOSE_QUOTES = {
 };
 
 // 15%~70% HP 战胜：胜方称赞不错的对手 + 败方回应约定再战
-export const NORMAL_WIN_QUOTES = {
+const NORMAL_WIN_QUOTES = {
   xiangyu:      '有点意思，你算是个不错的对手！',
   guanyu:       '阁下武艺扎实，确是难得的好对手！',
   yuefei:       '好枪法！能与将军交锋，岳某受益良多。',
@@ -1724,7 +1724,7 @@ export const NORMAL_WIN_QUOTES = {
   zhaokuangyin: '武艺精湛，阁下确有大将风范，承让了！',
 };
 
-export const NORMAL_LOSE_QUOTES = {
+const NORMAL_LOSE_QUOTES = {
   xiangyu:      '哈哈，好本事！等孤调息片刻，再战三百回合！',
   guanyu:       '阁下刀法更胜一筹，关某记下了，来日再会！',
   yuefei:       '承教了！今日输得明白，改日定当再讨教！',
@@ -1746,7 +1746,7 @@ export const NORMAL_LOSE_QUOTES = {
   soldier:      '多谢将军手下留情，末将这就退下复命！',
 };
 
-export function getIntroDialogue(p1Id, p2Id) {
+function getIntroDialogue(p1Id, p2Id) {
   const k1 = `${p1Id}:${p2Id}`;
   const k2 = `${p2Id}:${p1Id}`;
   if (RIVAL_DIALOGUES[k1]) return [RIVAL_DIALOGUES[k1][0], RIVAL_DIALOGUES[k1][1]];
@@ -1756,11 +1756,11 @@ export function getIntroDialogue(p1Id, p2Id) {
   return [q1.open, q2.reply];
 }
 
-export function getNarrowWinQuote(winnerId) {
+function getNarrowWinQuote(winnerId) {
   return NARROW_WIN_QUOTES[winnerId] || '棋逢对手，险胜半招，阁下令人敬佩！';
 }
 
-export function getEndDialogue(tierId, winnerId, loserId) {
+function getEndDialogue(tierId, winnerId, loserId) {
   if (tierId === 'crush') {
     return [
       CRUSH_WIN_QUOTES[winnerId] || '哼，不堪一击，这便分出胜负了。',
@@ -1782,3 +1782,5 @@ export function getEndDialogue(tierId, winnerId, loserId) {
 
 
 
+
+module.exports = { GENERALS, SYNERGY_TYPES, GENERAL_MAP, GENERAL_SKINS, SKIN_TIERS, WEAPON_SKINS, getSkinInfo, getWeaponSkinInfo, applyGeneralSkin, applyWeaponSkin, ARCHETYPES, GENERAL_STAGE_AFFINITY, getStageAffinity, applyStageAffinity, GENERAL_DYNASTY, isSameDynasty, GENERAL_WEATHER_AFFINITY, getWeatherAffinity, getCounterRelation, INTRO_QUOTES, NARROW_WIN_QUOTES, NARROW_LOSE_QUOTES, CRUSH_WIN_QUOTES, CRUSH_LOSE_QUOTES, NORMAL_WIN_QUOTES, NORMAL_LOSE_QUOTES, getIntroDialogue, getNarrowWinQuote, getEndDialogue };

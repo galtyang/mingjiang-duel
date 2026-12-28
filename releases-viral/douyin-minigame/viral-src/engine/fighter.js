@@ -1,6 +1,6 @@
 // Core 2D Fighter state machine — zero DOM dependencies (WeChat Mini Game ready)
 
-export const WORLD = {
+const WORLD = {
   width: 1280,
   height: 720,
   groundY: 505,
@@ -17,7 +17,7 @@ const SKILL_ARCHETYPE = {
   changyuchun: 'lvbu',
 };
 
-export function createFighter(general, slot, x, facing) {
+function createFighter(general, slot, x, facing) {
   return {
     id: general.id,
     slot, // 0 = P1, 1 = P2
@@ -96,7 +96,7 @@ export function createFighter(general, slot, x, facing) {
   };
 }
 
-export function resetFighterForRound(f, x, facing) {
+function resetFighterForRound(f, x, facing) {
   f.x = x;
   f.y = WORLD.groundY;
   f.vx = 0;
@@ -139,7 +139,7 @@ export function resetFighterForRound(f, x, facing) {
   f.slashArcs = [];
 }
 
-export function getHurtbox(f) {
+function getHurtbox(f) {
   const halfW = f.id === 'xiangyu' ? 40 : f.id === 'mulan' ? 30 : 34;
   const h = f.state === 'knockdown' ? 62 : f.state === 'crouch' ? 88 : f.id === 'xiangyu' ? 148 : 140;
   return {
@@ -150,11 +150,11 @@ export function getHurtbox(f) {
   };
 }
 
-export function rectOverlap(a, b) {
+function rectOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-export function addSlashArc(f, opts) {
+function addSlashArc(f, opts) {
   f.slashArcs.push({
     x: opts.x ?? f.x + f.facing * 26,
     y: opts.y ?? f.y - 82,
@@ -171,7 +171,7 @@ export function addSlashArc(f, opts) {
   });
 }
 
-export function startComboAttack(f, step, game) {
+function startComboAttack(f, step, game) {
   const combos = f.data.combos || [];
   const safeStep = Math.max(0, Math.min(combos.length - 1, step));
   const raw = combos[safeStep] || combos[0];
@@ -208,7 +208,7 @@ export function startComboAttack(f, step, game) {
   game.sfx.whooshByArchetype(f.data.archetype, isLast);
 }
 
-export function startPlungeAttack(f, game) {
+function startPlungeAttack(f, game) {
   f.state = 'plunge';
   f.stateTime = 0;
   f.stateDur = 0.85;
@@ -231,7 +231,7 @@ export function startPlungeAttack(f, game) {
   game.sfx.whooshByArchetype(f.data.archetype, true);
 }
 
-export function startHeavyAttack(f, chargeTime, game) {
+function startHeavyAttack(f, chargeTime, game) {
   const spd = f.data.stats.attackSpeed || 1;
   const norm = Math.min(1.05, Math.max(0, chargeTime / Math.max(0.5, f.chargeMax || 0.72)));
   // 鎏金完美蓄力区间 [0.56, 0.88]：精准松手爆发「天地一闪 · 完美破防」
@@ -271,7 +271,7 @@ export function startHeavyAttack(f, chargeTime, game) {
   }
 }
 
-export function startCounter(f, opp, game) {
+function startCounter(f, opp, game) {
   f.state = 'counter';
   f.stateTime = 0;
   f.stateDur = 0.44;
@@ -290,7 +290,7 @@ export function startCounter(f, opp, game) {
 }
 
 // Weapon Deflect / Clash Break: rapidly press Attack after blocking to cross-clash & push both generals apart to reset neutral!
-export function triggerWeaponDeflect(f, opp, game) {
+function triggerWeaponDeflect(f, opp, game) {
   f.counterReady = 0;
   if (game.blockPrompt && game.blockPrompt.slot === f.slot) {
     game.blockPrompt = null;
@@ -341,7 +341,7 @@ export function triggerWeaponDeflect(f, opp, game) {
   game.spawnCallout(midX, midY - 46, '架开!', '#FFE68A', 34);
 }
 
-export function startSkill(f, slot, opponent, game) {
+function startSkill(f, slot, opponent, game) {
   const id = SKILL_ARCHETYPE[f.id] || f.id;
   f.moveHitSet.clear();
   f.hitIndex = 0;
@@ -607,7 +607,7 @@ export function startSkill(f, slot, opponent, game) {
   }
 }
 
-export function updateFighter(f, opp, dt, game) {
+function updateFighter(f, opp, dt, game) {
   const inp = f.input;
   f.animPhase += dt * (f.state === 'walk' ? 11 : f.state === 'idle' ? 3.2 : 7);
 
@@ -2820,6 +2820,8 @@ function applyPhysics(f, dt) {
   f.x = clampWall(f.x);
 }
 
-export function clampWall(x) {
+function clampWall(x) {
   return Math.max(WORLD.leftWall, Math.min(WORLD.rightWall, x));
 }
+
+module.exports = { WORLD, createFighter, resetFighterForRound, getHurtbox, rectOverlap, addSlashArc, startComboAttack, startPlungeAttack, startHeavyAttack, startCounter, triggerWeaponDeflect, startSkill, updateFighter, clampWall };

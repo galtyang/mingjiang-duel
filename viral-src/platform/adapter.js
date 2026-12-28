@@ -38,17 +38,25 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.
   _patchRoundRect(CanvasRenderingContext2D.prototype);
 }
 
+let _mainCanvasCache = null;
+
 export function createMainCanvas() {
+  if (_mainCanvasCache) return _mainCanvasCache;
   if (isMiniGame && miniApi) {
     const c = miniApi.createCanvas();
     try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    _mainCanvasCache = c;
     return c;
   }
   const existing = document.getElementById('gameCanvas');
-  if (existing) return existing;
+  if (existing) {
+    _mainCanvasCache = existing;
+    return existing;
+  }
   const c = document.createElement('canvas');
   c.id = 'gameCanvas';
   document.body.appendChild(c);
+  _mainCanvasCache = c;
   return c;
 }
 
@@ -59,8 +67,8 @@ export function createOffscreenCanvas(w, h) {
   } else {
     c = document.createElement('canvas');
   }
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w || 1));
+  c.height = Math.max(1, Math.round(h || 1));
   try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
   return c;
 }
@@ -90,14 +98,16 @@ function _ensureSafeProbe() {
 
 export function getViewport() {
   if (isMiniGame && miniApi) {
-    const info = typeof miniApi.getWindowInfo === 'function'
-      ? miniApi.getWindowInfo()
-      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : { windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
-    return {
-      width: info.windowWidth || 390,
-      height: info.windowHeight || 844,
-      dpr: Math.min(info.pixelRatio || 2, 2.5),
-    };
+    let info = null;
+    try {
+      info = typeof miniApi.getWindowInfo === 'function'
+        ? miniApi.getWindowInfo()
+        : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : null);
+    } catch (_) {}
+    const w = (info && info.windowWidth > 60) ? info.windowWidth : 390;
+    const h = (info && info.windowHeight > 60) ? info.windowHeight : 844;
+    const dpr = Math.max(1, Math.min((info && info.pixelRatio) || 2, 2.5));
+    return { width: Math.round(w), height: Math.round(h), dpr };
   }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;

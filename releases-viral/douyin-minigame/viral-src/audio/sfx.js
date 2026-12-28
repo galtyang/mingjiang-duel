@@ -1,6 +1,6 @@
 // Procedural Chinese pentatonic dynamic BGM + archetype weapon SFX + audit-grade mute stack
 // 零外部音频文件、零版权风险、极简体积，全面符合微信/抖音/CrazyGames/Poki 音频审核规范
-import { createAudioEngine, loadLocal, saveLocal } from '../platform/adapter.js';
+const { createAudioEngine, loadLocal, saveLocal } = require('../platform/adapter.js');
 
 // D 宫古风五声音阶（宫 D / 商 E / 角 F# / 徵 A / 羽 B）频率表（Hz）
 const BGM_NOTES = {
@@ -32,7 +32,7 @@ const BGM_THEMES = {
   },
 };
 
-export class SoundEffects {
+class SoundEffects {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
@@ -532,3 +532,5 @@ export class SoundEffects {
     this._noise(0.18, 1800, 1.4, 0.10, 0);
   }
 }
+
+module.exports = { SoundEffects };

@@ -1,7 +1,7 @@
 // Layered Xuan-paper dark-gold ink-wash battlefield renderer
-import { WORLD } from '../engine/fighter.js';
-import { createOffscreenCanvas } from '../platform/adapter.js';
-import { drawGeneralPortrait } from './character.js';
+const { WORLD } = require('../engine/fighter.js');
+const { createOffscreenCanvas } = require('../platform/adapter.js');
+const { drawGeneralPortrait } = require('./character.js');
 
 let paperPatternCanvas = null;
 
@@ -31,7 +31,7 @@ function ensurePaperTexture() {
   return c;
 }
 
-export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = null) {
+function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = null) {
   const W = WORLD.width;
   const H = WORLD.height;
   const gY = WORLD.groundY;
@@ -401,14 +401,16 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
     ctx.restore();
   }
 
-  // Subtle Xuan paper overlay
-  const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
-  if (pat) {
-    ctx.save();
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, -420, W, H + 840);
-    ctx.restore();
-  }
+  // Subtle Xuan paper overlay (微信基础库安全容错，防离屏 Pattern 异常中断整帧绘制)
+  try {
+    const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
+    if (pat) {
+      ctx.save();
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, -420, W, H + 840);
+      ctx.restore();
+    }
+  } catch (_) {}
 
   // Cinematic dark-gold atmospheric vignette (电影级四周暗墨压角)
   const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.24, W * 0.5, H * 0.5, W * 0.76);
@@ -1024,7 +1026,7 @@ function drawSpectatorCrowds(ctx, stage, time, sceneCtx) {
 }
 
 // Cinematic Act 1 Stage Establishing Close-Up Shot (历史厚重感场景特写镜头)
-export function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
+function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   const w = WORLD.width;
   const h = WORLD.height;
   const p = Math.max(0, Math.min(1, progress));
@@ -2261,3 +2263,5 @@ function drawStageCrowdVignette(ctx, stage, time) {
 
 
 
+
+module.exports = { drawStageBackground, drawStageEstablishingShot };

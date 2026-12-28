@@ -1,5 +1,5 @@
 // Lightweight zero-dependency ZH / EN localization for WeChat & Overseas H5 releases
-import { loadLocal, saveLocal, isWeChat } from '../platform/adapter.js';
+const { loadLocal, saveLocal, isWeChat } = require('../platform/adapter.js');
 
 function detectDefaultLang() {
   const saved = loadLocal('mingjiang_lang', '');
@@ -15,21 +15,21 @@ function detectDefaultLang() {
 
 let currentLang = detectDefaultLang();
 
-export function getLang() {
+function getLang() {
   return currentLang;
 }
 
-export function isEn() {
+function isEn() {
   return currentLang === 'en';
 }
 
-export function toggleLang() {
+function toggleLang() {
   currentLang = currentLang === 'zh' ? 'en' : 'zh';
   saveLocal('mingjiang_lang', currentLang);
   return currentLang;
 }
 
-export const EN_GENERAL_NAMES = {
+const EN_GENERAL_NAMES = {
   xiangyu: 'Xiang Yu',
   guanyu: 'Guan Yu',
   yuefei: 'Yue Fei',
@@ -51,7 +51,7 @@ export const EN_GENERAL_NAMES = {
   soldier: 'Vanguard Guard',
 };
 
-export const EN_ARCHETYPES = {
+const EN_ARCHETYPES = {
   heavy: 'Heavy',
   swift: 'Swift',
   tactic: 'Tactic',
@@ -123,13 +123,13 @@ const STRINGS = {
   blockPromptPerfect: { zh: '⚡ 完美格挡！速按【斩】架开兵器！', en: '⚡ PERFECT PARRY! TAP [ATK] TO CLASH!' },
 };
 
-export function t(key) {
+function t(key) {
   const entry = STRINGS[key];
   if (!entry) return key;
   return entry[currentLang] || entry.zh;
 }
 
-export function generalDisplayName(data) {
+function generalDisplayName(data) {
   if (!data) return '';
   if (currentLang !== 'en') return data.name;
   if (data.isSoldier) {
@@ -139,7 +139,9 @@ export function generalDisplayName(data) {
   return EN_GENERAL_NAMES[data.id] || data.name;
 }
 
-export function archetypeDisplayName(archId, fallbackZh) {
+function archetypeDisplayName(archId, fallbackZh) {
   if (currentLang === 'en') return EN_ARCHETYPES[archId] || fallbackZh;
   return fallbackZh;
 }
+
+module.exports = { getLang, isEn, toggleLang, EN_GENERAL_NAMES, EN_ARCHETYPES, t, generalDisplayName, archetypeDisplayName };

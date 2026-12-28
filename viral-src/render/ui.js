@@ -1890,7 +1890,7 @@ export class GameRenderer {
     ctx.fillStyle = titleGrad;
     ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
     const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
-    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + titleMeasW * 0.5 + 18), titleY - 8, 22, '武', '#C62820');
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 24, titleCenterX + titleMeasW * 0.5 + 30), titleY - 11, 20, '武', '#C62820');
 
     // 醒目赤金发光「⚡ 单指格斗」玩法胶囊（0.3 秒让玩家秒懂单手极简格斗！）
     const tagW = Math.min(W - 36, 304);
@@ -3018,8 +3018,8 @@ export class GameRenderer {
   _renderPrivacyGateModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(5, 4, 3, 0.92)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
 
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 560 : Math.min(392, W - 28);
@@ -3176,8 +3176,8 @@ export class GameRenderer {
   _renderComplianceModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
 
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 660 : Math.min(394, W - 26);

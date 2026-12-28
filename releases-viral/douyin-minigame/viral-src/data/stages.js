@@ -1,6 +1,6 @@
 // Four iconic ancient Chinese battlefields styled as layered ink-wash Xuan paper paintings
 
-export const STAGES = [
+const STAGES = [
   {
     id: 'hulao',
     name: '虎牢关',
@@ -554,19 +554,19 @@ export const STAGES = [
   },
 ];
 
-export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
+const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
 
-export const WEATHER_TYPES = {
+const WEATHER_TYPES = {
   sunny:     { id: 'sunny',     name: '晴空烈阳', short: '晴', icon: '☀', color: '#FFE078', skyTint: 'rgba(255, 210, 110, 0.14)', desc: '烈阳高照 · 视野开阔' },
   cloudy:    { id: 'cloudy',    name: '阴云压城', short: '阴', icon: '☁', color: '#B4C4D4', skyTint: 'rgba(24, 34, 46, 0.28)',  desc: '乌云低垂 · 气势凝重' },
   rainstorm: { id: 'rainstorm', name: '狂风暴雨', short: '雨', icon: '🌧', color: '#68D2FF', skyTint: 'rgba(14, 32, 48, 0.36)',  desc: '电闪雷鸣 · 泥泞湿滑' },
   snowstorm: { id: 'snowstorm', name: '凛冽暴雪', short: '雪', icon: '❄', color: '#DCF4FF', skyTint: 'rgba(180, 215, 240, 0.22)', desc: '鹅毛飞雪 · 寒风刺骨' },
 };
 
-export const WEATHER_LIST = ['sunny', 'cloudy', 'rainstorm', 'snowstorm'];
+const WEATHER_LIST = ['sunny', 'cloudy', 'rainstorm', 'snowstorm'];
 
 // 19 座古战场真实地理气候映射：大漠/焦土绝不下雪与暴雨，江南/海疆/春晓绝不下暴雪，塞北雪原/寒谷绝不下夏季暴雨
-export const STAGE_ALLOWED_WEATHERS = {
+const STAGE_ALLOWED_WEATHERS = {
   // 大漠与烈焰焦土：晴空烈阳 / 阴云压城
   qilian:    ['sunny', 'cloudy'],
   longcheng: ['sunny', 'cloudy'],
@@ -595,13 +595,13 @@ STAGES.forEach((s) => {
   s.allowedWeathers = STAGE_ALLOWED_WEATHERS[s.id] || ['sunny', 'cloudy'];
 });
 
-export function getStageAllowedWeathers(stage) {
+function getStageAllowedWeathers(stage) {
   if (!stage) return ['sunny', 'cloudy'];
   const list = stage.allowedWeathers || STAGE_ALLOWED_WEATHERS[stage.id];
   return (list && list.length > 0) ? list : ['sunny', 'cloudy'];
 }
 
-export function getStageDefaultWeather(stage) {
+function getStageDefaultWeather(stage) {
   if (!stage) return 'sunny';
   const allowed = getStageAllowedWeathers(stage);
   let pref = 'sunny';
@@ -612,7 +612,7 @@ export function getStageDefaultWeather(stage) {
   return allowed.includes(pref) ? pref : allowed[0];
 }
 
-export function clampWeatherForStage(stage, weatherId) {
+function clampWeatherForStage(stage, weatherId) {
   const allowed = getStageAllowedWeathers(stage);
   if (!weatherId || weatherId === 'auto' || !allowed.includes(weatherId)) {
     return getStageDefaultWeather(stage);
@@ -620,3 +620,5 @@ export function clampWeatherForStage(stage, weatherId) {
   return weatherId;
 }
 
+
+module.exports = { STAGES, STAGE_MAP, WEATHER_TYPES, WEATHER_LIST, STAGE_ALLOWED_WEATHERS, getStageAllowedWeathers, getStageDefaultWeather, clampWeatherForStage };

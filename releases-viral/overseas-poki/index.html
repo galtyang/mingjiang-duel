@@ -70,17 +70,24 @@ function _patchRoundRect(ctx) {
 if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype && typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
   _patchRoundRect(CanvasRenderingContext2D.prototype);
 }
+let _mainCanvasCache = null;
 function createMainCanvas() {
+  if (_mainCanvasCache) return _mainCanvasCache;
   if (isMiniGame && miniApi) {
     const c = miniApi.createCanvas();
     try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    _mainCanvasCache = c;
     return c;
   }
   const existing = document.getElementById('gameCanvas');
-  if (existing) return existing;
+  if (existing) {
+    _mainCanvasCache = existing;
+    return existing;
+  }
   const c = document.createElement('canvas');
   c.id = 'gameCanvas';
   document.body.appendChild(c);
+  _mainCanvasCache = c;
   return c;
 }
 function createOffscreenCanvas(w, h) {
@@ -90,8 +97,8 @@ function createOffscreenCanvas(w, h) {
   } else {
     c = document.createElement('canvas');
   }
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w || 1));
+  c.height = Math.max(1, Math.round(h || 1));
   try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
   return c;
 }
@@ -119,14 +126,16 @@ function _ensureSafeProbe() {
 }
 function getViewport() {
   if (isMiniGame && miniApi) {
-    const info = typeof miniApi.getWindowInfo === 'function'
-      ? miniApi.getWindowInfo()
-      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : { windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
-    return {
-      width: info.windowWidth || 390,
-      height: info.windowHeight || 844,
-      dpr: Math.min(info.pixelRatio || 2, 2.5),
-    };
+    let info = null;
+    try {
+      info = typeof miniApi.getWindowInfo === 'function'
+        ? miniApi.getWindowInfo()
+        : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : null);
+    } catch (_) {}
+    const w = (info && info.windowWidth > 60) ? info.windowWidth : 390;
+    const h = (info && info.windowHeight > 60) ? info.windowHeight : 844;
+    const dpr = Math.max(1, Math.min((info && info.pixelRatio) || 2, 2.5));
+    return { width: Math.round(w), height: Math.round(h), dpr };
   }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -10949,13 +10958,15 @@ function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = null) {
     ctx.fillRect(0, -420, W, H + 840);
     ctx.restore();
   }
-  const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
-  if (pat) {
-    ctx.save();
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, -420, W, H + 840);
-    ctx.restore();
-  }
+  try {
+    const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
+    if (pat) {
+      ctx.save();
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, -420, W, H + 840);
+      ctx.restore();
+    }
+  } catch (_) {}
   const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.24, W * 0.5, H * 0.5, W * 0.76);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, 'rgba(8, 6, 5, 0.56)');
@@ -21558,7 +21569,7 @@ class GameRenderer {
     ctx.fillStyle = titleGrad;
     ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
     const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
-    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + titleMeasW * 0.5 + 18), titleY - 8, 22, '武', '#C62820');
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 24, titleCenterX + titleMeasW * 0.5 + 30), titleY - 11, 20, '武', '#C62820');
     const tagW = Math.min(W - 36, 304);
     const tagH = 21;
     const tagX = (W - tagW) * 0.5;
@@ -22552,8 +22563,8 @@ class GameRenderer {
   _renderPrivacyGateModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(5, 4, 3, 0.92)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 560 : Math.min(392, W - 28);
     const mh = game.privacyDeclined ? (isWideCanvas ? 310 : 330) : (isWideCanvas ? 570 : Math.min(646, H - 52));
@@ -22687,8 +22698,8 @@ class GameRenderer {
   _renderComplianceModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 660 : Math.min(394, W - 26);
     const mh = isWideCanvas ? 640 : Math.min(706, H - 36);
@@ -28335,19 +28346,21 @@ function bootGame() {
     () => game.sfx.setSystemMute('background', true),
     () => game.sfx.setSystemMute('background', false),
   );
-  let viewW = 1280;
-  let viewH = 720;
+  let viewW = 390;
+  let viewH = 844;
+  let viewDpr = 2;
   function resize() {
     const vp = getViewport();
     viewW = vp.width;
     viewH = vp.height;
-    canvas.width = Math.round(viewW * vp.dpr);
-    canvas.height = Math.round(viewH * vp.dpr);
+    viewDpr = vp.dpr || 1;
+    canvas.width = Math.max(1, Math.round(viewW * viewDpr));
+    canvas.height = Math.max(1, Math.round(viewH * viewDpr));
     if (canvas.style) {
       canvas.style.width = `${viewW}px`;
       canvas.style.height = `${viewH}px`;
     }
-    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
   }
   resize();
   bindResize(resize);
@@ -28577,8 +28590,9 @@ function bootGame() {
   let lastScreen = game.screen;
   function loop(ts) {
     raf(loop);
-    const rawDt = (ts - last) / 1000;
-    last = ts;
+    const curTs = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : nowMs();
+    const rawDt = (curTs - last) / 1000;
+    last = curTs;
     const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
     if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
       if (activeTouches.size > 0 || sliderPointerId !== null) {
@@ -28593,19 +28607,33 @@ function bootGame() {
       syncTouchToFighter();
       if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
         const localSlot = getLocalSlot();
-        game.room.sendInput(game.fighters[localSlot].input, ts);
+        game.room.sendInput(game.fighters[localSlot].input, curTs);
       }
       game.update(dt);
       if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected' && game.room.role === 'host') {
-        game.room.sendHostState(game, ts);
+        game.room.sendHostState(game, curTs);
       }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[game.update]', err);
     }
     try {
+      ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
       renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[renderer.render]', err);
+      try {
+        ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+        ctx.fillStyle = '#2A0D0D';
+        ctx.fillRect(0, 0, viewW, viewH);
+        ctx.fillStyle = '#FFE8B0';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('渲染异常，请查看控制台:', 16, 60);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(String((err && err.message) || err || 'unknown').slice(0, 120), 16, 86, Math.max(200, viewW - 32));
+      } catch (_) {}
     }
   }
   raf(loop);

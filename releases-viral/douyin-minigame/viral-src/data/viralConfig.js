@@ -1,6 +1,6 @@
 // 全民破阵 · 爆款实验版核心配置：全国34省市战区荣誉榜 + 每日3关宗师冲榜 + 3大军师锦囊 + 微信群战书生成
 
-export const VIRAL_PROVINCES = [
+const VIRAL_PROVINCES = [
   { id: 'GD', name: '广东', base: 14820 },
   { id: 'JS', name: '江苏', base: 13690 },
   { id: 'ZJ', name: '浙江', base: 12940 },
@@ -37,7 +37,7 @@ export const VIRAL_PROVINCES = [
   { id: 'TW', name: '台湾', base: 6080 },
 ];
 
-export const VIRAL_STAGES_PROFILE = [
+const VIRAL_STAGES_PROFILE = [
   {
     floor: 1,
     tag: '第 1 关',
@@ -118,14 +118,14 @@ export const VIRAL_STAGES_PROFILE = [
   },
 ];
 
-export const VIRAL_TACTICS = [
+const VIRAL_TACTICS = [
   { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回26%体力' },
   { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气' },
   { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
 ];
 
 // 每日 24 点轮换的「今日天命」我方专属祝福（仅对我方生效，绝不反向强化 Boss！）
-export const VIRAL_DAILY_MODIFIERS = [
+const VIRAL_DAILY_MODIFIERS = [
   { id: 'shura',    seal: '锋', name: '锐锋破竹', tag: '我方攻+35%', shortRule: '我方全招式伤害 +35%', desc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！', tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！', color: '#FF6B5A' },
   { id: 'parryHeal',seal: '壁', name: '铁壁回春', tag: '弹反瞬回体', shortRule: '我方弹反/格挡瞬回体力', desc: '今日我方专属天命：您每次成功格挡或完美弹反，立即回复自身体力！', tip: '紧盯顶部红光预警按「弹反」，一边破招反杀一边持续回血！', color: '#58F0A8' },
   { id: 'rageStorm',seal: '怒', name: '烈火蓄势', tag: '我方双倍怒', shortRule: '我方怒气回复速度翻倍', desc: '今日我方专属天命：您的普攻、受击与技能攒怒速度翻倍，绝技连发！', tip: '善用小技能衔接满怒大招触发连携，一局轰出 2~3 次全屏绝技！', color: '#FFB84D' },
@@ -135,7 +135,7 @@ export const VIRAL_DAILY_MODIFIERS = [
 ];
 
 // 每日登录「7 日连签阶梯大礼」（7 天循环领不完 + 累计连签送开局怒气祝福！）
-export const VIRAL_LOGIN_REWARDS = [
+const VIRAL_LOGIN_REWARDS = [
   { day: 1, title: '积分 +10',   sub: '官爵历练 +30',     pts: 10,  exp: 30,  kind: 'pts',    icon: '🏅', accent: '#78F0A4' },
   { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    icon: '🔥', accent: '#7CE0FF' },
   { day: 3, title: '限定神兵皮', sub: '永久兵器+20分',    pts: 20,  exp: 50,  kind: 'weapon', icon: '⚔',  accent: '#FFD86B', major: true },
@@ -145,7 +145,7 @@ export const VIRAL_LOGIN_REWARDS = [
   { day: 7, title: '史诗双皮肤大礼', sub: '永久战甲+神兵双外观 + 100 战区积分 + 160 历练！', pts: 100, exp: 160, kind: 'bundle', icon: '🎁', accent: '#FFE878', grand: true },
 ];
 
-export function getLoginStreakBonus(streakDays = 0) {
+function getLoginStreakBonus(streakDays = 0) {
   const s = Math.max(0, Number(streakDays) || 0);
   if (s >= 6) return { ragePct: 35, label: '连签6天+ · 开局自带+35%怒气', short: '开局+35%怒' };
   if (s >= 4) return { ragePct: 25, label: '连签4天+ · 开局自带+25%怒气', short: '开局+25%怒' };
@@ -153,14 +153,14 @@ export function getLoginStreakBonus(streakDays = 0) {
   return { ragePct: 0, label: '连签满2天解锁：开局自带+15%怒气祝福！', short: '连签2天送怒气' };
 }
 
-export function getDailyModifier(dayKey = '') {
+function getDailyModifier(dayKey = '') {
   const parts = String(dayKey || '2026-12-27').split('-').map(Number);
   const seed = (parts[0] || 2026) * 372 + (parts[1] || 1) * 31 + (parts[2] || 1);
   return VIRAL_DAILY_MODIFIERS[((seed % VIRAL_DAILY_MODIFIERS.length) + VIRAL_DAILY_MODIFIERS.length) % VIRAL_DAILY_MODIFIERS.length];
 }
 
 // 18 位名将独立「官爵武魂」长线养成阶梯（永不封顶，驱动全名将收集与练满！）
-export const VIRAL_HERO_RANKS = [
+const VIRAL_HERO_RANKS = [
   { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
   { level: 2, title: '都尉',   minExp: 50,   color: '#94E8B8', seal: '都' },
   { level: 3, title: '偏将军', minExp: 140,  color: '#7CE0FF', seal: '偏' },
@@ -169,7 +169,7 @@ export const VIRAL_HERO_RANKS = [
   { level: 6, title: '无双武圣', minExp: 960, color: '#F09EFF', seal: '圣' },
 ];
 
-export function getViralHeroRank(exp = 0) {
+function getViralHeroRank(exp = 0) {
   let cur = VIRAL_HERO_RANKS[0];
   let next = VIRAL_HERO_RANKS[1] || null;
   for (let i = 0; i < VIRAL_HERO_RANKS.length; i++) {
@@ -182,7 +182,7 @@ export function getViralHeroRank(exp = 0) {
   return { ...cur, exp, next, extraStar, fullTitle: extraStar > 0 ? `${cur.title}★${extraStar}` : cur.title };
 }
 
-export function getViralComboTier(combo) {
+function getViralComboTier(combo) {
   if (combo >= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', color: '#FF70FF', glow: '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
   if (combo >= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow: '#FFB830', mult: 1.24, dmgBonus: 1.24 };
   if (combo >= 8)  return { min: 8,  title: '横扫千军', label: '横扫千军', color: '#FF8644', glow: '#FF6024', mult: 1.16, dmgBonus: 1.16 };
@@ -191,7 +191,7 @@ export function getViralComboTier(combo) {
   return null;
 }
 
-export function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
+function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
   const list = VIRAL_PROVINCES.map((p, idx) => {
     const jitter = ((daySeed * 37 + idx * 91) % 340) - 120;
     const score = p.base + jitter + (p.id === myProvinceId ? myScore * 12 : 0);
@@ -219,7 +219,7 @@ export function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
 // =========================================================================
 // 无尽肉鸽「百将演武」14 张古代兵法神技卡池（蓝·良策 / 紫·奇谋 / 金·绝世）
 // =========================================================================
-export const VIRAL_ROGUE_CARDS = [
+const VIRAL_ROGUE_CARDS = [
   { id: 'vamp',     name: '青囊汲气', rarity: 'epic',   seal: '汲', color: '#FF6478', desc: '每次命中转化 12% 攻势为自身体力回复', maxStack: 3 },
   { id: 'crit',     name: '虎啸会心', rarity: 'rare',   seal: '暴', color: '#FFAE4C', desc: '会心率 +26%，会心一击造成 1.80× 威力', maxStack: 3 },
   { id: 'flash',    name: '雷霆一闪', rarity: 'epic',   seal: '闪', color: '#FFE878', desc: '蓄力一闪威力 +50% 且必破防', maxStack: 3 },
@@ -237,18 +237,18 @@ export const VIRAL_ROGUE_CARDS = [
 ];
 
 // 统一商业化激励视频广告位配置（拿到微信/抖音正式广告位 ID 后直接填入此处，无需改业务代码）
-export const PLATFORM_AD_CONFIG = {
+const PLATFORM_AD_CONFIG = {
   wechatRewardedId: '', // 微信流量主激励视频 ID，例如 'adunit-xxxxxxxxxxxxxxxx'（未填时微信首版自动切至「首版限免」直领，防审核驳回！）
   douyinRewardedId: '', // 抖音流量主激励视频 ID，例如 'xxxxxxxxxxxx'
 };
 
 // 微信小游戏已备案自建联机域名配置位（未配置时微信首版自动隐藏好友联机按钮，零域名成本快速过审；上线后填入 wss://你的备案域名/ws 即可秒开！）
-export const PLATFORM_NET_CONFIG = {
+const PLATFORM_NET_CONFIG = {
   wechatRelayUrl: '', // 例如 'wss://duel.yourdomain.com/ws'
 };
 
 // 法定合规与适龄提示标准配置（对标主流微信小程序/抖音小游戏全套 10 大合规展示项）
-export const COMPLIANCE_INFO = {
+const COMPLIANCE_INFO = {
   appName: '一指格斗',
   version: 'V1.0',
   ageTag: '12+',
@@ -277,7 +277,7 @@ export const COMPLIANCE_INFO = {
   ],
 };
 
-export function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
+function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
   const avail = VIRAL_ROGUE_CARDS.filter((c) => (ownedCounts[c.id] || 0) < (c.maxStack || 3));
   const pool = avail.length >= 3 ? avail : VIRAL_ROGUE_CARDS;
   const isBossFloor = floor > 0 && floor % 3 === 0;
@@ -308,7 +308,7 @@ export function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = fa
   return chosen;
 }
 
-export function summarizeRogueMods(ownedCounts = {}) {
+function summarizeRogueMods(ownedCounts = {}) {
   const s = (id) => ownedCounts[id] || 0;
   return {
     lifesteal: Math.min(0.40, s('vamp') * 0.12),
@@ -332,7 +332,7 @@ export function summarizeRogueMods(ownedCounts = {}) {
   };
 }
 
-export function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, mode = 'viral', rogueCardsCount = 0 }) {
+function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, mode = 'viral', rogueCardsCount = 0 }) {
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
@@ -352,3 +352,5 @@ export function buildViralShareText({ provinceName, heroName, enemyName, won, fl
   }
   return `【一指格斗】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋单指连招格斗！`;
 }
+
+module.exports = { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_DAILY_MODIFIERS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getDailyModifier, VIRAL_HERO_RANKS, getViralHeroRank, getViralComboTier, computeViralBoard, VIRAL_ROGUE_CARDS, PLATFORM_AD_CONFIG, PLATFORM_NET_CONFIG, COMPLIANCE_INFO, rollRogueCards, summarizeRogueMods, buildViralShareText };

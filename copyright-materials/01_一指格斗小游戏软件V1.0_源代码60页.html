@@ -72,19 +72,21 @@ export function bootGame() {
     () =&gt; game.sfx.setSystemMute('background', true),
     () =&gt; game.sfx.setSystemMute('background', false),
   );
-  let viewW = 1280;
-  let viewH = 720;
+  let viewW = 390;
+  let viewH = 844;
+  let viewDpr = 2;
   function resize() {
     const vp = getViewport();
     viewW = vp.width;
     viewH = vp.height;
-    canvas.width = Math.round(viewW * vp.dpr);
-    canvas.height = Math.round(viewH * vp.dpr);
+    viewDpr = vp.dpr || 1;
+    canvas.width = Math.max(1, Math.round(viewW * viewDpr));
+    canvas.height = Math.max(1, Math.round(viewH * viewDpr));
     if (canvas.style) {
       canvas.style.width = `${viewW}px`;
       canvas.style.height = `${viewH}px`;
     }
-    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
   }
   resize();
   bindResize(resize);
@@ -93,16 +95,16 @@ export function bootGame() {
   function updateSliderFromPoint(px, py, wx, wy) {
     const s = renderer.moveSlider;
     if (!s) return false;
-    const x = s.screenSpace ? px : wx;
-    const y = s.screenSpace ? py : wy;
-    if (s.isCircle) {</pre>
+    const x = s.screenSpace ? px : wx;</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 2 页 / 共 60 页</span>
   </header>
-  <pre class="code">      const dx = x - s.cx;
+  <pre class="code">    const y = s.screenSpace ? py : wy;
+    if (s.isCircle) {
+      const dx = x - s.cx;
       const dy = y - s.cy;
       const hitR = s.R + 28;
       if (sliderPointerId === null &amp;&amp; (dx * dx + dy * dy &gt; hitR * hitR)) {
@@ -149,16 +151,16 @@ export function bootGame() {
     let block = keys.has('KeyS') || (singleSideKeys &amp;&amp; keys.has('ArrowDown'));
     let crouch = keys.has('KeyC');
     let attackHeld = keys.has('KeyJ');
-    if (sliderPointerId !== null) {
-      if (renderer.moveKnobX &lt; -0.22) left = true;
-      else if (renderer.moveKnobX &gt; 0.22) right = true;</pre>
+    if (sliderPointerId !== null) {</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 3 页 / 共 60 页</span>
   </header>
-  <pre class="code">      if (renderer.moveKnobY &lt; -0.34) jump = true;
+  <pre class="code">      if (renderer.moveKnobX &lt; -0.22) left = true;
+      else if (renderer.moveKnobX &gt; 0.22) right = true;
+      if (renderer.moveKnobY &lt; -0.34) jump = true;
       else if (renderer.moveKnobY &gt; 0.28) crouch = true;
     }
     for (const id of activeTouches.values()) {
@@ -205,16 +207,16 @@ export function bootGame() {
     else if (id === 's2') fighter.input.s2Pressed = true;
     else if (id === 'ult') fighter.input.ultPressed = true;
     else if (id === 'smartSkill') {
-      if (fighter.rage &gt;= fighter.maxRage) {
-        fighter.input.ultPressed = true;
-      } else {</pre>
+      if (fighter.rage &gt;= fighter.maxRage) {</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 4 页 / 共 60 页</span>
   </header>
-  <pre class="code">        const preferS1 = !fighter._smartToggle;
+  <pre class="code">        fighter.input.ultPressed = true;
+      } else {
+        const preferS1 = !fighter._smartToggle;
         if (preferS1 &amp;&amp; fighter.cd.s1 &lt;= 0) {
           fighter._smartToggle = true;
           fighter.input.s1Pressed = true;
@@ -261,16 +263,16 @@ export function bootGame() {
         if (game.screen === 'battle' &amp;&amp; !game.paused) {
           const localF = getLocalFighter();
           const cid = findTouchControl(p.x, p.y, w.x, w.y);
-          if (cid &amp;&amp; cid !== 'left' &amp;&amp; cid !== 'right') {
-            activeTouches.set(p.id, cid);
-            triggerAction(localF, cid);</pre>
+          if (cid &amp;&amp; cid !== 'left' &amp;&amp; cid !== 'right') {</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 5 页 / 共 60 页</span>
   </header>
-  <pre class="code">          } else if (sliderPointerId === null &amp;&amp; updateSliderFromPoint(p.x, p.y, w.x, w.y)
+  <pre class="code">            activeTouches.set(p.id, cid);
+            triggerAction(localF, cid);
+          } else if (sliderPointerId === null &amp;&amp; updateSliderFromPoint(p.x, p.y, w.x, w.y)
   ) {
             sliderPointerId = p.id;
           } else if (cid) {
@@ -317,16 +319,16 @@ export function bootGame() {
       game.sfx.unlock();
       const firstPress = !keys.has(code);
       keys.add(code);
-      if (firstPress &amp;&amp; game.screen === 'battle' &amp;&amp; !game.paused) {
-        const localF = getLocalFighter();
-        if (code === 'KeyJ') localF.input.attackPressed = true;</pre>
+      if (firstPress &amp;&amp; game.screen === 'battle' &amp;&amp; !game.paused) {</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 6 页 / 共 60 页</span>
   </header>
-  <pre class="code">        else if (code === 'Space') localF.input.dashPressed = true;
+  <pre class="code">        const localF = getLocalFighter();
+        if (code === 'KeyJ') localF.input.attackPressed = true;
+        else if (code === 'Space') localF.input.dashPressed = true;
         else if (code === 'KeyU') localF.input.s1Pressed = true;
         else if (code === 'KeyI') localF.input.s2Pressed = true;
         else if (code === 'KeyO') localF.input.ultPressed = true;
@@ -350,8 +352,9 @@ export function bootGame() {
   let lastScreen = game.screen;
   function loop(ts) {
     raf(loop);
-    const rawDt = (ts - last) / 1000;
-    last = ts;
+    const curTs = (typeof ts === 'number' &amp;&amp; Number.isFinite(ts)) ? ts : nowMs();
+    const rawDt = (curTs - last) / 1000;
+    last = curTs;
     const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
     if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
       if (activeTouches.size &gt; 0 || sliderPointerId !== null) {
@@ -367,28 +370,43 @@ export function bootGame() {
       if (game.screen === 'battle' &amp;&amp; game.mode === 'online' &amp;&amp; game.room.status === 'conn
   ected') {
         const localSlot = getLocalSlot();
-        game.room.sendInput(game.fighters[localSlot].input, ts);
+        game.room.sendInput(game.fighters[localSlot].input, curTs);
       }
       game.update(dt);
       if (game.screen === 'battle' &amp;&amp; game.mode === 'online' &amp;&amp; game.room.status === 'conn
   ected' &amp;&amp; game.room.role === 'host') {
-        game.room.sendHostState(game, ts);
-      }
-    } catch (err) {
-      if (typeof console !== 'undefined' &amp;&amp; console.error) console.error('[game.update]', </pre>
+        game.room.sendHostState(game, curTs);</pre>
 </section>
 <section class="page">
   <header class="hdr">
     <span>一指格斗小游戏软件 V1.0</span>
     <span>第 7 页 / 共 60 页</span>
   </header>
-  <pre class="code">  err);
+  <pre class="code">      }
+    } catch (err) {
+      if (typeof console !== 'undefined' &amp;&amp; console.error) console.error('[game.update]', 
+  err);
     }
     try {
+      ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
       renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
     } catch (err) {
       if (typeof console !== 'undefined' &amp;&amp; console.error) console.error('[renderer.render
   ]', err);
+      try {
+        ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+        ctx.fillStyle = '#2A0D0D';
+        ctx.fillRect(0, 0, viewW, viewH);
+        ctx.fillStyle = '#FFE8B0';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('渲染异常，请查看控制台:', 16, 60);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(String((err &amp;&amp; err.message) || err || 'unknown').slice(0, 120), 16, 8
+  6, Math.max(200, viewW - 32));
+      } catch (_) {}
     }
   }
   raf(loop);
@@ -413,8 +431,14 @@ export function getPlatformKind() {
 function _patchRoundRect(ctx) {
   if (!ctx || typeof ctx.roundRect === 'function') return ctx;
   ctx.roundRect = function roundRectPolyfill(x, y, w, h, radii = 0) {
-    const r = Math.max(0, Math.min(Array.isArray(radii) ? (radii[0] || 0) : (Number(radii)
-   || 0), Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    const r = Math.max(0, Math.min(Array.isArray(radii) ? (radii[0] || 0) : (Number(radii)</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 8 页 / 共 60 页</span>
+  </header>
+  <pre class="code">   || 0), Math.abs(w) * 0.5, Math.abs(h) * 0.5));
     this.moveTo(x + r, y);
     this.lineTo(x + w - r, y);
     this.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -431,25 +455,26 @@ function _patchRoundRect(ctx) {
 }
 if (typeof CanvasRenderingContext2D !== 'undefined' &amp;&amp; CanvasRenderingContext2D.prototype 
   &amp;&amp; typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
-  _patchRoundRect(CanvasRenderingContext2D.prototype);</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 8 页 / 共 60 页</span>
-  </header>
-  <pre class="code">}
+  _patchRoundRect(CanvasRenderingContext2D.prototype);
+}
+let _mainCanvasCache = null;
 export function createMainCanvas() {
+  if (_mainCanvasCache) return _mainCanvasCache;
   if (isMiniGame &amp;&amp; miniApi) {
     const c = miniApi.createCanvas();
     try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    _mainCanvasCache = c;
     return c;
   }
   const existing = document.getElementById('gameCanvas');
-  if (existing) return existing;
+  if (existing) {
+    _mainCanvasCache = existing;
+    return existing;
+  }
   const c = document.createElement('canvas');
   c.id = 'gameCanvas';
   document.body.appendChild(c);
+  _mainCanvasCache = c;
   return c;
 }
 export function createOffscreenCanvas(w, h) {
@@ -459,11 +484,17 @@ export function createOffscreenCanvas(w, h) {
   } else {
     c = document.createElement('canvas');
   }
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w || 1));
+  c.height = Math.max(1, Math.round(h || 1));
   try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
-  return c;
-}
+  return c;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 9 页 / 共 60 页</span>
+  </header>
+  <pre class="code">}
 let _safeProbeEl = null;
 function _ensureSafeProbe() {
   if (isMiniGame || typeof document === 'undefined' || !document.body) return null;
@@ -487,22 +518,18 @@ function _ensureSafeProbe() {
   return el;
 }
 export function getViewport() {
-  if (isMiniGame &amp;&amp; miniApi) {</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 9 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    const info = typeof miniApi.getWindowInfo === 'function'
-      ? miniApi.getWindowInfo()
-      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : {
-   windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
-    return {
-      width: info.windowWidth || 390,
-      height: info.windowHeight || 844,
-      dpr: Math.min(info.pixelRatio || 2, 2.5),
-    };
+  if (isMiniGame &amp;&amp; miniApi) {
+    let info = null;
+    try {
+      info = typeof miniApi.getWindowInfo === 'function'
+        ? miniApi.getWindowInfo()
+        : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() :
+   null);
+    } catch (_) {}
+    const w = (info &amp;&amp; info.windowWidth &gt; 60) ? info.windowWidth : 390;
+    const h = (info &amp;&amp; info.windowHeight &gt; 60) ? info.windowHeight : 844;
+    const dpr = Math.max(1, Math.min((info &amp;&amp; info.pixelRatio) || 2, 2.5));
+    return { width: Math.round(w), height: Math.round(h), dpr };
   }
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const docEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -516,8 +543,14 @@ export function getViewport() {
   return {
     width: Math.round(rawW),
     height: Math.round(rawH),
-    dpr: Math.min(window.devicePixelRatio || 1, 2.5),
-  };
+    dpr: Math.min(window.devicePixelRatio || 1, 2.5),</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 10 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  };
 }
 export function raf(cb) {
   if (typeof requestAnimationFrame === 'function') {
@@ -543,14 +576,8 @@ export function isTouchDevice() {
 export function vibrate(type = 'light') {
   try {
     if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.vibrateShort === 'function') {
-      miniApi.vibrateShort({ type });</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 10 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    } else if (typeof navigator !== 'undefined' &amp;&amp; typeof navigator.vibrate === 'function'
+      miniApi.vibrateShort({ type });
+    } else if (typeof navigator !== 'undefined' &amp;&amp; typeof navigator.vibrate === 'function'
   ) {
       const ms = type === 'heavy' ? 28 : type === 'medium' ? 16 : 8;
       navigator.vibrate(ms);
@@ -572,8 +599,14 @@ export function getSafeAreaInsets() {
           bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight |
   | 0)),
         };
-      }
-    } catch (_) {}
+      }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 11 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    } catch (_) {}
   }
   try {
     const el = _ensureSafeProbe();
@@ -599,14 +632,8 @@ export function bindResize(cb) {
   const onOrient = () =&gt; setTimeout(cb, 80);
   window.addEventListener('resize', cb);
   window.addEventListener('orientationchange', onOrient);
-  const vv = window.visualViewport;</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 11 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  if (vv &amp;&amp; typeof vv.addEventListener === 'function') {
+  const vv = window.visualViewport;
+  if (vv &amp;&amp; typeof vv.addEventListener === 'function') {
     vv.addEventListener('resize', cb);
     vv.addEventListener('scroll', cb);
   }
@@ -628,8 +655,14 @@ export function bindPointer(canvas, handlers) {
         y: t.clientY ?? t.pageY ?? 0,
       }));
     const onStart = (res) =&gt; handlers.onDown(mapTouches(res));
-    const onMove = (res) =&gt; handlers.onMove(mapTouches(res));
-    const onEnd = (res) =&gt; handlers.onUp(mapTouches(res));
+    const onMove = (res) =&gt; handlers.onMove(mapTouches(res));</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 12 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    const onEnd = (res) =&gt; handlers.onUp(mapTouches(res));
     miniApi.onTouchStart(onStart);
     miniApi.onTouchMove(onMove);
     miniApi.onTouchEnd(onEnd);
@@ -655,14 +688,8 @@ export function bindPointer(canvas, handlers) {
   const move = (ev) =&gt; {
     const pt = getLocal(ev);
     handlers.onMove([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
-  };</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 12 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  const up = (ev) =&gt; {
+  };
+  const up = (ev) =&gt; {
     const pt = getLocal(ev);
     handlers.onUp([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
   };
@@ -684,8 +711,14 @@ export function bindPointer(canvas, handlers) {
     canvas.removeEventListener('touchstart', preventDefault);
     canvas.removeEventListener('touchmove', preventDefault);
     canvas.removeEventListener('contextmenu', preventDefault);
-  };
-}
+  };</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 13 页 / 共 60 页</span>
+  </header>
+  <pre class="code">}
 export function bindKeyboard(onKeyChange) {
   if (isMiniGame || typeof window === 'undefined') return () =&gt; {};
   const down = (e) =&gt; {
@@ -711,14 +744,8 @@ export function createAudioEngine() {
   }
   if (typeof window !== 'undefined') {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) {</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 13 页 / 共 60 页</span>
-  </header>
-  <pre class="code">      try { return new Ctx(); } catch (_) {}
+    if (Ctx) {
+      try { return new Ctx(); } catch (_) {}
     }
   }
   return null;
@@ -740,8 +767,14 @@ export function loadLocal(key, fallback) {
     return JSON.parse(s);
   } catch (_) {
     return fallback;
-  }
-}
+  }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 14 页 / 共 60 页</span>
+  </header>
+  <pre class="code">}
 export function removeLocal(key) {
   try {
     if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.removeStorageSync === 'function') miniApi.
@@ -767,14 +800,8 @@ export function clearAllPlatformStorage(keys = []) {
     'mingjiang_douyin_sidebar_date',
     'mingjiang_audio_pref_v1',
     ...keys,
-  ];</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 14 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  for (const k of defaults) removeLocal(k);
+  ];
+  for (const k of defaults) removeLocal(k);
 }
 export function copyTextUniversal(text) {
   try {
@@ -796,8 +823,14 @@ export function copyTextUniversal(text) {
       ta.focus();
       ta.select();
       try { document.execCommand('copy'); } catch (_) {}
-      document.body.removeChild(ta);
-      return true;
+      document.body.removeChild(ta);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 15 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      return true;
     }
   } catch (_) {}
   return false;
@@ -823,14 +856,8 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
   if (isWeChat) {
     if (isWeChatAuditFreeAdMode(cfg, true)) {
       if (onReward) onReward();
-      return { ok: true, mode: 'wx_audit_free' };</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 15 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    }
+      return { ok: true, mode: 'wx_audit_free' };
+    }
     if (typeof wx.createRewardedVideoAd === 'function') {
       const unitId = String(cfg.wechatRewardedId || '').trim();
       try {
@@ -852,8 +879,14 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
         });
         return { ok: true, mode: 'wechat_ad' };
       } catch (_) { notifyEnd(); }
-    }
-  }
+    }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 16 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  }
   if (isDouyin &amp;&amp; typeof tt.createRewardedVideoAd === 'function') {
     const unitId = String(cfg.douyinRewardedId || '').trim();
     if (unitId &amp;&amp; !unitId.includes('PLACEHOLDER')) {
@@ -879,14 +912,8 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
       } catch (_) { notifyEnd(); }
     }
   }
-  if (typeof window !== 'undefined' &amp;&amp; window.CrazyGames &amp;&amp; window.CrazyGames.SDK &amp;&amp; windo</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 16 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  w.CrazyGames.SDK.ad) {
+  if (typeof window !== 'undefined' &amp;&amp; window.CrazyGames &amp;&amp; window.CrazyGames.SDK &amp;&amp; windo
+  w.CrazyGames.SDK.ad) {
     try {
       notifyStart();
       window.CrazyGames.SDK.ad.requestAd('rewarded', {
@@ -908,8 +935,14 @@ export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCance
       window.PokiSDK.rewardedBreak().then((success) =&gt; {
         notifyEnd();
         if (success) onReward();
-        else if (onCancel) onCancel();
-      }).catch(() =&gt; {
+        else if (onCancel) onCancel();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 17 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      }).catch(() =&gt; {
         notifyEnd();
         if (onFallbackUI) onFallbackUI();
       });
@@ -935,14 +968,8 @@ export function bindAppLifecycle(onHide, onShow) {
     if (document.hidden) onHide &amp;&amp; onHide();
     else onShow &amp;&amp; onShow();
   };
-  const handleBlur = () =&gt; { onHide &amp;&amp; onHide(); };</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 17 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  const handleFocus = () =&gt; { if (!document.hidden) onShow &amp;&amp; onShow(); };
+  const handleBlur = () =&gt; { onHide &amp;&amp; onHide(); };
+  const handleFocus = () =&gt; { if (!document.hidden) onShow &amp;&amp; onShow(); };
   const handlePageHide = () =&gt; { onHide &amp;&amp; onHide(); };
   document.addEventListener('visibilitychange', handleVis);
   window.addEventListener('blur', handleBlur);
@@ -964,8 +991,14 @@ export function notifyPlatformGameplay(state) {
       else if (state === 'happytime') window.CrazyGames.SDK.game.happytime();
     }
   } catch (_) {}
-  try {
-    if (window.PokiSDK) {
+  try {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 18 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    if (window.PokiSDK) {
       if (state === 'start' &amp;&amp; typeof window.PokiSDK.gameplayStart === 'function') window.
   PokiSDK.gameplayStart();
       else if (state === 'stop' &amp;&amp; typeof window.PokiSDK.gameplayStop === 'function') wind
@@ -991,14 +1024,8 @@ export function openPlatformCustomerService(contactEmail = '') {
   return { ok: true, mode: 'copy' };
 }
 export function exitPlatformApp() {
-  try {</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 18 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    if (isWeChat &amp;&amp; typeof wx.exitMiniProgram === 'function') {
+  try {
+    if (isWeChat &amp;&amp; typeof wx.exitMiniProgram === 'function') {
       wx.exitMiniProgram({});
       return true;
     }
@@ -1020,8 +1047,14 @@ export function checkDouyinSidebarAvailable(cb) {
       success: (res) =&gt; { if (cb) cb(!!(res &amp;&amp; res.isExist)); },
       fail: () =&gt; { if (cb) cb(false); },
     });
-  } catch (_) {
-    if (cb) cb(false);
+  } catch (_) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 19 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    if (cb) cb(false);
   }
 }
 export function navigateToDouyinSidebar(onSuccess, onFail) {
@@ -1047,14 +1080,8 @@ function detectDefaultLang() {
   if (isWeChat) return 'zh';
   try {
     const nav = (typeof navigator !== 'undefined' &amp;&amp; (navigator.language || (navigator.lan
-  guages &amp;&amp; navigator.languages[0]))) || 'zh';</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 19 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  guages &amp;&amp; navigator.languages[0]))) || 'zh';
+    return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
   } catch (_) {
     return 'zh';
   }
@@ -1076,8 +1103,14 @@ export const EN_GENERAL_NAMES = {
   guanyu: 'Guan Yu',
   yuefei: 'Yue Fei',
   mulan: 'Hua Mulan',
-  lvbu: 'Lu Bu',
-  huoqubing: 'Huo Qubing',
+  lvbu: 'Lu Bu',</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 20 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  huoqubing: 'Huo Qubing',
   baiqi: 'Bai Qi',
   muguiying: 'Mu Guiying',
   qinqiong: 'Qin Qiong',
@@ -1103,14 +1136,8 @@ const STRINGS = {
   t Combos, Parries &amp; Flash-Slash' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
-  modeDaily: { zh: '每日名将', en: 'Daily Boss' },</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 20 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  modeDailyDone: { zh: '今日已通关', en: 'Cleared' },
+  modeDaily: { zh: '每日名将', en: 'Daily Boss' },
+  modeDailyDone: { zh: '今日已通关', en: 'Cleared' },
   modeOnline: { zh: '好友联机', en: 'Online 1v1' },
   ctaSelect: { zh: '挥师选将', en: 'CHOOSE HERO' },
   ctaDaily: { zh: '挑战名将', en: 'DAILY DUEL' },
@@ -1132,8 +1159,14 @@ const STRINGS = {
   portrait: { zh: '竖屏', en: 'Tall' },
   advLabel: { zh: '克制 +15%', en: 'Counter +15%' },
   disLabel: { zh: '被克 -12%', en: 'Weak -12%' },
-  rematch: { zh: '再战一场', en: 'Rematch' },
-  reselect: { zh: '重选名将', en: 'Roster' },
+  rematch: { zh: '再战一场', en: 'Rematch' },</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 21 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  reselect: { zh: '重选名将', en: 'Roster' },
   backSelect: { zh: '返回点将', en: 'Roster' },
   nextBoss: { zh: '迎战名将', en: 'Face Boss' },
   retryDaily: { zh: '重新挑战', en: 'Retry' },
@@ -1159,14 +1192,8 @@ const STRINGS = {
   skinEquipWeapon: { zh: '装备此神兵', en: 'Equip Weapon' },
   skinLocked: { zh: '未解锁', en: 'Locked' },
   skinUnlockHint: { zh: '通关「每日名将」解锁', en: 'Clear Daily Boss to unlock' },
-  skinGoDaily: { zh: '前往每日名将', en: 'Challenge Daily Boss' },</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 21 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  poseIdle: { zh: '待机', en: 'Idle' },
+  skinGoDaily: { zh: '前往每日名将', en: 'Challenge Daily Boss' },
+  poseIdle: { zh: '待机', en: 'Idle' },
   poseAttack: { zh: '挥斩', en: 'Slash' },
   poseBlock: { zh: '格挡', en: 'Block' },
   poseVictory: { zh: '凯旋', en: 'Win' },
@@ -1188,8 +1215,14 @@ export function generalDisplayName(data) {
   if (data.isSoldier) {
     const leaderEn = EN_GENERAL_NAMES[data.leaderId] || data.leaderName || 'General';
     return `${leaderEn}'s Guard`;
-  }
-  return EN_GENERAL_NAMES[data.id] || data.name;
+  }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 22 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  return EN_GENERAL_NAMES[data.id] || data.name;
 }
 export function archetypeDisplayName(archId, fallbackZh) {
   if (currentLang === 'en') return EN_ARCHETYPES[archId] || fallbackZh;
@@ -1215,14 +1248,8 @@ export const VIRAL_PROVINCES = [
   { id: 'LN', name: '辽宁', base: 7650 },
   { id: 'JX', name: '江西', base: 7320 },
   { id: 'GX', name: '广西', base: 7040 },
-  { id: 'YN', name: '云南', base: 6780 },</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 22 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  { id: 'TJ', name: '天津', base: 6510 },
+  { id: 'YN', name: '云南', base: 6780 },
+  { id: 'TJ', name: '天津', base: 6510 },
   { id: 'SHX', name: '山西', base: 6220 },
   { id: 'HLJ', name: '黑龙江', base: 5940 },
   { id: 'JL', name: '吉林', base: 5680 },
@@ -1244,8 +1271,14 @@ export const VIRAL_STAGES_PROFILE = [
     tag: '第 1 关',
     title: '牛刀小试',
     subtitle: '轻松破营 · 锦囊免费体验',
-    clearRate: '★ 新锐难',
-    accent: '#78F0A4',
+    clearRate: '★ 新锐难',</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 23 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    accent: '#78F0A4',
     badge: '新锐试锋 · 锦囊免费试用',
     diff: 1,
     hpMult: 0.72,
@@ -1271,14 +1304,8 @@ export const VIRAL_STAGES_PROFILE = [
     title: '宗师名将',
     subtitle: '半程激昂 · 首通解锁名将皮',
     clearRate: '★★★ 宗师',
-    accent: '#FF8658',</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 23 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    badge: '宗师守关 · 激昂斗志来袭',
+    accent: '#FF8658',
+    badge: '宗师守关 · 激昂斗志来袭',
     diff: 2,
     hpMult: 1.18,
     powerMult: 1.05,
@@ -1300,8 +1327,14 @@ export const VIRAL_STAGES_PROFILE = [
   {
     floor: 3,
     tag: '第 3 关',
-    title: '无双封神',
-    subtitle: '58秒无双硬仗 · 首通+50分',
+    title: '无双封神',</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 24 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    subtitle: '58秒无双硬仗 · 首通+50分',
     clearRate: '★★★★★ 无双',
     accent: '#E69CFF',
     badge: '无双决胜 · 首通战区 +50 分',
@@ -1327,14 +1360,8 @@ export const VIRAL_STAGES_PROFILE = [
 export const VIRAL_TACTICS = [
   { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回26%体力' },
   { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气' },
-  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 24 页 / 共 60 页</span>
-  </header>
-  <pre class="code">];
+  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
+];
 export const VIRAL_DAILY_MODIFIERS = [
   { id: 'shura',    seal: '锋', name: '锐锋破竹', tag: '我方攻+35%', shortRule: '我方全招式伤害 +35%', de
   sc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！', tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！', color:
@@ -1356,8 +1383,14 @@ export const VIRAL_DAILY_MODIFIERS = [
 ];
 export const VIRAL_LOGIN_REWARDS = [
   { day: 1, title: '积分 +10',   sub: '官爵历练 +30',     pts: 10,  exp: 30,  kind: 'pts',    ic
-  on: '🏅', accent: '#78F0A4' },
-  { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    ico
+  on: '🏅', accent: '#78F0A4' },</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 25 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    ico
   n: '🔥', accent: '#7CE0FF' },
   { day: 3, title: '限定神兵皮', sub: '永久兵器+20分',    pts: 20,  exp: 50,  kind: 'weapon', icon: 
   '⚔',  accent: '#FFD86B', major: true },
@@ -1383,14 +1416,8 @@ export function getDailyModifier(dayKey = '') {
   return VIRAL_DAILY_MODIFIERS[((seed % VIRAL_DAILY_MODIFIERS.length) + VIRAL_DAILY_MODIFI
   ERS.length) % VIRAL_DAILY_MODIFIERS.length];
 }
-export const VIRAL_HERO_RANKS = [</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 25 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
+export const VIRAL_HERO_RANKS = [
+  { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
   { level: 2, title: '都尉',   minExp: 50,   color: '#94E8B8', seal: '都' },
   { level: 3, title: '偏将军', minExp: 140,  color: '#7CE0FF', seal: '偏' },
   { level: 4, title: '镇国大将', minExp: 300, color: '#FFD86B', seal: '镇' },
@@ -1412,8 +1439,14 @@ export function getViralHeroRank(exp = 0) {
 }
 export function getViralComboTier(combo) {
   if (combo &gt;= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', color: '#FF70FF', glow:
-   '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
-  if (combo &gt;= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow:
+   '#FF86FF', mult: 1.32, dmgBonus: 1.32 };</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 26 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  if (combo &gt;= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow:
    '#FFB830', mult: 1.24, dmgBonus: 1.24 };
   if (combo &gt;= 8)  return { min: 8,  title: '横扫千军', label: '横扫千军', color: '#FF8644', glow:
    '#FF6024', mult: 1.16, dmgBonus: 1.16 };
@@ -1439,14 +1472,8 @@ export function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
   return {
     top3: list.slice(0, 3),
     all: list,
-    list,</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 26 页 / 共 60 页</span>
-  </header>
-  <pre class="code">    myRank: myIndex + 1,
+    list,
+    myRank: myIndex + 1,
     myEntry,
     myProv: myEntry,
     above,
@@ -1468,8 +1495,14 @@ export const VIRAL_ROGUE_CARDS = [
   { id: 'ultPow',   name: '借风破阵', rarity: 'epic',   seal: '绝', color: '#D88CFF', desc: '开局
   自带 +50% 怒气，绝技大招威力 +35%', maxStack: 2 },
   { id: 'beserk',   name: '背水一战', rarity: 'epic',   seal: '昂', color: '#FF5448', desc: '体力
-  低于 45% 时，全场攻势威力 +48%', maxStack: 2 },
-  { id: 'execute',  name: '破阵夺旗', rarity: 'rare',   seal: '破', color: '#FF8C72', desc: '对体
+  低于 45% 时，全场攻势威力 +48%', maxStack: 2 },</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 27 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  { id: 'execute',  name: '破阵夺旗', rarity: 'rare',   seal: '破', color: '#FF8C72', desc: '对体
   力低于 32% 的对手额外造成 +65% 终结伤', maxStack: 2 },
   { id: 'parry',    name: '八卦金钟', rarity: 'rare',   seal: '御', color: '#64E8B8', desc: '所受
   攻势减免 16%，完美弹反瞬回 15% 体力', maxStack: 3 },
@@ -1495,14 +1528,8 @@ export const PLATFORM_NET_CONFIG = {
 export const COMPLIANCE_INFO = {
   appName: '一指格斗',
   version: 'V1.0',
-  ageTag: '12+',</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 27 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  copyrightOwner: '一指格斗研发团队',
+  ageTag: '12+',
+  copyrightOwner: '一指格斗研发团队',
   copyrightRegNo: '软著登记受理中',
   icpFilingNo: '小程序ICP备案审核中',
   supportEmail: 'support@mingjiangduel.game',
@@ -1524,8 +1551,14 @@ export const COMPLIANCE_INFO = {
     '· 本地存储：您的战绩、外观解锁与设置仅保存在本机本地存储，可随时点击下方「撤回同意并清除数据」一键彻底清空。',
     '· 演武榜单：首页战区荣誉榜与战绩评定为单机演武估算基准，接入官方联机服后同步真实数据。',
     '· 好友联机：发起好友 3 局 2 胜约战时仅传输 6 位房间号与按键指令，不采集通讯录或聊天内容。',
-  ],
-};
+  ],</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 28 页 / 共 60 页</span>
+  </header>
+  <pre class="code">};
 export function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
   const avail = VIRAL_ROGUE_CARDS.filter((c) =&gt; (ownedCounts[c.id] || 0) &lt; (c.maxStack || 
   3));
@@ -1551,14 +1584,8 @@ export function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = fa
     }
     chosen.push(remaining.splice(pickIdx, 1)[0]);
   }
-  if (forceHighRarity &amp;&amp; !chosen.some((c) =&gt; c.rarity === 'legend' || c.rarity === 'epic')</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 28 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  ) {
+  if (forceHighRarity &amp;&amp; !chosen.some((c) =&gt; c.rarity === 'legend' || c.rarity === 'epic')
+  ) {
     const high = pool.find((c) =&gt; c.rarity === 'legend' || c.rarity === 'epic');
     if (high) chosen[0] = high;
   }
@@ -1580,8 +1607,14 @@ export function summarizeRogueMods(ownedCounts = {}) {
     executeBonus: s('execute') * 0.65,
     dmgReduce: Math.min(0.55, s('parry') * 0.16 + s('wushuang') * 0.18),
     parryHealPct: Math.min(0.40, s('parry') * 0.15),
-    atkBonus: 1 + s('swift') * 0.18 + s('wushuang') * 0.30,
-    cdScale: Math.max(0.45, 1 - s('swift') * 0.22),
+    atkBonus: 1 + s('swift') * 0.18 + s('wushuang') * 0.30,</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 29 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    cdScale: Math.max(0.45, 1 - s('swift') * 0.22),
     thornsPct: Math.min(0.60, s('thorns') * 0.30),
     hasImmortal: s('immortal') &gt; 0,
     totalCount: Object.values(ownedCounts).reduce((a, b) =&gt; a + b, 0),
@@ -1607,14 +1640,8 @@ export function buildViralShareText({ provinceName, heroName, enemyName, won, fl
   if (won) {
     return `【一指格斗】刚用${rankTag}${heroName}${speedTag}单指连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${max
   Combo} 连击，演武评分 ${beatPct}！`;
-  }</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 29 页 / 共 60 页</span>
-  </header>
-  <pre class="code">  if (enemyHpPct &lt;= 28) {
+  }
+  if (enemyHpPct &lt;= 28) {
     return `【一指格斗】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxC
   ombo} 连击，等你来切磋！`;
   }
@@ -1636,8 +1663,14 @@ export const GENERALS = [
       maxHp: 1760,
       speed: 252,
       attackSpeed: 0.78,
-      jumpVel: 585,
-      power: 1.32,
+      jumpVel: 585,</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>一指格斗小游戏软件 V1.0</span>
+    <span>第 30 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      power: 1.32,
       defense: 0.78,
       reach: 1.10,
       weight: 1.22,
@@ -1663,14 +1696,8 @@ export const GENERALS = [
         desc: '霸体突进猛撞，横戟重劈破防击退',
         color: '#B52B27',
       },
-      s2: {</pre>
-</section>
-<section class="page">
-  <header class="hdr">
-    <span>一指格斗小游戏软件 V1.0</span>
-    <span>第 30 页 / 共 60 页</span>
-  </header>
-  <pre class="code">        name: '力拔山兮',
+      s2: {
+        name: '力拔山兮',
         short: '拔山',
         cd: 7.5,
         rageGain: 18,
@@ -1692,34 +1719,7 @@ export const GENERALS = [
       { dmg: 64, startup: 0.14, active: 0.13, recovery: 0.24, range: 128, knockX: 165, kno
   ckY: 0, hitstun: 0.32, hitstop: 0.065, arc: 'low' },
       { dmg: 96, startup: 0.18, active: 0.16, recovery: 0.30, range: 150, knockX: 380, kno
-  ckY: -220, hitstun: 0.46, hitstop: 0.11, arc: 'slam', heavy: true },
-    ],
-  },
-  {
-    id: 'guanyu',
-    name: '关羽',
-    courtesy: '武圣云长',
-    era: '三国 · 蜀汉',
-    titleSeal: '义',
-    weaponName: '青龙偃月刀',
-    weaponType: 'guandao',
-    bio: '美髯公丹凤眼，青龙刀寒光凛冽。攻守兼备，长刀挥斩如龙。',
-    defaultStage: 'hulao',
-    stats: {
-      maxHp: 1700,
-      speed: 278,
-      attackSpeed: 0.96,
-      jumpVel: 610,
-      power: 1.22,
-      defense: 0.82,
-      reach: 1.20,
-      weight: 1.06,
-    },
-    styleTag: '沉稳斩击 · 攻守兼备',
-    ratings: { 伤害: 91, 攻速: 74, 防御: 86, 移速: 78 },
-    palette: {
-      primary: '#1E5B46',
-      secondary: '#173E31',</pre>
+  ckY: -220, hitstun: 0.46, hitstop: 0.11, arc: 'slam', heavy: true },</pre>
 </section>
 <section class="page">
   <header class="hdr">

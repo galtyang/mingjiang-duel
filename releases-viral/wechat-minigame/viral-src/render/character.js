@@ -1,8 +1,8 @@
 // Articulated ancient Chinese historical general renderer + portraits + calligraphic slash arcs
 // Distinct silhouettes, armor, headgear, beards/ribbons, and authentic iconic weapons.
-import { WORLD } from '../engine/fighter.js';
-import { createOffscreenCanvas } from '../platform/adapter.js';
-import { getHeroArtImage, HERO_FACE_FOCUS } from '../data/artAssets.js';
+const { WORLD } = require('../engine/fighter.js');
+const { createOffscreenCanvas } = require('../platform/adapter.js');
+const { getHeroArtImage, HERO_FACE_FOCUS } = require('../data/artAssets.js');
 
 let _portraitPixelCanvas = null;
 let _portraitPixelCtx = null;
@@ -192,7 +192,7 @@ function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
   return oc;
 }
 
-export function drawFighter(ctx, f, time) {
+function drawFighter(ctx, f, time) {
   const pal = _toDarkGoldPalette(f.data.palette);
 
   // Draw afterimages behind fighter
@@ -5678,7 +5678,7 @@ function drawWeapon(ctx, id, pal, extend, time, sway, weaponSkin = null) {
 }
 
 // Enlarged floating pedestal showcase for the Skin Gallery "Weapon" tab
-export function drawWeaponShowcase(ctx, id, pal, weaponSkin, cx, cy, scale, time) {
+function drawWeaponShowcase(ctx, id, pal, weaponSkin, cx, cy, scale, time) {
   ctx.save();
   const floatY = Math.sin(time * 2.6) * 8;
   const tilt = -0.34 + Math.sin(time * 1.4) * 0.045;
@@ -5691,7 +5691,7 @@ export function drawWeaponShowcase(ctx, id, pal, weaponSkin, cx, cy, scale, time
   ctx.restore();
 }
 
-export function drawSlashArc(ctx, arc) {
+function drawSlashArc(ctx, arc) {
   const ratio = Math.max(0, arc.life / arc.maxLife);
   ctx.save();
   ctx.translate(arc.x, arc.y);
@@ -5965,7 +5965,7 @@ export function drawSlashArc(ctx, arc) {
   ctx.restore();
 }
 
-export function drawProjectile(ctx, p, time) {
+function drawProjectile(ctx, p, time) {
   ctx.save();
   ctx.translate(p.x, p.y);
   const facing = p.vx >= 0 ? 1 : -1;
@@ -6246,7 +6246,7 @@ function _drawSpectralPhantom(ctx, f, x, y, facing, scaleFactor, alpha, tintColo
 }
 
 // 12 Completely Unique Full-Screen Cinematic Ultimate Set-Pieces (not just projectile spam!)
-export function drawUltimateSetpiece(ctx, f, opp, time) {
+function drawUltimateSetpiece(ctx, f, opp, time) {
   const dur = Math.max(0.5, f.stateDur || 1.54);
   const p = Math.max(0, Math.min(1, f.stateTime / dur));
   const fade = Math.min(1, p * 5.0, (1 - p) * 3.2);
@@ -7283,14 +7283,14 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
   ctx.restore();
 }
 
-export function getSkinnedHeroArt(general) {
+function getSkinnedHeroArt(general) {
   if (!general || general.isSoldier) return null;
   const skinIdx = general.skinIdx || (general.palette && general.palette._skinIdx) || 0;
   return _getSkinnedHeroArt(general.id, general.palette, skinIdx);
 }
 
 // Shared ink-wash / retro 16-bit pixel portrait used on Select screen, HUD avatars, and Ultimate cut-ins
-export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = false) {
+function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = false) {
   const pal = general.palette || {};
   const skinIdx = general.skinIdx || (pal && pal._skinIdx) || 0;
   const artImg = general && !general.isSoldier ? _getSkinnedHeroArt(general.id, pal, skinIdx) : null;
@@ -7409,7 +7409,7 @@ export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pi
 }
 
 // High-Detail Dynamic Ancient Chinese Scroll Portrait for Select & Royal Armory
-export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
+function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backView = false) {
   const id = general.id;
   const rawPal = general.palette || {};
   const skinIdx = general.skinIdx || rawPal._skinIdx || 0;
@@ -8093,7 +8093,7 @@ export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing =
 }
 
 // Cinematic Entrance Hero Face Close-Up (电影级精致面部特写，融合在真实战场画面中)
-export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
+function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
   if (!general) return;
   const pal = general.palette || {};
   const ink = pal.ink || '#140E0B';
@@ -8225,3 +8225,5 @@ export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 
 }
 
 
+
+module.exports = { drawFighter, drawWeaponShowcase, drawSlashArc, drawProjectile, drawUltimateSetpiece, getSkinnedHeroArt, drawGeneralPortrait, drawHeroShowcaseBust, drawHeroFaceCloseUp };

@@ -1,7 +1,7 @@
 // Tactical AI opponent supporting 4 difficulty tiers:
 // 0 = 初出茅庐 (Easy), 1 = 沙场老将 (Normal), 2 = 天下无双 (Hard), 3 = 宗师镇关 (Boss)
 
-export class BotAI {
+class BotAI {
   constructor(difficulty = 1) {
     this.difficulty = difficulty;
     this.thinkTimer = 0;
@@ -413,3 +413,5 @@ export class BotAI {
     }
   }
 }
+
+module.exports = { BotAI };

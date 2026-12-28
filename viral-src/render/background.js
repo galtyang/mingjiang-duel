@@ -401,14 +401,16 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
     ctx.restore();
   }
 
-  // Subtle Xuan paper overlay
-  const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
-  if (pat) {
-    ctx.save();
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, -420, W, H + 840);
-    ctx.restore();
-  }
+  // Subtle Xuan paper overlay (微信基础库安全容错，防离屏 Pattern 异常中断整帧绘制)
+  try {
+    const pat = ctx.createPattern(ensurePaperTexture(), 'repeat');
+    if (pat) {
+      ctx.save();
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, -420, W, H + 840);
+      ctx.restore();
+    }
+  } catch (_) {}
 
   // Cinematic dark-gold atmospheric vignette (电影级四周暗墨压角)
   const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.24, W * 0.5, H * 0.5, W * 0.76);

@@ -1,15 +1,15 @@
 // Main game coordinator: handles screens, Best-of-3 round flow, particles, hitstop, cut-ins, projectiles
 
-import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
-import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, PLATFORM_NET_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
-import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
-import { BotAI } from '../ai/bot.js';
-import { SoundEffects } from '../audio/sfx.js';
-import { FriendRoomClient } from '../net/wechatRoom.js';
-import { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, isWeChat, copyTextUniversal } from '../platform/adapter.js';
+const { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } = require('../data/generals.js');
+const { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } = require('../data/stages.js');
+const { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, PLATFORM_NET_CONFIG, COMPLIANCE_INFO } = require('../data/viralConfig.js');
+const { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } = require('./fighter.js');
+const { BotAI } = require('../ai/bot.js');
+const { SoundEffects } = require('../audio/sfx.js');
+const { FriendRoomClient } = require('../net/wechatRoom.js');
+const { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, isWeChatAuditFreeAdMode, isWeChatOnlineAllowed, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, isWeChat, copyTextUniversal } = require('../platform/adapter.js');
 
-export class DuelGame {
+class DuelGame {
   constructor() {
     this.sfx = new SoundEffects();
     this.bot = new BotAI(1);
@@ -3226,3 +3226,5 @@ export class DuelGame {
     }
   }
 }
+
+module.exports = { DuelGame };

@@ -29,20 +29,22 @@ export function bootGame() {
     () => game.sfx.setSystemMute('background', false),
   );
 
-  let viewW = 1280;
-  let viewH = 720;
+  let viewW = 390;
+  let viewH = 844;
+  let viewDpr = 2;
 
   function resize() {
     const vp = getViewport();
     viewW = vp.width;
     viewH = vp.height;
-    canvas.width = Math.round(viewW * vp.dpr);
-    canvas.height = Math.round(viewH * vp.dpr);
+    viewDpr = vp.dpr || 1;
+    canvas.width = Math.max(1, Math.round(viewW * viewDpr));
+    canvas.height = Math.max(1, Math.round(viewH * viewDpr));
     if (canvas.style) {
       canvas.style.width = `${viewW}px`;
       canvas.style.height = `${viewH}px`;
     }
-    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
   }
 
   resize();
@@ -295,8 +297,9 @@ export function bootGame() {
   let lastScreen = game.screen;
   function loop(ts) {
     raf(loop);
-    const rawDt = (ts - last) / 1000;
-    last = ts;
+    const curTs = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : nowMs();
+    const rawDt = (curTs - last) / 1000;
+    last = curTs;
     const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
     if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
       if (activeTouches.size > 0 || sliderPointerId !== null) {
@@ -311,19 +314,33 @@ export function bootGame() {
       syncTouchToFighter();
       if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
         const localSlot = getLocalSlot();
-        game.room.sendInput(game.fighters[localSlot].input, ts);
+        game.room.sendInput(game.fighters[localSlot].input, curTs);
       }
       game.update(dt);
       if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected' && game.room.role === 'host') {
-        game.room.sendHostState(game, ts);
+        game.room.sendHostState(game, curTs);
       }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[game.update]', err);
     }
     try {
+      ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
       renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[renderer.render]', err);
+      try {
+        ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+        ctx.fillStyle = '#2A0D0D';
+        ctx.fillRect(0, 0, viewW, viewH);
+        ctx.fillStyle = '#FFE8B0';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('渲染异常，请查看控制台:', 16, 60);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(String((err && err.message) || err || 'unknown').slice(0, 120), 16, 86, Math.max(200, viewW - 32));
+      } catch (_) {}
     }
   }
 

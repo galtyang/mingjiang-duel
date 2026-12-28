@@ -1,22 +1,22 @@
 // Pure Canvas UI renderer (identical on Web & WeChat Mini Game)
 // Manages hitboxes for buttons and multi-touch virtual combat controls.
 
-import { GENERALS, GENERAL_MAP, getSkinInfo, getWeaponSkinInfo, ARCHETYPES, SYNERGY_TYPES, getCounterRelation, getStageAffinity } from '../data/generals.js';
-import { t, isEn, toggleLang, generalDisplayName, archetypeDisplayName } from '../i18n/lang.js';
-import { STAGES, STAGE_MAP, WEATHER_TYPES, getStageDefaultWeather } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, COMPLIANCE_INFO, getViralComboTier } from '../data/viralConfig.js';
-import { WORLD } from '../engine/fighter.js';
-import { drawStageBackground, drawStageEstablishingShot } from './background.js';
-import { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp, getSkinnedHeroArt } from './character.js';
-import { getTitleArtImage, HERO_FACE_FOCUS } from '../data/artAssets.js';
-import { isWeChat, isTouchDevice, getSafeAreaInsets, createOffscreenCanvas } from '../platform/adapter.js';
+const { GENERALS, GENERAL_MAP, getSkinInfo, getWeaponSkinInfo, ARCHETYPES, SYNERGY_TYPES, getCounterRelation, getStageAffinity } = require('../data/generals.js');
+const { t, isEn, toggleLang, generalDisplayName, archetypeDisplayName } = require('../i18n/lang.js');
+const { STAGES, STAGE_MAP, WEATHER_TYPES, getStageDefaultWeather } = require('../data/stages.js');
+const { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, COMPLIANCE_INFO, getViralComboTier } = require('../data/viralConfig.js');
+const { WORLD } = require('../engine/fighter.js');
+const { drawStageBackground, drawStageEstablishingShot } = require('./background.js');
+const { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp, getSkinnedHeroArt } = require('./character.js');
+const { getTitleArtImage, HERO_FACE_FOCUS } = require('../data/artAssets.js');
+const { isWeChat, isTouchDevice, getSafeAreaInsets, createOffscreenCanvas } = require('../platform/adapter.js');
 
 const FONT_SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "KaiTi", "SimSun", Georgia, serif';
 const FONT_SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
 const PIXEL_W = 640;
 const PIXEL_H = 360;
 
-export class GameRenderer {
+class GameRenderer {
   constructor() {
     this.buttons = [];
     this.touchRegions = [];
@@ -1890,7 +1890,7 @@ export class GameRenderer {
     ctx.fillStyle = titleGrad;
     ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
     const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
-    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + titleMeasW * 0.5 + 18), titleY - 8, 22, '武', '#C62820');
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 24, titleCenterX + titleMeasW * 0.5 + 30), titleY - 11, 20, '武', '#C62820');
 
     // 醒目赤金发光「⚡ 单指格斗」玩法胶囊（0.3 秒让玩家秒懂单手极简格斗！）
     const tagW = Math.min(W - 36, 304);
@@ -3018,8 +3018,8 @@ export class GameRenderer {
   _renderPrivacyGateModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(5, 4, 3, 0.92)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
 
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 560 : Math.min(392, W - 28);
@@ -3176,8 +3176,8 @@ export class GameRenderer {
   _renderComplianceModal(ctx, game, W, H) {
     this.buttons = [];
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0C0806';
+    ctx.fillRect(-60, -180, W + 120, H + 360);
 
     const isWideCanvas = W > 600;
     const mw = isWideCanvas ? 660 : Math.min(394, W - 26);
@@ -9603,3 +9603,5 @@ export class GameRenderer {
     ctx.restore();
   }
 }
+
+module.exports = { GameRenderer };
