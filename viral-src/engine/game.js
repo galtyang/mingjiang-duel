@@ -2,7 +2,7 @@
 
 import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
 import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
+import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, getLoginStreakBonus, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
 import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
 import { BotAI } from '../ai/bot.js';
 import { SoundEffects } from '../audio/sfx.js';
@@ -21,13 +21,18 @@ export class DuelGame {
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
 
-    // 爆款实验版专属状态：一指破阵操控 + 全国34省战区榜 + 3关冲榜 + 无尽肉鸽 + 商业化锦囊/续命/三倍积分 + 官爵/连签/速通
+    // 爆款实验版专属状态：一指破阵操控 + 全国34省战区榜 + 3关冲榜 + 无尽肉鸽 + 商业化锦囊/续命/三倍积分 + 官爵/连签/首通/全通累计
     const viralSave = loadLocal('mingjiang_viral_v1', {
       provinceId: 'GD',
       myScore: 0,
       todayDate: '',
       todayFloor: 1,
       todayClears: 0,
+      firstClearedToday: [false, false, false],
+      fullClearDays: 0,
+      loginStreakDays: 0,
+      lastLoginClaimDate: '',
+      loginCycleDay: 0,
       bestCombo: 0,
       controlScheme: 'onehand',
       streakDays: 0,
@@ -37,10 +42,19 @@ export class DuelGame {
       rogueBestFloor: 0,
     });
     const todayStr = this._getTodayKey();
+    const isSameDay = viralSave.todayDate === todayStr;
+    this.viralLoadedDate = todayStr;
     this.viralProvinceId = viralSave.provinceId || 'GD';
     this.viralMyScore = viralSave.myScore || 0;
-    this.viralFloor = viralSave.todayDate === todayStr ? (viralSave.todayFloor || 1) : 1;
-    this.viralTodayClears = viralSave.todayDate === todayStr ? (viralSave.todayClears || 0) : 0;
+    this.viralFloor = isSameDay ? (viralSave.todayFloor || 1) : 1;
+    this.viralTodayClears = isSameDay ? (viralSave.todayClears || 0) : 0;
+    this.viralFirstClearedToday = isSameDay && Array.isArray(viralSave.firstClearedToday) && viralSave.firstClearedToday.length === 3
+      ? viralSave.firstClearedToday.map(Boolean)
+      : [false, false, false];
+    this.viralFullClearDays = Math.max(0, Number(viralSave.fullClearDays) || 0);
+    this.loginStreakDays = Math.max(0, Number(viralSave.loginStreakDays) || 0);
+    this.lastLoginClaimDate = String(viralSave.lastLoginClaimDate || '');
+    this.loginCycleDay = Math.max(0, Math.min(7, Number(viralSave.loginCycleDay) || 0));
     this.viralBestCombo = viralSave.bestCombo || 0;
     this.controlScheme = viralSave.controlScheme === 'classic' ? 'classic' : 'onehand';
     this.viralStreakDays = viralSave.streakDays || 0;
@@ -56,6 +70,11 @@ export class DuelGame {
     this.rogueImmortalUsed = false;
     this.rogueTotalPts = 0;
     this.provinceModalOpen = false;
+    this.dailyLoginModalOpen = false;
+    this.dailyModModalOpen = false;
+    this.lastLoginClaimResult = null;
+    this.viralLastWasFirstClear = true;
+    this.viralMilestoneSkin = null;
     this.tacticsUsed = { heal: false, rage: false, shield: false };
     this.viralToast = null; // { text, timer, maxTimer, color }
     this.viralLastGain = 0;
@@ -747,6 +766,11 @@ export class DuelGame {
       todayDate: this._getTodayKey(),
       todayFloor: this.viralFloor,
       todayClears: this.viralTodayClears,
+      firstClearedToday: Array.isArray(this.viralFirstClearedToday) ? this.viralFirstClearedToday.slice(0, 3) : [false, false, false],
+      fullClearDays: this.viralFullClearDays || 0,
+      loginStreakDays: this.loginStreakDays || 0,
+      lastLoginClaimDate: this.lastLoginClaimDate || '',
+      loginCycleDay: this.loginCycleDay || 0,
       bestCombo: this.viralBestCombo,
       controlScheme: this.controlScheme,
       streakDays: this.viralStreakDays,
@@ -755,6 +779,22 @@ export class DuelGame {
       heroExp: this.viralHeroExp,
       rogueBestFloor: this.rogueBestFloor,
     });
+  }
+
+  _ensureViralDayFresh() {
+    const today = this._getTodayKey();
+    if (this.viralLoadedDate !== today) {
+      this.viralLoadedDate = today;
+      this.viralFloor = 1;
+      this.viralTodayClears = 0;
+      this.viralFirstClearedToday = [false, false, false];
+    }
+  }
+
+  _getYesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   acceptPrivacy() {
@@ -814,6 +854,15 @@ export class DuelGame {
     this.viralMyScore = 0;
     this.viralFloor = 1;
     this.viralTodayClears = 0;
+    this.viralFirstClearedToday = [false, false, false];
+    this.viralFullClearDays = 0;
+    this.loginStreakDays = 0;
+    this.lastLoginClaimDate = '';
+    this.loginCycleDay = 0;
+    this.dailyLoginModalOpen = false;
+    this.dailyModModalOpen = false;
+    this.lastLoginClaimResult = null;
+    this.viralMilestoneSkin = null;
     this.viralBestCombo = 0;
     this.viralStreakDays = 0;
     this.viralLastWinDate = '';
@@ -863,6 +912,158 @@ export class DuelGame {
 
   getDailyModifierInfo() {
     return getDailyModifier(this._getTodayKey());
+  }
+
+  canClaimDailyLogin() {
+    return this.lastLoginClaimDate !== this._getTodayKey();
+  }
+
+  getEffectiveLoginStreak() {
+    const today = this._getTodayKey();
+    const yKey = this._getYesterdayKey();
+    if (this.lastLoginClaimDate === today || this.lastLoginClaimDate === yKey) {
+      return Math.max(0, this.loginStreakDays || 0);
+    }
+    return 0;
+  }
+
+  // 今日在 7 日循环礼盒中对应的天数（1~7）：未领时展示今天可领项，已领时展示今天刚领项
+  getLoginCycleDayIndex() {
+    if (!this.canClaimDailyLogin()) {
+      return Math.max(1, Math.min(7, this.loginCycleDay || 1));
+    }
+    return ((this.loginCycleDay || 0) % 7) + 1;
+  }
+
+  getTodayLoginReward() {
+    return VIRAL_LOGIN_REWARDS[this.getLoginCycleDayIndex() - 1] || VIRAL_LOGIN_REWARDS[0];
+  }
+
+  getNextLoginReward() {
+    const cur = this.getLoginCycleDayIndex();
+    return VIRAL_LOGIN_REWARDS[cur % 7] || VIRAL_LOGIN_REWARDS[0];
+  }
+
+  getLoginRageBonus() {
+    return getLoginStreakBonus(this.getEffectiveLoginStreak());
+  }
+
+  // 赠送 1 件未拥有的 1/2 阶常规战甲或限定神兵皮（严格保留 3 阶终极甲给绝境爬塔 6 连胜独占，绝不冲突！）
+  _grantRandomNormalSkin(preferKind = 'any', equipIfCurrentHero = true) {
+    const heroOrder = [this.p1Id, ...GENERALS.map((g) => g.id).filter((id) => id !== this.p1Id)];
+    const tryArmor = () => {
+      for (const gid of heroOrder) {
+        const unlocked = this.getUnlockedSkins(gid);
+        const idx = [1, 2].find((i) => !unlocked.includes(i));
+        if (idx != null) {
+          if (!this.skinData[gid]) this.skinData[gid] = { unlocked: [0], selected: 0 };
+          this.skinData[gid].unlocked = [...unlocked, idx];
+          if (equipIfCurrentHero && gid === this.p1Id) this.skinData[gid].selected = idx;
+          if (this.privacyAgreed) saveLocal('mingjiang_skins', this.skinData);
+          const info = getSkinInfo(gid, idx);
+          const gName = (GENERAL_MAP[gid] && GENERAL_MAP[gid].name) || gid;
+          return { id: gid, heroName: gName, idx, name: info.name, kind: 'armor', ultimate: false };
+        }
+      }
+      return null;
+    };
+    const tryWeapon = () => {
+      for (const gid of heroOrder) {
+        const unlocked = this.getUnlockedWeaponSkins(gid);
+        const idx = [1, 2].find((i) => !unlocked.includes(i));
+        if (idx != null) {
+          if (!this.weaponSkinData[gid]) this.weaponSkinData[gid] = { unlocked: [0], selected: 0 };
+          this.weaponSkinData[gid].unlocked = [...unlocked, idx];
+          if (equipIfCurrentHero && gid === this.p1Id) this.weaponSkinData[gid].selected = idx;
+          if (this.privacyAgreed) saveLocal('mingjiang_weapon_skins', this.weaponSkinData);
+          const info = getWeaponSkinInfo(gid, idx);
+          const gName = (GENERAL_MAP[gid] && GENERAL_MAP[gid].name) || gid;
+          return { id: gid, heroName: gName, idx, name: info.name, kind: 'weapon', ultimate: false };
+        }
+      }
+      return null;
+    };
+    if (preferKind === 'weapon') return tryWeapon() || tryArmor();
+    if (preferKind === 'armor') return tryArmor() || tryWeapon();
+    return tryArmor() || tryWeapon();
+  }
+
+  claimDailyLogin(doubleWithAd = false) {
+    this._ensureViralDayFresh();
+    if (!this.canClaimDailyLogin()) {
+      this.sfx.click();
+      this.showToast('今日登录大礼已领取，明日 0 点解锁下一份豪礼！', '#FFE88E', 2.4);
+      return false;
+    }
+    const rew = this.getTodayLoginReward();
+    const doGrant = (mult) => {
+      if (!this.canClaimDailyLogin()) return false;
+      const today = this._getTodayKey();
+      const yKey = this._getYesterdayKey();
+      const pts = rew.pts * mult;
+      const exp = rew.exp * mult;
+      this.viralMyScore += pts;
+      if (!this.viralHeroExp) this.viralHeroExp = {};
+      const prevExp = this.viralHeroExp[this.p1Id] || 0;
+      const prevRank = getViralHeroRank(prevExp);
+      this.viralHeroExp[this.p1Id] = prevExp + exp;
+      const nextRank = getViralHeroRank(this.viralHeroExp[this.p1Id]);
+
+      const skins = [];
+      let allOwnedBonus = 0;
+      if (rew.kind === 'weapon') {
+        const s = this._grantRandomNormalSkin('weapon');
+        if (s) skins.push(s); else allOwnedBonus += 45;
+      } else if (rew.kind === 'armor') {
+        const s = this._grantRandomNormalSkin('armor');
+        if (s) skins.push(s); else allOwnedBonus += 45;
+      } else if (rew.kind === 'bundle') {
+        const s1 = this._grantRandomNormalSkin('armor');
+        const s2 = this._grantRandomNormalSkin('weapon');
+        if (s1) skins.push(s1); else allOwnedBonus += 45;
+        if (s2) skins.push(s2); else allOwnedBonus += 45;
+      }
+      if (allOwnedBonus > 0) this.viralMyScore += allOwnedBonus;
+
+      this.loginStreakDays = this.lastLoginClaimDate === yKey ? (this.loginStreakDays || 0) + 1 : 1;
+      this.lastLoginClaimDate = today;
+      this.loginCycleDay = rew.day;
+      this._saveViralState();
+
+      this.lastLoginClaimResult = {
+        day: rew.day,
+        title: rew.title,
+        pts: pts + allOwnedBonus,
+        exp,
+        skins,
+        doubled: mult > 1,
+        streak: this.loginStreakDays,
+        rankUp: nextRank.level > prevRank.level ? nextRank : null,
+      };
+      if (this.sfx.tacticBell) this.sfx.tacticBell();
+      else this.sfx.click();
+      vibrate('medium');
+      const skinTxt = skins.length ? ` · 获永久外观【${skins.map((x) => x.name).join(' + ')}】` : '';
+      const rageBonus = this.getLoginRageBonus();
+      const rageTip = rageBonus.ragePct > 0 ? ` · ${rageBonus.short}` : '';
+      this.showToast(
+        `🎁 第${rew.day}天签到成功${mult > 1 ? '(×2)' : ''}！积分+${pts + allOwnedBonus} 历练+${exp}${skinTxt}${rageTip}`,
+        '#FFE878',
+        3.8
+      );
+      return true;
+    };
+
+    if (doubleWithAd) {
+      this.sfx.click();
+      this._watchViralRewardedAd(
+        `▶ 激励广告 · 第 ${rew.day} 天签到奖励 ×2`,
+        `观看完毕积分 +${rew.pts * 2}、官爵历练 +${rew.exp * 2}${rew.major || rew.grand ? ' + 永久外观大礼' : ''}！`,
+        () => doGrant(2)
+      );
+      return true;
+    }
+    return doGrant(1);
   }
 
   getHeroRank(generalId = this.p1Id) {
@@ -943,19 +1144,25 @@ export class DuelGame {
   }
 
   startViralRush(floorOverride = null) {
+    this._ensureViralDayFresh();
     this.mode = 'viral';
     if (floorOverride != null) {
       this.viralFloor = Math.max(1, Math.min(3, floorOverride));
     }
     this.provinceModalOpen = false;
+    this.dailyLoginModalOpen = false;
+    this.dailyModModalOpen = false;
     this.viralLastGain = 0;
     this.startMatch();
     return true;
   }
 
   nextViralFloor() {
+    this._ensureViralDayFresh();
     this.mode = 'viral';
     this.viralFloor = Math.min(3, (this.viralFloor || 1) + 1);
+    this.dailyLoginModalOpen = false;
+    this.dailyModModalOpen = false;
     this._saveViralState();
     this.viralLastGain = 0;
     this.startMatch();
@@ -1275,11 +1482,14 @@ export class DuelGame {
       this.sfx.click();
       return;
     }
+    this._ensureViralDayFresh();
     this.tacticsUsed = { heal: false, rage: false, shield: false };
     this.viralLastGain = 0;
     this.viralLastExpGain = 0;
     this.viralRankUp = null;
     this.viralNewSpeedRecord = false;
+    this.viralLastWasFirstClear = true;
+    this.viralMilestoneSkin = null;
     this.bossEnraged = false;
     this.viralReviveUsed = false;
     this.viralReviveOffer = null;
@@ -1503,6 +1713,14 @@ export class DuelGame {
       const keepRatio = Math.max(0.30, Math.min(1, this.rogueHpRatio || 1));
       this.fighters[0].hp = Math.max(1, Math.round(this.fighters[0].maxHp * keepRatio));
     }
+    // 每日连签战气祝福：连签满 2/4/6 天+ 开局自动注入 +15%/+25%/+35% 怒气！
+    if (this.mode === 'viral' || this.mode === 'roguelike') {
+      const streakBonus = this.getLoginRageBonus();
+      if (streakBonus.ragePct > 0) {
+        const bonusRage = Math.round(this.fighters[0].maxRage * (streakBonus.ragePct / 100));
+        this.fighters[0].rage = Math.min(this.fighters[0].maxRage, this.fighters[0].rage + bonusRage);
+      }
+    }
     this._resetPortraitCam = true;
     const startWeather = clampWeatherForStage(this.stage, this.weatherId);
     this.weather = startWeather;
@@ -1514,7 +1732,8 @@ export class DuelGame {
       f.shieldBuffTimer = 0;
     });
     this._seedAmbient();
-    this.timer = WORLD.roundTime;
+    const viralProfRound = this.mode === 'viral' ? this.getViralProfile(this.viralFloor) : null;
+    this.timer = (viralProfRound && viralProfRound.roundTime) ? viralProfRound.roundTime : WORLD.roundTime;
     this.projectiles = [];
     this.shockwaves = [];
     this.fissures = [];
@@ -1542,6 +1761,10 @@ export class DuelGame {
         const subTitle = this.mode === 'roguelike'
           ? `${this.getRogueEnemyProfile(this.rogueFloor).tag} · 已叠 ${this.getRogueMods().totalCount} 张兵法`
           : `${this.getViralProfile(this.viralFloor).title} · ${this.getViralProfile(this.viralFloor).badge}`;
+        const dMod = this.getDailyModifierInfo();
+        const streakBonus = this.getLoginRageBonus();
+        const rageTip = streakBonus.ragePct > 0 ? ` · ${streakBonus.short}` : '';
+        this.showToast(`⚡ 今日天命「${dMod.name}」：${dMod.shortRule}${rageTip}`, dMod.color || '#FFE878', 3.4);
         this.introElapsed = 0;
         this.entranceAct = 'stride';
         this.phaseTimer = 1.62;
@@ -1791,15 +2014,15 @@ export class DuelGame {
       this.hitstop = Math.max(this.hitstop, 0.11);
       this.shake(8, 0.18);
       this.zoomPulse(1.07, 0.24, hitX, hitY);
-      const parryRageBonus = (dailyMod && dailyMod.id === 'rageStorm') ? 36 : 20;
+      const parryRageBonus = (dailyMod && dailyMod.id === 'rageStorm' && defender.slot === 0) ? 36 : 20;
       defender.rage = Math.min(defender.maxRage, defender.rage + parryRageBonus);
       defender.counterReady = 1.25;
       this.blockPrompt = { slot: defender.slot, timer: 1.25, maxTimer: 1.25, perfect: true };
       defender.flashTimer = 0.18;
       attacker.vx = -pushDir * 190;
-      // 每日天命「铁壁回春」或肉鸽「八卦金钟」：完美弹反瞬回气血！
+      // 每日天命「铁壁回春」或肉鸽「八卦金钟」：仅对我方玩家生效，完美弹反瞬回体力！
       let parryHealPct = 0;
-      if (dailyMod && dailyMod.id === 'parryHeal') parryHealPct += 0.14;
+      if (dailyMod && dailyMod.id === 'parryHeal' && defender.slot === 0) parryHealPct += 0.14;
       if (rogueMods && defender.slot === 0 && rogueMods.parryHealPct > 0) parryHealPct += rogueMods.parryHealPct;
       if (parryHealPct > 0 && defender.hp < defender.maxHp) {
         defender.hp = Math.min(defender.maxHp, defender.hp + Math.round(defender.maxHp * parryHealPct));
@@ -1821,18 +2044,23 @@ export class DuelGame {
     const armorBreakBonus = defender.armorBreakTimer > 0 ? 1.15 : 1.0;
     const nextComboTier = getViralComboTier((attacker.comboCounter || 0) + 1);
     let viralComboMod = ((this.mode === 'viral' || this.mode === 'roguelike') && attacker.slot === 0 && nextComboTier) ? nextComboTier.dmgBonus : 1.0;
-    if (dailyMod && dailyMod.id === 'comboWind' && viralComboMod > 1) {
+    if (dailyMod && dailyMod.id === 'comboWind' && attacker.slot === 0 && viralComboMod > 1) {
       viralComboMod = 1 + (viralComboMod - 1) * 1.9;
     }
 
-    // 每日天命词条增伤 + Boss半血狂暴增伤
+    // 每日天命词条增伤（严格仅对我方玩家 slot===0 生效，绝不反向强化 Boss！）+ Boss 半血激昂增伤（读取关卡精细数值）
     let dailyDmgMod = 1.0;
-    if (dailyMod) {
+    if (dailyMod && attacker.slot === 0) {
       if (dailyMod.id === 'shura') dailyDmgMod *= 1.35;
       if (dailyMod.id === 'desperate' && attacker.hp <= attacker.maxHp * 0.40) dailyDmgMod *= 1.40;
-      if (dailyMod.id === 'flashGod' && isFlashStrike) dailyDmgMod *= 1.30;
+      if (dailyMod.id === 'flashGod' && isFlashStrike) dailyDmgMod *= 1.35;
     }
-    const bossRageAtkMod = (this.bossEnraged && attacker.slot === 1) ? 1.18 : 1.0;
+    const curBossCfg = this.mode === 'viral'
+      ? this.getViralProfile(this.viralFloor)
+      : this.mode === 'roguelike'
+        ? this.getRogueEnemyProfile(this.rogueFloor)
+        : null;
+    const bossRageAtkMod = (this.bossEnraged && attacker.slot === 1) ? ((curBossCfg && curBossCfg.rageDmgBonus) || 1.14) : 1.0;
 
     // 无尽肉鸽 14 张兵法词条实战增伤/减伤/暴击聚合
     let rogueDmgMod = 1.0;
@@ -1867,8 +2095,8 @@ export class DuelGame {
       if (defStat) defStat.blocks += 1;
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
       defender.hp = Math.max(1, defender.hp - reduced);
-      defender.rage = Math.min(defender.maxRage, defender.rage + ((dailyMod && dailyMod.id === 'rageStorm') ? 18 : 10));
-      if (dailyMod && dailyMod.id === 'parryHeal' && defender.hp < defender.maxHp) {
+      defender.rage = Math.min(defender.maxRage, defender.rage + ((dailyMod && dailyMod.id === 'rageStorm' && defender.slot === 0) ? 18 : 10));
+      if (dailyMod && dailyMod.id === 'parryHeal' && defender.slot === 0 && defender.hp < defender.maxHp) {
         defender.hp = Math.min(defender.maxHp, defender.hp + Math.round(defender.maxHp * 0.05));
       }
       defender.counterReady = 0.95;
@@ -1899,8 +2127,8 @@ export class DuelGame {
       this.viralBestCombo = attacker.comboCounter;
     }
 
-    const atkRageMult = ((dailyMod && dailyMod.id === 'rageStorm') ? 1.9 : 1.0) * ((rogueMods && attacker.slot === 0) ? rogueMods.rageMult : 1.0);
-    const defRageMult = (dailyMod && dailyMod.id === 'rageStorm') ? 1.8 : 1.0;
+    const atkRageMult = ((dailyMod && dailyMod.id === 'rageStorm' && attacker.slot === 0) ? 2.0 : 1.0) * ((rogueMods && attacker.slot === 0) ? rogueMods.rageMult : 1.0);
+    const defRageMult = (dailyMod && dailyMod.id === 'rageStorm' && defender.slot === 0) ? 2.0 : 1.0;
     attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7) * atkRageMult);
     defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(18, dmg * 0.08 * defRageMult));
 
@@ -2019,7 +2247,7 @@ export class DuelGame {
       if (stageCfg && stageCfg.bossRage) {
         this.bossEnraged = true;
         defender.rage = Math.min(defender.maxRage, defender.rage + (stageCfg.rageBurst || 38));
-        defender.shieldBuffTimer = 2.2;
+        defender.shieldBuffTimer = (stageCfg.rageShieldDur != null) ? stageCfg.rageShieldDur : 1.6;
         defender.superArmor = true;
         this.shake(15, 0.32);
         this.flashAlpha = 0.28;
@@ -2296,48 +2524,59 @@ export class DuelGame {
       };
 
       if (this.mode === 'viral') {
+        this._ensureViralDayFresh();
         if (winner.slot === 0) {
           const vp = this.getViralProfile(this.viralFloor);
-          this.viralLastGain = vp.rewardPts;
-          this.viralMyScore += vp.rewardPts;
-          awardLongTermProgress(vp.expReward || 25);
+          const floorIdx = Math.max(0, Math.min(2, (this.viralFloor || 1) - 1));
+          const isFirstClear = !(this.viralFirstClearedToday && this.viralFirstClearedToday[floorIdx]);
+          this.viralLastWasFirstClear = isFirstClear;
+          this.viralMilestoneSkin = null;
 
-          // 破阵速通纪录（第2/3关刷新个人最快通关秒数！）
+          const gainPts = isFirstClear ? vp.rewardPts : (vp.repeatPts || Math.max(1, Math.round(vp.rewardPts * 0.3)));
+          const gainExp = isFirstClear ? (vp.expReward || 25) : (vp.repeatExp || Math.max(8, Math.round((vp.expReward || 25) * 0.3)));
+          this.viralLastGain = gainPts;
+          this.viralMyScore += gainPts;
+          awardLongTermProgress(gainExp);
+
+          // 破阵速通纪录（第2/3关刷新个人最快通关秒数，复刷也能冲速通榜！）
           const sec = Math.max(1, Math.round(this.matchElapsed || 1));
           if (this.viralFloor >= 2 && (!this.viralBestClearSec || sec < this.viralBestClearSec)) {
             this.viralBestClearSec = sec;
             this.viralNewSpeedRecord = true;
           }
 
-          if (this.viralFloor >= 3) {
-            this.viralTodayClears += 1;
+          if (!Array.isArray(this.viralFirstClearedToday) || this.viralFirstClearedToday.length !== 3) {
+            this.viralFirstClearedToday = [false, false, false];
           }
-          // 奖励分层防冲突：全民冲榜仅解锁 1/2 阶常规战甲/神兵皮肤；3 阶终极神装严格保留给「绝境爬塔 6 连胜」独占！
-          if (this.viralFloor === 2) {
-            const unlocked = this.getUnlockedSkins(this.p1Id);
-            const targetIdx = [1, 2].find((idx) => !unlocked.includes(idx));
-            if (targetIdx != null) {
-              if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
-              this.skinData[this.p1Id].unlocked = [...unlocked, targetIdx];
-              this.skinData[this.p1Id].selected = targetIdx;
-              saveLocal('mingjiang_skins', this.skinData);
-              const info = getSkinInfo(this.p1Id, targetIdx);
-              this.lastUnlockedSkin = { id: this.p1Id, idx: targetIdx, name: info.name, kind: 'armor', ultimate: false };
-            } else {
-              const unlockedW = this.getUnlockedWeaponSkins(this.p1Id);
-              const nextW = [1, 2].find((idx) => !unlockedW.includes(idx));
-              if (nextW != null) {
-                if (!this.weaponSkinData[this.p1Id]) this.weaponSkinData[this.p1Id] = { unlocked: [0], selected: 0 };
-                this.weaponSkinData[this.p1Id].unlocked = [...unlockedW, nextW];
-                this.weaponSkinData[this.p1Id].selected = nextW;
-                saveLocal('mingjiang_weapon_skins', this.weaponSkinData);
-                const wInfo = getWeaponSkinInfo(this.p1Id, nextW);
-                this.lastUnlockedSkin = { id: this.p1Id, idx: nextW, name: wInfo.name, kind: 'weapon', ultimate: false };
+          if (isFirstClear) {
+            this.viralFirstClearedToday[floorIdx] = true;
+            // 奖励分层防冲突：每日冲榜仅解锁 1/2 阶常规战甲/神兵皮肤；3 阶终极神装严格保留给「绝境爬塔 6 连胜」独占！
+            if (this.viralFloor === 2) {
+              const s = this._grantRandomNormalSkin('any', true);
+              if (s) this.lastUnlockedSkin = s;
+            } else if (this.viralFloor >= 3) {
+              this.viralFullClearDays = (this.viralFullClearDays || 0) + 1;
+              if (this.viralFullClearDays % 3 === 0) {
+                const ms = this._grantRandomNormalSkin('any', true);
+                if (ms) {
+                  this.viralMilestoneSkin = ms;
+                  this.lastUnlockedSkin = ms;
+                } else {
+                  // 全部 1/2 阶常规皮肤已集齐时自动补偿 +60 战区积分！
+                  this.viralMyScore += 60;
+                  this.viralLastGain += 60;
+                }
               }
             }
           }
+
+          if (this.viralFloor >= 3) {
+            this.viralTodayClears += 1;
+          }
         } else {
           this.viralLastGain = 0;
+          this.viralLastWasFirstClear = false;
+          this.viralMilestoneSkin = null;
         }
         this._saveViralState();
       } else if (this.mode === 'roguelike') {

@@ -1,0 +1,592 @@
+// Unified runtime adapter: WeChat Mini Game (wx), Douyin Mini Game (tt), CrazyGames, Poki & Web Browser
+
+export const isDouyin = typeof tt !== 'undefined' && typeof tt.createCanvas === 'function';
+export const isWeChat = !isDouyin && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
+export const isMiniGame = isWeChat || isDouyin;
+const miniApi = isDouyin ? tt : (isWeChat ? wx : null);
+
+export function getPlatformKind() {
+  if (isDouyin) return 'douyin';
+  if (isWeChat) return 'wechat';
+  if (typeof window !== 'undefined') {
+    if (window.CrazyGames && window.CrazyGames.SDK) return 'crazygames';
+    if (window.PokiSDK) return 'poki';
+  }
+  return 'web';
+}
+
+function _patchRoundRect(ctx) {
+  if (!ctx || typeof ctx.roundRect === 'function') return ctx;
+  ctx.roundRect = function roundRectPolyfill(x, y, w, h, radii = 0) {
+    const r = Math.max(0, Math.min(Array.isArray(radii) ? (radii[0] || 0) : (Number(radii) || 0), Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    this.moveTo(x + r, y);
+    this.lineTo(x + w - r, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r);
+    this.lineTo(x + w, y + h - r);
+    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    this.lineTo(x + r, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r);
+    this.lineTo(x, y + r);
+    this.quadraticCurveTo(x, y, x + r, y);
+    this.closePath();
+    return this;
+  };
+  return ctx;
+}
+
+if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype && typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
+  _patchRoundRect(CanvasRenderingContext2D.prototype);
+}
+
+export function createMainCanvas() {
+  if (isMiniGame && miniApi) {
+    const c = miniApi.createCanvas();
+    try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    return c;
+  }
+  const existing = document.getElementById('gameCanvas');
+  if (existing) return existing;
+  const c = document.createElement('canvas');
+  c.id = 'gameCanvas';
+  document.body.appendChild(c);
+  return c;
+}
+
+export function createOffscreenCanvas(w, h) {
+  let c;
+  if (isMiniGame && miniApi) {
+    c = miniApi.createCanvas();
+  } else {
+    c = document.createElement('canvas');
+  }
+  c.width = w;
+  c.height = h;
+  try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+  return c;
+}
+
+let _safeProbeEl = null;
+function _ensureSafeProbe() {
+  if (isMiniGame || typeof document === 'undefined' || !document.body) return null;
+  if (_safeProbeEl && _safeProbeEl.isConnected) return _safeProbeEl;
+  const el = document.createElement('div');
+  el.style.cssText = [
+    'position:fixed',
+    'left:0',
+    'top:0',
+    'width:0',
+    'height:0',
+    'visibility:hidden',
+    'pointer-events:none',
+    'padding-top:env(safe-area-inset-top, 0px)',
+    'padding-right:env(safe-area-inset-right, 0px)',
+    'padding-bottom:env(safe-area-inset-bottom, 0px)',
+    'padding-left:env(safe-area-inset-left, 0px)',
+  ].join(';');
+  document.body.appendChild(el);
+  _safeProbeEl = el;
+  return el;
+}
+
+export function getViewport() {
+  if (isMiniGame && miniApi) {
+    const info = typeof miniApi.getWindowInfo === 'function'
+      ? miniApi.getWindowInfo()
+      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : { windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
+    return {
+      width: info.windowWidth || 390,
+      height: info.windowHeight || 844,
+      dpr: Math.min(info.pixelRatio || 2, 2.5),
+    };
+  }
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+  const rawW = (vv && vv.width > 0) ? vv.width : (window.innerWidth || (docEl && docEl.clientWidth) || 390);
+  const innerH = window.innerHeight || 0;
+  const clientH = (docEl && docEl.clientHeight) || 0;
+  const vvH = (vv && vv.height > 0) ? vv.height : 0;
+  const candidates = [vvH, innerH, clientH].filter((v) => v > 120);
+  const rawH = candidates.length > 0 ? Math.min(...candidates) : 760;
+  return {
+    width: Math.round(rawW),
+    height: Math.round(rawH),
+    dpr: Math.min(window.devicePixelRatio || 1, 2.5),
+  };
+}
+
+export function raf(cb) {
+  if (typeof requestAnimationFrame === 'function') {
+    return requestAnimationFrame(cb);
+  }
+  return setTimeout(() => cb(Date.now()), 16);
+}
+
+export function nowMs() {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+export function isTouchDevice() {
+  if (isMiniGame) return true;
+  if (typeof window === 'undefined') return false;
+  return (
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    'ontouchstart' in window ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+  );
+}
+
+export function vibrate(type = 'light') {
+  try {
+    if (isMiniGame && miniApi && typeof miniApi.vibrateShort === 'function') {
+      miniApi.vibrateShort({ type });
+    } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const ms = type === 'heavy' ? 28 : type === 'medium' ? 16 : 8;
+      navigator.vibrate(ms);
+    }
+  } catch (_) {}
+}
+
+export function getSafeAreaInsets() {
+  if (isMiniGame && miniApi) {
+    try {
+      const info = typeof miniApi.getWindowInfo === 'function' ? miniApi.getWindowInfo() : miniApi.getSystemInfoSync();
+      const sa = info && info.safeArea;
+      if (sa) {
+        return {
+          left: Math.max(0, sa.left || 0),
+          right: Math.max(0, (info.windowWidth || 0) - (sa.right || info.windowWidth || 0)),
+          top: Math.max(0, sa.top || 0),
+          bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight || 0)),
+        };
+      }
+    } catch (_) {}
+  }
+  try {
+    const el = _ensureSafeProbe();
+    if (el && typeof window !== 'undefined' && window.getComputedStyle) {
+      const cs = window.getComputedStyle(el);
+      return {
+        top: Math.max(0, parseFloat(cs.paddingTop) || 0),
+        right: Math.max(0, parseFloat(cs.paddingRight) || 0),
+        bottom: Math.max(0, parseFloat(cs.paddingBottom) || 0),
+        left: Math.max(0, parseFloat(cs.paddingLeft) || 0),
+      };
+    }
+  } catch (_) {}
+  return { left: 0, right: 0, top: 0, bottom: 0 };
+}
+
+export function bindResize(cb) {
+  if (isMiniGame && miniApi) {
+    if (typeof miniApi.onWindowResize === 'function') {
+      miniApi.onWindowResize(cb);
+    }
+    return () => {};
+  }
+  const onOrient = () => setTimeout(cb, 80);
+  window.addEventListener('resize', cb);
+  window.addEventListener('orientationchange', onOrient);
+  const vv = window.visualViewport;
+  if (vv && typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', cb);
+    vv.addEventListener('scroll', cb);
+  }
+  return () => {
+    window.removeEventListener('resize', cb);
+    window.removeEventListener('orientationchange', onOrient);
+    if (vv && typeof vv.removeEventListener === 'function') {
+      vv.removeEventListener('resize', cb);
+      vv.removeEventListener('scroll', cb);
+    }
+  };
+}
+
+export function bindPointer(canvas, handlers) {
+  if (isMiniGame && miniApi) {
+    const mapTouches = (res) =>
+      (res.changedTouches || []).map((t) => ({
+        id: t.identifier,
+        x: t.clientX ?? t.pageX ?? 0,
+        y: t.clientY ?? t.pageY ?? 0,
+      }));
+    const onStart = (res) => handlers.onDown(mapTouches(res));
+    const onMove = (res) => handlers.onMove(mapTouches(res));
+    const onEnd = (res) => handlers.onUp(mapTouches(res));
+    miniApi.onTouchStart(onStart);
+    miniApi.onTouchMove(onMove);
+    miniApi.onTouchEnd(onEnd);
+    miniApi.onTouchCancel(onEnd);
+    return () => {
+      if (miniApi.offTouchStart) miniApi.offTouchStart(onStart);
+      if (miniApi.offTouchMove) miniApi.offTouchMove(onMove);
+      if (miniApi.offTouchEnd) miniApi.offTouchEnd(onEnd);
+      if (miniApi.offTouchCancel) miniApi.offTouchCancel(onEnd);
+    };
+  }
+
+  const getLocal = (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  };
+
+  const down = (ev) => {
+    const pt = getLocal(ev);
+    if (canvas.setPointerCapture && ev.pointerId != null) {
+      try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+    }
+    handlers.onDown([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };
+  const move = (ev) => {
+    const pt = getLocal(ev);
+    handlers.onMove([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };
+  const up = (ev) => {
+    const pt = getLocal(ev);
+    handlers.onUp([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };
+
+  const preventDefault = (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+  };
+  canvas.addEventListener('pointerdown', down, { passive: true });
+  canvas.addEventListener('pointermove', move, { passive: true });
+  canvas.addEventListener('pointerup', up, { passive: true });
+  canvas.addEventListener('pointercancel', up, { passive: true });
+  canvas.addEventListener('touchstart', preventDefault, { passive: false });
+  canvas.addEventListener('touchmove', preventDefault, { passive: false });
+  canvas.addEventListener('contextmenu', preventDefault);
+
+  return () => {
+    canvas.removeEventListener('pointerdown', down);
+    canvas.removeEventListener('pointermove', move);
+    canvas.removeEventListener('pointerup', up);
+    canvas.removeEventListener('pointercancel', up);
+    canvas.removeEventListener('touchstart', preventDefault);
+    canvas.removeEventListener('touchmove', preventDefault);
+    canvas.removeEventListener('contextmenu', preventDefault);
+  };
+}
+
+export function bindKeyboard(onKeyChange) {
+  if (isMiniGame || typeof window === 'undefined') return () => {};
+  const down = (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || ['Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+    onKeyChange(e.code, true, e);
+  };
+  const up = (e) => {
+    onKeyChange(e.code, false, e);
+  };
+  window.addEventListener('keydown', down);
+  window.addEventListener('keyup', up);
+  return () => {
+    window.removeEventListener('keydown', down);
+    window.removeEventListener('keyup', up);
+  };
+}
+
+export function createAudioEngine() {
+  if (isMiniGame && miniApi && typeof miniApi.createWebAudioContext === 'function') {
+    try { return miniApi.createWebAudioContext(); } catch (_) {}
+  }
+  if (typeof window !== 'undefined') {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      try { return new Ctx(); } catch (_) {}
+    }
+  }
+  return null;
+}
+
+export function saveLocal(key, val) {
+  try {
+    const s = JSON.stringify(val);
+    if (isMiniGame && miniApi && typeof miniApi.setStorageSync === 'function') miniApi.setStorageSync(key, s);
+    else if (typeof localStorage !== 'undefined') localStorage.setItem(key, s);
+  } catch (_) {}
+}
+
+export function loadLocal(key, fallback) {
+  try {
+    const s = (isMiniGame && miniApi && typeof miniApi.getStorageSync === 'function')
+      ? miniApi.getStorageSync(key)
+      : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null);
+    if (!s) return fallback;
+    return JSON.parse(s);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+export function removeLocal(key) {
+  try {
+    if (isMiniGame && miniApi && typeof miniApi.removeStorageSync === 'function') miniApi.removeStorageSync(key);
+    else if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+  } catch (_) {}
+}
+
+export function clearAllPlatformStorage(keys = []) {
+  const defaults = [
+    'mingjiang_privacy_agreed_v1',
+    'mingjiang_viral_v1',
+    'mingjiang_viral_state_v1',
+    'mingjiang_skins',
+    'mingjiang_skins_v1',
+    'mingjiang_selected_skins_v1',
+    'mingjiang_weapon_skins',
+    'mingjiang_weapon_skins_v1',
+    'mingjiang_selected_weapons_v1',
+    'mingjiang_tower',
+    'mingjiang_tower_clear_date',
+    'mingjiang_gauntlet_clear_date',
+    'mingjiang_ws_url',
+    'mingjiang_douyin_sidebar_date',
+    'mingjiang_audio_pref_v1',
+    ...keys,
+  ];
+  for (const k of defaults) removeLocal(k);
+}
+
+export function copyTextUniversal(text) {
+  try {
+    if (isMiniGame && miniApi && typeof miniApi.setClipboardData === 'function') {
+      miniApi.setClipboardData({ data: String(text || '') });
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(String(text || '')).catch(() => {});
+      return true;
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      const ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+// 统一激励视频广告调度：支持微信 / 抖音 / CrazyGames / Poki，自动触发广告期静音钩子
+export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks = {}) {
+  const cfg = adConfig || {};
+  const notifyStart = () => { try { if (hooks && hooks.onAdStart) hooks.onAdStart(); } catch (_) {} };
+  const notifyEnd = () => { try { if (hooks && hooks.onAdEnd) hooks.onAdEnd(); } catch (_) {} };
+
+  // 1. 微信小游戏原生激励视频
+  if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.wechatRewardedId || '').trim();
+    if (unitId && !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) => {
+          ad.offClose(handleClose);
+          notifyEnd();
+          if (!res || res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        notifyStart();
+        ad.show().catch(() => {
+          ad.load().then(() => ad.show()).catch(() => {
+            ad.offClose(handleClose);
+            notifyEnd();
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) { notifyEnd(); }
+    }
+  }
+
+  // 2. 抖音小游戏原生激励视频
+  if (isDouyin && typeof tt.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.douyinRewardedId || '').trim();
+    if (unitId && !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = tt.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) => {
+          ad.offClose(handleClose);
+          notifyEnd();
+          if (res && res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        notifyStart();
+        ad.show().catch(() => {
+          ad.load().then(() => ad.show()).catch(() => {
+            ad.offClose(handleClose);
+            notifyEnd();
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) { notifyEnd(); }
+    }
+  }
+
+  // 3. 海外 CrazyGames SDK v3 激励视频
+  if (typeof window !== 'undefined' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
+    try {
+      notifyStart();
+      window.CrazyGames.SDK.ad.requestAd('rewarded', {
+        adStarted: () => notifyStart(),
+        adFinished: () => { notifyEnd(); onReward(); },
+        adError: () => {
+          notifyEnd();
+          if (onFallbackUI) onFallbackUI();
+          else if (onCancel) onCancel();
+        },
+      });
+      return;
+    } catch (_) { notifyEnd(); }
+  }
+
+  // 4. 海外 Poki SDK 激励视频
+  if (typeof window !== 'undefined' && window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') {
+    try {
+      notifyStart();
+      window.PokiSDK.rewardedBreak().then((success) => {
+        notifyEnd();
+        if (success) onReward();
+        else if (onCancel) onCancel();
+      }).catch(() => {
+        notifyEnd();
+        if (onFallbackUI) onFallbackUI();
+      });
+      return;
+    } catch (_) { notifyEnd(); }
+  }
+
+  // 5. 未配置正式广告位 ID 或网页体验模式：回退至内置 3 秒模拟激励视频弹窗
+  if (onFallbackUI) onFallbackUI();
+  else onReward();
+}
+
+export function showRewardedAd(onReward, onFallbackUI, adConfig) {
+  return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
+}
+
+// 统一前后台生命周期监听（微信 onHide/onShow + 抖音 onHide/onShow + 浏览器 visibilitychange/pagehide/blur/focus）
+export function bindAppLifecycle(onHide, onShow) {
+  if (isMiniGame && miniApi) {
+    if (typeof miniApi.onHide === 'function') miniApi.onHide(() => { try { onHide && onHide(); } catch (_) {} });
+    if (typeof miniApi.onShow === 'function') miniApi.onShow(() => { try { onShow && onShow(); } catch (_) {} });
+    return () => {};
+  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  const handleVis = () => {
+    if (document.hidden) onHide && onHide();
+    else onShow && onShow();
+  };
+  const handleBlur = () => { onHide && onHide(); };
+  const handleFocus = () => { if (!document.hidden) onShow && onShow(); };
+  const handlePageHide = () => { onHide && onHide(); };
+  document.addEventListener('visibilitychange', handleVis);
+  window.addEventListener('blur', handleBlur);
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('pagehide', handlePageHide);
+  return () => {
+    document.removeEventListener('visibilitychange', handleVis);
+    window.removeEventListener('blur', handleBlur);
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('pagehide', handlePageHide);
+  };
+}
+
+// 海外平台（CrazyGames / Poki）游戏状态生命周期通知
+export function notifyPlatformGameplay(state) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game) {
+      if (state === 'start') window.CrazyGames.SDK.game.gameplayStart();
+      else if (state === 'stop') window.CrazyGames.SDK.game.gameplayStop();
+      else if (state === 'happytime') window.CrazyGames.SDK.game.happytime();
+    }
+  } catch (_) {}
+  try {
+    if (window.PokiSDK) {
+      if (state === 'start' && typeof window.PokiSDK.gameplayStart === 'function') window.PokiSDK.gameplayStart();
+      else if (state === 'stop' && typeof window.PokiSDK.gameplayStop === 'function') window.PokiSDK.gameplayStop();
+    }
+  } catch (_) {}
+}
+
+// 平台原生客服会话或邮箱兜底
+export function openPlatformCustomerService(contactEmail = '') {
+  try {
+    if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
+      wx.openCustomerServiceConversation({
+        showMessageCard: true,
+        sendMessageTitle: '名将破阵 · 玩家客服与建议反馈',
+      });
+      return { ok: true, mode: 'wechat' };
+    }
+    if (isDouyin && typeof tt.openCustomerServiceConversation === 'function') {
+      tt.openCustomerServiceConversation({ type: 1 });
+      return { ok: true, mode: 'douyin' };
+    }
+  } catch (_) {}
+  if (contactEmail) copyTextUniversal(contactEmail);
+  return { ok: true, mode: 'copy' };
+}
+
+// 不同意隐私协议时退出小游戏
+export function exitPlatformApp() {
+  try {
+    if (isWeChat && typeof wx.exitMiniProgram === 'function') {
+      wx.exitMiniProgram({});
+      return true;
+    }
+    if (isDouyin && typeof tt.exitMiniProgram === 'function') {
+      tt.exitMiniProgram({});
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+// 抖音小游戏审核必查加分能力：侧边栏复访检测与跳转
+export function checkDouyinSidebarAvailable(cb) {
+  if (!isDouyin || typeof tt.checkScene !== 'function') {
+    if (cb) cb(false);
+    return;
+  }
+  try {
+    tt.checkScene({
+      scene: 'sidebar',
+      success: (res) => { if (cb) cb(!!(res && res.isExist)); },
+      fail: () => { if (cb) cb(false); },
+    });
+  } catch (_) {
+    if (cb) cb(false);
+  }
+}
+
+export function navigateToDouyinSidebar(onSuccess, onFail) {
+  if (!isDouyin || typeof tt.navigateToScene !== 'function') {
+    if (onFail) onFail();
+    return;
+  }
+  try {
+    tt.navigateToScene({
+      scene: 'sidebar',
+      success: () => { if (onSuccess) onSuccess(); },
+      fail: () => { if (onFail) onFail(); },
+    });
+  } catch (_) {
+    if (onFail) onFail();
+  }
+}

@@ -52,54 +52,69 @@ export const VIRAL_STAGES_PROFILE = [
     defMult: 1.15,
     skinIdx: 0,
     roundsToWin: 1,
+    roundTime: 60,
     rewardPts: 3,
+    repeatPts: 1,
     expReward: 20,
+    repeatExp: 8,
     freeTactics: true,
     bossRage: false,
     rageBurst: 0,
+    rageDmgBonus: 1.0,
+    rageShieldDur: 0,
     quote: '报上名来！先过我这先锋营，再谈替家乡冲榜！',
   },
   {
     floor: 2,
     tag: '第 2 关',
     title: '宗师名将',
-    subtitle: '半程激昂 · 善用锦囊破局',
-    clearRate: '★★★★ 宗师',
+    subtitle: '半程激昂 · 首通解锁名将皮',
+    clearRate: '★★★ 宗师',
     accent: '#FF8658',
     badge: '宗师守关 · 激昂斗志来袭',
-    diff: 3,
-    hpMult: 1.56,
-    powerMult: 1.32,
-    defMult: 0.85,
+    diff: 2,
+    hpMult: 1.18,
+    powerMult: 1.05,
+    defMult: 0.95,
     skinIdx: 2,
     roundsToWin: 1,
+    roundTime: 60,
     rewardPts: 15,
+    repeatPts: 5,
     expReward: 65,
+    repeatExp: 20,
     freeTactics: false,
     bossRage: true,
-    rageBurst: 38,
+    rageBurst: 25,
+    rageDmgBonus: 1.10,
+    rageShieldDur: 1.2,
     quote: '能闯至此关算有几分本事！待我斗志激昂，看你如何接招！',
   },
   {
     floor: 3,
     tag: '第 3 关',
     title: '无双封神',
-    subtitle: '40秒单局决胜 · 战区+50分',
+    subtitle: '55秒高难硬仗 · 首通+50分',
     clearRate: '★★★★★ 无双',
     accent: '#E69CFF',
-    badge: '无双决胜 · 战区 +50 积分',
+    badge: '无双决胜 · 首通战区 +50 分',
     diff: 3,
-    hpMult: 1.92,
-    powerMult: 1.46,
-    defMult: 0.80,
+    hpMult: 1.58,
+    powerMult: 1.26,
+    defMult: 0.88,
     skinIdx: 3,
     roundsToWin: 1,
+    roundTime: 55,
     rewardPts: 50,
+    repeatPts: 15,
     expReward: 150,
+    repeatExp: 45,
     freeTactics: false,
     bossRage: true,
-    rageBurst: 55,
-    quote: '无双之巅，唯强手可登！单局定胜负，胜我便名震九州！',
+    rageBurst: 42,
+    rageDmgBonus: 1.14,
+    rageShieldDur: 1.6,
+    quote: '无双之巅，唯强手可登！单局硬碰硬，胜我便名震九州！',
   },
 ];
 
@@ -109,15 +124,34 @@ export const VIRAL_TACTICS = [
   { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
 ];
 
-// 每日 24 点轮换的「天命异变」战局词条（皮肤毕业后依然天天有全新玩法！）
+// 每日 24 点轮换的「今日天命」我方专属祝福（仅对我方生效，绝不反向强化 Boss！）
 export const VIRAL_DAILY_MODIFIERS = [
-  { id: 'shura',    name: '锐锋破竹', tag: '攻势+35%', desc: '今日异变：双方攻势威力 +35%，招招凌厉！', color: '#FF6B5A' },
-  { id: 'parryHeal',name: '铁壁回春', tag: '弹反回气', desc: '今日异变：成功弹反/格挡可瞬回体力！', color: '#58F0A8' },
-  { id: 'rageStorm',name: '烈火蓄势', tag: '双倍蓄怒', desc: '今日异变：双方怒气回复翻倍，绝技对轰！', color: '#FFB84D' },
-  { id: 'comboWind',name: '连招如风', tag: '连击暴增', desc: '今日异变：高连击增伤翻倍，行云流水破阵！', color: '#7CE8FF' },
-  { id: 'desperate',name: '背水一战', tag: '逆境昂扬', desc: '今日异变：体力低于40%时攻势暴涨 +40%！', color: '#FF86D0' },
-  { id: 'flashGod', name: '疾影一闪', tag: '一闪强化', desc: '今日异变：蓄力完美一闪额外增伤 +30%！', color: '#FFE878' },
+  { id: 'shura',    seal: '锋', name: '锐锋破竹', tag: '我方攻+35%', shortRule: '我方全招式伤害 +35%', desc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！', tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！', color: '#FF6B5A' },
+  { id: 'parryHeal',seal: '壁', name: '铁壁回春', tag: '弹反瞬回体', shortRule: '我方弹反/格挡瞬回体力', desc: '今日我方专属天命：您每次成功格挡或完美弹反，立即回复自身体力！', tip: '紧盯顶部红光预警按「弹反」，一边破招反杀一边持续回血！', color: '#58F0A8' },
+  { id: 'rageStorm',seal: '怒', name: '烈火蓄势', tag: '我方双倍怒', shortRule: '我方怒气回复速度翻倍', desc: '今日我方专属天命：您的普攻、受击与技能攒怒速度翻倍，绝技连发！', tip: '善用小技能衔接满怒大招触发连携，一局轰出 2~3 次全屏绝技！', color: '#FFB84D' },
+  { id: 'comboWind',seal: '风', name: '连招如风', tag: '连击伤翻倍', shortRule: '我方连击倍率加成翻倍', desc: '今日我方专属天命：您打出高连击段数时，连击增伤倍率额外翻倍！', tip: '疾骑快攻名将连续压制叠连段，打出畅快淋漓的连击爆发！', color: '#7CE8FF' },
+  { id: 'desperate',seal: '昂', name: '背水一战', tag: '残血攻+40%', shortRule: '我方体力<40% 攻+40%', desc: '今日我方专属天命：当您体力低于 40% 时全攻暴涨 +40%，绝境越战越勇！', tip: '残血别慌！趁 +40% 攻击加成打出「完美一闪」或大招极限翻盘！', color: '#FF86D0' },
+  { id: 'flashGod', seal: '闪', name: '疾影一闪', tag: '一闪+35%伤', shortRule: '我方完美一闪额外 +35% 伤', desc: '今日我方专属天命：您长按蓄力触发「完美一闪」时额外造成 +35% 破防伤害！', tip: '按住主战键看外围鎏金环松手，一刀破防重创第 3 关无双 Boss！', color: '#FFE878' },
 ];
+
+// 每日登录「7 日连签阶梯大礼」（7 天循环领不完 + 累计连签送开局怒气祝福！）
+export const VIRAL_LOGIN_REWARDS = [
+  { day: 1, title: '积分 +10',   sub: '官爵历练 +30',     pts: 10,  exp: 30,  kind: 'pts',    icon: '🏅', accent: '#78F0A4' },
+  { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    icon: '🔥', accent: '#7CE0FF' },
+  { day: 3, title: '限定神兵皮', sub: '永久兵器+20分',    pts: 20,  exp: 50,  kind: 'weapon', icon: '⚔',  accent: '#FFD86B', major: true },
+  { day: 4, title: '积分 +25',   sub: '历练+60·战气升',   pts: 25,  exp: 60,  kind: 'pts',    icon: '⚡', accent: '#98D8FF' },
+  { day: 5, title: '名将战甲皮', sub: '永久战甲+30分',    pts: 30,  exp: 80,  kind: 'armor',  icon: '🛡', accent: '#FF9E64', major: true },
+  { day: 6, title: '积分 +40',   sub: '历练+90·满战气',   pts: 40,  exp: 90,  kind: 'pts',    icon: '👑', accent: '#E8A4FF' },
+  { day: 7, title: '史诗双皮肤大礼', sub: '永久战甲+神兵双外观 + 100 战区积分 + 160 历练！', pts: 100, exp: 160, kind: 'bundle', icon: '🎁', accent: '#FFE878', grand: true },
+];
+
+export function getLoginStreakBonus(streakDays = 0) {
+  const s = Math.max(0, Number(streakDays) || 0);
+  if (s >= 6) return { ragePct: 35, label: '连签6天+ · 开局自带+35%怒气', short: '开局+35%怒' };
+  if (s >= 4) return { ragePct: 25, label: '连签4天+ · 开局自带+25%怒气', short: '开局+25%怒' };
+  if (s >= 2) return { ragePct: 15, label: '连签2天+ · 开局自带+15%怒气', short: '开局+15%怒' };
+  return { ragePct: 0, label: '连签满2天解锁：开局自带+15%怒气祝福！', short: '连签2天送怒气' };
+}
 
 export function getDailyModifier(dayKey = '') {
   const parts = String(dayKey || '2026-12-27').split('-').map(Number);

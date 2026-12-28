@@ -12,6 +12,7 @@ export class BotAI {
     this.chargeTimer = 0;
     this.attackCadence = 0;
     this.wasHurt = false;
+    this.escapeCounterCd = 0;
   }
 
   reset() {
@@ -23,6 +24,7 @@ export class BotAI {
     this.chargeTimer = 0;
     this.attackCadence = 0;
     this.wasHurt = false;
+    this.escapeCounterCd = 0;
   }
 
   update(bot, opp, dt, opts = {}) {
@@ -45,44 +47,49 @@ export class BotAI {
     this.intentTimer -= dt;
     if (this.blockCooldown > 0) this.blockCooldown = Math.max(0, this.blockCooldown - dt);
     if (this.attackCadence > 0) this.attackCadence = Math.max(0, this.attackCadence - dt);
+    if (this.escapeCounterCd > 0) this.escapeCounterCd = Math.max(0, this.escapeCounterCd - dt);
 
-    // 刚从受击硬直/击倒起身脱身瞬间：中高难 Boss 立即清零出手冷却并主动抢招/反打，不再被无脑普攻无限连死！
+    // 刚从受击硬直/击倒起身脱身瞬间：带 2.2s 内置冷却的节奏反打（既防无脑按死，又给玩家留出拉扯与弹反窗口！）
     const isHurtNow = bot.state === 'hurt' || bot.state === 'knockdown';
     const justRecovered = this.wasHurt && !isHurtNow;
     this.wasHurt = isHurtNow;
-    if (justRecovered && d >= 2 && !(bot.data && bot.data.isSoldier) && dist < 210) {
-      this.attackCadence = 0;
-      this.thinkTimer = 0;
-      if (bot.rage >= bot.maxRage && Math.random() < 0.65) {
-        inp.ultPressed = true;
+    if (justRecovered && this.escapeCounterCd <= 0 && d >= 2 && !(bot.data && bot.data.isSoldier) && dist < 210) {
+      const triggerRate = d >= 3 ? (enraged ? 0.56 : 0.48) : 0.26;
+      if (Math.random() < triggerRate) {
+        this.escapeCounterCd = d >= 3 ? 2.2 : 2.8;
+        this.attackCadence = 0;
+        this.thinkTimer = 0;
+        if (bot.rage >= bot.maxRage && Math.random() < 0.50) {
+          inp.ultPressed = true;
+          this.intent = 'combo';
+          this.intentTimer = 0.42;
+          return;
+        }
+        if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.46 : 0.28)) {
+          inp.s2Pressed = true;
+          this.intent = 'combo';
+          this.intentTimer = 0.42;
+          return;
+        }
+        if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.42 : 0.26)) {
+          inp.s1Pressed = true;
+          this.intent = 'combo';
+          this.intentTimer = 0.40;
+          return;
+        }
+        if (oppAttacking && this.blockCooldown <= 0 && Math.random() < (d >= 3 ? 0.38 : 0.26)) {
+          this.intent = 'block';
+          this.blockHoldTime = 0;
+          this.intentTimer = 0.24;
+          inp.block = true;
+          return;
+        }
+        inp.attackPressed = true;
         this.intent = 'combo';
-        this.intentTimer = 0.45;
+        this.intentTimer = 0.40;
+        this.attackCadence = d >= 3 ? 0.21 : 0.28;
         return;
       }
-      if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.58 : 0.36)) {
-        inp.s2Pressed = true;
-        this.intent = 'combo';
-        this.intentTimer = 0.45;
-        return;
-      }
-      if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.52 : 0.32)) {
-        inp.s1Pressed = true;
-        this.intent = 'combo';
-        this.intentTimer = 0.42;
-        return;
-      }
-      if (oppAttacking && this.blockCooldown <= 0 && Math.random() < (d >= 3 ? 0.45 : 0.32)) {
-        this.intent = 'block';
-        this.blockHoldTime = 0;
-        this.intentTimer = 0.24;
-        inp.block = true;
-        return;
-      }
-      inp.attackPressed = true;
-      this.intent = 'combo';
-      this.intentTimer = 0.44;
-      this.attackCadence = 0.14;
-      return;
     }
 
     // 第1关先锋小兵：简单普攻、少量格挡与走位（不放技能/大招/冲刺）
@@ -362,7 +369,7 @@ export class BotAI {
     } else if (this.intent === 'combo') {
       inp.left = dir < 0 && dist > 92;
       inp.right = dir > 0 && dist > 92;
-      const cad = enraged ? 0.13 : d >= 3 ? 0.15 : d === 2 ? 0.19 : d === 1 ? 0.26 : 0.38;
+      const cad = enraged ? 0.18 : d >= 3 ? 0.21 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
       if (dist < 152 && this.attackCadence <= 0) {
         if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < (enraged ? 0.52 : 0.32)) {
           inp.ultPressed = true;

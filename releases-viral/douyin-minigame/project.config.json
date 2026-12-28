@@ -1,0 +1,12 @@
+{
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": false,
+    "minified": true,
+    "newFeature": true
+  },
+  "appid": "testAppId",
+  "projectname": "mingjiang-viral-douyin",
+  "condition": {}
+}

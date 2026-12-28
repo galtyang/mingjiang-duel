@@ -1,0 +1,3405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>名将破阵小游戏软件V1.0 - 程序鉴别材料（源代码前30页与后30页）</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fff; color: #111; font-family: "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif; }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 13mm 14mm 12mm 14mm;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.5pt;
+    color: #333;
+    border-bottom: 0.8pt solid #555;
+    padding-bottom: 2.2mm;
+    margin-bottom: 3mm;
+    flex-shrink: 0;
+  }
+  .code {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono CJK SC", monospace;
+    font-size: 8.2pt;
+    line-height: 14.3pt;
+    white-space: pre;
+    overflow: hidden;
+    color: #111;
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 1 页 / 共 60 页</span>
+  </header>
+  <pre class="code">/* Module: viral-src/main.js */
+import { DuelGame } from './engine/game.js';
+import { GameRenderer } from './render/ui.js';
+import {
+  createMainCanvas,
+  getViewport,
+  bindResize,
+  bindPointer,
+  bindKeyboard,
+  bindAppLifecycle,
+  raf,
+  nowMs,
+} from './platform/adapter.js';
+export function bootGame() {
+  const canvas = createMainCanvas();
+  const ctx = canvas.getContext('2d');
+  const game = new DuelGame();
+  const renderer = new GameRenderer();
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__mjGame = game;
+    globalThis.__mjRenderer = renderer;
+  }
+  bindAppLifecycle(
+    () =&gt; game.sfx.setSystemMute('background', true),
+    () =&gt; game.sfx.setSystemMute('background', false),
+  );
+  let viewW = 1280;
+  let viewH = 720;
+  function resize() {
+    const vp = getViewport();
+    viewW = vp.width;
+    viewH = vp.height;
+    canvas.width = Math.round(viewW * vp.dpr);
+    canvas.height = Math.round(viewH * vp.dpr);
+    if (canvas.style) {
+      canvas.style.width = `${viewW}px`;
+      canvas.style.height = `${viewH}px`;
+    }
+    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  }
+  resize();
+  bindResize(resize);
+  const activeTouches = new Map();
+  let sliderPointerId = null;
+  function updateSliderFromPoint(px, py, wx, wy) {
+    const s = renderer.moveSlider;
+    if (!s) return false;
+    const x = s.screenSpace ? px : wx;
+    const y = s.screenSpace ? py : wy;
+    if (s.isCircle) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 2 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      const dx = x - s.cx;
+      const dy = y - s.cy;
+      const hitR = s.R + 28;
+      if (sliderPointerId === null &amp;&amp; (dx * dx + dy * dy &gt; hitR * hitR)) {
+        return false;
+      }
+      const maxOffset = Math.max(14, s.R - s.knobR * 0.72);
+      const dist = Math.hypot(dx, dy);
+      if (dist &gt; maxOffset &amp;&amp; dist &gt; 0) {
+        renderer.moveKnobX = dx / dist;
+        renderer.moveKnobY = dy / dist;
+      } else {
+        renderer.moveKnobX = Math.max(-1, Math.min(1, dx / maxOffset));
+        renderer.moveKnobY = Math.max(-1, Math.min(1, dy / maxOffset));
+      }
+      return true;
+    }
+    const padX = s.screenSpace ? 28 : 42;
+    const padY = s.screenSpace ? 26 : 36;
+    if (sliderPointerId === null) {
+      if (x &lt; s.x - padX || x &gt; s.x + s.w + padX || y &lt; s.y - padY || y &gt; s.y + s.h + padY
+  ) {
+        return false;
+      }
+    }
+    const cx = s.x + s.w * 0.5;
+    const maxOffset = Math.max(16, s.w * 0.5 - s.knobR * 0.85);
+    const raw = Math.max(-1, Math.min(1, (x - cx) / maxOffset));
+    renderer.moveKnobX = raw;
+    renderer.moveKnobY = 0;
+    return true;
+  }
+  const getLocalSlot = () =&gt; (game.mode === 'online' &amp;&amp; game.room &amp;&amp; game.room.role === 'g
+  uest' ? 1 : 0);
+  const getLocalFighter = () =&gt; game.fighters[getLocalSlot()] || game.fighters[0];
+  function syncTouchToFighter() {
+    if (game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.ph
+  ase === 'rogueDraft') return;
+    const localSlot = getLocalSlot();
+    const inp = game.fighters[localSlot].input;
+    const singleSideKeys = game.mode !== 'pvp';
+    let left = keys.has('KeyA') || (singleSideKeys &amp;&amp; keys.has('ArrowLeft'));
+    let right = keys.has('KeyD') || (singleSideKeys &amp;&amp; keys.has('ArrowRight'));
+    let jump = keys.has('KeyW') || (singleSideKeys &amp;&amp; keys.has('ArrowUp'));
+    let block = keys.has('KeyS') || (singleSideKeys &amp;&amp; keys.has('ArrowDown'));
+    let crouch = keys.has('KeyC');
+    let attackHeld = keys.has('KeyJ');
+    if (sliderPointerId !== null) {
+      if (renderer.moveKnobX &lt; -0.22) left = true;
+      else if (renderer.moveKnobX &gt; 0.22) right = true;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 3 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      if (renderer.moveKnobY &lt; -0.34) jump = true;
+      else if (renderer.moveKnobY &gt; 0.28) crouch = true;
+    }
+    for (const id of activeTouches.values()) {
+      if (id === 'left') left = true;
+      if (id === 'right') right = true;
+      if (id === 'jump') jump = true;
+      if (id === 'block') block = true;
+      if (id === 'parryDash' &amp;&amp; !(left || right)) block = true;
+      if (id === 'attack') attackHeld = true;
+    }
+    inp.left = left;
+    inp.right = right;
+    inp.jump = jump;
+    inp.crouch = crouch;
+    inp.block = block;
+    inp.attackHeld = attackHeld;
+    if (game.mode === 'pvp') {
+      const i2 = game.fighters[1].input;
+      i2.left = keys.has('ArrowLeft');
+      i2.right = keys.has('ArrowRight');
+      i2.jump = keys.has('ArrowUp');
+      i2.block = keys.has('ArrowDown');
+      i2.attackHeld = keys.has('Digit1') || keys.has('Numpad1');
+    }
+  }
+  function findTouchControl(px, py, wx, wy) {
+    for (const r of renderer.screenTouchRegions) {
+      const dx = px - r.cx;
+      const dy = py - r.cy;
+      if (dx * dx + dy * dy &lt;= r.r * r.r) return r.id;
+    }
+    for (const r of renderer.touchRegions) {
+      const dx = wx - r.cx;
+      const dy = wy - r.cy;
+      if (dx * dx + dy * dy &lt;= r.r * r.r) return r.id;
+    }
+    return null;
+  }
+  function triggerAction(fighter, id) {
+    if (!fighter) return;
+    if (id === 'attack') fighter.input.attackPressed = true;
+    else if (id === 'dash') fighter.input.dashPressed = true;
+    else if (id === 's1') fighter.input.s1Pressed = true;
+    else if (id === 's2') fighter.input.s2Pressed = true;
+    else if (id === 'ult') fighter.input.ultPressed = true;
+    else if (id === 'smartSkill') {
+      if (fighter.rage &gt;= fighter.maxRage) {
+        fighter.input.ultPressed = true;
+      } else {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 4 页 / 共 60 页</span>
+  </header>
+  <pre class="code">        const preferS1 = !fighter._smartToggle;
+        if (preferS1 &amp;&amp; fighter.cd.s1 &lt;= 0) {
+          fighter._smartToggle = true;
+          fighter.input.s1Pressed = true;
+        } else if (!preferS1 &amp;&amp; fighter.cd.s2 &lt;= 0) {
+          fighter._smartToggle = false;
+          fighter.input.s2Pressed = true;
+        } else if (fighter.cd.s1 &lt;= 0) {
+          fighter._smartToggle = true;
+          fighter.input.s1Pressed = true;
+        } else if (fighter.cd.s2 &lt;= 0) {
+          fighter._smartToggle = false;
+          fighter.input.s2Pressed = true;
+        } else {
+          fighter.input.attackPressed = true;
+        }
+      }
+    } else if (id === 'parryDash') {
+      if (Math.abs(renderer.moveKnobX) &gt; 0.24 &amp;&amp; fighter.cd.dash &lt;= 0) {
+        fighter.input.dashPressed = true;
+      } else {
+        fighter.input.block = true;
+        if (fighter.state === 'idle' || fighter.state === 'walk' || fighter.state === 'blo
+  ck') {
+          fighter.parryWindow = Math.max(fighter.parryWindow || 0, 0.34);
+        }
+      }
+    }
+  }
+  bindPointer(canvas, {
+    onDown(pts) {
+      game.sfx.unlock();
+      for (const p of pts) {
+        const w = renderer.screenToWorld(p.x, p.y);
+        let hitBtn = false;
+        for (let i = renderer.buttons.length - 1; i &gt;= 0; i--) {
+          const b = renderer.buttons[i];
+          if (w.x &gt;= b.x &amp;&amp; w.x &lt;= b.x + b.w &amp;&amp; w.y &gt;= b.y &amp;&amp; w.y &lt;= b.y + b.h) {
+            b.action();
+            hitBtn = true;
+            break;
+          }
+        }
+        if (hitBtn) continue;
+        if (game.screen === 'battle' &amp;&amp; !game.paused) {
+          const localF = getLocalFighter();
+          const cid = findTouchControl(p.x, p.y, w.x, w.y);
+          if (cid &amp;&amp; cid !== 'left' &amp;&amp; cid !== 'right') {
+            activeTouches.set(p.id, cid);
+            triggerAction(localF, cid);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 5 页 / 共 60 页</span>
+  </header>
+  <pre class="code">          } else if (sliderPointerId === null &amp;&amp; updateSliderFromPoint(p.x, p.y, w.x, w.y)
+  ) {
+            sliderPointerId = p.id;
+          } else if (cid) {
+            activeTouches.set(p.id, cid);
+            triggerAction(localF, cid);
+          }
+        }
+      }
+    },
+    onMove(pts) {
+      if (game.screen !== 'battle' || game.paused) return;
+      for (const p of pts) {
+        const w = renderer.screenToWorld(p.x, p.y);
+        if (p.id === sliderPointerId) {
+          updateSliderFromPoint(p.x, p.y, w.x, w.y);
+          continue;
+        }
+        if (!activeTouches.has(p.id)) continue;
+        const cid = findTouchControl(p.x, p.y, w.x, w.y);
+        const prev = activeTouches.get(p.id);
+        if (cid &amp;&amp; cid !== prev) {
+          activeTouches.set(p.id, cid);
+          if (cid === 'dash' || cid === 'attack' || cid === 's1' || cid === 's2' || cid ==
+  = 'ult' || cid === 'smartSkill' || cid === 'parryDash') {
+            triggerAction(getLocalFighter(), cid);
+          }
+        }
+      }
+    },
+    onUp(pts) {
+      for (const p of pts) {
+        if (p.id === sliderPointerId) {
+          sliderPointerId = null;
+          renderer.moveKnobX = 0;
+          renderer.moveKnobY = 0;
+        }
+        activeTouches.delete(p.id);
+      }
+    },
+  });
+  const keys = new Set();
+  bindKeyboard((code, isDown) =&gt; {
+    if (isDown) {
+      game.sfx.unlock();
+      const firstPress = !keys.has(code);
+      keys.add(code);
+      if (firstPress &amp;&amp; game.screen === 'battle' &amp;&amp; !game.paused) {
+        const localF = getLocalFighter();
+        if (code === 'KeyJ') localF.input.attackPressed = true;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 6 页 / 共 60 页</span>
+  </header>
+  <pre class="code">        else if (code === 'Space') localF.input.dashPressed = true;
+        else if (code === 'KeyU') localF.input.s1Pressed = true;
+        else if (code === 'KeyI') localF.input.s2Pressed = true;
+        else if (code === 'KeyO') localF.input.ultPressed = true;
+        else if (code === 'Escape' || code === 'KeyP') game.paused = !game.paused;
+        if (game.mode === 'pvp') {
+          const p2 = game.fighters[1];
+          if (code === 'Digit1' || code === 'Numpad1') p2.input.attackPressed = true;
+          else if (code === 'Slash' || code === 'Numpad0') p2.input.dashPressed = true;
+          else if (code === 'Digit4' || code === 'Numpad4') p2.input.s1Pressed = true;
+          else if (code === 'Digit5' || code === 'Numpad5') p2.input.s2Pressed = true;
+          else if (code === 'Digit6' || code === 'Numpad6') p2.input.ultPressed = true;
+        }
+      } else if (firstPress &amp;&amp; game.screen === 'title' &amp;&amp; code === 'Enter') {
+        game.openSelect();
+      }
+    } else {
+      keys.delete(code);
+    }
+  });
+  let last = nowMs();
+  let lastScreen = game.screen;
+  function loop(ts) {
+    raf(loop);
+    const rawDt = (ts - last) / 1000;
+    last = ts;
+    const dt = Number.isFinite(rawDt) ? Math.max(0, Math.min(0.05, rawDt)) : 0.016;
+    if (game.screen !== lastScreen || game.screen !== 'battle' || game.paused) {
+      if (activeTouches.size &gt; 0 || sliderPointerId !== null) {
+        activeTouches.clear();
+        sliderPointerId = null;
+        renderer.moveKnobX = 0;
+        renderer.moveKnobY = 0;
+      }
+      lastScreen = game.screen;
+    }
+    try {
+      syncTouchToFighter();
+      if (game.screen === 'battle' &amp;&amp; game.mode === 'online' &amp;&amp; game.room.status === 'conn
+  ected') {
+        const localSlot = getLocalSlot();
+        game.room.sendInput(game.fighters[localSlot].input, ts);
+      }
+      game.update(dt);
+      if (game.screen === 'battle' &amp;&amp; game.mode === 'online' &amp;&amp; game.room.status === 'conn
+  ected' &amp;&amp; game.room.role === 'host') {
+        game.room.sendHostState(game, ts);
+      }
+    } catch (err) {
+      if (typeof console !== 'undefined' &amp;&amp; console.error) console.error('[game.update]', </pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 7 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  err);
+    }
+    try {
+      renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
+    } catch (err) {
+      if (typeof console !== 'undefined' &amp;&amp; console.error) console.error('[renderer.render
+  ]', err);
+    }
+  }
+  raf(loop);
+  return { game, renderer };
+}
+/* Module: viral-src/platform/adapter.js */
+export const isDouyin = typeof tt !== 'undefined' &amp;&amp; typeof tt.createCanvas === 'function'
+  ;
+export const isWeChat = !isDouyin &amp;&amp; typeof wx !== 'undefined' &amp;&amp; typeof wx.createCanvas =
+  == 'function';
+export const isMiniGame = isWeChat || isDouyin;
+const miniApi = isDouyin ? tt : (isWeChat ? wx : null);
+export function getPlatformKind() {
+  if (isDouyin) return 'douyin';
+  if (isWeChat) return 'wechat';
+  if (typeof window !== 'undefined') {
+    if (window.CrazyGames &amp;&amp; window.CrazyGames.SDK) return 'crazygames';
+    if (window.PokiSDK) return 'poki';
+  }
+  return 'web';
+}
+function _patchRoundRect(ctx) {
+  if (!ctx || typeof ctx.roundRect === 'function') return ctx;
+  ctx.roundRect = function roundRectPolyfill(x, y, w, h, radii = 0) {
+    const r = Math.max(0, Math.min(Array.isArray(radii) ? (radii[0] || 0) : (Number(radii)
+   || 0), Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    this.moveTo(x + r, y);
+    this.lineTo(x + w - r, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r);
+    this.lineTo(x + w, y + h - r);
+    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    this.lineTo(x + r, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r);
+    this.lineTo(x, y + r);
+    this.quadraticCurveTo(x, y, x + r, y);
+    this.closePath();
+    return this;
+  };
+  return ctx;
+}
+if (typeof CanvasRenderingContext2D !== 'undefined' &amp;&amp; CanvasRenderingContext2D.prototype 
+  &amp;&amp; typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') {
+  _patchRoundRect(CanvasRenderingContext2D.prototype);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 8 页 / 共 60 页</span>
+  </header>
+  <pre class="code">}
+export function createMainCanvas() {
+  if (isMiniGame &amp;&amp; miniApi) {
+    const c = miniApi.createCanvas();
+    try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+    return c;
+  }
+  const existing = document.getElementById('gameCanvas');
+  if (existing) return existing;
+  const c = document.createElement('canvas');
+  c.id = 'gameCanvas';
+  document.body.appendChild(c);
+  return c;
+}
+export function createOffscreenCanvas(w, h) {
+  let c;
+  if (isMiniGame &amp;&amp; miniApi) {
+    c = miniApi.createCanvas();
+  } else {
+    c = document.createElement('canvas');
+  }
+  c.width = w;
+  c.height = h;
+  try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
+  return c;
+}
+let _safeProbeEl = null;
+function _ensureSafeProbe() {
+  if (isMiniGame || typeof document === 'undefined' || !document.body) return null;
+  if (_safeProbeEl &amp;&amp; _safeProbeEl.isConnected) return _safeProbeEl;
+  const el = document.createElement('div');
+  el.style.cssText = [
+    'position:fixed',
+    'left:0',
+    'top:0',
+    'width:0',
+    'height:0',
+    'visibility:hidden',
+    'pointer-events:none',
+    'padding-top:env(safe-area-inset-top, 0px)',
+    'padding-right:env(safe-area-inset-right, 0px)',
+    'padding-bottom:env(safe-area-inset-bottom, 0px)',
+    'padding-left:env(safe-area-inset-left, 0px)',
+  ].join(';');
+  document.body.appendChild(el);
+  _safeProbeEl = el;
+  return el;
+}
+export function getViewport() {
+  if (isMiniGame &amp;&amp; miniApi) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 9 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    const info = typeof miniApi.getWindowInfo === 'function'
+      ? miniApi.getWindowInfo()
+      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : {
+   windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
+    return {
+      width: info.windowWidth || 390,
+      height: info.windowHeight || 844,
+      dpr: Math.min(info.pixelRatio || 2, 2.5),
+    };
+  }
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+  const rawW = (vv &amp;&amp; vv.width &gt; 0) ? vv.width : (window.innerWidth || (docEl &amp;&amp; docEl.cli
+  entWidth) || 390);
+  const innerH = window.innerHeight || 0;
+  const clientH = (docEl &amp;&amp; docEl.clientHeight) || 0;
+  const vvH = (vv &amp;&amp; vv.height &gt; 0) ? vv.height : 0;
+  const candidates = [vvH, innerH, clientH].filter((v) =&gt; v &gt; 120);
+  const rawH = candidates.length &gt; 0 ? Math.min(...candidates) : 760;
+  return {
+    width: Math.round(rawW),
+    height: Math.round(rawH),
+    dpr: Math.min(window.devicePixelRatio || 1, 2.5),
+  };
+}
+export function raf(cb) {
+  if (typeof requestAnimationFrame === 'function') {
+    return requestAnimationFrame(cb);
+  }
+  return setTimeout(() =&gt; cb(Date.now()), 16);
+}
+export function nowMs() {
+  if (typeof performance !== 'undefined' &amp;&amp; typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+export function isTouchDevice() {
+  if (isMiniGame) return true;
+  if (typeof window === 'undefined') return false;
+  return (
+    (window.matchMedia &amp;&amp; window.matchMedia('(pointer: coarse)').matches) ||
+    'ontouchstart' in window ||
+    (typeof navigator !== 'undefined' &amp;&amp; navigator.maxTouchPoints &gt; 0)
+  );
+}
+export function vibrate(type = 'light') {
+  try {
+    if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.vibrateShort === 'function') {
+      miniApi.vibrateShort({ type });</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 10 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    } else if (typeof navigator !== 'undefined' &amp;&amp; typeof navigator.vibrate === 'function'
+  ) {
+      const ms = type === 'heavy' ? 28 : type === 'medium' ? 16 : 8;
+      navigator.vibrate(ms);
+    }
+  } catch (_) {}
+}
+export function getSafeAreaInsets() {
+  if (isMiniGame &amp;&amp; miniApi) {
+    try {
+      const info = typeof miniApi.getWindowInfo === 'function' ? miniApi.getWindowInfo() :
+   miniApi.getSystemInfoSync();
+      const sa = info &amp;&amp; info.safeArea;
+      if (sa) {
+        return {
+          left: Math.max(0, sa.left || 0),
+          right: Math.max(0, (info.windowWidth || 0) - (sa.right || info.windowWidth || 0)
+  ),
+          top: Math.max(0, sa.top || 0),
+          bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight |
+  | 0)),
+        };
+      }
+    } catch (_) {}
+  }
+  try {
+    const el = _ensureSafeProbe();
+    if (el &amp;&amp; typeof window !== 'undefined' &amp;&amp; window.getComputedStyle) {
+      const cs = window.getComputedStyle(el);
+      return {
+        top: Math.max(0, parseFloat(cs.paddingTop) || 0),
+        right: Math.max(0, parseFloat(cs.paddingRight) || 0),
+        bottom: Math.max(0, parseFloat(cs.paddingBottom) || 0),
+        left: Math.max(0, parseFloat(cs.paddingLeft) || 0),
+      };
+    }
+  } catch (_) {}
+  return { left: 0, right: 0, top: 0, bottom: 0 };
+}
+export function bindResize(cb) {
+  if (isMiniGame &amp;&amp; miniApi) {
+    if (typeof miniApi.onWindowResize === 'function') {
+      miniApi.onWindowResize(cb);
+    }
+    return () =&gt; {};
+  }
+  const onOrient = () =&gt; setTimeout(cb, 80);
+  window.addEventListener('resize', cb);
+  window.addEventListener('orientationchange', onOrient);
+  const vv = window.visualViewport;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 11 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  if (vv &amp;&amp; typeof vv.addEventListener === 'function') {
+    vv.addEventListener('resize', cb);
+    vv.addEventListener('scroll', cb);
+  }
+  return () =&gt; {
+    window.removeEventListener('resize', cb);
+    window.removeEventListener('orientationchange', onOrient);
+    if (vv &amp;&amp; typeof vv.removeEventListener === 'function') {
+      vv.removeEventListener('resize', cb);
+      vv.removeEventListener('scroll', cb);
+    }
+  };
+}
+export function bindPointer(canvas, handlers) {
+  if (isMiniGame &amp;&amp; miniApi) {
+    const mapTouches = (res) =&gt;
+      (res.changedTouches || []).map((t) =&gt; ({
+        id: t.identifier,
+        x: t.clientX ?? t.pageX ?? 0,
+        y: t.clientY ?? t.pageY ?? 0,
+      }));
+    const onStart = (res) =&gt; handlers.onDown(mapTouches(res));
+    const onMove = (res) =&gt; handlers.onMove(mapTouches(res));
+    const onEnd = (res) =&gt; handlers.onUp(mapTouches(res));
+    miniApi.onTouchStart(onStart);
+    miniApi.onTouchMove(onMove);
+    miniApi.onTouchEnd(onEnd);
+    miniApi.onTouchCancel(onEnd);
+    return () =&gt; {
+      if (miniApi.offTouchStart) miniApi.offTouchStart(onStart);
+      if (miniApi.offTouchMove) miniApi.offTouchMove(onMove);
+      if (miniApi.offTouchEnd) miniApi.offTouchEnd(onEnd);
+      if (miniApi.offTouchCancel) miniApi.offTouchCancel(onEnd);
+    };
+  }
+  const getLocal = (ev) =&gt; {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  };
+  const down = (ev) =&gt; {
+    const pt = getLocal(ev);
+    if (canvas.setPointerCapture &amp;&amp; ev.pointerId != null) {
+      try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+    }
+    handlers.onDown([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };
+  const move = (ev) =&gt; {
+    const pt = getLocal(ev);
+    handlers.onMove([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 12 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  const up = (ev) =&gt; {
+    const pt = getLocal(ev);
+    handlers.onUp([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+  };
+  const preventDefault = (ev) =&gt; {
+    if (ev.cancelable) ev.preventDefault();
+  };
+  canvas.addEventListener('pointerdown', down, { passive: true });
+  canvas.addEventListener('pointermove', move, { passive: true });
+  canvas.addEventListener('pointerup', up, { passive: true });
+  canvas.addEventListener('pointercancel', up, { passive: true });
+  canvas.addEventListener('touchstart', preventDefault, { passive: false });
+  canvas.addEventListener('touchmove', preventDefault, { passive: false });
+  canvas.addEventListener('contextmenu', preventDefault);
+  return () =&gt; {
+    canvas.removeEventListener('pointerdown', down);
+    canvas.removeEventListener('pointermove', move);
+    canvas.removeEventListener('pointerup', up);
+    canvas.removeEventListener('pointercancel', up);
+    canvas.removeEventListener('touchstart', preventDefault);
+    canvas.removeEventListener('touchmove', preventDefault);
+    canvas.removeEventListener('contextmenu', preventDefault);
+  };
+}
+export function bindKeyboard(onKeyChange) {
+  if (isMiniGame || typeof window === 'undefined') return () =&gt; {};
+  const down = (e) =&gt; {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) 
+  || ['Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+    onKeyChange(e.code, true, e);
+  };
+  const up = (e) =&gt; {
+    onKeyChange(e.code, false, e);
+  };
+  window.addEventListener('keydown', down);
+  window.addEventListener('keyup', up);
+  return () =&gt; {
+    window.removeEventListener('keydown', down);
+    window.removeEventListener('keyup', up);
+  };
+}
+export function createAudioEngine() {
+  if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.createWebAudioContext === 'function') {
+    try { return miniApi.createWebAudioContext(); } catch (_) {}
+  }
+  if (typeof window !== 'undefined') {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 13 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      try { return new Ctx(); } catch (_) {}
+    }
+  }
+  return null;
+}
+export function saveLocal(key, val) {
+  try {
+    const s = JSON.stringify(val);
+    if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.setStorageSync === 'function') miniApi.set
+  StorageSync(key, s);
+    else if (typeof localStorage !== 'undefined') localStorage.setItem(key, s);
+  } catch (_) {}
+}
+export function loadLocal(key, fallback) {
+  try {
+    const s = (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.getStorageSync === 'function')
+      ? miniApi.getStorageSync(key)
+      : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null);
+    if (!s) return fallback;
+    return JSON.parse(s);
+  } catch (_) {
+    return fallback;
+  }
+}
+export function removeLocal(key) {
+  try {
+    if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.removeStorageSync === 'function') miniApi.
+  removeStorageSync(key);
+    else if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+  } catch (_) {}
+}
+export function clearAllPlatformStorage(keys = []) {
+  const defaults = [
+    'mingjiang_privacy_agreed_v1',
+    'mingjiang_viral_v1',
+    'mingjiang_viral_state_v1',
+    'mingjiang_skins',
+    'mingjiang_skins_v1',
+    'mingjiang_selected_skins_v1',
+    'mingjiang_weapon_skins',
+    'mingjiang_weapon_skins_v1',
+    'mingjiang_selected_weapons_v1',
+    'mingjiang_tower',
+    'mingjiang_tower_clear_date',
+    'mingjiang_gauntlet_clear_date',
+    'mingjiang_ws_url',
+    'mingjiang_douyin_sidebar_date',
+    'mingjiang_audio_pref_v1',
+    ...keys,
+  ];</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 14 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  for (const k of defaults) removeLocal(k);
+}
+export function copyTextUniversal(text) {
+  try {
+    if (isMiniGame &amp;&amp; miniApi &amp;&amp; typeof miniApi.setClipboardData === 'function') {
+      miniApi.setClipboardData({ data: String(text || '') });
+      return true;
+    }
+    if (typeof navigator !== 'undefined' &amp;&amp; navigator.clipboard &amp;&amp; typeof navigator.clipbo
+  ard.writeText === 'function') {
+      navigator.clipboard.writeText(String(text || '')).catch(() =&gt; {});
+      return true;
+    }
+    if (typeof document !== 'undefined' &amp;&amp; document.body) {
+      const ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+export function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel, hooks =
+   {}) {
+  const cfg = adConfig || {};
+  const notifyStart = () =&gt; { try { if (hooks &amp;&amp; hooks.onAdStart) hooks.onAdStart(); } cat
+  ch (_) {} };
+  const notifyEnd = () =&gt; { try { if (hooks &amp;&amp; hooks.onAdEnd) hooks.onAdEnd(); } catch (_)
+   {} };
+  if (isWeChat &amp;&amp; typeof wx.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.wechatRewardedId || '').trim();
+    if (unitId &amp;&amp; !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) =&gt; {
+          ad.offClose(handleClose);
+          notifyEnd();
+          if (!res || res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        notifyStart();
+        ad.show().catch(() =&gt; {
+          ad.load().then(() =&gt; ad.show()).catch(() =&gt; {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 15 页 / 共 60 页</span>
+  </header>
+  <pre class="code">            ad.offClose(handleClose);
+            notifyEnd();
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) { notifyEnd(); }
+    }
+  }
+  if (isDouyin &amp;&amp; typeof tt.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.douyinRewardedId || '').trim();
+    if (unitId &amp;&amp; !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = tt.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) =&gt; {
+          ad.offClose(handleClose);
+          notifyEnd();
+          if (res &amp;&amp; res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        notifyStart();
+        ad.show().catch(() =&gt; {
+          ad.load().then(() =&gt; ad.show()).catch(() =&gt; {
+            ad.offClose(handleClose);
+            notifyEnd();
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) { notifyEnd(); }
+    }
+  }
+  if (typeof window !== 'undefined' &amp;&amp; window.CrazyGames &amp;&amp; window.CrazyGames.SDK &amp;&amp; windo
+  w.CrazyGames.SDK.ad) {
+    try {
+      notifyStart();
+      window.CrazyGames.SDK.ad.requestAd('rewarded', {
+        adStarted: () =&gt; notifyStart(),
+        adFinished: () =&gt; { notifyEnd(); onReward(); },
+        adError: () =&gt; {
+          notifyEnd();
+          if (onFallbackUI) onFallbackUI();
+          else if (onCancel) onCancel();
+        },
+      });
+      return;
+    } catch (_) { notifyEnd(); }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 16 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  }
+  if (typeof window !== 'undefined' &amp;&amp; window.PokiSDK &amp;&amp; typeof window.PokiSDK.rewardedBre
+  ak === 'function') {
+    try {
+      notifyStart();
+      window.PokiSDK.rewardedBreak().then((success) =&gt; {
+        notifyEnd();
+        if (success) onReward();
+        else if (onCancel) onCancel();
+      }).catch(() =&gt; {
+        notifyEnd();
+        if (onFallbackUI) onFallbackUI();
+      });
+      return;
+    } catch (_) { notifyEnd(); }
+  }
+  if (onFallbackUI) onFallbackUI();
+  else onReward();
+}
+export function showRewardedAd(onReward, onFallbackUI, adConfig) {
+  return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
+}
+export function bindAppLifecycle(onHide, onShow) {
+  if (isMiniGame &amp;&amp; miniApi) {
+    if (typeof miniApi.onHide === 'function') miniApi.onHide(() =&gt; { try { onHide &amp;&amp; onHid
+  e(); } catch (_) {} });
+    if (typeof miniApi.onShow === 'function') miniApi.onShow(() =&gt; { try { onShow &amp;&amp; onSho
+  w(); } catch (_) {} });
+    return () =&gt; {};
+  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () =&gt; {};
+  const handleVis = () =&gt; {
+    if (document.hidden) onHide &amp;&amp; onHide();
+    else onShow &amp;&amp; onShow();
+  };
+  const handleBlur = () =&gt; { onHide &amp;&amp; onHide(); };
+  const handleFocus = () =&gt; { if (!document.hidden) onShow &amp;&amp; onShow(); };
+  const handlePageHide = () =&gt; { onHide &amp;&amp; onHide(); };
+  document.addEventListener('visibilitychange', handleVis);
+  window.addEventListener('blur', handleBlur);
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('pagehide', handlePageHide);
+  return () =&gt; {
+    document.removeEventListener('visibilitychange', handleVis);
+    window.removeEventListener('blur', handleBlur);
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('pagehide', handlePageHide);
+  };
+}
+export function notifyPlatformGameplay(state) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 17 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  if (typeof window === 'undefined') return;
+  try {
+    if (window.CrazyGames &amp;&amp; window.CrazyGames.SDK &amp;&amp; window.CrazyGames.SDK.game) {
+      if (state === 'start') window.CrazyGames.SDK.game.gameplayStart();
+      else if (state === 'stop') window.CrazyGames.SDK.game.gameplayStop();
+      else if (state === 'happytime') window.CrazyGames.SDK.game.happytime();
+    }
+  } catch (_) {}
+  try {
+    if (window.PokiSDK) {
+      if (state === 'start' &amp;&amp; typeof window.PokiSDK.gameplayStart === 'function') window.
+  PokiSDK.gameplayStart();
+      else if (state === 'stop' &amp;&amp; typeof window.PokiSDK.gameplayStop === 'function') wind
+  ow.PokiSDK.gameplayStop();
+    }
+  } catch (_) {}
+}
+export function openPlatformCustomerService(contactEmail = '') {
+  try {
+    if (isWeChat &amp;&amp; typeof wx.openCustomerServiceConversation === 'function') {
+      wx.openCustomerServiceConversation({
+        showMessageCard: true,
+        sendMessageTitle: '名将破阵 · 玩家客服与建议反馈',
+      });
+      return { ok: true, mode: 'wechat' };
+    }
+    if (isDouyin &amp;&amp; typeof tt.openCustomerServiceConversation === 'function') {
+      tt.openCustomerServiceConversation({ type: 1 });
+      return { ok: true, mode: 'douyin' };
+    }
+  } catch (_) {}
+  if (contactEmail) copyTextUniversal(contactEmail);
+  return { ok: true, mode: 'copy' };
+}
+export function exitPlatformApp() {
+  try {
+    if (isWeChat &amp;&amp; typeof wx.exitMiniProgram === 'function') {
+      wx.exitMiniProgram({});
+      return true;
+    }
+    if (isDouyin &amp;&amp; typeof tt.exitMiniProgram === 'function') {
+      tt.exitMiniProgram({});
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+export function checkDouyinSidebarAvailable(cb) {
+  if (!isDouyin || typeof tt.checkScene !== 'function') {
+    if (cb) cb(false);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 18 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    return;
+  }
+  try {
+    tt.checkScene({
+      scene: 'sidebar',
+      success: (res) =&gt; { if (cb) cb(!!(res &amp;&amp; res.isExist)); },
+      fail: () =&gt; { if (cb) cb(false); },
+    });
+  } catch (_) {
+    if (cb) cb(false);
+  }
+}
+export function navigateToDouyinSidebar(onSuccess, onFail) {
+  if (!isDouyin || typeof tt.navigateToScene !== 'function') {
+    if (onFail) onFail();
+    return;
+  }
+  try {
+    tt.navigateToScene({
+      scene: 'sidebar',
+      success: () =&gt; { if (onSuccess) onSuccess(); },
+      fail: () =&gt; { if (onFail) onFail(); },
+    });
+  } catch (_) {
+    if (onFail) onFail();
+  }
+}
+/* Module: viral-src/i18n/lang.js */
+import { loadLocal, saveLocal, isWeChat } from '../platform/adapter.js';
+function detectDefaultLang() {
+  const saved = loadLocal('mingjiang_lang', '');
+  if (saved === 'en' || saved === 'zh') return saved;
+  if (isWeChat) return 'zh';
+  try {
+    const nav = (typeof navigator !== 'undefined' &amp;&amp; (navigator.language || (navigator.lan
+  guages &amp;&amp; navigator.languages[0]))) || 'zh';
+    return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  } catch (_) {
+    return 'zh';
+  }
+}
+let currentLang = detectDefaultLang();
+export function getLang() {
+  return currentLang;
+}
+export function isEn() {
+  return currentLang === 'en';
+}
+export function toggleLang() {
+  currentLang = currentLang === 'zh' ? 'en' : 'zh';</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 19 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  saveLocal('mingjiang_lang', currentLang);
+  return currentLang;
+}
+export const EN_GENERAL_NAMES = {
+  xiangyu: 'Xiang Yu',
+  guanyu: 'Guan Yu',
+  yuefei: 'Yue Fei',
+  mulan: 'Hua Mulan',
+  lvbu: 'Lu Bu',
+  huoqubing: 'Huo Qubing',
+  baiqi: 'Bai Qi',
+  muguiying: 'Mu Guiying',
+  qinqiong: 'Qin Qiong',
+  xinqiji: 'Xin Qiji',
+  hanxin: 'Han Xin',
+  qijiguang: 'Qi Jiguang',
+  licunxiao: 'Li Cunxiao',
+  xuerengui: 'Xue Rengui',
+  yangzaixing: 'Yang Zaixing',
+  changyuchun: 'Chang Yuchun',
+  liguang: 'Li Guang',
+  zhaokuangyin: 'Zhao Kuangyin',
+  soldier: 'Vanguard Guard',
+};
+export const EN_ARCHETYPES = {
+  heavy: 'Heavy',
+  swift: 'Swift',
+  tactic: 'Tactic',
+};
+const STRINGS = {
+  titleMain: { zh: '名将破阵', en: 'GENERALS DUEL' },
+  titleSub: { zh: '中国古代历史名将 1V1 对决 · 三局两胜 · 约 1-3 分钟', en: 'Ancient Chinese Generals 1v1 F
+  ighter · 64-Bit Pixel &amp; Ink' },
+  modeAi: { zh: '人机演武', en: 'VS AI' },
+  modePvp: { zh: '双人同屏', en: '2P Local' },
+  modeDaily: { zh: '每日名将', en: 'Daily Boss' },
+  modeDailyDone: { zh: '今日已通关', en: 'Cleared' },
+  modeOnline: { zh: '好友联机', en: 'Online 1v1' },
+  ctaSelect: { zh: '挥师选将', en: 'CHOOSE HERO' },
+  ctaDaily: { zh: '挑战名将', en: 'DAILY DUEL' },
+  footerTag: { zh: '18位历史名将 · 19大战场 · 微信小游戏架构', en: '18 Historical Generals · 19 Battlefie
+  lds · 3-Way Counter' },
+  selectTitle: { zh: '点 将 台', en: 'SELECT GENERAL' },
+  back: { zh: '返回', en: 'Back' },
+  startBattle: { zh: '登坛开战', en: 'FIGHT!' },
+  startDaily: { zh: '迎战名将', en: 'CHALLENGE' },
+  clearedToday: { zh: '今日已通关', en: 'CLEARED TODAY' },
+  comeTomorrow: { zh: '明日再来挑战', en: 'Return Tomorrow' },
+  pause: { zh: '暂停', en: 'Pause' },
+  resume: { zh: '继续', en: 'Resume' },</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 20 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  sound: { zh: '音效', en: 'SFX' },
+  muted: { zh: '静音', en: 'Mute' },
+  pixel64: { zh: '64位', en: '64-Bit' },
+  inkStyle: { zh: '水墨', en: 'Ink' },
+  landscape: { zh: '横屏', en: 'Wide' },
+  portrait: { zh: '竖屏', en: 'Tall' },
+  advLabel: { zh: '克制 +15%', en: 'Counter +15%' },
+  disLabel: { zh: '被克 -12%', en: 'Weak -12%' },
+  rematch: { zh: '再战一场', en: 'Rematch' },
+  reselect: { zh: '重选名将', en: 'Roster' },
+  backSelect: { zh: '返回点将', en: 'Roster' },
+  nextBoss: { zh: '迎战名将', en: 'Face Boss' },
+  retryDaily: { zh: '重新挑战', en: 'Retry' },
+  victoryDaily: { zh: '威震天下 · 两战全胜', en: 'DAILY CHAMPION!' },
+  victoryTag: { zh: '凯旋', en: 'VICTORY' },
+  deckHint: {
+    zh: '滑轨移动 · 方向+挡 = 闪避(后退0.1s无敌) · 短按连斩 / 长按破防',
+    en: 'Slide Move · Dir+Block = Dodge (0.1s i-frame) · Tap Combo / Hold Heavy',
+  },
+  btnMove: { zh: '移', en: 'MOV' },
+  btnJump: { zh: '跃', en: 'JMP' },
+  btnBlock: { zh: '挡', en: 'BLK' },
+  btnDodgeHint: { zh: '闪', en: 'EVD' },
+  btnAtk: { zh: '斩', en: 'ATK' },
+  btnCharge: { zh: '绝', en: 'ULT' },
+  skinWardrobe: { zh: '名将宝阁', en: 'ROYAL ARMORY' },
+  skinWardrobeBtn: { zh: '名将宝阁', en: 'Armory' },
+  skinPreviewBtn: { zh: '宝阁试穿', en: 'Armory' },
+  skinTabArmor: { zh: '战甲皮肤', en: 'Armor Skins' },
+  skinTabWeapon: { zh: '神兵皮肤', en: 'Weapon Skins' },
+  skinEquipped: { zh: '已装备', en: 'Equipped' },
+  skinEquipArmor: { zh: '装备此战甲', en: 'Equip Armor' },
+  skinEquipWeapon: { zh: '装备此神兵', en: 'Equip Weapon' },
+  skinLocked: { zh: '未解锁', en: 'Locked' },
+  skinUnlockHint: { zh: '通关「每日名将」解锁', en: 'Clear Daily Boss to unlock' },
+  skinGoDaily: { zh: '前往每日名将', en: 'Challenge Daily Boss' },
+  poseIdle: { zh: '待机', en: 'Idle' },
+  poseAttack: { zh: '挥斩', en: 'Slash' },
+  poseBlock: { zh: '格挡', en: 'Block' },
+  poseVictory: { zh: '凯旋', en: 'Win' },
+  poseFlip: { zh: '转身', en: 'Flip' },
+  viewBust: { zh: '立绘特写', en: 'Portrait' },
+  viewFull: { zh: '全身动作', en: 'Full Body' },
+  blockPromptBanner: { zh: '⚡ 格挡成功！速按【斩】架开兵器！', en: '⚡ BLOCKED! TAP [ATK] TO DEFLECT!' },
+  blockPromptPerfect: { zh: '⚡ 完美格挡！速按【斩】架开兵器！', en: '⚡ PERFECT PARRY! TAP [ATK] TO CLASH!
+  ' },
+};
+export function t(key) {
+  const entry = STRINGS[key];
+  if (!entry) return key;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 21 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  return entry[currentLang] || entry.zh;
+}
+export function generalDisplayName(data) {
+  if (!data) return '';
+  if (currentLang !== 'en') return data.name;
+  if (data.isSoldier) {
+    const leaderEn = EN_GENERAL_NAMES[data.leaderId] || data.leaderName || 'General';
+    return `${leaderEn}'s Guard`;
+  }
+  return EN_GENERAL_NAMES[data.id] || data.name;
+}
+export function archetypeDisplayName(archId, fallbackZh) {
+  if (currentLang === 'en') return EN_ARCHETYPES[archId] || fallbackZh;
+  return fallbackZh;
+}
+/* Module: viral-src/data/viralConfig.js */
+export const VIRAL_PROVINCES = [
+  { id: 'GD', name: '广东', base: 14820 },
+  { id: 'JS', name: '江苏', base: 13690 },
+  { id: 'ZJ', name: '浙江', base: 12940 },
+  { id: 'SD', name: '山东', base: 12180 },
+  { id: 'SH', name: '上海', base: 11850 },
+  { id: 'BJ', name: '北京', base: 11520 },
+  { id: 'SC', name: '四川', base: 11260 },
+  { id: 'HEN', name: '河南', base: 10940 },
+  { id: 'HB', name: '湖北', base: 10310 },
+  { id: 'HN', name: '湖南', base: 9960 },
+  { id: 'FJ', name: '福建', base: 9420 },
+  { id: 'AH', name: '安徽', base: 8950 },
+  { id: 'HEB', name: '河北', base: 8620 },
+  { id: 'SX', name: '陕西', base: 8290 },
+  { id: 'CQ', name: '重庆', base: 7980 },
+  { id: 'LN', name: '辽宁', base: 7650 },
+  { id: 'JX', name: '江西', base: 7320 },
+  { id: 'GX', name: '广西', base: 7040 },
+  { id: 'YN', name: '云南', base: 6780 },
+  { id: 'TJ', name: '天津', base: 6510 },
+  { id: 'SHX', name: '山西', base: 6220 },
+  { id: 'HLJ', name: '黑龙江', base: 5940 },
+  { id: 'JL', name: '吉林', base: 5680 },
+  { id: 'GZ', name: '贵州', base: 5410 },
+  { id: 'GS', name: '甘肃', base: 5120 },
+  { id: 'NMG', name: '内蒙古', base: 4860 },
+  { id: 'XJ', name: '新疆', base: 4590 },
+  { id: 'HI', name: '海南', base: 4320 },
+  { id: 'NX', name: '宁夏', base: 3960 },
+  { id: 'QH', name: '青海', base: 3710 },
+  { id: 'XZ', name: '西藏', base: 3480 },
+  { id: 'HK', name: '香港', base: 5210 },
+  { id: 'MO', name: '澳门', base: 4120 },</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 22 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  { id: 'TW', name: '台湾', base: 6080 },
+];
+export const VIRAL_STAGES_PROFILE = [
+  {
+    floor: 1,
+    tag: '第 1 关',
+    title: '牛刀小试',
+    subtitle: '轻松破营 · 锦囊免费体验',
+    clearRate: '★ 新锐难',
+    accent: '#78F0A4',
+    badge: '新锐试锋 · 锦囊免费试用',
+    diff: 1,
+    hpMult: 0.72,
+    powerMult: 0.72,
+    defMult: 1.15,
+    skinIdx: 0,
+    roundsToWin: 1,
+    roundTime: 60,
+    rewardPts: 3,
+    repeatPts: 1,
+    expReward: 20,
+    repeatExp: 8,
+    freeTactics: true,
+    bossRage: false,
+    rageBurst: 0,
+    rageDmgBonus: 1.0,
+    rageShieldDur: 0,
+    quote: '报上名来！先过我这先锋营，再谈替家乡冲榜！',
+  },
+  {
+    floor: 2,
+    tag: '第 2 关',
+    title: '宗师名将',
+    subtitle: '半程激昂 · 首通解锁名将皮',
+    clearRate: '★★★ 宗师',
+    accent: '#FF8658',
+    badge: '宗师守关 · 激昂斗志来袭',
+    diff: 2,
+    hpMult: 1.18,
+    powerMult: 1.05,
+    defMult: 0.95,
+    skinIdx: 2,
+    roundsToWin: 1,
+    roundTime: 60,
+    rewardPts: 15,
+    repeatPts: 5,
+    expReward: 65,
+    repeatExp: 20,
+    freeTactics: false,
+    bossRage: true,</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 23 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    rageBurst: 25,
+    rageDmgBonus: 1.10,
+    rageShieldDur: 1.2,
+    quote: '能闯至此关算有几分本事！待我斗志激昂，看你如何接招！',
+  },
+  {
+    floor: 3,
+    tag: '第 3 关',
+    title: '无双封神',
+    subtitle: '55秒高难硬仗 · 首通+50分',
+    clearRate: '★★★★★ 无双',
+    accent: '#E69CFF',
+    badge: '无双决胜 · 首通战区 +50 分',
+    diff: 3,
+    hpMult: 1.58,
+    powerMult: 1.26,
+    defMult: 0.88,
+    skinIdx: 3,
+    roundsToWin: 1,
+    roundTime: 55,
+    rewardPts: 50,
+    repeatPts: 15,
+    expReward: 150,
+    repeatExp: 45,
+    freeTactics: false,
+    bossRage: true,
+    rageBurst: 42,
+    rageDmgBonus: 1.14,
+    rageShieldDur: 1.6,
+    quote: '无双之巅，唯强手可登！单局硬碰硬，胜我便名震九州！',
+  },
+];
+export const VIRAL_TACTICS = [
+  { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回26%体力' },
+  { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气' },
+  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
+];
+export const VIRAL_DAILY_MODIFIERS = [
+  { id: 'shura',    seal: '锋', name: '锐锋破竹', tag: '我方攻+35%', shortRule: '我方全招式伤害 +35%', de
+  sc: '今日我方专属天命：您所有普攻、技能与绝技伤害提升 35%，助您强势破关！', tip: '推荐重锋猛将开场抢攻，迅速把 Boss 打进破防与斩杀线！', color:
+   '#FF6B5A' },
+  { id: 'parryHeal',seal: '壁', name: '铁壁回春', tag: '弹反瞬回体', shortRule: '我方弹反/格挡瞬回体力', desc:
+   '今日我方专属天命：您每次成功格挡或完美弹反，立即回复自身体力！', tip: '紧盯顶部红光预警按「弹反」，一边破招反杀一边持续回血！', color: '#58F0A8'
+   },
+  { id: 'rageStorm',seal: '怒', name: '烈火蓄势', tag: '我方双倍怒', shortRule: '我方怒气回复速度翻倍', desc: 
+  '今日我方专属天命：您的普攻、受击与技能攒怒速度翻倍，绝技连发！', tip: '善用小技能衔接满怒大招触发连携，一局轰出 2~3 次全屏绝技！', color: '#FFB8
+  4D' },
+  { id: 'comboWind',seal: '风', name: '连招如风', tag: '连击伤翻倍', shortRule: '我方连击倍率加成翻倍', desc: 
+  '今日我方专属天命：您打出高连击段数时，连击增伤倍率额外翻倍！', tip: '疾骑快攻名将连续压制叠连段，打出畅快淋漓的连击爆发！', color: '#7CE8FF' },
+  { id: 'desperate',seal: '昂', name: '背水一战', tag: '残血攻+40%', shortRule: '我方体力&lt;40% 攻+40%', </pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 24 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  desc: '今日我方专属天命：当您体力低于 40% 时全攻暴涨 +40%，绝境越战越勇！', tip: '残血别慌！趁 +40% 攻击加成打出「完美一闪」或大招极限翻盘！',
+   color: '#FF86D0' },
+  { id: 'flashGod', seal: '闪', name: '疾影一闪', tag: '一闪+35%伤', shortRule: '我方完美一闪额外 +35% 伤',
+   desc: '今日我方专属天命：您长按蓄力触发「完美一闪」时额外造成 +35% 破防伤害！', tip: '按住主战键看外围鎏金环松手，一刀破防重创第 3 关无双 Boss！
+  ', color: '#FFE878' },
+];
+export const VIRAL_LOGIN_REWARDS = [
+  { day: 1, title: '积分 +10',   sub: '官爵历练 +30',     pts: 10,  exp: 30,  kind: 'pts',    ic
+  on: '🏅', accent: '#78F0A4' },
+  { day: 2, title: '积分 +15',   sub: '历练+45·启战气',   pts: 15,  exp: 45,  kind: 'pts',    ico
+  n: '🔥', accent: '#7CE0FF' },
+  { day: 3, title: '限定神兵皮', sub: '永久兵器+20分',    pts: 20,  exp: 50,  kind: 'weapon', icon: 
+  '⚔',  accent: '#FFD86B', major: true },
+  { day: 4, title: '积分 +25',   sub: '历练+60·战气升',   pts: 25,  exp: 60,  kind: 'pts',    ico
+  n: '⚡', accent: '#98D8FF' },
+  { day: 5, title: '名将战甲皮', sub: '永久战甲+30分',    pts: 30,  exp: 80,  kind: 'armor',  icon: 
+  '🛡', accent: '#FF9E64', major: true },
+  { day: 6, title: '积分 +40',   sub: '历练+90·满战气',   pts: 40,  exp: 90,  kind: 'pts',    ico
+  n: '👑', accent: '#E8A4FF' },
+  { day: 7, title: '史诗双皮肤大礼', sub: '永久战甲+神兵双外观 + 100 战区积分 + 160 历练！', pts: 100, exp: 160, 
+  kind: 'bundle', icon: '🎁', accent: '#FFE878', grand: true },
+];
+export function getLoginStreakBonus(streakDays = 0) {
+  const s = Math.max(0, Number(streakDays) || 0);
+  if (s &gt;= 6) return { ragePct: 35, label: '连签6天+ · 开局自带+35%怒气', short: '开局+35%怒' };
+  if (s &gt;= 4) return { ragePct: 25, label: '连签4天+ · 开局自带+25%怒气', short: '开局+25%怒' };
+  if (s &gt;= 2) return { ragePct: 15, label: '连签2天+ · 开局自带+15%怒气', short: '开局+15%怒' };
+  return { ragePct: 0, label: '连签满2天解锁：开局自带+15%怒气祝福！', short: '连签2天送怒气' };
+}
+export function getDailyModifier(dayKey = '') {
+  const parts = String(dayKey || '2026-12-27').split('-').map(Number);
+  const seed = (parts[0] || 2026) * 372 + (parts[1] || 1) * 31 + (parts[2] || 1);
+  return VIRAL_DAILY_MODIFIERS[((seed % VIRAL_DAILY_MODIFIERS.length) + VIRAL_DAILY_MODIFI
+  ERS.length) % VIRAL_DAILY_MODIFIERS.length];
+}
+export const VIRAL_HERO_RANKS = [
+  { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
+  { level: 2, title: '都尉',   minExp: 50,   color: '#94E8B8', seal: '都' },
+  { level: 3, title: '偏将军', minExp: 140,  color: '#7CE0FF', seal: '偏' },
+  { level: 4, title: '镇国大将', minExp: 300, color: '#FFD86B', seal: '镇' },
+  { level: 5, title: '封疆柱国', minExp: 560, color: '#FF9858', seal: '柱' },
+  { level: 6, title: '无双武圣', minExp: 960, color: '#F09EFF', seal: '圣' },
+];
+export function getViralHeroRank(exp = 0) {
+  let cur = VIRAL_HERO_RANKS[0];
+  let next = VIRAL_HERO_RANKS[1] || null;
+  for (let i = 0; i &lt; VIRAL_HERO_RANKS.length; i++) {
+    if (exp &gt;= VIRAL_HERO_RANKS[i].minExp) {
+      cur = VIRAL_HERO_RANKS[i];
+      next = VIRAL_HERO_RANKS[i + 1] || null;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 25 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    }
+  }
+  const extraStar = cur.level &gt;= 6 ? Math.floor((exp - cur.minExp) / 200) : 0;
+  return { ...cur, exp, next, extraStar, fullTitle: extraStar &gt; 0 ? `${cur.title}★${extraS
+  tar}` : cur.title };
+}
+export function getViralComboTier(combo) {
+  if (combo &gt;= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', color: '#FF70FF', glow:
+   '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
+  if (combo &gt;= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow:
+   '#FFB830', mult: 1.24, dmgBonus: 1.24 };
+  if (combo &gt;= 8)  return { min: 8,  title: '横扫千军', label: '横扫千军', color: '#FF8644', glow:
+   '#FF6024', mult: 1.16, dmgBonus: 1.16 };
+  if (combo &gt;= 5)  return { min: 5,  title: '锐不可当', label: '锐不可当', color: '#66E8FF', glow:
+   '#40C8FF', mult: 1.10, dmgBonus: 1.10 };
+  if (combo &gt;= 3)  return { min: 3,  title: '势如破竹', label: '势如破竹', color: '#B8FF94', glow:
+   '#58E078', mult: 1.05, dmgBonus: 1.05 };
+  return null;
+}
+export function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
+  const list = VIRAL_PROVINCES.map((p, idx) =&gt; {
+    const jitter = ((daySeed * 37 + idx * 91) % 340) - 120;
+    const score = p.base + jitter + (p.id === myProvinceId ? myScore * 12 : 0);
+    return { ...p, score };
+  });
+  list.sort((a, b) =&gt; b.score - a.score);
+  list.forEach((p, idx) =&gt; { p.rank = idx + 1; });
+  const myIndex = Math.max(0, list.findIndex((p) =&gt; p.id === myProvinceId));
+  const myEntry = list[myIndex] || list[0];
+  const above = myIndex &gt; 0 ? list[myIndex - 1] : null;
+  const gapToAbove = above ? Math.max(1, Math.ceil((above.score - myEntry.score) / 12)) : 
+  0;
+  return {
+    top3: list.slice(0, 3),
+    all: list,
+    list,
+    myRank: myIndex + 1,
+    myEntry,
+    myProv: myEntry,
+    above,
+    aboveProv: above,
+    gapToAbove,
+  };
+}
+export const VIRAL_ROGUE_CARDS = [
+  { id: 'vamp',     name: '青囊汲气', rarity: 'epic',   seal: '汲', color: '#FF6478', desc: '每次
+  命中转化 12% 攻势为自身体力回复', maxStack: 3 },
+  { id: 'crit',     name: '虎啸会心', rarity: 'rare',   seal: '暴', color: '#FFAE4C', desc: '会心
+  率 +26%，会心一击造成 1.80× 威力', maxStack: 3 },
+  { id: 'flash',    name: '雷霆一闪', rarity: 'epic',   seal: '闪', color: '#FFE878', desc: '蓄力</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 26 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  一闪威力 +50% 且必破防', maxStack: 3 },
+  { id: 'combo',    name: '破军连击', rarity: 'rare',   seal: '连', color: '#7CE8FF', desc: '每次
+  连击额外增伤 +6%（最高叠至 +120%）', maxStack: 3 },
+  { id: 'rageGain', name: '连环火计', rarity: 'rare',   seal: '怒', color: '#FF8642', desc: '怒气
+  回复速度 +70%，绝技释放不停', maxStack: 3 },
+  { id: 'ultPow',   name: '借风破阵', rarity: 'epic',   seal: '绝', color: '#D88CFF', desc: '开局
+  自带 +50% 怒气，绝技大招威力 +35%', maxStack: 2 },
+  { id: 'beserk',   name: '背水一战', rarity: 'epic',   seal: '昂', color: '#FF5448', desc: '体力
+  低于 45% 时，全场攻势威力 +48%', maxStack: 2 },
+  { id: 'execute',  name: '破阵夺旗', rarity: 'rare',   seal: '破', color: '#FF8C72', desc: '对体
+  力低于 32% 的对手额外造成 +65% 终结伤', maxStack: 2 },
+  { id: 'parry',    name: '八卦金钟', rarity: 'rare',   seal: '御', color: '#64E8B8', desc: '所受
+  攻势减免 16%，完美弹反瞬回 15% 体力', maxStack: 3 },
+  { id: 'vital',    name: '华佗秘方', rarity: 'rare',   seal: '寿', color: '#64F096', desc: '立即
+  回复 45% 体力，且体力上限永久 +20%', maxStack: 3 },
+  { id: 'swift',    name: '轻功绝影', rarity: 'rare',   seal: '影', color: '#88C8FF', desc: '攻势
+  威力 +18%，技能冷却缩减 22%', maxStack: 3 },
+  { id: 'thorns',   name: '玄甲反震', rarity: 'rare',   seal: '震', color: '#B4D0FF', desc: '受击
+  时反震 30% 劲力并震退近身对手', maxStack: 2 },
+  { id: 'wushuang', name: '无双战尊', rarity: 'legend', seal: '尊', color: '#FFE468', desc: '【绝
+  世】全攻 +30%、减伤 18%、体力上限 +25%！', maxStack: 2 },
+  { id: 'immortal', name: '九转回春', rarity: 'legend', seal: '罡', color: '#F6A8FF', desc: '【绝
+  世】危急濒危自动绝处回春并瞬回 45% 体力（每层限1次）！', maxStack: 1 },
+];
+export const PLATFORM_AD_CONFIG = {
+  wechatRewardedId: '', // 微信流量主激励视频 ID，例如 'adunit-xxxxxxxxxxxxxxxx'
+  douyinRewardedId: '', // 抖音流量主激励视频 ID，例如 'xxxxxxxxxxxx'
+};
+export const COMPLIANCE_INFO = {
+  appName: '名将破阵',
+  version: 'V1.0',
+  ageTag: '12+',
+  copyrightOwner: '名将破阵独立研发团队（可替换为个人姓名/企业主体）',
+  copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
+  icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
+  supportEmail: 'support@mingjiangduel.game',
+  healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
+  privacySummary: [
+    '欢迎体验《名将破阵》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
+    '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
+    '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
+    '4. 您的权利：您可随时在首页底部「12+ 合规与帮助」中联系客服、举报反馈或一键撤回隐私授权并清空全部本地数据。',
+  ],
+  ageDetails: [
+    '1. 本游戏为古代历史名将冷兵器武艺切磋对战作品，适用于年满 12 周岁及以上的用户，建议未成年人在家长监护下使用。',
+    '2. 游戏画面为国风武侠漫画演武风格，无真实暴力血腥内容，无陌生人自由文本聊天功能。',
+    '3. 未成年人防沉迷：接入小游戏平台实名认证与防沉迷体系，未满 18 周岁用户仅可在周五、周六、周日及法定节假日每日 20:00–21:00 体验 1 小时。',
+    '4. 消费提示：当前为纯体验/激励广告模式（IAA），不含任何充值付费与现金抽奖功能。',
+  ],</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 27 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  privacyDetails: [
+    '· 本地存储：您的战绩、外观解锁与设置仅保存在本机本地存储，可随时点击下方「撤回同意并清除数据」一键彻底清空。',
+    '· 演武榜单：首页战区荣誉榜与战绩评定为单机演武估算基准，接入官方联机服后同步真实数据。',
+    '· 好友联机：发起好友 3 局 2 胜约战时仅传输 6 位房间号与按键指令，不采集通讯录或聊天内容。',
+  ],
+};
+export function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
+  const avail = VIRAL_ROGUE_CARDS.filter((c) =&gt; (ownedCounts[c.id] || 0) &lt; (c.maxStack || 
+  3));
+  const pool = avail.length &gt;= 3 ? avail : VIRAL_ROGUE_CARDS;
+  const isBossFloor = floor &gt; 0 &amp;&amp; floor % 3 === 0;
+  const weightOf = (c) =&gt; {
+    if (forceHighRarity || isBossFloor) {
+      return c.rarity === 'legend' ? 3.2 : c.rarity === 'epic' ? 3.5 : 1.0;
+    }
+    return c.rarity === 'legend' ? (floor &gt;= 3 ? 1.4 : 0.65) : c.rarity === 'epic' ? 2.2 :
+   3.2;
+  };
+  const chosen = [];
+  const remaining = [...pool];
+  while (chosen.length &lt; 3 &amp;&amp; remaining.length &gt; 0) {
+    let totalW = 0;
+    for (const c of remaining) totalW += weightOf(c);
+    let r = Math.random() * totalW;
+    let pickIdx = 0;
+    for (let i = 0; i &lt; remaining.length; i++) {
+      r -= weightOf(remaining[i]);
+      if (r &lt;= 0) { pickIdx = i; break; }
+    }
+    chosen.push(remaining.splice(pickIdx, 1)[0]);
+  }
+  if (forceHighRarity &amp;&amp; !chosen.some((c) =&gt; c.rarity === 'legend' || c.rarity === 'epic')
+  ) {
+    const high = pool.find((c) =&gt; c.rarity === 'legend' || c.rarity === 'epic');
+    if (high) chosen[0] = high;
+  }
+  return chosen;
+}
+export function summarizeRogueMods(ownedCounts = {}) {
+  const s = (id) =&gt; ownedCounts[id] || 0;
+  return {
+    lifesteal: Math.min(0.40, s('vamp') * 0.12),
+    critChance: Math.min(0.85, s('crit') * 0.26),
+    critMult: 1.80,
+    flashBonus: 1 + s('flash') * 0.50,
+    flashBreak: s('flash') &gt; 0,
+    comboStep: s('combo') * 0.06,
+    rageMult: 1 + s('rageGain') * 0.70,
+    startRage: Math.min(100, s('ultPow') * 50),
+    ultBonus: 1 + s('ultPow') * 0.35,</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 28 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    lowHpAtkBonus: s('beserk') * 0.48,
+    executeBonus: s('execute') * 0.65,
+    dmgReduce: Math.min(0.55, s('parry') * 0.16 + s('wushuang') * 0.18),
+    parryHealPct: Math.min(0.40, s('parry') * 0.15),
+    atkBonus: 1 + s('swift') * 0.18 + s('wushuang') * 0.30,
+    cdScale: Math.max(0.45, 1 - s('swift') * 0.22),
+    thornsPct: Math.min(0.60, s('thorns') * 0.30),
+    hasImmortal: s('immortal') &gt; 0,
+    totalCount: Object.values(ownedCounts).reduce((a, b) =&gt; a + b, 0),
+  };
+}
+export function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCo
+  mbo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, m
+  ode = 'viral', rogueCardsCount = 0 }) {
+  const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
+  const speedTag = elapsedSec &gt; 0 ? `${Math.round(elapsedSec)}秒` : '';
+  if (mode === 'roguelike') {
+    return `【名将破阵·百将演武】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，
+  最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
+  }
+  if (won &amp;&amp; floor &gt;= 3) {
+    return `【名将破阵·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${province
+  Name}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
+  }
+  if (won &amp;&amp; floor &gt;= 2) {
+    return `【名将破阵·全民破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}攻破宗师名将${enemyN
+  ame}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
+  }
+  if (won) {
+    return `【名将破阵】刚用${rankTag}${heroName}${speedTag}破营首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCo
+  mbo} 连击，演武评分 ${beatPct}！`;
+  }
+  if (enemyHpPct &lt;= 28) {
+    return `【名将破阵】好可惜！只差对手最后 ${enemyHpPct}% 体力就能攻破宗师名将${enemyName}！我用${heroName}打出了 ${maxC
+  ombo} 连击，等你来切磋！`;
+  }
+  return `【名将破阵】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指破阵！`;
+}
+/* Module: viral-src/data/generals.js */
+export const GENERALS = [
+  {
+    id: 'xiangyu',
+    name: '项羽',
+    courtesy: '西楚霸王',
+    era: '秦汉之际',
+    titleSeal: '楚',
+    weaponName: '天龙破城戟',
+    weaponType: 'halberd',
+    bio: '力能扛鼎，气压山河。重甲冲阵，招式大开大合，霸气无匹。',
+    defaultStage: 'gaixia',</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 29 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    stats: {
+      maxHp: 1760,
+      speed: 252,
+      attackSpeed: 0.78,
+      jumpVel: 585,
+      power: 1.32,
+      defense: 0.78,
+      reach: 1.10,
+      weight: 1.22,
+    },
+    styleTag: '慢攻重伤 · 玄铁重甲',
+    ratings: { 伤害: 99, 攻速: 58, 防御: 94, 移速: 68 },
+    palette: {
+      primary: '#1E1A18',
+      secondary: '#9E2622',
+      accent: '#D4A544',
+      trim: '#4A1816',
+      skin: '#D6A47E',
+      glow: '#D93B2B',
+      ink: '#1A1312',
+      plume: '#B82B27',
+    },
+    skills: {
+      s1: {
+        name: '破釜沉舟',
+        short: '破釜',
+        cd: 5.5,
+        rageGain: 14,
+        desc: '霸体突进猛撞，横戟重劈破防击退',
+        color: '#B52B27',
+      },
+      s2: {
+        name: '力拔山兮',
+        short: '拔山',
+        cd: 7.5,
+        rageGain: 18,
+        desc: '高跃砸地震裂大地，冲天击飞敌将',
+        color: '#C87628',
+      },
+      ult: {
+        name: '霸王举鼎',
+        short: '举鼎',
+        quote: '力拔山兮气盖世，千钧巨鼎镇乾坤！',
+        rageCost: 100,
+        desc: '双臂高举千钧青铜巨鼎，轰然砸裂大地迸发三段震岳熔岩',
+        color: '#E03C28',
+      },
+    },
+    combos: [
+      { dmg: 52, startup: 0.12, active: 0.12, recovery: 0.21, range: 120, knockX: 125, kno</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 30 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  ckY: 0, hitstun: 0.28, hitstop: 0.055, arc: 'high' },
+      { dmg: 64, startup: 0.14, active: 0.13, recovery: 0.24, range: 128, knockX: 165, kno
+  ckY: 0, hitstun: 0.32, hitstop: 0.065, arc: 'low' },
+      { dmg: 96, startup: 0.18, active: 0.16, recovery: 0.30, range: 150, knockX: 380, kno
+  ckY: -220, hitstun: 0.46, hitstop: 0.11, arc: 'slam', heavy: true },
+    ],
+  },
+  {
+    id: 'guanyu',
+    name: '关羽',
+    courtesy: '武圣云长',
+    era: '三国 · 蜀汉',
+    titleSeal: '义',
+    weaponName: '青龙偃月刀',
+    weaponType: 'guandao',
+    bio: '美髯公丹凤眼，青龙刀寒光凛冽。攻守兼备，长刀挥斩如龙。',
+    defaultStage: 'hulao',
+    stats: {
+      maxHp: 1700,
+      speed: 278,
+      attackSpeed: 0.96,
+      jumpVel: 610,
+      power: 1.22,
+      defense: 0.82,
+      reach: 1.20,
+      weight: 1.06,
+    },
+    styleTag: '沉稳斩击 · 攻守兼备',
+    ratings: { 伤害: 91, 攻速: 74, 防御: 86, 移速: 78 },
+    palette: {
+      primary: '#1E5B46',
+      secondary: '#173E31',
+      accent: '#CFA042',
+      trim: '#A82622',
+      skin: '#C86E58',
+      glow: '#2FA37A',
+      ink: '#13241D',
+      plume: '#2B6E56',
+    },
+    skills: {
+      s1: {
+        name: '拖刀计',
+        short: '拖刀',
+        cd: 5.0,
+        rageGain: 15,
+        desc: '佯退蓄势后回身疾斩，距离远暴击高',
+        color: '#2A7A5E',
+      },
+      s2: {
+        name: '单刀赴会',</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 31 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(44, -52, 13, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.stroke();
+    ctx.fillStyle = '#332720';
+    ctx.strokeStyle = '#140D0A';
+    ctx.lineWidth = 3;
+    for (const lx of [-42, 0, 42]) {
+      ctx.beginPath();
+      ctx.roundRect(lx - 9, 20, 18, 34, 5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const bodyG = ctx.createLinearGradient(-56, -46, 56, 28);
+    bodyG.addColorStop(0, '#5A4A38');
+    bodyG.addColorStop(0.45, '#3E3328');
+    bodyG.addColorStop(1, '#221A14');
+    ctx.fillStyle = bodyG;
+    ctx.beginPath();
+    ctx.moveTo(-58, -46);
+    ctx.lineTo(58, -46);
+    ctx.quadraticCurveTo(64, 4, 48, 28);
+    ctx.lineTo(-48, 28);
+    ctx.quadraticCurveTo(-64, 4, -58, -46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#D4A544';
+    ctx.fillRect(-62, -52, 124, 10);
+    ctx.strokeRect(-62, -52, 124, 10);
+    ctx.strokeStyle = '#E8BE64';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(-42, -32, 84, 44);
+    ctx.fillStyle = '#FFE488';
+    ctx.font = '900 32px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('霸', 0, -9);
+    ctx.restore();
+    if (p &gt; 0.56) {
+      const sp = (p - 0.56) / 0.44;
+      const sx = f.x + dir * 140;
+      const pg = ctx.createLinearGradient(sx, gx, sx, gx - 440);
+      pg.addColorStop(0, 'rgba(255, 96, 36, 0.92)');
+      pg.addColorStop(0.5, 'rgba(255, 204, 88, 0.58)');
+      pg.addColorStop(1, 'rgba(224, 60, 40, 0)');
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.95;
+      ctx.fillStyle = pg;
+      ctx.fillRect(sx - 108 * (1 - sp * 0.35), gx - 440, 216 * (1 - sp * 0.35), 440);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 32 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.restore();
+    }
+  } else if (id === 'yuefei') {
+    for (let i = 0; i &lt; 9; i++) {
+      const delay = i * 0.06;
+      const lp = Math.max(0, Math.min(1, (p - delay) / 0.28));
+      if (lp &lt;= 0) continue;
+      const tx = opp.x + (i - 4) * 58;
+      const startX = tx - dir * 240;
+      const startY = -60;
+      const curX = startX + (tx - startX) * lp;
+      const curY = startY + (gx - startY) * lp;
+      ctx.save();
+      ctx.globalAlpha = fade * (lp &gt;= 1 ? 0.85 : 0.98);
+      ctx.translate(curX, curY);
+      ctx.rotate(Math.atan2(gx - startY, tx - startX));
+      ctx.fillStyle = '#4A89C4';
+      ctx.fillRect(-150, -4, 150, 8);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(44, 0);
+      ctx.lineTo(0, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#D93B33';
+      ctx.fillRect(-28, -9, 14, 18);
+      ctx.restore();
+    }
+  } else if (id === 'mulan') {
+    ctx.save();
+    ctx.globalAlpha = fade * 0.85;
+    const mg = ctx.createRadialGradient(640, 210, 24, 640, 210, 155);
+    mg.addColorStop(0, '#FFF8EE');
+    mg.addColorStop(0.72, '#F2D2C8');
+    mg.addColorStop(1, 'rgba(224, 82, 72, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(640, 210, 155, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FF5C52';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(640, 210, 118, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    const angles = [-0.45, 0.52, -1.05, 0.12, 1.15, -0.18];
+    angles.forEach((ang, idx) =&gt; {
+      const start = 0.14 + idx * 0.09;
+      if (p &gt; start &amp;&amp; p &lt; start + 0.34) {</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 33 页 / 共 60 页</span>
+  </header>
+  <pre class="code">        const sp = (p - start) / 0.34;
+        ctx.save();
+        ctx.translate(opp.x, opp.y - 80);
+        ctx.rotate(ang);
+        ctx.globalAlpha = (1 - sp) * 0.96;
+        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FF5C52';
+        ctx.fillRect(-460, -7 * (1 - sp * 0.7), 920, 14 * (1 - sp * 0.7));
+        ctx.restore();
+      }
+    });
+  } else if (id === 'lvbu') {
+    ctx.save();
+    const moonX = opp.x;
+    const moonY = gx - 295;
+    const mGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 130);
+    mGlow.addColorStop(0, 'rgba(255, 62, 108, 0.72)');
+    mGlow.addColorStop(0.5, 'rgba(138, 22, 92, 0.36)');
+    mGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = mGlow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 130, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#D91E4A';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
+    ctx.fill();
+    const dropP = Math.min(1, p / 0.45);
+    const dropEase = dropP * dropP * dropP;
+    const hx = opp.x;
+    const hy = -160 + dropEase * (gx + 150);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(dir * 0.08);
+    ctx.strokeStyle = '#1E0E1C';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(0, -340); ctx.lineTo(0, 18);
+    ctx.stroke();
+    ctx.strokeStyle = '#E064FF';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#FF3864';
+    ctx.strokeStyle = '#FFF0C2';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 42);
+    ctx.lineTo(-16, -24);
+    ctx.lineTo(16, -24);
+    ctx.closePath();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 34 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.fill();
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 10, -24);
+      ctx.quadraticCurveTo(side * 78, -56, side * 52, -118);
+      ctx.quadraticCurveTo(side * 34, -76, side * 10, -68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (p &gt; 0.40) {
+      const sp = Math.min(1, (p - 0.40) / 0.48);
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.96;
+      ctx.translate(opp.x, gx - 110);
+      for (const ang of [-0.62, 0.62]) {
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = '#B832FF';
+        ctx.fillRect(-320, -16 * (1 - sp * 0.5), 640, 32 * (1 - sp * 0.5));
+        ctx.fillStyle = '#FFF5D8';
+        ctx.fillRect(-300, -5 * (1 - sp * 0.5), 600, 10 * (1 - sp * 0.5));
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i &lt; 4; i++) {
+      const st = 0.18 + i * 0.18;
+      if (p &gt; st &amp;&amp; p &lt; st + 0.24) {
+        const bx = opp.x + (i - 1.5) * 95;
+        ctx.save();
+        ctx.globalAlpha = (1 - (p - st) / 0.24) * 0.98;
+        ctx.strokeStyle = i % 2 === 0 ? '#FF385C' : '#C878FF';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 28, 130);
+        ctx.lineTo(bx - 22, 260);
+        ctx.lineTo(bx + 34, 390);
+        ctx.lineTo(bx, gx);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 35 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  } else if (id === 'huoqubing') {
+    const startX = dir &gt; 0 ? -180 : 1460;
+    const endX = dir &gt; 0 ? 1480 : -200;
+    const chargeX = startX + (endX - startX) * Math.min(1, p * 1.15);
+    ctx.save();
+    ctx.globalAlpha = fade * 0.42;
+    ctx.fillStyle = '#E8922E';
+    ctx.fillRect(0, gx - 120, WORLD.width, 128);
+    ctx.restore();
+    for (let i = 0; i &lt; 5; i++) {
+      const hx = chargeX - dir * i * 115;
+      const hy = gx - 6 - Math.abs(Math.sin(time * 18 + i)) * 18;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.scale(dir, 1);
+      ctx.globalAlpha = fade * (0.85 - i * 0.1);
+      ctx.fillStyle = i % 2 === 0 ? '#FFD05E' : '#E8532E';
+      ctx.beginPath();
+      ctx.roundRect(-42, -52, 74, 30, 10);
+      ctx.fill();
+      ctx.fillRect(22, -74, 22, 26);
+      ctx.fillRect(-36, -24, 10, 24);
+      ctx.fillRect(14, -24, 10, 24);
+      ctx.fillStyle = '#FFF5D0';
+      ctx.fillRect(-14, -92, 20, 42);
+      ctx.fillRect(-4, -78, 128, 6);
+      ctx.fillStyle = '#C9322C';
+      ctx.beginPath();
+      ctx.moveTo(64, -78);
+      ctx.lineTo(14, -108);
+      ctx.lineTo(24, -78);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (id === 'baiqi') {
+    const offsets = [-220, -110, 0, 110, 220];
+    offsets.forEach((ox, idx) =&gt; {
+      const delay = 0.12 + idx * 0.12;
+      const rp = Math.max(0, Math.min(1, (p - delay) / 0.22));
+      if (rp &lt;= 0) return;
+      const sx = Math.max(110, Math.min(1170, opp.x + ox));
+      const h = (idx === 2 ? 320 : 250) * rp;
+      const w = idx === 2 ? 46 : 34;
+      ctx.save();
+      ctx.globalAlpha = fade * 0.92;
+      ctx.fillStyle = '#252126';
+      ctx.strokeStyle = '#FF3838';
+      ctx.lineWidth = 3;
+      ctx.beginPath();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 36 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.moveTo(sx - w * 0.5, gx + 10);
+      ctx.lineTo(sx - w * 0.42, gx - h * 0.8);
+      ctx.lineTo(sx, gx - h);
+      ctx.lineTo(sx + w * 0.42, gx - h * 0.8);
+      ctx.lineTo(sx + w * 0.5, gx + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#E8B84A';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, gx);
+      ctx.lineTo(sx, gx - h * 0.88);
+      ctx.stroke();
+      ctx.restore();
+    });
+  } else if (id === 'muguiying') {
+    ctx.save();
+    ctx.translate(opp.x, gx - 6);
+    ctx.scale(1, 0.36);
+    ctx.rotate(time * 2.4);
+    ctx.globalAlpha = fade * 0.92;
+    const r = 180 + Math.sin(p * Math.PI) * 50;
+    ctx.strokeStyle = '#FFE68A';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF5E82';
+    ctx.lineWidth = 5;
+    for (let k = 0; k &lt; 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (p &gt; 0.35) {
+      const sp = (p - 0.35) / 0.65;
+      ctx.save();
+      ctx.translate(opp.x, gx - 110 - sp * 120);
+      ctx.rotate(time * 3);
+      ctx.globalAlpha = (1 - sp * 0.7) * 0.92;
+      for (let i = 0; i &lt; 5; i++) {
+        ctx.rotate((Math.PI * 2) / 5);
+        ctx.fillStyle = i % 2 === 0 ? '#FF5E82' : '#FFE4EC';
+        ctx.beginPath();
+        ctx.ellipse(65, 0, 70, 26, 0, 0, Math.PI * 2);
+        ctx.fill();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 37 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      }
+      ctx.restore();
+    }
+  } else if (id === 'qinqiong') {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const tx = opp.x;
+    const ty = gx - 110;
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(time * 0.4);
+    for (let r = 0; r &lt; 12; r++) {
+      ctx.rotate(Math.PI / 6);
+      const rg = ctx.createLinearGradient(0, 0, 260, 0);
+      rg.addColorStop(0, 'rgba(255, 224, 112, 0.42)');
+      rg.addColorStop(1, 'rgba(255, 224, 112, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(0, -5); ctx.lineTo(260, -18); ctx.lineTo(260, 18); ctx.lineTo(0, 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    const slamP = Math.min(1, p / 0.46);
+    const slamEase = slamP * slamP * slamP;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      const mx = tx + side * (160 * (1 - slamEase));
+      const my = -120 + slamEase * (gx - 20);
+      ctx.translate(mx, my);
+      ctx.rotate(side * (-0.52 + slamEase * 0.14));
+      const mg = ctx.createLinearGradient(-12, -210, 12, 0);
+      mg.addColorStop(0, '#FFF8D0');
+      mg.addColorStop(0.5, '#F0B832');
+      mg.addColorStop(1, '#8C5810');
+      ctx.fillStyle = mg;
+      ctx.strokeStyle = '#3A2208';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-10, -210); ctx.lineTo(10, -210); ctx.lineTo(14, 0); ctx.lineTo(-14, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#FFF2B2';
+      ctx.lineWidth = 2;
+      for (let j = -180; j &lt;= -30; j += 30) {
+        ctx.beginPath();
+        ctx.moveTo(-12, j); ctx.lineTo(12, j);
+        ctx.stroke();
+      }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 38 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.restore();
+    }
+    if (p &gt; 0.44 &amp;&amp; p &lt; 0.92) {
+      const sp = (p - 0.44) / 0.48;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.94;
+      ctx.strokeStyle = '#FFE478';
+      ctx.lineWidth = 14 * (1 - sp * 0.6);
+      ctx.beginPath();
+      ctx.arc(tx, gx - 90, 55 + sp * 280, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#FFFDF0';
+      ctx.lineWidth = 5 * (1 - sp * 0.6);
+      ctx.beginPath();
+      ctx.arc(tx, gx - 90, 32 + sp * 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (id === 'xinqiji') {
+    for (let i = 0; i &lt; 8; i++) {
+      const lx = 140 + i * 145 + Math.sin(time * 2 + i) * 18;
+      const ly = gx - 60 - ((p * 280 + i * 52) % 360);
+      ctx.save();
+      ctx.globalAlpha = fade * 0.88;
+      ctx.fillStyle = '#E88A38';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 10, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFF6C0';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    const sp = Math.max(0, Math.min(1, (p - 0.12) / 0.52));
+    const sx = opp.x - dir * 180 * (1 - sp);
+    const sy = -140 + (gx - 60 + 140) * sp;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.94;
+    ctx.translate(sx, sy);
+    ctx.rotate(dir &gt; 0 ? 1.15 : Math.PI - 1.15);
+    ctx.fillStyle = '#E0B24C';
+    ctx.fillRect(-130, -34, 16, 68);
+    ctx.fillStyle = '#EFFFFC';
+    ctx.strokeStyle = '#38B6A8';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-114, -18);
+    ctx.lineTo(130, -14);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 39 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.lineTo(175, 0);
+    ctx.lineTo(130, 14);
+    ctx.lineTo(-114, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  } else if (id === 'hanxin') {
+    const chars = ['汉', '谋', '围', '破'];
+    const pos = [-170, -75, 75, 170];
+    ctx.save();
+    ctx.globalAlpha = fade * 0.85;
+    ctx.strokeStyle = '#4EC4D8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(opp.x - 170, gx - 10);
+    ctx.lineTo(opp.x + 170, gx - 10);
+    ctx.moveTo(opp.x - 170, gx - 210);
+    ctx.lineTo(opp.x + 170, gx - 210);
+    ctx.stroke();
+    pos.forEach((ox, idx) =&gt; {
+      const bx = Math.max(110, Math.min(1170, opp.x + ox));
+      const drop = Math.min(1, (p - idx * 0.06) / 0.2);
+      if (drop &lt;= 0) return;
+      const topY = -80 + (gx - 240 + 80) * drop;
+      ctx.fillStyle = '#E0B24C';
+      ctx.fillRect(bx - 3, topY, 6, gx - topY);
+      ctx.fillStyle = '#1E3B4A';
+      ctx.strokeStyle = '#E0B24C';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(bx - 22, topY, 44, 72);
+      ctx.strokeRect(bx - 22, topY, 44, 72);
+      ctx.fillStyle = '#FFF6D0';
+      ctx.font = 'bold 28px "Songti SC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(chars[idx], bx, topY + 36);
+    });
+    ctx.restore();
+  } else if (id === 'qijiguang') {
+    const wx = (dir &gt; 0 ? -300 : 1580) + (dir &gt; 0 ? 1800 : -1800) * p;
+    ctx.save();
+    ctx.globalAlpha = fade * 0.78;
+    const wg = ctx.createLinearGradient(0, gx - 190, 0, gx + 10);
+    wg.addColorStop(0, 'rgba(230, 248, 255, 0.92)');
+    wg.addColorStop(0.45, '#2A6294');
+    wg.addColorStop(1, '#142B48');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(wx - dir * 380, gx + 10);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 40 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.quadraticCurveTo(wx - dir * 120, gx - 210, wx + dir * 180, gx - 40);
+    ctx.lineTo(wx + dir * 240, gx + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    if (p &gt; 0.56 &amp;&amp; p &lt; 0.92) {
+      const sp = (p - 0.56) / 0.36;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.96;
+      ctx.fillStyle = '#FF7836';
+      ctx.fillRect(0, gx - 110, WORLD.width, 34 * (1 - sp * 0.7));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, gx - 98, WORLD.width, 10 * (1 - sp * 0.7));
+      ctx.restore();
+    }
+  } else if (id === 'zhaokuangyin') {
+    for (let i = 0; i &lt; 3; i++) {
+      const sp = Math.max(0, Math.min(1, (p - i * 0.22) / 0.36));
+      if (sp &lt;= 0 || sp &gt;= 1) continue;
+      const fx = f.x + dir * (60 + sp * 340);
+      const fy = gx - 92 - (i === 1 ? 36 : 0);
+      ctx.save();
+      ctx.globalAlpha = Math.sin(sp * Math.PI) * 0.92;
+      ctx.translate(fx, fy);
+      ctx.scale(dir * (0.9 + sp * 0.55), 0.9 + sp * 0.55);
+      ctx.strokeStyle = '#FFE878';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(-10, 0, 56, -1.2, 1.2);
+      ctx.stroke();
+      const fg = ctx.createRadialGradient(8, 0, 6, 0, 0, 56);
+      fg.addColorStop(0, '#FFFDF0');
+      fg.addColorStop(0.55, '#FFD24A');
+      fg.addColorStop(1, 'rgba(216, 124, 24, 0.2)');
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = '#FFF6C8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-42, -30, 78, 60, 18);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, -28); ctx.lineTo(10, 28);
+      ctx.moveTo(-8, -28); ctx.lineTo(-8, 28);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === 'licunxiao') {
+    const lp = Math.min(1, p * 1.4);
+    const tx = f.x + dir * (40 + lp * 280);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 41 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.save();
+    ctx.globalAlpha = fade * 0.88;
+    ctx.translate(tx, gx - 115);
+    ctx.scale(dir, 1);
+    for (let c = -1; c &lt;= 1; c++) {
+      ctx.strokeStyle = c === 0 ? '#FFFFFF' : '#5CE0FF';
+      ctx.lineWidth = c === 0 ? 16 : 10;
+      ctx.beginPath();
+      ctx.moveTo(-140, -65 + c * 36);
+      ctx.quadraticCurveTo(0, -10 + c * 24, 150, 58 + c * 28);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (id === 'xuerengui') {
+    ctx.save();
+    ctx.globalAlpha = fade * 0.65;
+    ctx.fillStyle = '#18324C';
+    ctx.beginPath();
+    ctx.moveTo(0, gx); ctx.lineTo(240, gx - 210); ctx.lineTo(480, gx - 110);
+    ctx.lineTo(740, gx - 250); ctx.lineTo(1040, gx - 130); ctx.lineTo(1280, gx);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(210, 242, 255, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(740, gx - 250); ctx.lineTo(680, gx - 175); ctx.lineTo(745, gx - 190); ctx.l
+  ineTo(800, gx - 170);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    for (let i = 0; i &lt; 3; i++) {
+      const sp = Math.max(0, Math.min(1, (p - i * 0.17) / 0.36));
+      if (sp &lt;= 0) continue;
+      const ax = f.x + dir * (40 + sp * 700);
+      const ay = gx - 96 - (i - 1) * 38;
+      ctx.save();
+      ctx.globalAlpha = (1 - sp * 0.42) * fade;
+      const ag = ctx.createLinearGradient(f.x, ay, ax, ay);
+      ag.addColorStop(0, 'rgba(124, 232, 255, 0)');
+      ag.addColorStop(0.7, '#7CE8FF');
+      ag.addColorStop(1, '#FFFFFF');
+      ctx.strokeStyle = ag;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(f.x + dir * 20, ay); ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(ax + dir * 24, ay);
+      ctx.lineTo(ax - dir * 10, ay - 9);
+      ctx.lineTo(ax - dir * 10, ay + 9);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 42 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#B8F4FF';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(ax - dir * 32, ay, 8, 24 + sp * 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (id === 'liguang') {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const sunX = opp.x;
+    const sunY = gx - 240;
+    const sg = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 130);
+    sg.addColorStop(0, 'rgba(255, 224, 128, 0.78)');
+    sg.addColorStop(0.55, 'rgba(224, 122, 36, 0.35)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+    ctx.fill();
+    const hitP = Math.max(0, (p - 0.38) / 0.45);
+    const rockX = opp.x + dir * 32;
+    ctx.save();
+    ctx.translate(rockX, gx - 58);
+    const split = Math.min(1, hitP) * 34;
+    ctx.fillStyle = 'rgba(72, 56, 46, 0.84)';
+    ctx.strokeStyle = '#FFD264';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-48 - split, 56); ctx.lineTo(-36 - split, -34); ctx.lineTo(-2 - split, -54)
+  ; ctx.lineTo(-4 - split, 56);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(4 + split, 56); ctx.lineTo(2 + split, -54); ctx.lineTo(42 + split, -28); ct
+  x.lineTo(52 + split, 56);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if (p &gt; 0.24) {
+      const sp = Math.min(1, (p - 0.24) / 0.32);
+      const ax = f.x + dir * (40 + sp * 680);
+      const ay = gx - 88;
+      ctx.strokeStyle = '#FFB836';
+      ctx.lineWidth = 18 * (1 - sp * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(f.x, ay); ctx.lineTo(ax, ay);
+      ctx.stroke();
+      ctx.strokeStyle = '#FFFCE0';
+      ctx.lineWidth = 6;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 43 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (id === 'yangzaixing') {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = 'rgba(220, 210, 200, 0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i &lt; 16; i++) {
+      const rx = ((i * 97 + time * 420) % WORLD.width);
+      const ry = ((i * 63 + time * 520) % gx);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - dir * 32, ry - 42);
+      ctx.stroke();
+    }
+    const rushX = f.x + dir * (p * 420);
+    for (let k = 0; k &lt; 7; k++) {
+      const kp = Math.max(0, Math.min(1, (p - k * 0.06) / 0.45));
+      if (kp &lt;= 0) continue;
+      const ly = gx - 42 - k * 24 + Math.sin(k * 2.1) * 14;
+      const len = 180 + kp * 260;
+      const lg = ctx.createLinearGradient(rushX - dir * 80, ly, rushX + dir * len, ly);
+      lg.addColorStop(0, 'rgba(255, 64, 48, 0)');
+      lg.addColorStop(0.6, '#FF3B2E');
+      lg.addColorStop(1, '#FFF4D0');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 8 - (k % 3);
+      ctx.beginPath();
+      ctx.moveTo(rushX - dir * 80, ly);
+      ctx.lineTo(rushX + dir * len, ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (id === 'changyuchun') {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const shipX = f.x + dir * (-80 + p * 560);
+    ctx.fillStyle = 'rgba(232, 146, 38, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(0, gx);
+    for (let wx = 0; wx &lt;= WORLD.width; wx += 80) {
+      ctx.lineTo(wx, gx - 34 - Math.abs(Math.sin(wx * 0.015 + time * 10)) * 42);
+    }
+    ctx.lineTo(WORLD.width, gx);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.translate(shipX, gx - 48);
+    ctx.scale(dir, 1);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 44 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    const hullG = ctx.createLinearGradient(-120, 0, 110, 0);
+    hullG.addColorStop(0, 'rgba(180, 42, 24, 0)');
+    hullG.addColorStop(0.55, 'rgba(224, 96, 28, 0.85)');
+    hullG.addColorStop(1, '#FFE478');
+    ctx.fillStyle = hullG;
+    ctx.beginPath();
+    ctx.moveTo(-130, 46);
+    ctx.lineTo(-95, -24);
+    ctx.lineTo(95, -42);
+    ctx.lineTo(135, -72);
+    ctx.lineTo(118, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 198, 72, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(-24, -26);
+    ctx.quadraticCurveTo(54, -95, 18, -175);
+    ctx.lineTo(-42, -145);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+export function getSkinnedHeroArt(general) {
+  if (!general || general.isSoldier) return null;
+  const skinIdx = general.skinIdx || (general.palette &amp;&amp; general.palette._skinIdx) || 0;
+  return _getSkinnedHeroArt(general.id, general.palette, skinIdx);
+}
+export function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode = 
+  false) {
+  const pal = general.palette || {};
+  const skinIdx = general.skinIdx || (pal &amp;&amp; pal._skinIdx) || 0;
+  const artImg = general &amp;&amp; !general.isSoldier ? _getSkinnedHeroArt(general.id, pal, skinI
+  dx) : null;
+  if (artImg) {
+    const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+    const iw = artImg.naturalWidth || artImg.width || 336;
+    const ih = artImg.naturalHeight || artImg.height || 448;
+    const cropSz = Math.min(iw, ih) * focus.span;
+    const sx = Math.max(0, Math.min(iw - cropSz, iw * focus.cx - cropSz * 0.5));
+    const sy = Math.max(0, Math.min(ih - cropSz, ih * focus.cy - cropSz * 0.5));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(cx, cy);
+    if (facing &lt; 0) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 45 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.drawImage(artImg, sx, sy, cropSz, cropSz, -radius, -radius, radius * 2, radius * 2
+  );
+    if (skinIdx &gt;= 1) {
+      const glowHex = pal.glow || (skinIdx &gt;= 3 ? '#E084FF' : '#E8BE60');
+      const rim = ctx.createRadialGradient(0, 0, radius * 0.52, 0, 0, radius);
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(1, skinIdx &gt;= 3 ? 'rgba(224, 132, 255, 0.48)' : `${glowHex}55`);
+      ctx.fillStyle = rim;
+      ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    }
+    ctx.restore();
+    return;
+  }
+  const dp = _toDarkGoldPalette(pal);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+  const bg = ctx.createRadialGradient(cx + radius * 0.18 * facing, cy - radius * 0.28, rad
+  ius * 0.06, cx, cy, radius * 1.15);
+  bg.addColorStop(0, _mixHex(dp.primary || '#3A281A', '#563B20', 0.48));
+  bg.addColorStop(0.52, '#1E1510');
+  bg.addColorStop(1, '#090706');
+  ctx.fillStyle = bg;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = '#E8BE68';
+  ctx.lineWidth = Math.max(1.2, radius * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(cx - radius, cy + radius * 0.5);
+  ctx.lineTo(cx + radius * 0.8, cy - radius);
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(cx, cy + radius * 0.56);
+  ctx.scale(facing * (radius / 26), radius / 26);
+  const cloakG = ctx.createLinearGradient(-28, -10, 28, 24);
+  cloakG.addColorStop(0, '#0E0A08');
+  cloakG.addColorStop(0.55, dp.secondary || '#241914');
+  cloakG.addColorStop(1, '#120D0A');
+  ctx.fillStyle = cloakG;
+  ctx.beginPath();
+  ctx.ellipse(-3, 14, 34, 24, 0, Math.PI, 0, true);
+  ctx.fill();
+  const shG = ctx.createLinearGradient(-28, -8, 28, 22);
+  shG.addColorStop(0, _mixHex(dp.primary, '#0A0807', 0.55));
+  shG.addColorStop(0.55, dp.primary);
+  shG.addColorStop(1, _mixHex(dp.accent || '#D8AE58', '#4A3418', 0.35));
+  ctx.fillStyle = shG;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 46 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  ctx.strokeStyle = 'rgba(14, 9, 6, 0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 29, 20, 0, Math.PI, 0, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = dp.accent || '#D8AE58';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 2, 12, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(-1, 50);
+  drawHead(ctx, general.id, dp, '#120C08', 0, 0, false);
+  ctx.restore();
+  ctx.restore();
+  const vig = ctx.createRadialGradient(cx + radius * 0.1 * facing, cy - radius * 0.1, radi
+  us * 0.42, cx, cy, radius * 1.04);
+  vig.addColorStop(0, 'rgba(255, 228, 168, 0.06)');
+  vig.addColorStop(0.62, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(6, 4, 3, 0.78)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  if (skinIdx &gt;= 1) {
+    const rim = ctx.createRadialGradient(cx, cy, radius * 0.58, cx, cy, radius);
+    rim.addColorStop(0, 'rgba(0,0,0,0)');
+    rim.addColorStop(1, skinIdx &gt;= 3 ? 'rgba(224, 132, 255, 0.42)' : 'rgba(232, 190, 96, 0
+  .34)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+  }
+  ctx.restore();
+}
+export function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, backVi
+  ew = false) {
+  const id = general.id;
+  const rawPal = general.palette || {};
+  const skinIdx = general.skinIdx || rawPal._skinIdx || 0;
+  const isUltimate = !!(general.isUltimate || skinIdx === 3);
+  const artImg = !backView ? _getSkinnedHeroArt(id, rawPal, skinIdx) : null;
+  if (artImg) {
+    const iw = artImg.naturalWidth || artImg.width || 336;
+    const ih = artImg.naturalHeight || artImg.height || 448;
+    const safeT = Number.isFinite(time) ? time : 0;
+    const breathPhase = safeT * 2.15;
+    const breathY = Math.sin(breathPhase) * 2.2;
+    const drawW = 152 * scale;
+    const drawH = 202 * scale;
+    const topY = -drawH * 0.52;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 47 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    const glow = rawPal.glow || rawPal.accent || '#FFE084';
+    const eyeCol = rawPal._eyeGlow || glow;
+    ctx.save();
+    ctx.translate(cx, cy - 26 * scale + breathY);
+    ctx.scale(facing, 1);
+    if (isUltimate) {
+      drawUltimateAura(ctx, rawPal, safeT, scale * 1.18, 0, -6 * scale);
+    }
+    if (skinIdx &gt;= 1) {
+      drawSkinBackOrnament(ctx, id, rawPal, safeT, scale * 1.28, 0, -10 * scale);
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    const strips = 14;
+    const srcStripH = ih / strips;
+    const dstStripH = drawH / strips;
+    const swayAmp = (skinIdx &gt;= 1 ? 2.4 : 1.5) * scale;
+    for (let s = 0; s &lt; strips; s++) {
+      const frac = s / (strips - 1);
+      const chestFactor = Math.exp(-Math.pow((frac - 0.58) / 0.24, 2));
+      const hemFactor = Math.max(0, (frac - 0.45) / 0.55);
+      const sxScale = 1 + Math.sin(breathPhase) * 0.015 * chestFactor + Math.sin(safeT * 1
+  .6 + frac * 2.2) * 0.008 * hemFactor;
+      const dxShift = Math.sin(safeT * 2.4 - frac * 2.6) * swayAmp * hemFactor * hemFactor
+        + Math.sin(safeT * 1.35) * (0.8 * scale) * (1 - frac);
+      const dyLift = Math.sin(breathPhase - frac * 0.65) * (1.4 * scale) * (1 - frac * 0.5
+  );
+      const sy = Math.min(ih - 1, Math.floor(s * srcStripH));
+      const sh = Math.max(1, Math.min(ih - sy, Math.ceil(srcStripH + 1)));
+      const sw = drawW * sxScale;
+      ctx.drawImage(
+        artImg,
+        0, sy, iw, sh,
+        -sw * 0.5 + dxShift, topY + s * dstStripH + dyLift, sw, dstStripH + 1.2
+      );
+    }
+    const fadeBot = ctx.createLinearGradient(0, drawH * 0.16, 0, drawH * 0.48);
+    fadeBot.addColorStop(0, 'rgba(14, 10, 8, 0)');
+    fadeBot.addColorStop(1, 'rgba(14, 10, 8, 0.90)');
+    ctx.fillStyle = fadeBot;
+    ctx.fillRect(-drawW * 0.54, drawH * 0.14, drawW * 1.08, drawH * 0.36);
+    const sheenPeriod = skinIdx &gt;= 2 ? 2.8 : 3.6;
+    const sheenP = (safeT % sheenPeriod) / sheenPeriod;
+    if (sheenP &lt; 0.42) {
+      const sp = sheenP / 0.42;
+      const sweepX = -drawW * 0.72 + sp * (drawW * 1.44);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-drawW * 0.48, topY + 2, drawW * 0.96, drawH * 0.92);
+      ctx.clip();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 48 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = Math.sin(sp * Math.PI) * (skinIdx &gt;= 3 ? 0.52 : skinIdx &gt;= 1 ? 0.3
+  8 : 0.20);
+      ctx.translate(sweepX, -drawH * 0.04);
+      ctx.rotate(-0.42);
+      const shG = ctx.createLinearGradient(-drawW * 0.18, 0, drawW * 0.18, 0);
+      shG.addColorStop(0, 'rgba(255,255,255,0)');
+      shG.addColorStop(0.5, skinIdx &gt;= 1 ? glow : '#FFE8A4');
+      shG.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shG;
+      ctx.fillRect(-drawW * 0.18, -drawH * 0.75, drawW * 0.36, drawH * 1.5);
+      ctx.restore();
+    }
+    if (skinIdx &gt;= 1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const sg = ctx.createRadialGradient(0, -drawH * 0.1, drawW * 0.16, 0, 0, drawW * 0.6
+  2);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.72, `${glow}22`);
+      sg.addColorStop(1, `${glow}54`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(-drawW * 0.5, topY, drawW, drawH);
+      if (skinIdx &gt;= 2) {
+        const focus = HERO_FACE_FOCUS[id] || { cx: 0.5, cy: 0.32, span: 0.42 };
+        const exCenter = (focus.cx - 0.5) * drawW;
+        const eyCenter = topY + (focus.cy - 0.015) * drawH + Math.sin(breathPhase) * (0.9 
+  * scale);
+        const eyeHalfGap = drawW * focus.span * 0.135;
+        const glint = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(safeT * 3.1), 2);
+        ctx.globalAlpha = glint * (isUltimate ? 0.85 : 0.62);
+        for (const dir of [-1, 1]) {
+          const ex = exCenter + dir * eyeHalfGap;
+          const eg = ctx.createRadialGradient(ex, eyCenter, 0.4, ex, eyCenter, (isUltimate
+   ? 7.2 : 5.2) * scale);
+          eg.addColorStop(0, '#FFFFFF');
+          eg.addColorStop(0.35, eyeCol);
+          eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.arc(ex, eyCenter, (isUltimate ? 7.2 : 5.2) * scale, 0, Math.PI * 2);
+          ctx.fill();
+          if (isUltimate) {
+            ctx.strokeStyle = eyeCol;
+            ctx.lineWidth = 1.1 * scale;
+            ctx.beginPath();
+            ctx.moveTo(ex - 9 * scale, eyCenter);
+            ctx.lineTo(ex + 9 * scale, eyCenter);
+            ctx.stroke();
+          }</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 49 页 / 共 60 页</span>
+  </header>
+  <pre class="code">        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    if (skinIdx &gt;= 1) {
+      drawSkinForegroundFx(ctx, id, rawPal, safeT, scale * 1.32, 0, -4 * scale);
+    }
+    ctx.restore();
+    return;
+  }
+  const pal = _toDarkGoldPalette(rawPal);
+  const ink = '#100B08';
+  const glow = pal.glow || pal.accent || '#D8AE58';
+  const sway = Math.sin(time * 2.5) * 7.5;
+  const sway2 = Math.cos(time * 3.1) * 5.5;
+  const breath = Math.sin(time * 2.4) * 2.8;
+  const poseTilt = -0.045 + Math.sin(time * 1.7) * 0.022;
+  const isFemale = id === 'mulan' || id === 'muguiying';
+  const isHeavyTiger = ['xiangyu', 'lvbu', 'licunxiao', 'changyuchun', 'qinqiong'].include
+  s(id);
+  const isSwiftArcher = ['huoqubing', 'liguang', 'xuerengui', 'guanyu'].includes(id);
+  ctx.save();
+  ctx.translate(cx, cy + breath);
+  ctx.scale(facing * scale, scale);
+  if (isUltimate) {
+    drawUltimateAura(ctx, pal, time, 1.15, -2, -14);
+  }
+  if (pal &amp;&amp; pal._skinIdx &gt;= 1) {
+    drawSkinBackOrnament(ctx, id, pal, time, 1.05, -2, -6);
+  }
+  ctx.save();
+  const moonG = ctx.createRadialGradient(-4, -18, 6, -4, -18, 72);
+  moonG.addColorStop(0, isUltimate ? 'rgba(255, 224, 255, 0.34)' : 'rgba(255, 244, 212, 0.
+  20)');
+  moonG.addColorStop(0.55, glow.startsWith('#') ? `${glow}24` : 'rgba(212, 165, 68, 0.14)'
+  );
+  moonG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = moonG;
+  ctx.beginPath();
+  ctx.arc(-4, -18, 72, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(-4, -18);
+  ctx.rotate(time * 0.28);
+  ctx.strokeStyle = isUltimate ? 'rgba(232, 144, 255, 0.65)' : 'rgba(232, 194, 112, 0.32)'
+  ;
+  ctx.lineWidth = isUltimate ? 1.8 : 1.2;
+  ctx.setLineDash([10, 7, 3, 7]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 50 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = pal.trim || glow;
+  ctx.lineWidth = isFemale ? 3.2 : 2.6;
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.72;
+  ctx.beginPath();
+  ctx.moveTo(-20, -6);
+  ctx.bezierCurveTo(-52, -16 + sway * 1.1, -68 + sway2, 18, -56 + sway * 1.4, 54);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(18, -8);
+  ctx.bezierCurveTo(46, -24 - sway * 0.9, 64 - sway2, 12, 52 - sway * 1.2, 48);
+  ctx.stroke();
+  ctx.restore();
+  ctx.rotate(poseTilt);
+  ctx.save();
+  const capeG = ctx.createLinearGradient(-50, -22, 44, 72);
+  capeG.addColorStop(0, pal.secondary || pal.primary);
+  capeG.addColorStop(0.58, pal.primary);
+  capeG.addColorStop(1, '#120C09');
+  ctx.fillStyle = capeG;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-26, -12);
+  ctx.quadraticCurveTo(-58 + sway * 0.85, 22, -52 + sway * 1.25, 68);
+  ctx.quadraticCurveTo(-24 + sway * 0.6, 60 + sway2 * 0.4, 0 + sway * 0.4, 68);
+  ctx.quadraticCurveTo(24 + sway * 0.3, 62 - sway2 * 0.3, 46 + sway * 0.55, 68);
+  ctx.quadraticCurveTo(48, 22, 26, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  if (id === 'liguang' || id === 'huoqubing') {
+    ctx.save();
+    ctx.translate(-22, -2);
+    ctx.rotate(-0.45);
+    ctx.fillStyle = '#5A3A22';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-6, -18, 12, 34, 3);
+    ctx.fill();
+    ctx.stroke();
+    for (let ai = -1; ai &lt;= 1; ai++) {
+      ctx.strokeStyle = '#EADDC0';
+      ctx.lineWidth = 1.4;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 51 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.beginPath();
+      ctx.moveTo(ai * 3, -18);
+      ctx.lineTo(ai * 3.5, -28);
+      ctx.stroke();
+      ctx.fillStyle = ai === 0 ? '#D93B2B' : '#FFF8E8';
+      ctx.beginPath();
+      ctx.ellipse(ai * 3.5, -30, 2.2, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.save();
+  const bodyG = ctx.createLinearGradient(-32, -16, 32, 68);
+  bodyG.addColorStop(0, pal.primary);
+  bodyG.addColorStop(0.55, pal.secondary || pal.primary);
+  bodyG.addColorStop(1, '#1A130E');
+  if (isFemale) {
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-29, 68);
+    ctx.quadraticCurveTo(-22, 26, -19, 8);
+    ctx.quadraticCurveTo(-28, -2, -22, -12);
+    ctx.lineTo(22, -12);
+    ctx.quadraticCurveTo(28, -2, 19, 8);
+    ctx.quadraticCurveTo(22, 26, 29, 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.accent || '#E5BE6E';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-24, -8);
+    ctx.quadraticCurveTo(-16, 6, -6, 2);
+    ctx.quadraticCurveTo(0, 12, 6, 2);
+    ctx.quadraticCurveTo(16, 6, 24, -8);
+    ctx.lineTo(16, -14);
+    ctx.quadraticCurveTo(0, -4, -16, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.trim || '#D93B2B';
+    ctx.fillRect(-19, 28, 38, 7);
+    ctx.strokeRect(-19, 28, 38, 7);
+  } else if (isHeavyTiger) {
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.5;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 52 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.beginPath();
+    ctx.moveTo(-36, 68);
+    ctx.quadraticCurveTo(-40, 12, -26, -12);
+    ctx.lineTo(26, -12);
+    ctx.quadraticCurveTo(40, 12, 36, 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(229, 190, 110, 0.35)';
+    ctx.lineWidth = 1.2;
+    for (let r = 0; r &lt; 3; r++) {
+      const ry = 8 + r * 12;
+      ctx.beginPath();
+      ctx.moveTo(-22 + r * 2, ry);
+      ctx.quadraticCurveTo(0, ry + 7, 22 - r * 2, ry);
+      ctx.stroke();
+    }
+    const drawBeastShoulder = (px, dir) =&gt; {
+      ctx.save();
+      ctx.translate(px, -2);
+      ctx.fillStyle = pal.primary;
+      ctx.strokeStyle = pal.accent || '#E5BE6E';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(dir * 22, -16);
+      ctx.quadraticCurveTo(dir * 24, 2, dir * 14, 14);
+      ctx.lineTo(-dir * 8, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pal.accent || '#FFE084';
+      ctx.beginPath();
+      ctx.arc(dir * 7, -2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawBeastShoulder(-25, -1);
+    drawBeastShoulder(25, 1);
+  } else if (isSwiftArcher) {
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-32, 68);
+    ctx.quadraticCurveTo(-34, 14, -22, -11);
+    ctx.lineTo(22, -11);
+    ctx.quadraticCurveTo(34, 14, 32, 68);
+    ctx.closePath();
+    ctx.fill();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 53 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.stroke();
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(-14, -10);
+    ctx.lineTo(18, 34);
+    ctx.lineTo(24, 66);
+    ctx.stroke();
+    ctx.fillStyle = pal.secondary || pal.primary;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-22, -10);
+    ctx.quadraticCurveTo(-38, -4, -36, 14);
+    ctx.lineTo(-18, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-34, 68);
+    ctx.quadraticCurveTo(-36, 14, -24, -11);
+    ctx.lineTo(24, -11);
+    ctx.quadraticCurveTo(36, 14, 34, 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.trim || pal.accent || '#CFA042';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, -12);
+    ctx.lineTo(10, 26);
+    ctx.lineTo(4, 30);
+    ctx.lineTo(-20, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(16, -12);
+    ctx.lineTo(-4, 16);
+    ctx.lineTo(0, 20);
+    ctx.lineTo(20, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#241812';</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 54 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.fillRect(-28, 34, 56, 8);
+    ctx.strokeStyle = pal.accent || '#FFE084';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-28, 34, 56, 8);
+    ctx.fillStyle = pal.accent || '#FFE084';
+    ctx.beginPath();
+    ctx.roundRect(-8, 32, 16, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = pal.trim || pal.accent || '#C99B3B';
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-14, -12);
+  ctx.quadraticCurveTo(0, -1, 14, -12);
+  ctx.lineTo(11, -4);
+  ctx.quadraticCurveTo(0, 5, -11, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  const drawBustHand = (hx, hy, ang, pose) =&gt; {
+    const skin = pal.skin || '#DDA982';
+    const skinOut = '#6A3F28';
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(ang);
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = skinOut;
+    ctx.lineWidth = 1.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (pose === 'grip') {
+      ctx.beginPath();
+      ctx.moveTo(-4.5, -3.2);
+      ctx.quadraticCurveTo(2.0, -5.8, 6.8, -4.0);
+      ctx.quadraticCurveTo(9.0, -1.5, 8.2, 2.2);
+      ctx.quadraticCurveTo(6.4, 5.2, 1.8, 5.2);
+      ctx.quadraticCurveTo(-2.4, 4.4, -4.5, 2.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.42)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(2.6, -1.6); ctx.quadraticCurveTo(6.0, -1.2, 7.6, -0.4);
+      ctx.moveTo(2.2, 1.4);  ctx.quadraticCurveTo(5.2, 1.8, 6.8, 2.4);
+      ctx.stroke();
+      ctx.strokeStyle = skinOut;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 55 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(-3.0, -2.2);
+      ctx.quadraticCurveTo(1.2, -6.5, 5.8, -4.2);
+      ctx.quadraticCurveTo(6.5, -2.6, 4.0, -1.8);
+      ctx.quadraticCurveTo(0.8, -2.2, -2.4, -0.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pose === 'fist') {
+      ctx.beginPath();
+      ctx.moveTo(-4.0, -3.2);
+      ctx.quadraticCurveTo(2.2, -5.6, 6.4, -3.6);
+      ctx.quadraticCurveTo(8.2, -0.6, 7.2, 3.0);
+      ctx.quadraticCurveTo(5.0, 5.2, 1.0, 5.0);
+      ctx.quadraticCurveTo(-2.4, 4.2, -4.0, 2.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.44)';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(2.0, -2.4); ctx.quadraticCurveTo(5.4, -1.8, 6.4, 0.4);
+      ctx.moveTo(1.6, 0.8);  ctx.quadraticCurveTo(4.6, 1.4, 5.8, 2.6);
+      ctx.stroke();
+    } else if (pose === 'blade') {
+      ctx.beginPath();
+      ctx.moveTo(-4.0, -3.2);
+      ctx.quadraticCurveTo(2.4, -5.0, 7.2, -3.4);
+      ctx.quadraticCurveTo(12.2, -3.2, 15.2, -1.8);
+      ctx.quadraticCurveTo(15.6, -0.2, 14.2, 0.8);
+      ctx.lineTo(7.4, 1.6);
+      ctx.quadraticCurveTo(7.8, 4.6, 3.6, 5.0);
+      ctx.quadraticCurveTo(0.4, 4.6, -4.0, 2.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(84, 48, 30, 0.46)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(7.8, -1.3); ctx.lineTo(14.0, -0.9);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-4.0, -3.0);
+      ctx.quadraticCurveTo(2.4, -4.8, 6.2, -3.4);
+      ctx.quadraticCurveTo(9.0, -2.2, 8.8, 1.0);
+      ctx.quadraticCurveTo(7.2, 4.6, 2.8, 4.8);
+      ctx.quadraticCurveTo(-1.0, 4.4, -4.0, 2.8);
+      ctx.closePath();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 56 页 / 共 60 页</span>
+  </header>
+  <pre class="code">      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const drawSculptedBustArm = (sx, sy, upperAng, elbowBend, uLen, fLen, handStyle = 'open'
+  ) =&gt; {
+    const ex = sx + Math.cos(upperAng) * uLen;
+    const ey = sy + Math.sin(upperAng) * uLen;
+    const foreAng = upperAng + elbowBend;
+    const wx = ex + Math.cos(foreAng) * fLen;
+    const wy = ey + Math.sin(foreAng) * fLen;
+    const nx1 = -Math.sin(upperAng), ny1 = Math.cos(upperAng);
+    const nx2 = -Math.sin(foreAng), ny2 = Math.cos(foreAng);
+    const midA = upperAng + elbowBend * 0.5;
+    const nmx = -Math.sin(midA), nmy = Math.cos(midA);
+    const rSh = isFemale ? 6.4 : (isHeavyTiger ? 8.8 : 7.6);
+    const rEl = rSh * 0.82;
+    const rWr = rSh * 0.58;
+    ctx.save();
+    if (handStyle !== 'none') {
+      drawBustHand(wx, wy, foreAng, handStyle);
+    }
+    const armG = ctx.createLinearGradient(sx, sy, wx, wy);
+    armG.addColorStop(0, pal.primary);
+    armG.addColorStop(0.7, pal.secondary || pal.primary);
+    armG.addColorStop(1, '#1A120E');
+    ctx.fillStyle = armG;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.9;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
+    ctx.quadraticCurveTo(ex + nmx * rEl * 1.12, ey + nmy * rEl * 1.12, wx + nx2 * rWr, wy 
+  + ny2 * rWr);
+    ctx.quadraticCurveTo(wx + Math.cos(foreAng) * 2.0, wy + Math.sin(foreAng) * 2.0, wx - 
+  nx2 * rWr, wy - ny2 * rWr);
+    ctx.quadraticCurveTo(ex - nmx * rEl * 0.90, ey - nmy * rEl * 0.90, sx - nx1 * rSh, sy 
+  - ny1 * rSh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const cxC = ex + Math.cos(foreAng) * (fLen * 0.84);
+    const cyC = ey + Math.sin(foreAng) * (fLen * 0.84);
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cxC + nx2 * (rWr * 0.96), cyC + ny2 * (rWr * 0.96));
+    ctx.quadraticCurveTo(cxC + Math.cos(foreAng) * 1.8, cyC + Math.sin(foreAng) * 1.8, cxC</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 57 页 / 共 60 页</span>
+  </header>
+  <pre class="code">   - nx2 * (rWr * 0.96), cyC - ny2 * (rWr * 0.96));
+    ctx.stroke();
+    ctx.restore();
+    return { wx, wy, foreAng };
+  };
+  if (backView) {
+    ctx.save();
+    ctx.translate(4, 24);
+    ctx.rotate(-1.12 + Math.sin(time * 1.6) * 0.025);
+    ctx.scale(0.62, 0.62);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+    drawSculptedBustArm(-23, 2, 1.92 + Math.sin(time * 2.2) * 0.04, -0.45, 20, 18, 'open')
+  ;
+    drawSculptedBustArm(23, 2, 1.22 - Math.sin(time * 2.2) * 0.04, 0.45, 20, 18, 'open');
+    ctx.save();
+    const bCape = ctx.createLinearGradient(-34, -14, 34, 68);
+    bCape.addColorStop(0, pal.secondary || pal.primary);
+    bCape.addColorStop(0.55, pal.primary);
+    bCape.addColorStop(1, '#140D09');
+    ctx.fillStyle = bCape;
+    ctx.strokeStyle = pal.accent || '#E5BE6E';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-26, -12);
+    ctx.lineTo(26, -12);
+    ctx.quadraticCurveTo(40 + sway * 0.5, 24, 38 + sway * 0.8, 68);
+    ctx.quadraticCurveTo(0, 58 + sway2 * 0.3, -38 + sway * 0.9, 68);
+    ctx.quadraticCurveTo(-40 + sway * 0.5, 24, -26, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 228, 136, 0.62)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(sway * 0.25, 24, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 232, 152, 0.80)';
+    ctx.font = 'bold 16px "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(general.titleSeal || '武', sway * 0.25, 24);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, true);
+    ctx.restore();
+  } else {
+    const armWave = Math.sin(time * 2.1) * 0.04;</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 58 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    const isPolearmBust = ['xiangyu', 'guanyu', 'lvbu', 'yuefei', 'yangzaixing', 'xuerengu
+  i', 'changyuchun', 'muguiying', 'zhaokuangyin', 'licunxiao'].includes(id);
+    const isBowBust = id === 'liguang';
+    if (id === 'guanyu') {
+      drawSculptedBustArm(-23, 2, 1.48 + armWave, -1.25, 19, 17, 'blade');
+    } else if (id === 'zhaokuangyin') {
+      drawSculptedBustArm(-24, 2, 1.38 + armWave, -1.08, 19, 18, 'fist');
+    } else if (isHeavyTiger) {
+      drawSculptedBustArm(-26, 2, 1.98 + armWave, -0.42, 21, 18, 'fist');
+    } else {
+      drawSculptedBustArm(-23, 2, 1.86 + armWave, -0.78, 19, 17, 'blade');
+    }
+    const rShX = isHeavyTiger ? 24 : 21;
+    const rShY = 2;
+    const rUpperA = 1.24 + armWave * 0.6;
+    const rElbowB = -0.82;
+    const rULen = 19, rFLen = 17;
+    const rElX = rShX + Math.cos(rUpperA) * rULen;
+    const rElY = rShY + Math.sin(rUpperA) * rULen;
+    const rForeA = rUpperA + rElbowB;
+    const gripX = rElX + Math.cos(rForeA) * rFLen;
+    const gripY = rElY + Math.sin(rForeA) * rFLen;
+    ctx.save();
+    ctx.translate(gripX - 4, gripY + 4);
+    const wAng = isBowBust ? -1.42 : isPolearmBust ? -1.46 : -1.28;
+    const wScale = isPolearmBust ? 0.56 : isBowBust ? 0.64 : 0.66;
+    ctx.rotate(wAng + armWave * 0.5);
+    ctx.scale(wScale, wScale);
+    drawWeapon(ctx, id, pal, 0, time, sway, general.weaponSkin || null);
+    ctx.restore();
+    drawSculptedBustArm(rShX, rShY, rUpperA, rElbowB, rULen, rFLen, 'grip');
+    ctx.save();
+    ctx.translate(0, 62);
+    ctx.scale(1.38, 1.38);
+    drawHead(ctx, id, pal, ink, sway, time, false, false);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+export function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
+  if (!general) return;
+  const pal = general.palette || {};
+  const ink = pal.ink || '#140E0B';
+  const glow = pal.glow || '#FFE084';
+  const sway = Math.sin(time * 3.8) * 4.5;
+  const r = 92 * scale;
+  ctx.save();
+  ctx.translate(cx, cy);
+  const aura = ctx.createRadialGradient(0, 0, r * 0.45, 0, 0, r * 1.42);
+  aura.addColorStop(0, `${glow}55`);</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 59 页 / 共 60 页</span>
+  </header>
+  <pre class="code">  aura.addColorStop(0.65, `${glow}1E`);
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.clip();
+  const bg = ctx.createRadialGradient(0, -r * 0.25, r * 0.1, 0, 0, r * 1.05);
+  bg.addColorStop(0, 'rgba(42, 30, 22, 0.84)');
+  bg.addColorStop(0.65, `${pal.primary || '#1E1612'}CC`);
+  bg.addColorStop(1, 'rgba(12, 8, 6, 0.94)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.strokeStyle = `${glow}44`;
+  ctx.lineWidth = 3 * scale;
+  for (let i = -3; i &lt;= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-r, i * 26 * scale);
+    ctx.lineTo(r, i * 26 * scale - 44 * scale);
+    ctx.stroke();
+  }
+  const closeSkinIdx = general.skinIdx || (pal &amp;&amp; pal._skinIdx) || 0;
+  const closeArt = !general.isSoldier ? _getSkinnedHeroArt(general.id, pal, closeSkinIdx) 
+  : null;
+  if (closeArt) {
+    const focus = HERO_FACE_FOCUS[general.id] || { cx: 0.5, cy: 0.34, span: 0.42 };
+    const iw = closeArt.naturalWidth || closeArt.width || 336;
+    const ih = closeArt.naturalHeight || closeArt.height || 448;
+    const cropSz = Math.min(iw, ih) * Math.min(0.68, focus.span * 1.45);
+    const sx = Math.max(0, Math.min(iw - cropSz, iw * focus.cx - cropSz * 0.5));
+    const sy = Math.max(0, Math.min(ih - cropSz, ih * (focus.cy + 0.04) - cropSz * 0.5));
+    ctx.save();
+    if (facing &lt; 0) ctx.scale(-1, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(closeArt, sx, sy, cropSz, cropSz, -r, -r, r * 2, r * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.scale(facing * scale * 2.25, scale * 2.25);
+    ctx.translate(-2, 70);
+  } else {
+    const dp = _toDarkGoldPalette(pal);
+    ctx.save();
+    ctx.scale(facing * scale * 2.25, scale * 2.25);
+    ctx.fillStyle = dp.primary || '#221812';
+    ctx.beginPath();
+    ctx.ellipse(0, 34, 34, 20, 0, Math.PI, 0);
+    ctx.fill();</pre>
+</section>
+<section class="page">
+  <header class="hdr">
+    <span>名将破阵小游戏软件 V1.0</span>
+    <span>第 60 页 / 共 60 页</span>
+  </header>
+  <pre class="code">    ctx.strokeStyle = dp.accent || '#D8AE58';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.translate(-2, 70);
+    drawHead(ctx, general.id, dp, '#120C08', sway, time, false);
+  }
+  const glint = Math.pow(Math.max(0, Math.sin(time * 4.5)), 6);
+  if (glint &gt; 0.1) {
+    ctx.save();
+    ctx.translate(8, -68);
+    ctx.globalAlpha = glint * 0.92;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(0, -5.5); ctx.lineTo(1.3, -1.3);
+    ctx.lineTo(7, 0); ctx.lineTo(1.3, 1.3);
+    ctx.lineTo(0, 5.5); ctx.lineTo(-1.3, 1.3);
+    ctx.lineTo(-7, 0); ctx.lineTo(-1.3, -1.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  const lensVig = ctx.createRadialGradient(-r * 0.2 * facing, -r * 0.2, r * 0.25, 0, 0, r)
+  ;
+  lensVig.addColorStop(0, 'rgba(255, 244, 210, 0.14)');
+  lensVig.addColorStop(0.7, 'rgba(0, 0, 0, 0)');
+  lensVig.addColorStop(1, 'rgba(10, 6, 4, 0.62)');
+  ctx.fillStyle = lensVig;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
+  ctx.strokeStyle = '#140C08';
+  ctx.lineWidth = 6 * scale;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 2 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3.2 * scale;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255, 245, 212, 0.65)';
+  ctx.lineWidth = 1.2 * scale;
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 6 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}</pre>
+</section>
+</body>
+</html>

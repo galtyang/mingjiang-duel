@@ -4,7 +4,7 @@
 import { GENERALS, GENERAL_MAP, getSkinInfo, getWeaponSkinInfo, ARCHETYPES, SYNERGY_TYPES, getCounterRelation, getStageAffinity } from '../data/generals.js';
 import { t, isEn, toggleLang, generalDisplayName, archetypeDisplayName } from '../i18n/lang.js';
 import { STAGES, STAGE_MAP, WEATHER_TYPES, getStageDefaultWeather } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, COMPLIANCE_INFO, getViralComboTier } from '../data/viralConfig.js';
+import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, VIRAL_LOGIN_REWARDS, COMPLIANCE_INFO, getViralComboTier } from '../data/viralConfig.js';
 import { WORLD } from '../engine/fighter.js';
 import { drawStageBackground, drawStageEstablishingShot } from './background.js';
 import { drawFighter, drawProjectile, drawGeneralPortrait, drawUltimateSetpiece, drawWeaponShowcase, drawHeroShowcaseBust, drawHeroFaceCloseUp, getSkinnedHeroArt } from './character.js';
@@ -1334,7 +1334,7 @@ export class GameRenderer {
     const th = 36;
     const tx = (viewW - tw) * 0.5;
     const baseTop = Math.max((this.safe && this.safe.top) || 0, 10);
-    const ty = game.screen === 'lobby' ? baseTop + 6 : baseTop + 46;
+    const ty = game.screen === 'lobby' ? baseTop + 6 : (game.screen === 'battle' ? baseTop + 148 : baseTop + 46);
     ctx.fillStyle = 'rgba(18, 12, 8, 0.96)';
     ctx.strokeStyle = vt.color || '#FFE88E';
     ctx.lineWidth = 2;
@@ -1864,14 +1864,14 @@ export class GameRenderer {
     ctx.restore();
 
     // 2. 国风书法大标题《名将破阵》+ 副标
-    const titleY = Math.max(70, Math.round(H * 0.088));
+    const titleY = Math.max(64, Math.round(H * 0.078));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
     ctx.lineWidth = 7;
-    ctx.font = `900 ${isEn() ? 36 : 48}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 35 : 46}px ${FONT_SERIF}`;
     ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
     const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 24);
     titleGrad.addColorStop(0, '#FFFDF2');
@@ -1879,18 +1879,18 @@ export class GameRenderer {
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
     ctx.fillText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
-    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 112, titleY - 10, 24, '武', '#C62820');
+    if (!isEn()) this._drawSeal(ctx, W * 0.5 + 108, titleY - 10, 23, '武', '#C62820');
 
     ctx.fillStyle = '#FFE4A2';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
-    ctx.fillText('◆ 全国34省区战区演武榜（单机估算）· 一指破阵实验版', W * 0.5, titleY + 32);
+    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.fillText('◆ 全国34省区战区演武榜（单机估算）· 一指破阵实验版', W * 0.5, titleY + 30);
     ctx.restore();
 
     // 3. 34 省区战区演武榜横条
     const rankX = 14;
-    const rankY = titleY + 46;
+    const rankY = titleY + 42;
     const rankW = W - 28;
-    const rankH = 56;
+    const rankH = 52;
     ctx.save();
     const rGrad = ctx.createLinearGradient(rankX, rankY, rankX + rankW, rankY + rankH);
     rGrad.addColorStop(0, 'rgba(34, 18, 12, 0.90)');
@@ -1911,23 +1911,23 @@ export class GameRenderer {
     const topStr = board.top3.map((p, i) => `${medals[i]}${p.name} ${fmtScore(p.score)}`).join('   ');
     ctx.fillStyle = '#FFE89E';
     ctx.font = `800 11.5px ${FONT_SANS}`;
-    ctx.fillText(topStr, rankX + 12, rankY + 17);
+    ctx.fillText(topStr, rankX + 12, rankY + 16);
 
     // 下排：我的家乡排名 + 追赶差值 + 换省按钮
     const gapText = board.aboveProv
       ? `距超越【${board.aboveProv.name}】差 ${Math.max(1, board.gapToAbove)} 场`
       : '★ 稳居演武榜首！';
     ctx.fillStyle = '#FFF7E4';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
-    ctx.fillText(`⚑ 【${myProv.name}】第 ${myProv.rank} 名 · ${gapText}`, rankX + 12, rankY + 40);
+    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.fillText(`⚑ 【${myProv.name}】第 ${myProv.rank} 名 · ${gapText}`, rankX + 12, rankY + 38, rankW - 92);
 
     // 右侧高亮「换省 ▼」按钮
-    const swW = 66, swH = 24, swX = rankX + rankW - swW - 8, swY = rankY + 28;
+    const swW = 64, swH = 23, swX = rankX + rankW - swW - 8, swY = rankY + 25;
     ctx.fillStyle = 'rgba(226, 162, 46, 0.94)';
-    this._drawRoundRect(ctx, swX, swY, swW, swH, 12);
+    this._drawRoundRect(ctx, swX, swY, swW, swH, 11.5);
     ctx.fill();
     ctx.fillStyle = '#241006';
-    ctx.font = `900 11.5px ${FONT_SANS}`;
+    ctx.font = `900 11px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.fillText('换省 ▼', swX + swW * 0.5, swY + swH * 0.5 + 0.5);
     ctx.restore();
@@ -1936,32 +1936,162 @@ export class GameRenderer {
       game.sfx.click();
     });
 
-    // 3.5 今日天命异变 + 连续破阵 + 速通纪录
+    // 3.5 双卡并排激励栏：左卡「今日天命 · 我方专属」发光卡 + 右卡「每日签到 · 7日大礼」红点卡
     const dMod = game.getDailyModifierInfo();
     const heroRank = game.getHeroRank(game.p1Id);
-    const modY = rankY + rankH + 6;
-    const modH = 22;
+    const canSign = game.canClaimDailyLogin();
+    const todayRew = game.getTodayLoginReward();
+    const nextRew = game.getNextLoginReward();
+    const effStreak = game.getEffectiveLoginStreak();
+    const rageBonus = game.getLoginRageBonus();
+    const modY = rankY + rankH + 8;
+    const modH = 56;
+    const modGap = 8;
+    const halfW = Math.floor((rankW - modGap) / 2);
+
+    // 左卡：今日天命发光大白话卡
     ctx.save();
-    ctx.fillStyle = 'rgba(20, 12, 10, 0.80)';
-    ctx.strokeStyle = dMod.color;
-    ctx.lineWidth = 1.1;
-    this._drawRoundRect(ctx, rankX, modY, rankW, modH, 11);
+    const lmG = ctx.createLinearGradient(rankX, modY, rankX + halfW, modY + modH);
+    lmG.addColorStop(0, 'rgba(54, 24, 14, 0.94)');
+    lmG.addColorStop(1, 'rgba(24, 13, 10, 0.95)');
+    ctx.fillStyle = lmG;
+    ctx.strokeStyle = dMod.color || '#FFE478';
+    ctx.lineWidth = 1.9;
+    ctx.shadowColor = dMod.color || '#FFE478';
+    ctx.shadowBlur = 7 + pulse * 6;
+    this._drawRoundRect(ctx, rankX, modY, halfW, modH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 左侧鎏金双环天命大篆印
+    const sealR = 16;
+    const sealCx = rankX + 24;
+    const sealCy = modY + modH * 0.5;
+    ctx.fillStyle = 'rgba(18, 10, 8, 0.92)';
+    ctx.strokeStyle = dMod.color || '#FFE478';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(sealCx, sealCy, sealR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFF2D2';
-    ctx.font = `700 10.5px ${FONT_SANS}`;
-    const speedPart = game.viralBestClearSec > 0 ? `速通 ${game.viralBestClearSec}秒` : '速通待破';
-    const streakPart = game.viralStreakDays > 0 ? `连签 ${game.viralStreakDays}天` : '今日首战';
-    ctx.fillText(`⚡今日天命：${dMod.name}(${dMod.tag}) · ${streakPart} · ${speedPart}`, W * 0.5, modY + modH * 0.5 + 0.5, rankW - 14);
-    ctx.restore();
+    ctx.fillStyle = dMod.color || '#FFE478';
+    ctx.font = `900 16px ${FONT_SERIF}`;
+    ctx.fillText(dMod.seal || '命', sealCx, sealCy + 1);
 
-    // 4. 中下部绝对 C 位：全民破阵 3 关阶梯 + 超大呼吸脉冲主战按钮
+    // 右侧两行大白话
+    const lmTextX = rankX + 46;
+    const lmTextMaxW = halfW - 52;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = dMod.color || '#FFE478';
+    ctx.font = `900 11.5px ${FONT_SANS}`;
+    ctx.fillText(`⚡天命·${dMod.name}`, lmTextX, modY + 18, lmTextMaxW);
+    ctx.fillStyle = '#FFFDF2';
+    ctx.font = `800 10.5px ${FONT_SANS}`;
+    ctx.fillText(dMod.shortRule || dMod.tag, lmTextX, modY + 38, lmTextMaxW);
+
+    // 右上角小提示徽标
+    ctx.fillStyle = 'rgba(255, 240, 198, 0.22)';
+    this._drawRoundRect(ctx, rankX + halfW - 36, modY + 4, 31, 13, 6.5);
+    ctx.fill();
+    ctx.fillStyle = '#FFEAA4';
+    ctx.font = `700 8.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('详情▸', rankX + halfW - 20.5, modY + 11);
+    ctx.restore();
+    this._addBtn('open_daily_mod_modal', rankX, modY, halfW, modH, () => {
+      game.dailyModModalOpen = true;
+      game.dailyLoginModalOpen = false;
+      game.provinceModalOpen = false;
+      game.sfx.click();
+    });
+
+    // 右卡：每日登录 7 日连签大礼红点入口卡
+    const rmX = rankX + halfW + modGap;
+    const rmW = rankW - halfW - modGap;
+    ctx.save();
+    const rmG = ctx.createLinearGradient(rmX, modY, rmX + rmW, modY + modH);
+    if (canSign) {
+      rmG.addColorStop(0, 'rgba(112, 40, 16, 0.96)');
+      rmG.addColorStop(1, 'rgba(54, 20, 12, 0.96)');
+    } else {
+      rmG.addColorStop(0, 'rgba(22, 54, 38, 0.94)');
+      rmG.addColorStop(1, 'rgba(14, 28, 22, 0.95)');
+    }
+    ctx.fillStyle = rmG;
+    ctx.strokeStyle = canSign ? '#FFE878' : '#74E8A8';
+    ctx.lineWidth = canSign ? (1.8 + pulse * 0.8) : 1.5;
+    if (canSign) {
+      ctx.shadowColor = `rgba(255, 214, 78, ${(0.35 + pulse * 0.35).toFixed(2)})`;
+      ctx.shadowBlur = 12;
+    }
+    this._drawRoundRect(ctx, rmX, modY, rmW, modH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 左侧礼盒徽章
+    const giftCx = rmX + 24;
+    const giftCy = modY + modH * 0.5;
+    ctx.fillStyle = canSign ? 'rgba(226, 62, 32, 0.94)' : 'rgba(24, 118, 72, 0.92)';
+    ctx.strokeStyle = canSign ? '#FFF09E' : '#96FFD0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(giftCx, giftCy, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFDF0';
+    ctx.font = `900 15px ${FONT_SANS}`;
+    ctx.fillText(canSign ? '礼' : '✓', giftCx, giftCy + 0.5);
+
+    const rmTextX = rmX + 46;
+    const rmTextMaxW = rmW - 52;
+    ctx.textAlign = 'left';
+    if (canSign) {
+      ctx.fillStyle = '#FFE878';
+      ctx.font = `900 11.5px ${FONT_SANS}`;
+      ctx.fillText(`第${todayRew.day}天签到礼`, rmTextX, modY + 18, rmTextMaxW);
+      ctx.fillStyle = '#FFFDF2';
+      ctx.font = `800 10.5px ${FONT_SANS}`;
+      ctx.fillText(`领 ${todayRew.title}`, rmTextX, modY + 38, rmTextMaxW);
+      // 跳动赤红「可领」提醒标
+      const dotY = modY - 4 - Math.round(pulse * 2.5);
+      ctx.fillStyle = '#EE2A1E';
+      ctx.strokeStyle = '#FFF4B2';
+      ctx.lineWidth = 1.2;
+      this._drawRoundRect(ctx, rmX + rmW - 38, dotY, 36, 15, 7.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `900 9px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('可领!', rmX + rmW - 20, dotY + 8);
+    } else {
+      ctx.fillStyle = '#88FFA8';
+      ctx.font = `900 11px ${FONT_SANS}`;
+      ctx.fillText(`🔥连签${Math.max(1, effStreak)}天·已签`, rmTextX, modY + 18, rmTextMaxW);
+      ctx.fillStyle = '#E8F8EE';
+      ctx.font = `700 10.5px ${FONT_SANS}`;
+      ctx.fillText(`明日:${nextRew.title}`, rmTextX, modY + 38, rmTextMaxW);
+    }
+    ctx.restore();
+    this._addBtn('open_daily_login_modal', rmX, modY, rmW, modH, () => {
+      game.dailyLoginModalOpen = true;
+      game.dailyModModalOpen = false;
+      game.provinceModalOpen = false;
+      game.sfx.click();
+    });
+
+    // 4. 中下部绝对 C 位：每日破阵 3 关首通满奖 + 无限复刷 + 累计进度 + 超大呼吸脉冲主战按钮
     const cardX = 14;
     const cardW = W - 28;
-    const cardH = Math.min(260, Math.max(240, Math.round(H * 0.308)));
-    const cardY = Math.max(modY + modH + 146, Math.round(H * 0.488));
+    const cardH = Math.min(254, Math.max(242, Math.round(H * 0.304)));
+    const maxCardY = H - cardH - 110;
+    const cardY = Math.min(maxCardY, Math.max(modY + modH + 106, Math.round(H * 0.486)));
 
     const drawChamfer = (x, y, w, h, cut = 16) => {
       ctx.beginPath();
@@ -1991,8 +2121,8 @@ export class GameRenderer {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // 顶部悬浮朱砂热标（合规去绝对百分比，突出宗师与无双挑战！）
-    const ribW = 248, ribH = 24, ribX = W * 0.5 - ribW * 0.5, ribY = cardY - 12;
+    // 顶部悬浮朱砂热标（明确传达：每日首通拿满奖，通关后不锁死随时可复刷冲速通！）
+    const ribW = 286, ribH = 23, ribX = W * 0.5 - ribW * 0.5, ribY = cardY - 12;
     const ribG = ctx.createLinearGradient(ribX, ribY, ribX + ribW, ribY);
     ribG.addColorStop(0, '#D42E1E');
     ribG.addColorStop(0.5, '#FF5C28');
@@ -2000,27 +2130,28 @@ export class GameRenderer {
     ctx.fillStyle = ribG;
     ctx.strokeStyle = '#FFE89E';
     ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, ribX, ribY, ribW, ribH, 12);
+    this._drawRoundRect(ctx, ribX, ribY, ribW, ribH, 11.5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFFDF0';
-    ctx.font = `900 11.5px ${FONT_SANS}`;
+    ctx.font = `900 11px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('★ 全民破阵 · 挑战宗师与无双名将', W * 0.5, ribY + 12.5);
+    ctx.fillText('★ 每日破阵 · 首通满额大礼 · 无限复刷冲速通', W * 0.5, ribY + 12);
 
-    // 3 关冲榜阶梯（点击可直接切关体验！）
-    const stY = cardY + 22;
+    // 3 关冲榜阶梯（已首通盖金章，始终亮色可点击复刷！）
+    const stY = cardY + 18;
     const stGap = 8;
     const stW = Math.floor((cardW - 24 - stGap * 2) / 3);
-    const stH = 56;
+    const stH = 58;
     VIRAL_STAGES_PROFILE.forEach((st, idx) => {
       const sx = cardX + 12 + idx * (stW + stGap);
       const isCur = activeFloor === st.floor;
+      const clearedToday = !!(game.viralFirstClearedToday && game.viralFirstClearedToday[idx]);
       ctx.save();
-      ctx.fillStyle = isCur ? 'rgba(176, 46, 24, 0.88)' : 'rgba(20, 14, 11, 0.84)';
-      ctx.strokeStyle = isCur ? '#FFE884' : 'rgba(210, 174, 108, 0.38)';
-      ctx.lineWidth = isCur ? 2.1 : 1.1;
+      ctx.fillStyle = isCur ? 'rgba(176, 46, 24, 0.88)' : (clearedToday ? 'rgba(30, 38, 22, 0.88)' : 'rgba(20, 14, 11, 0.84)');
+      ctx.strokeStyle = isCur ? '#FFE884' : (clearedToday ? 'rgba(128, 232, 152, 0.65)' : 'rgba(210, 174, 108, 0.38)');
+      ctx.lineWidth = isCur ? 2.1 : 1.2;
       this._drawRoundRect(ctx, sx, stY, stW, stH, 10);
       ctx.fill();
       ctx.stroke();
@@ -2028,14 +2159,27 @@ export class GameRenderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = isCur ? '#FFF8DE' : '#D4C2A2';
-      ctx.font = `900 12.5px ${FONT_SANS}`;
+      ctx.font = `900 12px ${FONT_SANS}`;
       ctx.fillText(st.tag, sx + stW * 0.5, stY + 15);
       ctx.fillStyle = isCur ? '#FFE478' : st.accent;
-      ctx.font = `800 11px ${FONT_SANS}`;
+      ctx.font = `800 10.5px ${FONT_SANS}`;
       ctx.fillText(st.clearRate, sx + stW * 0.5, stY + 32);
-      ctx.fillStyle = isCur ? '#FFD8B0' : '#9E907C';
-      ctx.font = `600 9.5px ${FONT_SANS}`;
-      ctx.fillText(`+${st.rewardPts}分 · ${st.title.slice(0, 4)}`, sx + stW * 0.5, stY + 46);
+      ctx.fillStyle = clearedToday ? '#98F8B4' : (isCur ? '#FFD8B0' : '#B8A68C');
+      ctx.font = `700 9.2px ${FONT_SANS}`;
+      const rewardLine = clearedToday
+        ? `复刷+${st.repeatPts}分·可练手`
+        : (st.floor === 2 ? `首通+${st.rewardPts}分+皮` : `首通+${st.rewardPts}分`);
+      ctx.fillText(rewardLine, sx + stW * 0.5, stY + 47, stW - 8);
+
+      // 已首通金色圆角小印章
+      if (clearedToday) {
+        ctx.fillStyle = '#E8A824';
+        this._drawRoundRect(ctx, sx + stW - 34, stY - 5, 34, 13, 6.5);
+        ctx.fill();
+        ctx.fillStyle = '#201004';
+        ctx.font = `900 8.5px ${FONT_SANS}`;
+        ctx.fillText('✓首通', sx + stW - 17, stY + 2);
+      }
       ctx.restore();
       this._addBtn(`viral_floor_${st.floor}`, sx, stY, stW, stH, () => {
         game.viralFloor = st.floor;
@@ -2044,39 +2188,37 @@ export class GameRenderer {
       });
     });
 
-    // 当前出战名将信息条（带官爵徽标！） + 快捷换将入口
-    const hRowY = stY + stH + 10;
-    const hRowH = 44;
-    ctx.fillStyle = 'rgba(16, 11, 8, 0.72)';
-    ctx.strokeStyle = 'rgba(226, 186, 104, 0.34)';
-    ctx.lineWidth = 1;
+    // 当前出战名将信息条 + 累计全通 3 天送限定皮进度条 + 连签怒气祝福徽标
+    const hRowY = stY + stH + 8;
+    const hRowH = 58;
+    ctx.fillStyle = 'rgba(16, 11, 8, 0.78)';
+    ctx.strokeStyle = 'rgba(226, 186, 104, 0.38)';
+    ctx.lineWidth = 1.1;
     this._drawRoundRect(ctx, cardX + 12, hRowY, cardW - 24, hRowH, 10);
     ctx.fill();
     ctx.stroke();
 
-    drawGeneralPortrait(ctx, curGeneral, cardX + 36, hRowY + hRowH * 0.5, 18, 1, false);
+    drawGeneralPortrait(ctx, curGeneral, cardX + 36, hRowY + 22, 16, 1, false);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFF5DD';
-    ctx.font = `900 13.5px ${FONT_SERIF}`;
-    ctx.fillText(`出战：${curGeneral.name}`, cardX + 60, hRowY + 15);
+    ctx.font = `900 13px ${FONT_SERIF}`;
+    ctx.fillText(`出战：${curGeneral.name}`, cardX + 58, hRowY + 15);
     const nameW = ctx.measureText(`出战：${curGeneral.name}`).width;
     ctx.fillStyle = heroRank.color;
-    ctx.font = `800 11px ${FONT_SANS}`;
-    ctx.fillText(`[${heroRank.fullTitle}]`, cardX + 66 + nameW, hRowY + 15);
-    ctx.fillStyle = '#DFC698';
-    ctx.font = `600 10.5px ${FONT_SANS}`;
-    ctx.fillText(`${vp.subtitle}`, cardX + 60, hRowY + 32);
+    ctx.font = `800 10.5px ${FONT_SANS}`;
+    ctx.fillText(`[${heroRank.fullTitle}]`, cardX + 63 + nameW, hRowY + 15);
 
-    const chW = 62, chH = 26, chX = cardX + cardW - 12 - chW - 6, chY = hRowY + 9;
+    // 换将按钮
+    const chW = 58, chH = 23, chX = cardX + cardW - 12 - chW - 6, chY = hRowY + 6;
     ctx.fillStyle = 'rgba(84, 52, 24, 0.92)';
     ctx.strokeStyle = '#E8BE68';
-    ctx.lineWidth = 1.2;
-    this._drawRoundRect(ctx, chX, chY, chW, chH, 13);
+    ctx.lineWidth = 1.1;
+    this._drawRoundRect(ctx, chX, chY, chW, chH, 11.5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE89E';
-    ctx.font = `800 11.5px ${FONT_SANS}`;
+    ctx.font = `800 11px ${FONT_SANS}`;
     ctx.textAlign = 'center';
     ctx.fillText('换将 ▸', chX + chW * 0.5, chY + chH * 0.5 + 0.5);
     this._addBtn('quick_pick_hero', chX - 4, chY - 4, chW + 8, chH + 8, () => {
@@ -2084,12 +2226,53 @@ export class GameRenderer {
       game.openSelect();
     });
 
+    // 下半行：累计全通 3 天送皮肤进度条 + 连签怒气祝福
+    const fullDays = game.viralFullClearDays || 0;
+    const cycleProg = fullDays % 3;
+    const needDays = 3 - cycleProg;
+    const progX = cardX + 20;
+    const progY = hRowY + 37;
+    const barW = 72, barH = 7;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    this._drawRoundRect(ctx, progX, progY + 4, barW, barH, 3.5);
+    ctx.fill();
+    const fillRatio = cycleProg / 3;
+    if (fillRatio > 0) {
+      const pbG = ctx.createLinearGradient(progX, progY, progX + barW, progY);
+      pbG.addColorStop(0, '#FFB838');
+      pbG.addColorStop(1, '#64F09A');
+      ctx.fillStyle = pbG;
+      this._drawRoundRect(ctx, progX, progY + 4, Math.max(8, Math.round(barW * fillRatio)), barH, 3.5);
+      ctx.fill();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE6A4';
+    ctx.font = `700 9.8px ${FONT_SANS}`;
+    const fullHint = fullDays > 0 && cycleProg === 0
+      ? `已全通${fullDays}天·再3天送皮`
+      : `全通${cycleProg}/3天·差${needDays}天送限定皮`;
+    ctx.fillText(fullHint, progX + barW + 6, progY + 7.5, cardW - 186);
+
+    // 右下角连签开局怒气祝福胶囊
+    const rbW = 86, rbH = 18, rbX = cardX + cardW - 12 - rbW - 6, rbY = hRowY + 34;
+    ctx.fillStyle = rageBonus.ragePct > 0 ? 'rgba(182, 74, 18, 0.90)' : 'rgba(42, 34, 28, 0.85)';
+    ctx.strokeStyle = rageBonus.ragePct > 0 ? '#FFE27A' : 'rgba(210, 178, 120, 0.45)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, rbX, rbY, rbW, rbH, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rageBonus.ragePct > 0 ? '#FFF6CC' : '#C8B89A';
+    ctx.font = `800 9.2px ${FONT_SANS}`;
+    ctx.fillText(`🔥${rageBonus.short}`, rbX + rbW * 0.5, rbY + rbH * 0.5 + 0.5, rbW - 6);
+
     // 超大呼吸脉冲赤金主战按钮：「⚔ 立即破阵 · 为【XX省】冲榜！」
     const playX = cardX + 12;
-    const playY = hRowY + hRowH + 12;
+    const playY = hRowY + hRowH + 10;
     const playW = cardW - 24;
-    const playH = Math.max(58, cardY + cardH - playY - 12);
+    const playH = Math.max(58, Math.min(72, cardY + cardH - playY - 10));
     const scalePulse = 1 + 0.018 * Math.sin(game.globalTime * 5.2);
+    const curCleared = !!(game.viralFirstClearedToday && game.viralFirstClearedToday[activeFloor - 1]);
 
     ctx.save();
     ctx.translate(playX + playW * 0.5, playY + playH * 0.5);
@@ -2127,12 +2310,13 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFFDF2';
-    ctx.font = `900 21px ${FONT_SERIF}`;
+    ctx.font = `900 20.5px ${FONT_SERIF}`;
     ctx.fillText(`⚔ 立即破阵 · 为【${myProv.name}】冲榜！`, 0, -9);
     ctx.fillStyle = '#FFEAA8';
-    ctx.font = `700 11.5px ${FONT_SANS}`;
-    const ctrlTag = game.controlScheme === 'onehand' ? '⚡ 一指破阵(单手爽连)' : '🎮 经典手搓全按键';
-    ctx.fillText(`点即开战 · ${vp.tag} · ${ctrlTag}`, 0, 14);
+    ctx.font = `700 11px ${FONT_SANS}`;
+    const modeSub = curCleared ? `复刷冲速通(+${vp.repeatPts}分)` : `今日首通(+${vp.rewardPts}分)`;
+    const speedSub = game.viralBestClearSec > 0 ? `速通${game.viralBestClearSec}s` : `⚡${dMod.name}`;
+    ctx.fillText(`${vp.tag} · ${modeSub} · ${speedSub}`, 0, 14, playW - 18);
     ctx.restore();
     this._addBtn('viral_quick_start', playX, playY, playW, playH, () => {
       game.startViralRush(activeFloor);
@@ -2349,10 +2533,456 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // 8. CADPA 12+ 适龄提示 · 防沉迷 · 软著备案公示 · 客服/举报/撤回授权完整弹窗
+    // 8. 每日登录 7 日连签大礼弹窗 & 今日天命详解弹窗
+    if (game.dailyLoginModalOpen) {
+      this._renderDailyLoginModal(ctx, game, W, H);
+    }
+    if (game.dailyModModalOpen) {
+      this._renderDailyModModal(ctx, game, W, H);
+    }
+
+    // 9. CADPA 12+ 适龄提示 · 防沉迷 · 软著备案公示 · 客服/举报/撤回授权完整弹窗
     if (game.complianceModalOpen) {
       this._renderComplianceModal(ctx, game, W, H);
     }
+  }
+
+  // 每日登录「7 日连签阶梯大礼」弹窗（6+1 礼盒 + 连签开局怒气阶梯 + 免费领/看广告×2 双键）
+  _renderDailyLoginModal(ctx, game, W, H) {
+    this.buttons = [];
+    const pulse = 0.5 + 0.5 * Math.sin(game.globalTime * 4.2);
+    const canSign = game.canClaimDailyLogin();
+    const cycleDay = game.getLoginCycleDayIndex(); // 1..7
+    const effStreak = game.getEffectiveLoginStreak();
+    const todayRew = game.getTodayLoginReward();
+    const nextRew = game.getNextLoginReward();
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 5, 4, 0.86)';
+    ctx.fillRect(0, 0, W, H);
+
+    const mw = Math.min(396, W - 24);
+    const mh = Math.min(528, H - 52);
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#321B12');
+    mg.addColorStop(0.55, '#1D100B');
+    mg.addColorStop(1, '#120A07');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#FFE484';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = 'rgba(255, 192, 68, 0.35)';
+    ctx.shadowBlur = 18;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 右上角关闭按钮
+    const closeR = 15, closeCx = mx + mw - 24, closeCy = my + 24;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.strokeStyle = 'rgba(255, 232, 168, 0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(closeCx, closeCy, closeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF4D4';
+    ctx.font = `900 14px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✕', closeCx, closeCy + 0.5);
+    this._addBtn('close_login_modal_x', closeCx - 18, closeCy - 18, 36, 36, () => {
+      game.dailyLoginModalOpen = false;
+      game.sfx.click();
+    });
+
+    // 标题与副标题
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE888';
+    ctx.font = `900 21px ${FONT_SERIF}`;
+    ctx.fillText('🎁 每日登录 · 7日连签大礼', mx + mw * 0.5, my + 28);
+    ctx.fillStyle = '#E8D0A4';
+    ctx.font = `700 11px ${FONT_SANS}`;
+    const subStr = canSign
+      ? `今日可领第 ${cycleDay} 天豪礼 · 已连续签到 ${effStreak} 天`
+      : `今日第 ${cycleDay} 天豪礼已领 · 当前连签 ${Math.max(1, effStreak)} 天`;
+    ctx.fillText(subStr, mx + mw * 0.5, my + 50, mw - 36);
+
+    // 连签开局怒气祝福 3 档阶梯条
+    const sy = my + 64;
+    const sh = 48;
+    const sx = mx + 12;
+    const sw = mw - 24;
+    ctx.fillStyle = 'rgba(14, 9, 7, 0.72)';
+    ctx.strokeStyle = 'rgba(255, 206, 108, 0.42)';
+    ctx.lineWidth = 1.2;
+    this._drawRoundRect(ctx, sx, sy, sw, sh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE6A0';
+    ctx.font = `800 10px ${FONT_SANS}`;
+    ctx.fillText('🔥 连签战气祝福（每日破阵 & 肉鸽开局自动生效）：', sx + 10, sy + 13);
+
+    const tiers = [
+      { days: 2, label: '连签2天', perk: '开局+15%怒' },
+      { days: 4, label: '连签4天', perk: '开局+25%怒' },
+      { days: 6, label: '连签6天+', perk: '开局+35%怒' },
+    ];
+    const tGap = 6;
+    const tW = Math.floor((sw - 20 - tGap * 2) / 3);
+    tiers.forEach((tr, i) => {
+      const tx = sx + 10 + i * (tW + tGap);
+      const ty = sy + 23;
+      const th = 20;
+      const active = effStreak >= tr.days;
+      ctx.fillStyle = active ? 'rgba(208, 86, 22, 0.94)' : 'rgba(34, 24, 18, 0.90)';
+      ctx.strokeStyle = active ? '#FFF09E' : 'rgba(190, 158, 104, 0.35)';
+      ctx.lineWidth = active ? 1.5 : 1;
+      this._drawRoundRect(ctx, tx, ty, tW, th, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = active ? '#FFFDF2' : '#B8A488';
+      ctx.font = `800 9.5px ${FONT_SANS}`;
+      ctx.fillText(`${active ? '✓' : ''}${tr.label}·${tr.perk}`, tx + tW * 0.5, ty + th * 0.5 + 0.5, tW - 6);
+    });
+
+    // 第 1~6 天 3×2 礼盒网格
+    const gGap = 8;
+    const gx0 = mx + 12;
+    const gy0 = sy + sh + 10;
+    const cellW = Math.floor((mw - 24 - gGap * 2) / 3);
+    const cellH = Math.max(82, Math.min(96, Math.floor((mh - 266) / 2)));
+
+    const claimedBeforeToday = canSign ? (cycleDay - 1) : cycleDay;
+    for (let i = 0; i < 6; i++) {
+      const rew = VIRAL_LOGIN_REWARDS[i];
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const cx = gx0 + col * (cellW + gGap);
+      const cy = gy0 + row * (cellH + gGap);
+      const isClaimed = rew.day <= claimedBeforeToday;
+      const isToday = rew.day === cycleDay && canSign;
+
+      ctx.save();
+      const cg = ctx.createLinearGradient(cx, cy, cx, cy + cellH);
+      if (isToday) {
+        cg.addColorStop(0, 'rgba(156, 54, 18, 0.96)');
+        cg.addColorStop(1, 'rgba(72, 24, 12, 0.96)');
+      } else if (isClaimed) {
+        cg.addColorStop(0, 'rgba(24, 58, 38, 0.90)');
+        cg.addColorStop(1, 'rgba(14, 30, 22, 0.92)');
+      } else if (rew.major) {
+        cg.addColorStop(0, 'rgba(66, 36, 18, 0.92)');
+        cg.addColorStop(1, 'rgba(32, 18, 12, 0.94)');
+      } else {
+        cg.addColorStop(0, 'rgba(34, 22, 16, 0.90)');
+        cg.addColorStop(1, 'rgba(18, 12, 9, 0.94)');
+      }
+      ctx.fillStyle = cg;
+      ctx.strokeStyle = isToday ? '#FFF08A' : isClaimed ? '#6AE69C' : (rew.major ? rew.accent : 'rgba(208, 174, 110, 0.40)');
+      ctx.lineWidth = isToday ? (2.2 + pulse * 0.7) : (rew.major ? 1.6 : 1.1);
+      if (isToday) {
+        ctx.shadowColor = 'rgba(255, 214, 78, 0.55)';
+        ctx.shadowBlur = 12;
+      }
+      this._drawRoundRect(ctx, cx, cy, cellW, cellH, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 顶部天数条
+      ctx.fillStyle = isToday ? 'rgba(255, 226, 102, 0.24)' : 'rgba(255, 255, 255, 0.06)';
+      this._drawRoundRect(ctx, cx + 4, cy + 4, cellW - 8, 18, 7);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isToday ? '#FFF4B2' : (isClaimed ? '#92FFB8' : '#E2CCA2');
+      ctx.font = `900 10px ${FONT_SANS}`;
+      ctx.fillText(isClaimed ? `第${rew.day}天 ✓` : (isToday ? `第${rew.day}天 · 可领` : `第 ${rew.day} 天`), cx + cellW * 0.5, cy + 13.5);
+
+      // 图标与奖励文字
+      ctx.font = `700 22px ${FONT_SANS}`;
+      ctx.fillText(rew.icon || '🎁', cx + cellW * 0.5, cy + cellH * 0.46);
+      ctx.fillStyle = isToday ? '#FFFDF2' : (rew.major ? rew.accent : '#F6E8CC');
+      ctx.font = `900 11.5px ${FONT_SANS}`;
+      ctx.fillText(rew.title, cx + cellW * 0.5, cy + cellH - 25, cellW - 10);
+      ctx.fillStyle = isClaimed ? '#88E6AA' : '#C8B492';
+      ctx.font = `600 9.2px ${FONT_SANS}`;
+      ctx.fillText(isClaimed ? '已领取' : rew.sub, cx + cellW * 0.5, cy + cellH - 10, cellW - 8);
+      ctx.restore();
+    }
+
+    // 第 7 天史诗双皮肤终极横卡
+    const d7 = VIRAL_LOGIN_REWARDS[6];
+    const d7Y = gy0 + cellH * 2 + gGap * 2;
+    const d7H = 74;
+    const d7Claimed = d7.day <= claimedBeforeToday;
+    const d7Today = d7.day === cycleDay && canSign;
+    ctx.save();
+    const d7G = ctx.createLinearGradient(gx0, d7Y, gx0 + mw - 24, d7Y + d7H);
+    d7G.addColorStop(0, d7Today ? 'rgba(156, 38, 152, 0.96)' : 'rgba(84, 28, 96, 0.94)');
+    d7G.addColorStop(0.55, d7Today ? 'rgba(186, 86, 22, 0.96)' : 'rgba(110, 48, 22, 0.94)');
+    d7G.addColorStop(1, 'rgba(44, 18, 20, 0.96)');
+    ctx.fillStyle = d7G;
+    ctx.strokeStyle = d7Today ? '#FFF49E' : (d7Claimed ? '#74F0A8' : '#F4BEFF');
+    ctx.lineWidth = d7Today ? 2.6 : 1.8;
+    if (d7Today) {
+      ctx.shadowColor = 'rgba(255, 206, 92, 0.65)';
+      ctx.shadowBlur = 14;
+    }
+    this._drawRoundRect(ctx, gx0, d7Y, mw - 24, d7H, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 30px ${FONT_SANS}`;
+    ctx.fillText('🎁', gx0 + 36, d7Y + d7H * 0.52);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE888';
+    ctx.font = `900 14px ${FONT_SERIF}`;
+    ctx.fillText(`第 7 天 · ${d7.title}`, gx0 + 68, d7Y + 25);
+    ctx.fillStyle = '#FFF4DC';
+    ctx.font = `700 10.5px ${FONT_SANS}`;
+    ctx.fillText(d7.sub, gx0 + 68, d7Y + 49, mw - 104);
+
+    // 右上角徽标
+    ctx.fillStyle = d7Claimed ? '#249A5A' : '#E63822';
+    this._drawRoundRect(ctx, gx0 + mw - 24 - 66, d7Y + 6, 58, 17, 8.5);
+    ctx.fill();
+    ctx.fillStyle = '#FFFDF0';
+    ctx.font = `900 9.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(d7Claimed ? '✓ 已领' : (d7Today ? '今日可领' : '终极大礼'), gx0 + mw - 24 - 37, d7Y + 15);
+    ctx.restore();
+
+    // 底部温馨提示条
+    const tipY = d7Y + d7H + 10;
+    const tipH = 34;
+    ctx.fillStyle = canSign ? 'rgba(255, 224, 130, 0.10)' : 'rgba(46, 152, 86, 0.22)';
+    ctx.strokeStyle = canSign ? 'rgba(255, 214, 114, 0.36)' : 'rgba(116, 240, 168, 0.55)';
+    ctx.lineWidth = 1.1;
+    this._drawRoundRect(ctx, gx0, tipY, mw - 24, tipH, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = canSign ? '#FFE8A8' : '#A4FFC6';
+    ctx.font = `700 10.5px ${FONT_SANS}`;
+    const tipLine = canSign
+      ? '💡 7日循环领不完 · 第3/5/7天永久送外观（与爬塔终极甲不冲突）'
+      : `✓ 今日第 ${cycleDay} 天豪礼已领！明日 0 点解锁【${nextRew.title}】`;
+    ctx.fillText(tipLine, mx + mw * 0.5, tipY + tipH * 0.5 + 0.5, mw - 38);
+
+    // 底部操作按钮区
+    const btnY = my + mh - 68;
+    const btnH = 54;
+    if (canSign) {
+      const bGap = 10;
+      const freeW = Math.floor((mw - 24 - bGap) * 0.42);
+      const adW = (mw - 24 - bGap) - freeW;
+      const adX = gx0 + freeW + bGap;
+
+      // 左键：免费直接领取
+      const fg = ctx.createLinearGradient(gx0, btnY, gx0, btnY + btnH);
+      fg.addColorStop(0, '#5E4224');
+      fg.addColorStop(1, '#342212');
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = '#E8BE68';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, gx0, btnY, freeW, btnH, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF4D4';
+      ctx.font = `900 14px ${FONT_SERIF}`;
+      ctx.fillText('✓ 免费领取', gx0 + freeW * 0.5, btnY + 21);
+      ctx.fillStyle = '#DFC698';
+      ctx.font = `600 10px ${FONT_SANS}`;
+      ctx.fillText(`第${todayRew.day}天常规礼`, gx0 + freeW * 0.5, btnY + 39);
+      this._addBtn('claim_login_free', gx0, btnY, freeW, btnH, () => game.claimDailyLogin(false));
+
+      // 右键：看激励广告奖励 ×2
+      const ag = ctx.createLinearGradient(adX, btnY, adX + adW, btnY + btnH);
+      ag.addColorStop(0, '#FF681E');
+      ag.addColorStop(0.55, '#D42A1C');
+      ag.addColorStop(1, '#9E1812');
+      ctx.fillStyle = ag;
+      ctx.strokeStyle = '#FFF2A6';
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = `rgba(255, 198, 68, ${(0.35 + pulse * 0.35).toFixed(2)})`;
+      ctx.shadowBlur = 14;
+      this._drawRoundRect(ctx, adX, btnY, adW, btnH, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#FFFDF2';
+      ctx.font = `900 15px ${FONT_SERIF}`;
+      ctx.fillText('▶ 看广告 · 奖励 ×2', adX + adW * 0.5, btnY + 20);
+      ctx.fillStyle = '#FFEAA4';
+      ctx.font = `700 10px ${FONT_SANS}`;
+      ctx.fillText(`积分+${todayRew.pts * 2} · 历练+${todayRew.exp * 2}`, adX + adW * 0.5, btnY + 39, adW - 10);
+      this._addBtn('claim_login_ad', adX, btnY, adW, btnH, () => game.claimDailyLogin(true));
+    } else {
+      this._drawBackButton(ctx, 'close_login_modal_done', gx0, btnY + 4, mw - 24, 46, '✓ 今日已领 · 返回首页出战', () => {
+        game.dailyLoginModalOpen = false;
+        game.sfx.click();
+      }, 15);
+    }
+    ctx.restore();
+  }
+
+  // 「今日天命详解 & 每日激励说明」轻弹窗
+  _renderDailyModModal(ctx, game, W, H) {
+    this.buttons = [];
+    const dMod = game.getDailyModifierInfo();
+    const fullDays = game.viralFullClearDays || 0;
+    const cycleProg = fullDays % 3;
+    const needDays = 3 - cycleProg;
+    const activeFloor = Math.max(1, Math.min(3, game.viralFloor || 1));
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 5, 4, 0.86)';
+    ctx.fillRect(0, 0, W, H);
+
+    const mw = Math.min(392, W - 28);
+    const mh = Math.min(470, H - 86);
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#321B12');
+    mg.addColorStop(1, '#140C08');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = dMod.color || '#FFE484';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = dMod.color || '#FFE484';
+    ctx.shadowBlur = 16;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 顶部天命大篆印圆章
+    const scx = mx + mw * 0.5;
+    const scy = my + 48;
+    ctx.fillStyle = 'rgba(18, 10, 8, 0.94)';
+    ctx.strokeStyle = dMod.color || '#FFE478';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(scx, scy, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = dMod.color || '#FFE478';
+    ctx.font = `900 26px ${FONT_SERIF}`;
+    ctx.fillText(dMod.seal || '命', scx, scy + 1);
+
+    ctx.fillStyle = '#FFF8DC';
+    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.fillText(`⚡ 今日天命 · ${dMod.name}`, scx, my + 92);
+
+    // 绿底安心徽标：仅对我方生效
+    const badgeW = 244, badgeH = 22, badgeX = scx - badgeW * 0.5, badgeY = my + 112;
+    ctx.fillStyle = 'rgba(22, 118, 70, 0.90)';
+    ctx.strokeStyle = '#8CFFBA';
+    ctx.lineWidth = 1.2;
+    this._drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#F2FFF6';
+    ctx.font = `800 10.5px ${FONT_SANS}`;
+    ctx.fillText('✓ 我方专属祝福生效 · 绝不反向强化 Boss', scx, badgeY + 11.5);
+
+    // 核心效果框
+    const bx = mx + 14, bw = mw - 28, by = my + 144, bh = 124;
+    ctx.fillStyle = 'rgba(14, 9, 7, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 214, 118, 0.45)';
+    ctx.lineWidth = 1.3;
+    this._drawRoundRect(ctx, bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = dMod.color || '#FFE878';
+    ctx.font = `900 15px ${FONT_SANS}`;
+    ctx.fillText(`【${dMod.shortRule}】`, scx, by + 22);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFF2D6';
+    ctx.font = `600 11.5px ${FONT_SANS}`;
+    const descLines = this._wrapTextLines(ctx, dMod.desc, bw - 24, 3);
+    descLines.forEach((ln, idx) => {
+      ctx.fillText(ln, bx + 12, by + 46 + idx * 17);
+    });
+
+    ctx.fillStyle = '#98F4B8';
+    ctx.font = `700 11px ${FONT_SANS}`;
+    const tipLines = this._wrapTextLines(ctx, `💡 破关建议：${dMod.tip}`, bw - 24, 2);
+    tipLines.forEach((ln, idx) => {
+      ctx.fillText(ln, bx + 12, by + 94 + idx * 15);
+    });
+
+    // 每日破阵奖励说明框（首通满奖 + 复刷不锁死 + 累计全通 3 天送皮）
+    const iy = by + bh + 12, ih = 112;
+    ctx.fillStyle = 'rgba(26, 17, 12, 0.84)';
+    ctx.strokeStyle = 'rgba(232, 188, 96, 0.36)';
+    ctx.lineWidth = 1.1;
+    this._drawRoundRect(ctx, bx, iy, bw, ih, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE488';
+    ctx.font = `900 12px ${FONT_SANS}`;
+    ctx.fillText('★ 每日破阵累计激励（每日 24:00 刷新天命与首通）：', bx + 12, iy + 18);
+    ctx.fillStyle = '#EAD8B4';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    ctx.fillText('• 首通满额：每日第 1/2/3 关首次通关享 100% 积分与历练', bx + 12, iy + 40, bw - 22);
+    ctx.fillText('• 无限复刷：通关不锁死！随时复刷练手冲速通（享 30% 积分）', bx + 12, iy + 60, bw - 22);
+    ctx.fillStyle = '#98FFA8';
+    ctx.font = `800 10.8px ${FONT_SANS}`;
+    ctx.fillText(`• 累计全通送皮：每累计全通 3 天必送限定外观（当前 ${cycleProg}/3，差 ${needDays} 天）`, bx + 12, iy + 84, bw - 22);
+
+    // 底部双按钮：返回 + 立即带天命出战
+    const btnY = my + mh - 62;
+    const btnH = 48;
+    const bGap = 10;
+    const backW = Math.floor(bw * 0.32);
+    const goW = bw - backW - bGap;
+    this._drawBackButton(ctx, 'close_daily_mod', bx, btnY, backW, btnH, '返回', () => {
+      game.dailyModModalOpen = false;
+      game.sfx.click();
+    }, 14);
+
+    const goX = bx + backW + bGap;
+    const goG = ctx.createLinearGradient(goX, btnY, goX + goW, btnY + btnH);
+    goG.addColorStop(0, '#FF5C24');
+    goG.addColorStop(1, '#B81C14');
+    ctx.fillStyle = goG;
+    ctx.strokeStyle = '#FFF2A6';
+    ctx.lineWidth = 2;
+    this._drawRoundRect(ctx, goX, btnY, goW, btnH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFDF2';
+    ctx.font = `900 15px ${FONT_SERIF}`;
+    ctx.fillText(`⚔ 携「${dMod.name}」立即出战！`, goX + goW * 0.5, btnY + btnH * 0.5 + 0.5, goW - 14);
+    this._addBtn('start_with_daily_mod', goX, btnY, goW, btnH, () => {
+      game.dailyModModalOpen = false;
+      game.startViralRush(activeFloor);
+    });
+    ctx.restore();
   }
 
   // 首次启动《用户服务协议与隐私保护指引》强拦截弹窗（横竖屏双适配，不同意前阻断一切交互）
@@ -7064,7 +7694,7 @@ export class GameRenderer {
       : isRogue
         ? `无尽肉鸽 · 闯至第 ${game.rogueFloor} 层（历史最高 ${game.rogueBestFloor} 层）`
         : isViral
-          ? `全民破阵 ${vp.tag}（${vp.clearRate}）· ${isP1Win ? '破阵凯旋' : '再接再厉'}`
+          ? `每日破阵 ${vp.tag}（${vp.clearRate}）· ${isP1Win ? (game.viralLastWasFirstClear ? '★今日首通满奖' : '✓复刷冲速通') : '再接再厉'}`
           : isGauntlet
             ? (isTowerCleared ? `${p1.data.name} 连胜六关 · 登顶绝塔` : `绝境爬塔 第 ${game.gauntletFloor}/6 关 · ${isP1Win ? '破关晋级' : '止步此关'}`)
             : isTower
@@ -7076,7 +7706,8 @@ export class GameRenderer {
 
     ctx.fillStyle = '#D8C29C';
     ctx.font = `600 11px ${FONT_SANS}`;
-    const rankLabel = heroRank ? `【${heroRank.fullTitle}】` : '';
+    const expProgStr = heroRank && heroRank.next ? ` ${heroRank.exp}/${heroRank.next.minExp}` : '';
+    const rankLabel = heroRank ? `【${heroRank.fullTitle}${expProgStr}】` : '';
     ctx.fillText(
       isOnline ? `${p1.data.name}（房主） VS ${p2.data.name}（好友）` : `我方：${p1.data.name}${rankLabel}  VS  ${p2.data.name}`,
       heroX + 14,
@@ -7111,23 +7742,26 @@ export class GameRenderer {
     if (game.lastUnlockedSkin) {
       const uY = heroY + heroH - 28;
       const isUltSkin = !!game.lastUnlockedSkin.ultimate;
-      ctx.fillStyle = isUltSkin ? 'rgba(148, 48, 206, 0.94)' : 'rgba(196, 122, 22, 0.94)';
+      const isMilestone = !!(game.viralMilestoneSkin && game.viralMilestoneSkin.name === game.lastUnlockedSkin.name);
+      ctx.fillStyle = isUltSkin ? 'rgba(148, 48, 206, 0.94)' : isMilestone ? 'rgba(182, 52, 128, 0.94)' : 'rgba(196, 122, 22, 0.94)';
       ctx.fillRect(heroX, uY, heroW, 28);
       ctx.fillStyle = '#FFFDF0';
       ctx.font = `800 11.5px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const kindLbl = isUltSkin ? '★ 终极皮肤' : game.lastUnlockedSkin.kind === 'weapon' ? '✦ 新神兵皮肤' : '✦ 新战甲皮肤';
+      const kindLbl = isUltSkin ? '★ 终极皮肤' : isMilestone ? '🎁 累计全通3天赠' : (game.lastUnlockedSkin.kind === 'weapon' ? '✦ 新神兵皮肤' : '✦ 新战甲皮肤');
       ctx.fillText(`恭喜解锁${kindLbl}：【${game.lastUnlockedSkin.name}】`, heroX + heroW * 0.5, uY + 14);
     }
     ctx.restore(); // end hero clip
 
-    // 战区/官爵/速通激励横条
+    // 战区/官爵/首通/累计全通激励横条
     const hookY = heroY + heroH + 8;
     const hookH = 34;
     const gainPts = isRogue
       ? Math.max(0, game.viralLastGain || game.rogueTotalPts || 0)
       : (game.viralLastGain || vp.rewardPts);
+    const fullDays = game.viralFullClearDays || 0;
+    const fullCycle = fullDays % 3;
     ctx.save();
     let hookBg0 = 'rgba(168, 46, 24, 0.92)';
     let hookBg1 = 'rgba(104, 24, 16, 0.94)';
@@ -7138,6 +7772,11 @@ export class GameRenderer {
       hookBg1 = 'rgba(14, 58, 40, 0.96)';
       hookStroke = '#88FFC0';
       hookText = `⚔ 好友约战 · 3局2胜完赛！房号 ${game.room.roomCode || '----'} · 可原房直接再战！`;
+    } else if (game.viralMilestoneSkin && isViral && isP1Win) {
+      hookBg0 = 'rgba(168, 38, 124, 0.96)';
+      hookBg1 = 'rgba(96, 22, 134, 0.96)';
+      hookStroke = '#FFF09E';
+      hookText = `🎁 累计全通 ${fullDays} 天！永久送外观【${game.viralMilestoneSkin.name}】· +${gainPts} 分！`;
     } else if (game.viralRankUp) {
       hookBg0 = 'rgba(168, 92, 16, 0.96)';
       hookBg1 = 'rgba(116, 36, 128, 0.96)';
@@ -7147,15 +7786,17 @@ export class GameRenderer {
       hookBg0 = 'rgba(182, 98, 16, 0.96)';
       hookBg1 = 'rgba(116, 46, 14, 0.96)';
       hookStroke = '#FFE684';
-      hookText = `⚡ 破阵速通新纪录 ${Math.round(report.elapsed)}秒！为【${myProv.name}】战区 +${gainPts} 分！`;
+      const ftTag = game.viralLastWasFirstClear ? '首通' : '复刷';
+      hookText = `⚡ ${ftTag}速通新纪录 ${Math.round(report.elapsed)}秒！战区 +${gainPts} 分 · 历练 +${game.viralLastExpGain || 0}`;
     } else if (isRogue) {
       hookBg0 = 'rgba(112, 34, 168, 0.95)';
       hookBg1 = 'rgba(62, 18, 102, 0.96)';
       hookStroke = '#F0BEFF';
       hookText = `◆ 百将演武第 ${game.rogueFloor} 层 · 已叠 ${rogueMods ? rogueMods.totalCount : 0} 张兵法 · 为【${myProv.name}】+${gainPts} 分`;
     } else if (isViral && isP1Win) {
-      const gapDesc = board.aboveProv ? `距超越【${board.aboveProv.name}】差 ${Math.max(1, board.gapToAbove)} 场` : '稳居演武榜首！';
-      hookText = `⚑ 【${myProv.name}】战区 +${gainPts} 分（演武榜第 ${myProv.rank} 名 · ${gapDesc}）`;
+      const ftTag = game.viralLastWasFirstClear ? '首通满奖' : '复刷练手';
+      const fullHint = fullDays > 0 && fullCycle === 0 ? `累计全通${fullDays}天` : `全通${fullCycle}/3天送皮`;
+      hookText = `⚑ 【${ftTag}】战区+${gainPts}分 · 历练+${game.viralLastExpGain || 0} · ${fullHint}`;
     } else if (!isP1Win && report.isNearMiss) {
       hookBg0 = 'rgba(196, 36, 26, 0.96)';
       hookBg1 = 'rgba(122, 18, 18, 0.96)';
@@ -7167,7 +7808,7 @@ export class GameRenderer {
       hookStroke = '#E8AE68';
       hookText = `◆ 破关秘诀：对手斗志激昂时善用弹反、三大锦囊与绝境重振破局！`;
     } else {
-      hookText = `⚑ 【${myProv.name}】演武榜第 ${myProv.rank} 名 · 已连签 ${game.viralStreakDays || 1} 天`;
+      hookText = `⚑ 【${myProv.name}】演武榜第 ${myProv.rank} 名 · 已连签 ${Math.max(1, game.getEffectiveLoginStreak())} 天`;
     }
     const hg = ctx.createLinearGradient(statX, hookY, statX + statW, hookY);
     hg.addColorStop(0, hookBg0);
