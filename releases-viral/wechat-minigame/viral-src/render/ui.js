@@ -1863,7 +1863,7 @@ export class GameRenderer {
     }
     ctx.restore();
 
-    // 2. 国风书法大标题《名将破阵》+ 副标
+    // 2. 国风书法大标题《名将格斗》+ 玩法直觉副标
     const titleY = Math.max(64, Math.round(H * 0.078));
     ctx.save();
     ctx.textAlign = 'center';
@@ -1871,7 +1871,7 @@ export class GameRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
     ctx.lineWidth = 7;
-    ctx.font = `900 ${isEn() ? 35 : 46}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 31 : 46}px ${FONT_SERIF}`;
     ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
     const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 24);
     titleGrad.addColorStop(0, '#FFFDF2');
@@ -1883,7 +1883,7 @@ export class GameRenderer {
 
     ctx.fillStyle = '#FFE4A2';
     ctx.font = `700 11px ${FONT_SANS}`;
-    ctx.fillText('◆ 全国34省区战区演武榜（单机估算）· 一指破阵实验版', W * 0.5, titleY + 30);
+    ctx.fillText('◆ 关公战秦琼 · 一指连招弹反 · 34省区战区榜', W * 0.5, titleY + 30);
     ctx.restore();
 
     // 3. 34 省区战区演武榜横条

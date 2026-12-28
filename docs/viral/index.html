@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="名将破阵 · 历史名将国风武艺演武对战（单手一指破阵、完美一闪、全国34省区战区演武榜、无尽肉鸽与微信/抖音好友3局2胜联机）。" />
+  <meta name="description" content="名将格斗 · 关公战秦琼 1v1 历代名将国风动作格斗（一指连招弹反、完美一闪、全国34省区战区榜、无尽肉鸽与微信/抖音好友3局2胜联机）。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="名将破阵·全民版" />
+  <meta name="apple-mobile-web-app-title" content="名将格斗" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E7%A0%B4%3C/text%3E%3C/svg%3E" />
-  <title>名将破阵 · 全民冲榜爆款版</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E6%AD%A6%3C/text%3E%3C/svg%3E" />
+  <title>名将格斗 · 关公战秦琼一指连招版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #181310; touch-action: none; }
@@ -521,7 +521,7 @@ function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '名将破阵 · 玩家客服与建议反馈',
+        sendMessageTitle: '名将格斗 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }
@@ -628,8 +628,8 @@ const EN_ARCHETYPES = {
   tactic: 'Tactic',
 };
 const STRINGS = {
-  titleMain: { zh: '名将破阵', en: 'GENERALS DUEL' },
-  titleSub: { zh: '中国古代历史名将 1V1 对决 · 三局两胜 · 约 1-3 分钟', en: 'Ancient Chinese Generals 1v1 Fighter · 64-Bit Pixel & Ink' },
+  titleMain: { zh: '名将格斗', en: 'DYNASTY FIGHTERS' },
+  titleSub: { zh: '关公战秦琼 · 历代名将 1V1 动作格斗 · 一指连招弹反', en: 'Ancient Chinese Generals 1v1 Fighter · One-Finger Combos & Parries' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
   modeDaily: { zh: '每日名将', en: 'Daily Boss' },
@@ -935,16 +935,16 @@ const PLATFORM_AD_CONFIG = {
   douyinRewardedId: '', // 抖音流量主激励视频 ID，例如 'xxxxxxxxxxxx'
 };
 const COMPLIANCE_INFO = {
-  appName: '名将破阵',
+  appName: '名将格斗',
   version: 'V1.0',
   ageTag: '12+',
-  copyrightOwner: '名将破阵独立研发团队（可替换为个人姓名/企业主体）',
+  copyrightOwner: '名将格斗独立研发团队（可替换为个人姓名/企业主体）',
   copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
   icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
   supportEmail: 'support@mingjiangduel.game',
   healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
   privacySummary: [
-    '欢迎体验《名将破阵》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '欢迎体验《名将格斗》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
     '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
     '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
     '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
@@ -1018,21 +1018,21 @@ function buildViralShareText({ provinceName, heroName, enemyName, won, floor, ma
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
-    return `【名将破阵·百将演武】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
+    return `【名将格斗·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
   }
   if (won && floor >= 3) {
-    return `【名将破阵·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
+    return `【名将格斗·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
   }
   if (won && floor >= 2) {
-    return `【名将破阵·全民破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}攻破宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
+    return `【名将格斗·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
   }
   if (won) {
-    return `【名将破阵】刚用${rankTag}${heroName}${speedTag}破营首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
+    return `【名将格斗】刚用${rankTag}${heroName}${speedTag}连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
   }
   if (enemyHpPct <= 28) {
-    return `【名将破阵】好可惜！只差对手最后 ${enemyHpPct}% 体力就能攻破宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
+    return `【名将格斗】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
   }
-  return `【名将破阵】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指破阵！`;
+  return `【名将格斗】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指连招格斗！`;
 }
 
 /* viral-src/data/generals.js */
@@ -7185,8 +7185,8 @@ class FriendRoomClient {
   _bindPlatformShare() {
     const buildCard = () => ({
       title: this.roomCode
-        ? `【名将破阵·3局2胜】房号 ${this.roomCode}，速来1v1切磋！`
-        : '【名将破阵】古代历史名将 3局2胜 好友约战！',
+        ? `【名将格斗·3局2胜】房号 ${this.roomCode}，速来1v1格斗切磋！`
+        : '【名将格斗】关公战秦琼 · 3局2胜好友约战！',
       query: this.roomCode
         ? `room=${this.roomCode}&p1=${this.meta.p1Id || 'guanyu'}&stage=${this.meta.stageId || 'julu'}`
         : '',
@@ -7239,7 +7239,7 @@ class FriendRoomClient {
     const isDy = platform === 'douyin';
     const platTag = isDy ? '抖音好友' : '微信好友';
     const query = `room=${code}&p1=${p1Id}&stage=${stageId}&from=${isDy ? 'dy' : 'wx'}`;
-    const title = `【名将破阵 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接1v1开打！（房号 ${code}）`;
+    const title = `【名将格斗 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接1v1开打！（房号 ${code}）`;
     const shareUrl = this.buildInviteUrl(code, p1Id, stageId, isDy ? 'douyin' : 'wechat');
     this.lastShareUrl = shareUrl;
     this.lastSharePlatform = isDy ? 'douyin' : 'wechat';
@@ -7258,8 +7258,8 @@ class FriendRoomClient {
       } catch (_) {}
     }
     const copyContent = isDy
-      ? `⚔️【名将破阵 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我 1v1 切磋：\n${shareUrl}`
-      : `⚔️【名将破阵 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
+      ? `⚔️【名将格斗 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我 1v1 切磋：\n${shareUrl}`
+      : `⚔️【名将格斗 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
     copyTextRobust(copyContent);
     this.statusText = `已复制${platTag}对战链接（房号 ${code}）· 粘贴发给TA即可秒进开打！`;
     return { ok: true, mode: 'clipboard', platform: isDy ? 'douyin' : 'wechat', code, shareUrl };
@@ -8411,7 +8411,7 @@ class DuelGame {
   }
   submitComplianceReport() {
     this.sfx.click();
-    const txt = `[名将破阵违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    const txt = `[名将格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
     this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
@@ -21511,7 +21511,7 @@ class GameRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
     ctx.lineWidth = 7;
-    ctx.font = `900 ${isEn() ? 35 : 46}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 31 : 46}px ${FONT_SERIF}`;
     ctx.strokeText(t('titleMain'), W * 0.5 - (isEn() ? 0 : 12), titleY);
     const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 24);
     titleGrad.addColorStop(0, '#FFFDF2');
@@ -21522,7 +21522,7 @@ class GameRenderer {
     if (!isEn()) this._drawSeal(ctx, W * 0.5 + 108, titleY - 10, 23, '武', '#C62820');
     ctx.fillStyle = '#FFE4A2';
     ctx.font = `700 11px ${FONT_SANS}`;
-    ctx.fillText('◆ 全国34省区战区演武榜（单机估算）· 一指破阵实验版', W * 0.5, titleY + 30);
+    ctx.fillText('◆ 关公战秦琼 · 一指连招弹反 · 34省区战区榜', W * 0.5, titleY + 30);
     ctx.restore();
     const rankX = 14;
     const rankY = titleY + 42;

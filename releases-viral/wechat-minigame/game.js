@@ -1,4 +1,4 @@
-// 微信小游戏入口文件 — 《名将破阵》版本 B
+// 微信小游戏入口文件 — 《名将格斗》版本 B
 // 在微信开发者工具中「导入项目」选择本目录并将 project.config.json 中的 appid 换为你的正式 AppID 即可真机调试与上传。
 import { bootGame } from './viral-src/main.js';
 
@@ -20,7 +20,7 @@ if (typeof wx !== 'undefined') {
   try { wx.showShareMenu && wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] }); } catch (_) {}
   try {
     wx.onShareAppMessage && wx.onShareAppMessage(() => ({
-      title: '名将破阵 — 18位历史名将单手破阵，来和我3局2胜！',
+      title: '名将格斗 — 关公战秦琼，一指连招弹反，来和我3局2胜！',
       imageUrl: 'share.jpg',
     }));
   } catch (_) {}

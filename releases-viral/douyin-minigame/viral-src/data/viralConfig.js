@@ -244,17 +244,17 @@ export const PLATFORM_AD_CONFIG = {
 
 // 法定合规与适龄提示标准配置（对标主流微信小程序/抖音小游戏全套 10 大合规展示项）
 export const COMPLIANCE_INFO = {
-  appName: '名将破阵',
+  appName: '名将格斗',
   version: 'V1.0',
   ageTag: '12+',
   // 下方四项拿到正式证照/邮箱后改一行即可全游戏同步生效
-  copyrightOwner: '名将破阵独立研发团队（可替换为个人姓名/企业主体）',
+  copyrightOwner: '名将格斗独立研发团队（可替换为个人姓名/企业主体）',
   copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
   icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
   supportEmail: 'support@mingjiangduel.game',
   healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
   privacySummary: [
-    '欢迎体验《名将破阵》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '欢迎体验《名将格斗》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
     '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
     '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
     '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
@@ -332,19 +332,19 @@ export function buildViralShareText({ provinceName, heroName, enemyName, won, fl
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
-    return `【名将破阵·百将演武】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
+    return `【名将格斗·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来一起切磋破纪录！`;
   }
   if (won && floor >= 3) {
-    return `【名将破阵·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
+    return `【名将格斗·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
   }
   if (won && floor >= 2) {
-    return `【名将破阵·全民破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}攻破宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
+    return `【名将格斗·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
   }
   if (won) {
-    return `【名将破阵】刚用${rankTag}${heroName}${speedTag}破营首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
+    return `【名将格斗】刚用${rankTag}${heroName}${speedTag}连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
   }
   if (enemyHpPct <= 28) {
-    return `【名将破阵】好可惜！只差对手最后 ${enemyHpPct}% 体力就能攻破宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
+    return `【名将格斗】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
   }
-  return `【名将破阵】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指破阵！`;
+  return `【名将格斗】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋一指连招格斗！`;
 }

@@ -58,8 +58,8 @@ export const EN_ARCHETYPES = {
 };
 
 const STRINGS = {
-  titleMain: { zh: '名将破阵', en: 'GENERALS DUEL' },
-  titleSub: { zh: '中国古代历史名将 1V1 对决 · 三局两胜 · 约 1-3 分钟', en: 'Ancient Chinese Generals 1v1 Fighter · 64-Bit Pixel & Ink' },
+  titleMain: { zh: '名将格斗', en: 'DYNASTY FIGHTERS' },
+  titleSub: { zh: '关公战秦琼 · 历代名将 1V1 动作格斗 · 一指连招弹反', en: 'Ancient Chinese Generals 1v1 Fighter · One-Finger Combos & Parries' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
   modeDaily: { zh: '每日名将', en: 'Daily Boss' },

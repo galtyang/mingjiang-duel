@@ -530,7 +530,7 @@ export function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '名将破阵 · 玩家客服与建议反馈',
+        sendMessageTitle: '名将格斗 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }

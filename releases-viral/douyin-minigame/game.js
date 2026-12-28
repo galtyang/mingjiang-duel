@@ -1,4 +1,4 @@
-// 抖音小游戏入口文件 — 《名将破阵》版本 B
+// 抖音小游戏入口文件 — 《名将格斗》版本 B
 // 在抖音开发者工具中「导入项目」选择本目录，填入你在抖音开放平台申请的正式 AppID 即可预览上传。
 import { bootGame } from './viral-src/main.js';
 
@@ -20,7 +20,7 @@ if (typeof tt !== 'undefined') {
   try { tt.showShareMenu && tt.showShareMenu({ withShareTicket: true }); } catch (_) {}
   try {
     tt.onShareAppMessage && tt.onShareAppMessage(() => ({
-      title: '名将破阵 — 18位历史名将一指破阵，点开跟我3局2胜！',
+      title: '名将格斗 — 18位历史名将一指连招格斗，点开跟我3局2胜！',
       imageUrl: 'share.jpg',
     }));
   } catch (_) {}
