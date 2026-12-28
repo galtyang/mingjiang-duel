@@ -17,6 +17,10 @@ export function bootGame() {
   const ctx = canvas.getContext('2d');
   const game = new DuelGame();
   const renderer = new GameRenderer();
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__mjGame = game;
+    globalThis.__mjRenderer = renderer;
+  }
 
   let viewW = 1280;
   let viewH = 720;
@@ -80,9 +84,9 @@ export function bootGame() {
   }
 
   function syncTouchToFighter() {
-    if (game.screen !== 'battle' || game.paused) return;
+    if (game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.phase === 'rogueDraft') return;
     const inp = game.fighters[0].input;
-    const singlePlayer = game.mode === 'ai' || game.mode === 'viral' || game.mode === 'tower' || game.mode === 'gauntlet';
+    const singlePlayer = game.mode === 'ai' || game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'tower' || game.mode === 'gauntlet';
     let left = keys.has('KeyA') || (singlePlayer && keys.has('ArrowLeft'));
     let right = keys.has('KeyD') || (singlePlayer && keys.has('ArrowRight'));
     let jump = keys.has('KeyW') || (singlePlayer && keys.has('ArrowUp'));

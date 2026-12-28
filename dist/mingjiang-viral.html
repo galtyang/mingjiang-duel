@@ -513,59 +513,104 @@ const VIRAL_STAGES_PROFILE = [
     floor: 1,
     tag: '第 1 关',
     title: '牛刀小试',
-    subtitle: '10秒爽破 · 轻松热身',
+    subtitle: '15秒爽破 · 锦囊免费体验',
     clearRate: '91.4%通关',
     accent: '#78F0A4',
-    badge: '通关率 91.4% · 10秒爽破',
-    diff: 0,
-    hpMult: 0.56,
-    powerMult: 0.58,
-    defMult: 1.24,
+    badge: '通关率 91.4% · 锦囊免费试用',
+    diff: 1,
+    hpMult: 0.72,
+    powerMult: 0.72,
+    defMult: 1.15,
     skinIdx: 0,
     roundsToWin: 1,
     rewardPts: 3,
+    expReward: 20,
+    freeTactics: true,
+    bossRage: false,
+    rageBurst: 0,
     quote: '报上名来！先过我这先锋营，再谈替家乡冲榜！',
   },
   {
     floor: 2,
     tag: '第 2 关',
     title: '地狱名将',
-    subtitle: '九成九止步此关 · 锦囊翻盘',
+    subtitle: '半血狂暴 · 绝境锦囊翻盘',
     clearRate: '0.48%通关',
     accent: '#FF8658',
     badge: '今日全服通关率仅 0.48%',
-    diff: 2,
-    hpMult: 1.18,
-    powerMult: 1.06,
-    defMult: 0.94,
+    diff: 3,
+    hpMult: 1.56,
+    powerMult: 1.32,
+    defMult: 0.85,
     skinIdx: 2,
     roundsToWin: 1,
     rewardPts: 15,
-    quote: '九成九的挑战者都倒在这关！善用「完美一闪」与「锦囊」方有一线生机！',
+    expReward: 65,
+    freeTactics: false,
+    bossRage: true,
+    rageBurst: 38,
+    quote: '九成九的挑战者都倒在这关！待我半血狂暴，看你如何接招！',
   },
   {
     floor: 3,
     tag: '第 3 关',
     title: '无双封神',
-    subtitle: '终极封神 · 战区狂加50分',
+    subtitle: '40秒快战死斗 · 战区+50分',
     clearRate: '0.09%通关',
     accent: '#E69CFF',
     badge: '终极封神 · 战区 +50 积分',
     diff: 3,
-    hpMult: 1.36,
-    powerMult: 1.18,
-    defMult: 0.88,
+    hpMult: 1.92,
+    powerMult: 1.46,
+    defMult: 0.80,
     skinIdx: 3,
     roundsToWin: 1,
     rewardPts: 50,
-    quote: '能闯到无双之巅者万中无一！胜我，你便是今日名震全国的破阵之王！',
+    expReward: 150,
+    freeTactics: false,
+    bossRage: true,
+    rageBurst: 55,
+    quote: '能闯到无双之巅者万中无一！单局定生死，胜我便名震九州！',
   },
 ];
 const VIRAL_TACTICS = [
-  { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回38%气血' },
-  { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '怒气瞬满放绝技' },
-  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '5秒霸体减伤60%' },
+  { id: 'heal',   name: '回春', icon: '🍵', color: '#58E89E', desc: '瞬回26%气血' },
+  { id: 'rage',   name: '借东风', icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气' },
+  { id: 'shield', name: '金刚盾', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%' },
 ];
+const VIRAL_DAILY_MODIFIERS = [
+  { id: 'shura',    name: '一刀修罗', tag: '伤害+35%', desc: '今日异变：双方攻势伤害 +35%，刀刀见血！', color: '#FF6B5A' },
+  { id: 'parryHeal',name: '铁壁回春', tag: '弹反回血', desc: '今日异变：成功弹反/格挡可瞬回气血！', color: '#58F0A8' },
+  { id: 'rageStorm',name: '怒火焚天', tag: '双倍蓄怒', desc: '今日异变：双方怒气回复翻倍，大招对轰！', color: '#FFB84D' },
+  { id: 'comboWind',name: '连斩如风', tag: '连击暴伤', desc: '今日异变：高连击增伤翻倍，破阵极速连斩！', color: '#7CE8FF' },
+  { id: 'desperate',name: '背水一战', tag: '残血暴走', desc: '今日异变：血量低于40%时伤害暴涨 +40%！', color: '#FF86D0' },
+  { id: 'flashGod', name: '疾影一闪', tag: '一闪强化', desc: '今日异变：蓄力完美一闪额外增伤 +30%！', color: '#FFE878' },
+];
+function getDailyModifier(dayKey = '') {
+  const parts = String(dayKey || '2026-12-27').split('-').map(Number);
+  const seed = (parts[0] || 2026) * 372 + (parts[1] || 1) * 31 + (parts[2] || 1);
+  return VIRAL_DAILY_MODIFIERS[((seed % VIRAL_DAILY_MODIFIERS.length) + VIRAL_DAILY_MODIFIERS.length) % VIRAL_DAILY_MODIFIERS.length];
+}
+const VIRAL_HERO_RANKS = [
+  { level: 1, title: '校尉',   minExp: 0,    color: '#D8C6A8', seal: '尉' },
+  { level: 2, title: '都尉',   minExp: 50,   color: '#94E8B8', seal: '都' },
+  { level: 3, title: '偏将军', minExp: 140,  color: '#7CE0FF', seal: '偏' },
+  { level: 4, title: '镇国大将', minExp: 300, color: '#FFD86B', seal: '镇' },
+  { level: 5, title: '封疆柱国', minExp: 560, color: '#FF9858', seal: '柱' },
+  { level: 6, title: '无双武圣', minExp: 960, color: '#F09EFF', seal: '圣' },
+];
+function getViralHeroRank(exp = 0) {
+  let cur = VIRAL_HERO_RANKS[0];
+  let next = VIRAL_HERO_RANKS[1] || null;
+  for (let i = 0; i < VIRAL_HERO_RANKS.length; i++) {
+    if (exp >= VIRAL_HERO_RANKS[i].minExp) {
+      cur = VIRAL_HERO_RANKS[i];
+      next = VIRAL_HERO_RANKS[i + 1] || null;
+    }
+  }
+  const extraStar = cur.level >= 6 ? Math.floor((exp - cur.minExp) / 200) : 0;
+  return { ...cur, exp, next, extraStar, fullTitle: extraStar > 0 ? `${cur.title}★${extraStar}` : cur.title };
+}
 function getViralComboTier(combo) {
   if (combo >= 18) return { min: 18, title: '陆地剑仙', label: '陆地剑仙', color: '#FF70FF', glow: '#FF86FF', mult: 1.32, dmgBonus: 1.32 };
   if (combo >= 12) return { min: 12, title: '天下无双', label: '天下无双', color: '#FFE670', glow: '#FFB830', mult: 1.24, dmgBonus: 1.24 };
@@ -598,17 +643,93 @@ function computeViralBoard(myProvinceId, myScore = 0, daySeed = 1) {
     gapToAbove,
   };
 }
-function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes }) {
+const VIRAL_ROGUE_CARDS = [
+  { id: 'vamp',     name: '嗜血饮锋', rarity: 'epic',   seal: '血', color: '#FF6478', desc: '每次命中吸取 12% 伤害转化为气血', maxStack: 3 },
+  { id: 'crit',     name: '虎啸暴击', rarity: 'rare',   seal: '暴', color: '#FFAE4C', desc: '暴击率 +26%，暴击造成 1.80× 巨额伤害', maxStack: 3 },
+  { id: 'flash',    name: '雷霆一闪', rarity: 'epic',   seal: '闪', color: '#FFE878', desc: '蓄力一闪伤害 +50% 且必破防', maxStack: 3 },
+  { id: 'combo',    name: '破军连斩', rarity: 'rare',   seal: '连', color: '#7CE8FF', desc: '每次连击额外增伤 +6%（最高叠至 +120%）', maxStack: 3 },
+  { id: 'rageGain', name: '连环火计', rarity: 'rare',   seal: '怒', color: '#FF8642', desc: '怒气回复速度 +70%，大招轰不停', maxStack: 3 },
+  { id: 'ultPow',   name: '借风破阵', rarity: 'epic',   seal: '绝', color: '#D88CFF', desc: '开局自带 +50% 怒气，绝杀大招伤害 +35%', maxStack: 2 },
+  { id: 'beserk',   name: '背水一战', rarity: 'epic',   seal: '狂', color: '#FF5448', desc: '血量低于 45% 时，全场攻势伤害 +48%', maxStack: 2 },
+  { id: 'execute',  name: '斩将夺旗', rarity: 'rare',   seal: '斩', color: '#FF8C72', desc: '对血量低于 32% 的敌将额外造成 +65% 斩杀伤', maxStack: 2 },
+  { id: 'parry',    name: '八卦金钟', rarity: 'rare',   seal: '御', color: '#64E8B8', desc: '全伤害减免 16%，完美弹反瞬回 15% 气血', maxStack: 3 },
+  { id: 'vital',    name: '华佗秘方', rarity: 'rare',   seal: '寿', color: '#64F096', desc: '立即回复 45% 气血，且最大气血永久 +20%', maxStack: 3 },
+  { id: 'swift',    name: '轻功绝影', rarity: 'rare',   seal: '影', color: '#88C8FF', desc: '攻势伤害 +18%，技能冷却缩减 22%', maxStack: 3 },
+  { id: 'thorns',   name: '玄甲反震', rarity: 'rare',   seal: '震', color: '#B4D0FF', desc: '受击时反弹 30% 伤害并震退近身敌将', maxStack: 2 },
+  { id: 'wushuang', name: '无双战神', rarity: 'legend', seal: '神', color: '#FFE468', desc: '【绝世】全攻 +30%、减伤 18%、最大气血 +25%！', maxStack: 2 },
+  { id: 'immortal', name: '九命天罡', rarity: 'legend', seal: '罡', color: '#F6A8FF', desc: '【绝世】致命受击自动免死并瞬回 45% 气血（每层限1次）！', maxStack: 1 },
+];
+function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
+  const avail = VIRAL_ROGUE_CARDS.filter((c) => (ownedCounts[c.id] || 0) < (c.maxStack || 3));
+  const pool = avail.length >= 3 ? avail : VIRAL_ROGUE_CARDS;
+  const isBossFloor = floor > 0 && floor % 3 === 0;
+  const weightOf = (c) => {
+    if (forceHighRarity || isBossFloor) {
+      return c.rarity === 'legend' ? 3.2 : c.rarity === 'epic' ? 3.5 : 1.0;
+    }
+    return c.rarity === 'legend' ? (floor >= 3 ? 1.4 : 0.65) : c.rarity === 'epic' ? 2.2 : 3.2;
+  };
+  const chosen = [];
+  const remaining = [...pool];
+  while (chosen.length < 3 && remaining.length > 0) {
+    let totalW = 0;
+    for (const c of remaining) totalW += weightOf(c);
+    let r = Math.random() * totalW;
+    let pickIdx = 0;
+    for (let i = 0; i < remaining.length; i++) {
+      r -= weightOf(remaining[i]);
+      if (r <= 0) { pickIdx = i; break; }
+    }
+    chosen.push(remaining.splice(pickIdx, 1)[0]);
+  }
+  if (forceHighRarity && !chosen.some((c) => c.rarity === 'legend' || c.rarity === 'epic')) {
+    const high = pool.find((c) => c.rarity === 'legend' || c.rarity === 'epic');
+    if (high) chosen[0] = high;
+  }
+  return chosen;
+}
+function summarizeRogueMods(ownedCounts = {}) {
+  const s = (id) => ownedCounts[id] || 0;
+  return {
+    lifesteal: Math.min(0.40, s('vamp') * 0.12),
+    critChance: Math.min(0.85, s('crit') * 0.26),
+    critMult: 1.80,
+    flashBonus: 1 + s('flash') * 0.50,
+    flashBreak: s('flash') > 0,
+    comboStep: s('combo') * 0.06,
+    rageMult: 1 + s('rageGain') * 0.70,
+    startRage: Math.min(100, s('ultPow') * 50),
+    ultBonus: 1 + s('ultPow') * 0.35,
+    lowHpAtkBonus: s('beserk') * 0.48,
+    executeBonus: s('execute') * 0.65,
+    dmgReduce: Math.min(0.55, s('parry') * 0.16 + s('wushuang') * 0.18),
+    parryHealPct: Math.min(0.40, s('parry') * 0.15),
+    atkBonus: 1 + s('swift') * 0.18 + s('wushuang') * 0.30,
+    cdScale: Math.max(0.45, 1 - s('swift') * 0.22),
+    thornsPct: Math.min(0.60, s('thorns') * 0.30),
+    hasImmortal: s('immortal') > 0,
+    totalCount: Object.values(ownedCounts).reduce((a, b) => a + b, 0),
+  };
+}
+function buildViralShareText({ provinceName, heroName, enemyName, won, floor, maxCombo, parries, beatPct, enemyHpPct, perfectFlashes, heroRankTitle = '', elapsedSec = 0, mode = 'viral', rogueCardsCount = 0 }) {
+  const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
+  const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
+  if (mode === 'roguelike') {
+    return `🔥【名将破阵·无尽肉鸽血战】我用${rankTag}${heroName}携 ${rogueCardsCount} 张古代神兵法一路杀穿至第 ${floor} 层（斩将 ${Math.max(0, floor - (won ? 0 : 1))} 员），为「${provinceName}」狂揽战区积分！最高${maxCombo}连斩，群里谁能破我层数纪录？`;
+  }
+  if (won && floor >= 3) {
+    return `👑【名将破阵·无双封神】我用${rankTag}${heroName}${speedTag}单局斩杀今日0.09%无双Boss${enemyName}，为「${provinceName}」狂揽战区积分！最高${maxCombo}连斩、${perfectFlashes}次完美一闪，超越全国${beatPct}%玩家！群里谁敢来破我纪录？`;
+  }
   if (won && floor >= 2) {
-    return `🏆【名将破阵·全民冲榜】我代表「${provinceName}」用${heroName}单手打穿今日0.48%地狱名将${enemyName}！最高${maxCombo}连斩、${perfectFlashes}次完美一闪、${parries}次神级弹反，超越全国${beatPct}%玩家！群里还有谁敢替家乡出战？`;
+    return `🏆【名将破阵·全民冲榜】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}打穿今日0.48%地狱名将${enemyName}！最高${maxCombo}连斩、${perfectFlashes}次完美一闪、${parries}次弹反，超越全国${beatPct}%玩家！群里还有谁敢替家乡出战？`;
   }
   if (won) {
-    return `⚔️【名将破阵】刚用${heroName}替「${provinceName}」10秒秒杀先锋，正在冲击今日0.48%通关率地狱名将${enemyName}！打出${maxCombo}连击，超越${beatPct}%玩家！`;
+    return `⚔️【名将破阵】刚用${rankTag}${heroName}替「${provinceName}」${speedTag}秒杀先锋，正在冲击今日0.48%地狱名将${enemyName}！打出${maxCombo}连击，超越${beatPct}%玩家！`;
   }
-  if (enemyHpPct <= 25) {
+  if (enemyHpPct <= 28) {
     return `😤 气死了！！差最后${enemyHpPct}%血就能代表「${provinceName}」斩杀今日地狱名将${enemyName}！${heroName}已打出${maxCombo}连斩，兄弟们快来帮家乡补最后一刀！`;
   }
-  return `🔥 今日0.48%地狱名将${enemyName}太猛了！我代表「${provinceName}」正在苦战，已连斩${maxCombo}下，群里有没有高手能一指破阵？`;
+  return `🔥 今日0.48%地狱名将${enemyName}半血狂暴太猛了！我代表「${provinceName}」正在苦战，已连斩${maxCombo}下，群里有没有高手能一指破阵？`;
 }
 
 /* viral-src/data/generals.js */
@@ -6245,7 +6366,7 @@ class DuelGame {
     this.bot = new BotAI(1);
     this.room = new FriendRoomClient();
     this.screen = 'title';
-    this.mode = 'viral'; // 'viral' | 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
+    this.mode = 'viral'; // 'viral' | 'roguelike' | 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
     this.roomInputCode = '';
     const viralSave = loadLocal('mingjiang_viral_v1', {
@@ -6256,6 +6377,11 @@ class DuelGame {
       todayClears: 0,
       bestCombo: 0,
       controlScheme: 'onehand',
+      streakDays: 0,
+      lastWinDate: '',
+      bestClearSec: 0,
+      heroExp: {},
+      rogueBestFloor: 0,
     });
     const todayStr = this._getTodayKey();
     this.viralProvinceId = viralSave.provinceId || 'GD';
@@ -6264,10 +6390,29 @@ class DuelGame {
     this.viralTodayClears = viralSave.todayDate === todayStr ? (viralSave.todayClears || 0) : 0;
     this.viralBestCombo = viralSave.bestCombo || 0;
     this.controlScheme = viralSave.controlScheme === 'classic' ? 'classic' : 'onehand';
+    this.viralStreakDays = viralSave.streakDays || 0;
+    this.viralLastWinDate = viralSave.lastWinDate || '';
+    this.viralBestClearSec = viralSave.bestClearSec || 0;
+    this.viralHeroExp = (viralSave.heroExp && typeof viralSave.heroExp === 'object') ? { ...viralSave.heroExp } : {};
+    this.rogueBestFloor = viralSave.rogueBestFloor || 0;
+    this.rogueFloor = 1;
+    this.rogueCards = {};
+    this.rogueDraft = null; // { cards: [...], rerolled: false, bossBonus: false }
+    this.rogueHpRatio = 1.0;
+    this.rogueRevivesLeft = 2;
+    this.rogueImmortalUsed = false;
+    this.rogueTotalPts = 0;
     this.provinceModalOpen = false;
     this.tacticsUsed = { heal: false, rage: false, shield: false };
     this.viralToast = null; // { text, timer, maxTimer, color }
     this.viralLastGain = 0;
+    this.viralLastExpGain = 0;
+    this.viralRankUp = null;
+    this.viralNewSpeedRecord = false;
+    this.bossEnraged = false;
+    this.viralReviveUsed = false;
+    this.viralReviveOffer = null; // { timer, maxTimer, bossHpPct, bossName }
+    this.viralTripleClaimed = false;
     const randStage = STAGES[Math.floor(Math.random() * STAGES.length)] || STAGES[0];
     this.p1Id = 'guanyu';
     this.p2Id = 'qinqiong';
@@ -6833,6 +6978,42 @@ class DuelGame {
       todayClears: this.viralTodayClears,
       bestCombo: this.viralBestCombo,
       controlScheme: this.controlScheme,
+      streakDays: this.viralStreakDays,
+      lastWinDate: this.viralLastWinDate,
+      bestClearSec: this.viralBestClearSec,
+      heroExp: this.viralHeroExp,
+      rogueBestFloor: this.rogueBestFloor,
+    });
+  }
+  getDailyModifierInfo() {
+    return getDailyModifier(this._getTodayKey());
+  }
+  getHeroRank(generalId = this.p1Id) {
+    const exp = (this.viralHeroExp && this.viralHeroExp[generalId]) || 0;
+    return getViralHeroRank(exp);
+  }
+  isTacticRequiresAd() {
+    if (this.mode === 'roguelike') {
+      return (this.rogueFloor || 1) >= 2;
+    }
+    if (this.mode !== 'viral') return false;
+    const vp = this.getViralProfile(this.viralFloor);
+    return !vp.freeTactics;
+  }
+  _watchViralRewardedAd(title, sub, onReward) {
+    const complete = () => {
+      this.adOverlay = null;
+      if (onReward) onReward();
+    };
+    showRewardedAd(complete, () => {
+      this.adOverlay = {
+        active: true,
+        timer: 3.0,
+        maxTimer: 3.0,
+        title: title || '📺 激励视频播放中…',
+        sub: sub || '播放完毕立刻领取翻盘神技！',
+        onComplete: complete,
+      };
     });
   }
   getViralProfile(floor = this.viralFloor) {
@@ -6886,9 +7067,7 @@ class DuelGame {
     this.startMatch();
     return true;
   }
-  useTactic(tacticId) {
-    if (this.screen !== 'battle' || this.phase !== 'fighting' || this.paused) return false;
-    if (!this.tacticsUsed || this.tacticsUsed[tacticId]) return false;
+  _executeTacticNow(tacticId) {
     const p1 = this.fighters && this.fighters[0];
     if (!p1 || p1.hp <= 0) return false;
     this.tacticsUsed[tacticId] = true;
@@ -6896,42 +7075,241 @@ class DuelGame {
     else this.sfx.parry();
     vibrate('heavy');
     if (tacticId === 'heal') {
-      const heal = Math.round(p1.maxHp * 0.38);
+      const heal = Math.round(p1.maxHp * 0.26);
       p1.hp = Math.min(p1.maxHp, p1.hp + heal);
       this.spawnPetals(p1.x, p1.y - 80, '#58E89E', 18);
       this.spawnShockwave(p1.x, p1.y - 70, '#58E89E', 145);
-      this.spawnCallout(p1.x, p1.y - 172, '🍵 华佗回春!', '#7CF0A8', 28);
+      this.spawnCallout(p1.x, p1.y - 172, '回春 +26%血!', '#7CF0A8', 26);
     } else if (tacticId === 'rage') {
-      p1.rage = p1.maxRage;
+      p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.60));
       this.spawnSparks(p1.x, p1.y - 80, '#FFE478', 24);
       this.spawnShockwave(p1.x, p1.y - 70, '#FF9A3C', 165);
-      this.spawnCallout(p1.x, p1.y - 172, '🔥 借东风 · 满怒!', '#FFE478', 28);
+      this.spawnCallout(p1.x, p1.y - 172, '借东风 +60%怒!', '#FFE478', 26);
     } else if (tacticId === 'shield') {
-      p1.shieldBuffTimer = 5.0;
+      p1.shieldBuffTimer = 3.2;
       p1.superArmor = true;
       this.spawnShockwave(p1.x, p1.y - 70, '#64D4FF', 155);
-      this.spawnCallout(p1.x, p1.y - 172, '🛡 金刚霸体 5秒!', '#7CE8FF', 28);
+      this.spawnCallout(p1.x, p1.y - 172, '金刚霸体 3.2秒!', '#7CE8FF', 26);
     }
+    return true;
+  }
+  useTactic(tacticId) {
+    if (this.screen !== 'battle' || this.phase !== 'fighting' || this.paused) return false;
+    if (this.adOverlay && this.adOverlay.active) return false;
+    if (!this.tacticsUsed || this.tacticsUsed[tacticId]) return false;
+    const p1 = this.fighters && this.fighters[0];
+    if (!p1 || p1.hp <= 0) return false;
+    const tac = VIRAL_TACTICS.find((x) => x.id === tacticId);
+    if (this.isTacticRequiresAd()) {
+      this.sfx.click();
+      this._watchViralRewardedAd(
+        `📺 解锁军师锦囊 · ${tac ? tac.name : ''}`,
+        `播放完毕立即触发「${tac ? tac.desc : '强力增益'}」绝地翻盘！`,
+        () => this._executeTacticNow(tacticId)
+      );
+      return true;
+    }
+    return this._executeTacticNow(tacticId);
+  }
+  acceptViralRevive() {
+    if (this.phase !== 'reviveOffer' || this.viralReviveUsed) return false;
+    const p2 = this.fighters && this.fighters[1];
+    const bossPct = p2 && p2.maxHp > 0 ? Math.max(1, Math.round((p2.hp / p2.maxHp) * 100)) : 15;
+    this.sfx.click();
+    this._watchViralRewardedAd(
+      '📺 残血续命 · 满血复活中…',
+      `对手仍剩 ${bossPct}% 残血！复活后自带55%怒气直接收割！`,
+      () => {
+        const p1 = this.fighters && this.fighters[0];
+        const boss = this.fighters && this.fighters[1];
+        if (!p1) return;
+        if (this.mode === 'roguelike') {
+          this.rogueRevivesLeft = Math.max(0, (this.rogueRevivesLeft || 0) - 1);
+        } else {
+          this.viralReviveUsed = true;
+        }
+        this.viralReviveOffer = null;
+        p1.hp = p1.maxHp;
+        p1.rage = Math.min(p1.maxRage, Math.max(p1.rage, Math.round(p1.maxRage * 0.55)));
+        p1.state = 'idle';
+        p1.stateTime = 0;
+        p1.invuln = 1.6;
+        p1.shieldBuffTimer = 2.0;
+        p1.superArmor = true;
+        if (boss) {
+          const pushDir = boss.x >= p1.x ? 1 : -1;
+          boss.vx = pushDir * 360;
+          boss.vy = -140;
+          boss.state = 'hit';
+          boss.stateTime = 0;
+          boss.stateDur = 0.45;
+        }
+        this.phase = 'fighting';
+        this.shake(14, 0.30);
+        this.spawnShockwave(p1.x, p1.y - 70, '#FFE478', 210);
+        this.spawnCallout(p1.x, p1.y - 175, '满血复活！收割残血！', '#FFE878', 28);
+        if (this.sfx.tacticBell) this.sfx.tacticBell();
+        this.showToast('🔥 满血复活成功！对手保持残血，快一刀收割！', '#FFE88E', 2.8);
+      }
+    );
+    return true;
+  }
+  declineViralRevive() {
+    if (this.phase !== 'reviveOffer') return false;
+    this.viralReviveOffer = null;
+    this.phase = 'fighting';
+    const p1 = this.fighters && this.fighters[0];
+    const p2 = this.fighters && this.fighters[1];
+    if (p1) p1.hp = 0;
+    if (p2) this._finishRound(p2, false, false);
+    return true;
+  }
+  startRoguelike() {
+    this.mode = 'roguelike';
+    this.rogueFloor = 1;
+    this.rogueCards = {};
+    this.rogueDraft = null;
+    this.rogueHpRatio = 1.0;
+    this.rogueRevivesLeft = 2;
+    this.rogueTotalPts = 0;
+    this.provinceModalOpen = false;
+    this.startMatch();
+    return true;
+  }
+  getRogueMods() {
+    return summarizeRogueMods(this.rogueCards || {});
+  }
+  getRogueEnemyProfile(floor = this.rogueFloor) {
+    const fl = Math.max(1, floor || 1);
+    const isBoss = fl % 3 === 0;
+    return {
+      floor: fl,
+      isBoss,
+      tag: isBoss ? `第 ${fl} 层 · 魔将镇关` : `无尽第 ${fl} 层`,
+      title: isBoss ? '魔将镇关 Boss' : '百将血战',
+      diff: fl <= 1 ? 1 : fl <= 3 ? 2 : 3,
+      hpMult: +(0.78 + (fl - 1) * 0.22 + (isBoss ? 0.36 : 0)).toFixed(2),
+      powerMult: +(0.76 + (fl - 1) * 0.11 + (isBoss ? 0.18 : 0)).toFixed(2),
+      defMult: +(Math.max(0.68, 1.12 - (fl - 1) * 0.04 - (isBoss ? 0.08 : 0))).toFixed(2),
+      skinIdx: isBoss ? 3 : Math.min(2, Math.floor((fl - 1) / 2)),
+      bossRage: isBoss || fl >= 4,
+      rageBurst: isBoss ? 50 : 32,
+      roundsToWin: 1,
+      rewardPts: isBoss ? 12 : 4,
+      expReward: isBoss ? 60 : 25,
+    };
+  }
+  _applyRogueCardEffect(cardId) {
+    if (!this.rogueCards) this.rogueCards = {};
+    this.rogueCards[cardId] = (this.rogueCards[cardId] || 0) + 1;
+    if (cardId === 'vital') {
+      this.rogueHpRatio = Math.min(1, (this.rogueHpRatio || 0.5) + 0.45);
+    } else if (cardId === 'wushuang') {
+      this.rogueHpRatio = Math.min(1, (this.rogueHpRatio || 0.5) + 0.25);
+    }
+  }
+  pickRogueCard(cardId) {
+    if (this.phase !== 'rogueDraft' || !this.rogueDraft) return false;
+    const card = (this.rogueDraft.cards || []).find((c) => c.id === cardId);
+    if (!card) return false;
+    this._applyRogueCardEffect(card.id);
+    this.rogueDraft = null;
+    this.rogueFloor += 1;
+    if (this.rogueFloor - 1 > this.rogueBestFloor) {
+      this.rogueBestFloor = this.rogueFloor - 1;
+    }
+    this._saveViralState();
+    if (this.sfx.tacticBell) this.sfx.tacticBell();
+    this.showToast(`📜 获得兵法【${card.name}】！挺进无尽第 ${this.rogueFloor} 层！`, card.color || '#FFE88E', 2.4);
+    this.startMatch();
+    return true;
+  }
+  rerollRogueDraftWithAd() {
+    if (this.phase !== 'rogueDraft' || !this.rogueDraft) return false;
+    this.sfx.click();
+    this._watchViralRewardedAd(
+      '📺 天机重演 · 刷新高阶神兵法',
+      '观看完毕保底刷新出【紫·奇谋 / 金·绝世】顶级兵法卡！',
+      () => {
+        if (!this.rogueDraft) return;
+        this.rogueDraft.cards = rollRogueCards(this.rogueCards, this.rogueFloor, true);
+        this.rogueDraft.rerolled = true;
+        if (this.sfx.tacticBell) this.sfx.tacticBell();
+        this.showToast('✨ 天机重演成功！已保底刷出高阶奇谋神卡！', '#FFE468', 2.6);
+      }
+    );
+    return true;
+  }
+  takeAllRogueCardsWithAd() {
+    if (this.phase !== 'rogueDraft' || !this.rogueDraft) return false;
+    const cards = [...(this.rogueDraft.cards || [])];
+    if (cards.length === 0) return false;
+    this.sfx.click();
+    this._watchViralRewardedAd(
+      '📺 奇谋全收 · 三张兵法全都要！',
+      `观看完毕直接将【${cards.map((c) => c.name).join(' + ')}】全部收入囊中！`,
+      () => {
+        cards.forEach((c) => this._applyRogueCardEffect(c.id));
+        this.rogueDraft = null;
+        this.rogueFloor += 1;
+        if (this.rogueFloor - 1 > this.rogueBestFloor) {
+          this.rogueBestFloor = this.rogueFloor - 1;
+        }
+        this._saveViralState();
+        if (this.sfx.tacticBell) this.sfx.tacticBell();
+        this.showToast(`👑 三张神兵法全收！战力飙升，冲向第 ${this.rogueFloor} 层！`, '#FFE468', 3.0);
+        this.startMatch();
+      }
+    );
+    return true;
+  }
+  claimViralTripleScore() {
+    if (this.screen !== 'result' || (this.mode !== 'viral' && this.mode !== 'roguelike') || this.viralTripleClaimed) return false;
+    const isP1Win = !!(this.matchWinner && this.matchWinner.slot === 0);
+    if (this.mode === 'viral' && !isP1Win) return false;
+    const baseGain = this.mode === 'roguelike'
+      ? Math.max(4, this.rogueTotalPts || this.viralLastGain || 4)
+      : (this.viralLastGain || this.getViralProfile(this.viralFloor).rewardPts);
+    const extraGain = baseGain * 2;
+    const prov = VIRAL_PROVINCES.find((p) => p.id === this.viralProvinceId) || VIRAL_PROVINCES[0];
+    this.sfx.click();
+    this._watchViralRewardedAd(
+      `📺 战区积分 ×3 倍（+${extraGain} 分）`,
+      `观看完毕立刻为【${prov.name}】战区额外狂加 +${extraGain} 分！`,
+      () => {
+        this.viralTripleClaimed = true;
+        this.viralMyScore += extraGain;
+        this.viralLastGain = baseGain * 3;
+        this._saveViralState();
+        if (this.sfx.tacticBell) this.sfx.tacticBell();
+        this.showToast(`🏆 积分已 ×3！为【${prov.name}】战区狂加 +${this.viralLastGain} 分！`, '#88FFA8', 3.2);
+      }
+    );
     return true;
   }
   copyShareBoast() {
     const p1 = this.fighters[0];
     const p2 = this.fighters[1];
-    const r = this.matchReport || { maxCombo: 0, parries: 0, beatPct: 88.8, perfectFlashes: 0 };
+    const r = this.matchReport || { maxCombo: 0, parries: 0, beatPct: 88.8, perfectFlashes: 0, elapsed: 0 };
     const prov = VIRAL_PROVINCES.find((p) => p.id === this.viralProvinceId) || VIRAL_PROVINCES[0];
     const won = !!(this.matchWinner && this.matchWinner.slot === 0);
     const enemyHpPct = p2 && p2.maxHp > 0 ? Math.max(1, Math.round((p2.hp / p2.maxHp) * 100)) : 0;
+    const heroRank = this.getHeroRank(this.p1Id);
     const text = buildViralShareText({
       provinceName: prov.name,
       heroName: p1 ? p1.data.name : '关羽',
       enemyName: p2 ? p2.data.name : '秦琼',
       won,
-      floor: this.mode === 'viral' ? this.viralFloor : 2,
+      floor: this.mode === 'roguelike' ? this.rogueFloor : (this.mode === 'viral' ? this.viralFloor : 2),
       maxCombo: r.maxCombo || 0,
       parries: r.parries || 0,
       beatPct: r.beatPct || 88.8,
       enemyHpPct,
       perfectFlashes: r.perfectFlashes || 0,
+      heroRankTitle: heroRank.fullTitle,
+      elapsedSec: r.elapsed || this.matchElapsed || 0,
+      mode: this.mode,
+      rogueCardsCount: this.getRogueMods().totalCount,
     });
     this.sfx.click();
     try {
@@ -6959,12 +7337,22 @@ class DuelGame {
     }
     this.tacticsUsed = { heal: false, rage: false, shield: false };
     this.viralLastGain = 0;
+    this.viralLastExpGain = 0;
+    this.viralRankUp = null;
+    this.viralNewSpeedRecord = false;
+    this.bossEnraged = false;
+    this.viralReviveUsed = false;
+    this.viralReviveOffer = null;
+    this.viralTripleClaimed = false;
+    this.rogueDraft = null;
+    this.rogueImmortalUsed = false;
+    this.lastUnlockedSkin = null;
     if (this.stageRandom) {
       const randStage = STAGES[Math.floor(Math.random() * STAGES.length)];
       this.stageId = randStage.id;
       this._seedAmbient();
     }
-    if (this.p1Random && this.mode !== 'tower' && this.mode !== 'gauntlet' && this.mode !== 'viral') {
+    if (this.p1Random && this.mode !== 'tower' && this.mode !== 'gauntlet' && this.mode !== 'viral' && this.mode !== 'roguelike') {
       const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)];
       this.p1Id = randP1.id;
     }
@@ -6980,6 +7368,11 @@ class DuelGame {
       } else {
         p2Id = (pool[pool.length - 1] || daily).id;
       }
+      this.p2Id = p2Id;
+    } else if (this.mode === 'roguelike') {
+      const pool = GENERALS.filter((g) => g.id !== g1.id);
+      const idx = ((this.rogueFloor - 1) * 5 + Math.floor(Math.random() * 3)) % pool.length;
+      p2Id = (pool[idx] || GENERALS[0]).id;
       this.p2Id = p2Id;
     } else if (this.mode === 'tower') {
       const boss = this.getDailyGeneral(g1.id);
@@ -7009,15 +7402,24 @@ class DuelGame {
     }
     const bossBase = GENERAL_MAP[p2Id] || GENERALS[0];
     const viralProf = this.mode === 'viral' ? this.getViralProfile(this.viralFloor) : null;
+    const rogueProf = this.mode === 'roguelike' ? this.getRogueEnemyProfile(this.rogueFloor) : null;
     const gauntletProf = this.mode === 'gauntlet' ? this.getGauntletProfile(this.gauntletFloor) : null;
     let g2 = this.mode === 'viral'
       ? (this.viralFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, viralProf.skinIdx))
-      : this.mode === 'tower'
-        ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
-        : gauntletProf
-          ? applyGeneralSkin(bossBase, gauntletProf.skinIdx)
-          : bossBase;
-    const towerProf = this.mode === 'viral' ? viralProf : this.mode === 'tower' ? this.getTowerProfile(this.towerFloor) : gauntletProf;
+      : this.mode === 'roguelike'
+        ? (this.rogueFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, rogueProf.skinIdx))
+        : this.mode === 'tower'
+          ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
+          : gauntletProf
+            ? applyGeneralSkin(bossBase, gauntletProf.skinIdx)
+            : bossBase;
+    const towerProf = this.mode === 'viral'
+      ? viralProf
+      : this.mode === 'roguelike'
+        ? rogueProf
+        : this.mode === 'tower'
+          ? this.getTowerProfile(this.towerFloor)
+          : gauntletProf;
     if (towerProf) {
       g2 = {
         ...g2,
@@ -7027,6 +7429,20 @@ class DuelGame {
           power: +(g2.stats.power * towerProf.powerMult).toFixed(2),
           defense: +(Math.max(0.62, (g2.stats.defense ?? 1) * towerProf.defMult)).toFixed(2),
         },
+      };
+    }
+    if (this.mode === 'roguelike') {
+      const vitalStacks = (this.rogueCards && this.rogueCards.vital) || 0;
+      const wsStacks = (this.rogueCards && this.rogueCards.wushuang) || 0;
+      const hpBonusMult = 1 + vitalStacks * 0.20 + wsStacks * 0.25;
+      const rm = this.getRogueMods();
+      g1 = {
+        ...g1,
+        stats: {
+          ...g1.stats,
+          maxHp: Math.round(g1.stats.maxHp * hpBonusMult),
+        },
+        startRageBonus: (g1.startRageBonus || 0) + (rm.startRage || 0),
       };
     }
     g1 = applyStageAffinity(g1, this.stageId);
@@ -7120,6 +7536,10 @@ class DuelGame {
     const p2Init = isEntrance ? (this.isPortraitMode ? 805 : 1020) : p2Start;
     resetFighterForRound(this.fighters[0], p1Init, 1);
     resetFighterForRound(this.fighters[1], p2Init, -1);
+    if (this.mode === 'roguelike' && this.rogueFloor > 1) {
+      const keepRatio = Math.max(0.30, Math.min(1, this.rogueHpRatio || 1));
+      this.fighters[0].hp = Math.max(1, Math.round(this.fighters[0].maxHp * keepRatio));
+    }
     this._resetPortraitCam = true;
     const startWeather = clampWeatherForStage(this.stage, this.weatherId);
     this.weather = startWeather;
@@ -7154,20 +7574,20 @@ class DuelGame {
     this.roundEndReturn = null;
     if (isEntrance) {
       this.phase = 'entrance';
-      if (this.mode === 'viral') {
-        const vp = this.getViralProfile(this.viralFloor);
-        this.introElapsed = 2.35;
-        this.entranceAct = 'pose';
-        this.phaseTimer = 1.75;
-        this.fighters[0].x = p1Start;
-        this.fighters[1].x = p2Start;
-        this.fighters[0].state = 'entrancePose';
-        this.fighters[1].state = 'entrancePose';
-        this.fighters[0].stateTime = 0;
-        this.fighters[1].stateTime = 0;
+      if (this.mode === 'viral' || this.mode === 'roguelike') {
+        const subTitle = this.mode === 'roguelike'
+          ? `${this.getRogueEnemyProfile(this.rogueFloor).tag} · 已叠 ${this.getRogueMods().totalCount} 张兵法`
+          : `${this.getViralProfile(this.viralFloor).title} · ${this.getViralProfile(this.viralFloor).badge}`;
+        this.introElapsed = 0;
+        this.entranceAct = 'stride';
+        this.phaseTimer = 1.62;
+        this.fighters[0].x = p1Init;
+        this.fighters[1].x = p2Init;
+        this.fighters[0].state = 'walk';
+        this.fighters[1].state = 'walk';
         this.introDialogue = null;
         this.bannerText = '';
-        this.bannerSub = `${vp.title} · ${vp.badge}`;
+        this.bannerSub = subTitle;
       } else {
         this.introElapsed = 0;
         this.entranceAct = 'establishing';
@@ -7371,7 +7791,10 @@ class DuelGame {
     const hitX = (Math.max(box.x, hurt.x) + Math.min(box.x + box.w, hurt.x + hurt.w)) * 0.5;
     const hitY = (Math.max(box.y, hurt.y) + Math.min(box.y + box.h, hurt.y + hurt.h)) * 0.5;
     const pushDir = defender.x >= attacker.x ? 1 : -1;
-    const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit;
+    const dailyMod = (this.mode === 'viral' || this.mode === 'roguelike') ? this.getDailyModifierInfo() : null;
+    const rogueMods = this.mode === 'roguelike' ? this.getRogueMods() : null;
+    const isFlashStrike = !!(attacker.state === 'heavy' && attacker.chargePower >= 1.5);
+    const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit || (rogueMods && attacker.slot === 0 && isFlashStrike && rogueMods.flashBreak);
     const isBlocking = defender.state === 'block' && !effectiveBreakGuard;
     const defStat = this.matchStats && this.matchStats[defender.slot];
     const atkStat = this.matchStats && this.matchStats[attacker.slot];
@@ -7384,38 +7807,78 @@ class DuelGame {
       this.hitstop = Math.max(this.hitstop, 0.11);
       this.shake(8, 0.18);
       this.zoomPulse(1.07, 0.24, hitX, hitY);
-      defender.rage = Math.min(defender.maxRage, defender.rage + 20);
-      defender.counterReady = 1.25; // generous deflect window: press Attack to clash & push apart!
+      const parryRageBonus = (dailyMod && dailyMod.id === 'rageStorm') ? 36 : 20;
+      defender.rage = Math.min(defender.maxRage, defender.rage + parryRageBonus);
+      defender.counterReady = 1.25;
       this.blockPrompt = { slot: defender.slot, timer: 1.25, maxTimer: 1.25, perfect: true };
       defender.flashTimer = 0.18;
       attacker.vx = -pushDir * 190;
+      let parryHealPct = 0;
+      if (dailyMod && dailyMod.id === 'parryHeal') parryHealPct += 0.14;
+      if (rogueMods && defender.slot === 0 && rogueMods.parryHealPct > 0) parryHealPct += rogueMods.parryHealPct;
+      if (parryHealPct > 0 && defender.hp < defender.maxHp) {
+        defender.hp = Math.min(defender.maxHp, defender.hp + Math.round(defender.maxHp * parryHealPct));
+        this.spawnPetals(defender.x, defender.y - 80, '#58F0A8', 10);
+      }
       this.spawnSparks(hitX, hitY, '#FFF2A6', 22);
       this.spawnShockwave(hitX, hitY, '#FFE484', 120);
-      this.spawnCallout(hitX, hitY - 46, '完美格挡', '#FFE484', 26);
+      this.spawnCallout(hitX, hitY - 46, parryHealPct > 0 ? '完美弹反 · 回春!' : '完美格挡', '#FFE484', 26);
       vibrate('medium');
       return true;
     }
     const defMod = (defender.data.stats.defense ?? 1.0) * (defender.weatherAffinity ? defender.weatherAffinity.defMult : 1.0);
-    const shieldMod = defender.shieldBuffTimer > 0 ? 0.40 : 1.0;
+    const shieldMod = defender.shieldBuffTimer > 0 ? 0.55 : 1.0;
     const atkWeatherMod = attacker.weatherAffinity ? attacker.weatherAffinity.atkMult : 1.0;
     const counter = getCounterRelation(attacker.data, defender.data);
     const ultMod = opts.isUlt ? 1.45 : 1.0;
     const armorBreakBonus = defender.armorBreakTimer > 0 ? 1.15 : 1.0;
     const nextComboTier = getViralComboTier((attacker.comboCounter || 0) + 1);
-    const viralComboMod = (this.mode === 'viral' && attacker.slot === 0 && nextComboTier) ? nextComboTier.dmgBonus : 1.0;
+    let viralComboMod = ((this.mode === 'viral' || this.mode === 'roguelike') && attacker.slot === 0 && nextComboTier) ? nextComboTier.dmgBonus : 1.0;
+    if (dailyMod && dailyMod.id === 'comboWind' && viralComboMod > 1) {
+      viralComboMod = 1 + (viralComboMod - 1) * 1.9;
+    }
+    let dailyDmgMod = 1.0;
+    if (dailyMod) {
+      if (dailyMod.id === 'shura') dailyDmgMod *= 1.35;
+      if (dailyMod.id === 'desperate' && attacker.hp <= attacker.maxHp * 0.40) dailyDmgMod *= 1.40;
+      if (dailyMod.id === 'flashGod' && isFlashStrike) dailyDmgMod *= 1.30;
+    }
+    const bossRageAtkMod = (this.bossEnraged && attacker.slot === 1) ? 1.18 : 1.0;
+    let rogueDmgMod = 1.0;
+    let isRogueCrit = false;
+    if (rogueMods) {
+      if (attacker.slot === 0) {
+        rogueDmgMod *= rogueMods.atkBonus;
+        if (isUltStrike) rogueDmgMod *= rogueMods.ultBonus;
+        if (isFlashStrike) rogueDmgMod *= rogueMods.flashBonus;
+        if (rogueMods.comboStep > 0) rogueDmgMod *= (1 + Math.min(1.20, (attacker.comboCounter || 0) * rogueMods.comboStep));
+        if (rogueMods.lowHpAtkBonus > 0 && attacker.hp <= attacker.maxHp * 0.45) rogueDmgMod *= (1 + rogueMods.lowHpAtkBonus);
+        if (rogueMods.executeBonus > 0 && defender.hp <= defender.maxHp * 0.32) rogueDmgMod *= (1 + rogueMods.executeBonus);
+        if (rogueMods.critChance > 0 && Math.random() < rogueMods.critChance) {
+          isRogueCrit = true;
+          rogueDmgMod *= rogueMods.critMult;
+        }
+      }
+      if (defender.slot === 0 && rogueMods.dmgReduce > 0) {
+        rogueDmgMod *= (1 - rogueMods.dmgReduce);
+      }
+    }
     const synergyMod = ultSyn === 'bleedBurst' ? 1.38
       : (ultSyn === 'stunSureHit' || ultSyn === 'armorBreak') ? 1.35
       : ultSyn === 'windShadow' ? 1.32
       : ultSyn === 'rageSteal' ? 1.30
       : ultSyn === 'lifeDrain' ? 1.28
       : 1.0;
-    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod;
+    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod * dailyDmgMod * bossRageAtkMod * rogueDmgMod;
     if (isBlocking) {
       if (defStat) defStat.blocks += 1;
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
       defender.hp = Math.max(1, defender.hp - reduced);
-      defender.rage = Math.min(defender.maxRage, defender.rage + 10);
-      defender.counterReady = 0.95; // normal block also opens a quick deflect window!
+      defender.rage = Math.min(defender.maxRage, defender.rage + ((dailyMod && dailyMod.id === 'rageStorm') ? 18 : 10));
+      if (dailyMod && dailyMod.id === 'parryHeal' && defender.hp < defender.maxHp) {
+        defender.hp = Math.min(defender.maxHp, defender.hp + Math.round(defender.maxHp * 0.05));
+      }
+      defender.counterReady = 0.95;
       this.blockPrompt = { slot: defender.slot, timer: 0.95, maxTimer: 0.95, perfect: false };
       defender.vx = pushDir * (opts.knockX * 0.35);
       attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 5) * 0.5);
@@ -7440,8 +7903,16 @@ class DuelGame {
     if (attacker.slot === 0 && attacker.comboCounter > this.viralBestCombo) {
       this.viralBestCombo = attacker.comboCounter;
     }
-    attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7));
-    defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(14, dmg * 0.08));
+    const atkRageMult = ((dailyMod && dailyMod.id === 'rageStorm') ? 1.9 : 1.0) * ((rogueMods && attacker.slot === 0) ? rogueMods.rageMult : 1.0);
+    const defRageMult = (dailyMod && dailyMod.id === 'rageStorm') ? 1.8 : 1.0;
+    attacker.rage = Math.min(attacker.maxRage, attacker.rage + (opts.rageGain ?? 7) * atkRageMult);
+    defender.rage = Math.min(defender.maxRage, defender.rage + Math.min(18, dmg * 0.08 * defRageMult));
+    if (rogueMods && defender.slot === 0 && rogueMods.thornsPct > 0 && attacker.hp > 1) {
+      const refDmg = Math.max(1, Math.round(dmg * rogueMods.thornsPct));
+      attacker.hp = Math.max(1, attacker.hp - refDmg);
+      attacker.vx = -pushDir * 165;
+      this.spawnSparks(attacker.x, attacker.y - 80, '#B4D0FF', 8);
+    }
     if (!isUltStrike && (attacker.state === 'skill1' || attacker.state === 'skill2' || opts.isSkill)) {
       const syn = attacker.data.synergyType || 'armorBreak';
       attacker.ultLinkTimer = 6.0;
@@ -7484,11 +7955,11 @@ class DuelGame {
       this.spawnInkBurst(hitX, hitY, '#FFE484', 22);
       this.spawnSparks(hitX, hitY, '#FFFFFF', 18);
       vibrate('heavy');
-    } else if (opts.heavy) {
+    } else if (opts.heavy || isRogueCrit) {
       this.sfx.hitHeavy();
       this.shake(11, 0.20);
       if (opts.isUlt) this.zoomPulse(1.06, 0.22, hitX, hitY);
-      this.spawnInkBurst(hitX, hitY, attacker.data.palette.glow, 18);
+      this.spawnInkBurst(hitX, hitY, isRogueCrit ? '#FFE468' : attacker.data.palette.glow, 18);
       this.spawnSparks(hitX, hitY, '#FCE39C', 14);
       vibrate('heavy');
     } else {
@@ -7507,6 +7978,8 @@ class DuelGame {
       this.spawnCallout(hitX, hitY - 40, '破防!', '#FF9060', 28);
     } else if (opts.isCounter) {
       this.spawnCallout(hitX, hitY - 40, '弹反!', '#FFE484', 28);
+    } else if (isRogueCrit) {
+      this.spawnCallout(hitX, hitY - 46, '⚡暴击!', '#FFE468', 27);
     } else if (hitTier && (attacker.comboCounter === hitTier.min)) {
       this.spawnCallout(hitX, hitY - 48, `${attacker.comboCounter}连 · ${hitTier.label}!`, hitTier.color, 27);
       if (attacker.comboCounter >= 8) {
@@ -7518,13 +7991,33 @@ class DuelGame {
     } else if (attacker.comboCounter >= 3 && (attacker.comboCounter === 3 || attacker.comboCounter === 5 || attacker.comboCounter >= 7)) {
       this.spawnCallout(hitX, hitY - 44, `${attacker.comboCounter}连击!`, '#FFE484', 24);
     }
-    if (opts.heavy || opts.isCounter || opts.isUlt) {
-      this.spawnShockwave(hitX, hitY, opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
+    if (opts.heavy || opts.isCounter || opts.isUlt || isRogueCrit) {
+      this.spawnShockwave(hitX, hitY, isRogueCrit ? '#FFE468' : opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
     }
-    if (opts.lifesteal && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
-      const heal = Math.max(1, Math.round(dmg * opts.lifesteal));
+    const totalLifesteal = (opts.lifesteal || 0) + ((rogueMods && attacker.slot === 0) ? rogueMods.lifesteal : 0);
+    if (totalLifesteal > 0 && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
+      const heal = Math.max(1, Math.round(dmg * totalLifesteal));
       attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
       this.spawnPetals(attacker.x, attacker.y - 80, '#74F0A8', 6);
+    }
+    if (defender.slot === 1 && !this.bossEnraged && defender.hp > 0 && defender.hp <= defender.maxHp * 0.50) {
+      const stageCfg = this.mode === 'viral'
+        ? this.getViralProfile(this.viralFloor)
+        : this.mode === 'roguelike'
+          ? this.getRogueEnemyProfile(this.rogueFloor)
+          : null;
+      if (stageCfg && stageCfg.bossRage) {
+        this.bossEnraged = true;
+        defender.rage = Math.min(defender.maxRage, defender.rage + (stageCfg.rageBurst || 38));
+        defender.shieldBuffTimer = 2.2;
+        defender.superArmor = true;
+        this.shake(15, 0.32);
+        this.flashAlpha = 0.28;
+        this.spawnShockwave(defender.x, defender.y - 80, '#FF4838', 220);
+        this.spawnCallout(defender.x, defender.y - 175, '🔥 名将半血狂暴！', '#FF6852', 28);
+        if (this.sfx.drumStart) this.sfx.drumStart();
+        this.showToast(`🔥 ${defender.data.name} 触发半血狂暴！善用弹反或军师锦囊反杀！`, '#FF8668', 2.6);
+      }
     }
     if (!defender.superArmor || defender.hp <= 0) {
       const weightMod = 1 / Math.max(0.2, defender.data.stats.weight || 1.0);
@@ -7551,6 +8044,36 @@ class DuelGame {
       }
     }
     if (defender.hp <= 0) {
+      if (defender.slot === 0 && rogueMods && rogueMods.hasImmortal && !this.rogueImmortalUsed) {
+        this.rogueImmortalUsed = true;
+        defender.hp = Math.max(1, Math.round(defender.maxHp * 0.45));
+        defender.state = 'idle';
+        defender.invuln = 1.4;
+        defender.shieldBuffTimer = 1.6;
+        defender.superArmor = true;
+        this.shake(14, 0.26);
+        this.spawnShockwave(defender.x, defender.y - 80, '#F6A8FF', 210);
+        this.spawnCallout(defender.x, defender.y - 175, '★ 九命天罡 · 绝处逢生!', '#F6A8FF', 28);
+        if (this.sfx.tacticBell) this.sfx.tacticBell();
+        return true;
+      }
+      const canOfferRevive = defender.slot === 0 && (
+        (this.mode === 'viral' && this.viralFloor >= 2 && !this.viralReviveUsed) ||
+        (this.mode === 'roguelike' && (this.rogueRevivesLeft || 0) > 0)
+      );
+      if (canOfferRevive) {
+        defender.hp = 1;
+        this.phase = 'reviveOffer';
+        const bossPct = attacker.maxHp > 0 ? Math.max(1, Math.round((attacker.hp / attacker.maxHp) * 100)) : 20;
+        this.viralReviveOffer = {
+          timer: 7.5,
+          maxTimer: 7.5,
+          bossHpPct: bossPct,
+          bossName: attacker.data.name,
+        };
+        this.shake(10, 0.22);
+        return true;
+      }
       this._finishRound(attacker, false, !!opts.isUlt);
     }
     return true;
@@ -7643,13 +8166,14 @@ class DuelGame {
     this.hitstop = byTimeout ? 0.08 : 0.14;
     this.zoomPulse(byUlt ? 1.14 : 1.09, 0.65, loser.x, loser.y - 80);
     vibrate('heavy');
-    const roundsNeeded = (this.mode === 'tower' || this.mode === 'viral')
+    const roundsNeeded = (this.mode === 'tower' || this.mode === 'viral' || this.mode === 'roguelike')
       ? 1
       : this.mode === 'gauntlet'
         ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
         : WORLD.roundsToWin;
     this.crowdExcite[winner.slot] = 1.0;
     this.roundEndElapsed = 0;
+    const isFastViralMode = this.mode === 'viral' || this.mode === 'roguelike';
     if (winner.wins >= roundsNeeded) {
       this.matchWinner = winner;
       this.matchReport = this._buildMatchReport(winner, hpPct);
@@ -7657,8 +8181,8 @@ class DuelGame {
       const p2HomeX = this.isPortraitMode ? 740 : 890;
       this.roundEndReturn = {
         active: true,
-        delay: this.mode === 'viral' ? 0.62 : 0.92,
-        duration: this.mode === 'viral' ? 0.38 : 0.48,
+        delay: isFastViralMode ? 0.55 : 0.92,
+        duration: isFastViralMode ? 0.35 : 0.48,
         captured: false,
         p1StartX: this.fighters[0].x,
         p2StartX: this.fighters[1].x,
@@ -7668,6 +8192,7 @@ class DuelGame {
       };
       const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
       const endDialogue = getEndDialogue(tierId, winner.id, loser.id);
+      const rogueWinFast = this.mode === 'roguelike' && winner.slot === 0;
       if (tierId === 'crush') {
         this.victoryTier = {
           id: 'crush',
@@ -7680,7 +8205,7 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = this.mode === 'viral' ? 2.35 : 4.65;
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : 4.65;
       } else if (tierId === 'narrow') {
         const respectQuote = endDialogue[0] || getNarrowWinQuote(winner.id);
         this.victoryTier = {
@@ -7694,7 +8219,7 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = this.mode === 'viral' ? 2.45 : 4.85;
+        this.phaseTimer = rogueWinFast ? 1.50 : isFastViralMode ? 2.35 : 4.85;
       } else {
         this.victoryTier = {
           id: 'win',
@@ -7707,35 +8232,90 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = this.mode === 'viral' ? 2.35 : 4.65;
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : 4.65;
       }
-      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral' || this.mode === 'roguelike') {
         this.stats.matches += 1;
         if (winner.slot === 0) this.stats.wins += 1;
         saveLocal('mingjiang_stats', this.stats);
       }
+      const awardLongTermProgress = (expGain) => {
+        const today = this._getTodayKey();
+        if (this.viralLastWinDate !== today) {
+          const d = new Date();
+          d.setDate(d.getDate() - 1);
+          const yKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          this.viralStreakDays = this.viralLastWinDate === yKey ? (this.viralStreakDays || 0) + 1 : 1;
+          this.viralLastWinDate = today;
+        }
+        const prevExp = (this.viralHeroExp && this.viralHeroExp[this.p1Id]) || 0;
+        const prevRank = getViralHeroRank(prevExp);
+        const nextExp = prevExp + expGain;
+        if (!this.viralHeroExp) this.viralHeroExp = {};
+        this.viralHeroExp[this.p1Id] = nextExp;
+        const nextRank = getViralHeroRank(nextExp);
+        this.viralLastExpGain = expGain;
+        this.viralRankUp = nextRank.level > prevRank.level ? nextRank : null;
+      };
       if (this.mode === 'viral') {
         if (winner.slot === 0) {
           const vp = this.getViralProfile(this.viralFloor);
           this.viralLastGain = vp.rewardPts;
           this.viralMyScore += vp.rewardPts;
+          awardLongTermProgress(vp.expReward || 25);
+          const sec = Math.max(1, Math.round(this.matchElapsed || 1));
+          if (this.viralFloor >= 2 && (!this.viralBestClearSec || sec < this.viralBestClearSec)) {
+            this.viralBestClearSec = sec;
+            this.viralNewSpeedRecord = true;
+          }
           if (this.viralFloor >= 3) {
             this.viralTodayClears += 1;
           }
-          if (this.viralFloor >= 2) {
+          if (this.viralFloor === 2) {
             const unlocked = this.getUnlockedSkins(this.p1Id);
-            const targetIdx = this.viralFloor >= 3 ? [3, 2, 1].find((idx) => !unlocked.includes(idx)) : [1, 2].find((idx) => !unlocked.includes(idx));
+            const targetIdx = [1, 2].find((idx) => !unlocked.includes(idx));
             if (targetIdx != null) {
               if (!this.skinData[this.p1Id]) this.skinData[this.p1Id] = { unlocked: [0], selected: 0 };
               this.skinData[this.p1Id].unlocked = [...unlocked, targetIdx];
               this.skinData[this.p1Id].selected = targetIdx;
               saveLocal('mingjiang_skins', this.skinData);
               const info = getSkinInfo(this.p1Id, targetIdx);
-              this.lastUnlockedSkin = { id: this.p1Id, idx: targetIdx, name: info.name, kind: 'armor', ultimate: targetIdx === 3 };
+              this.lastUnlockedSkin = { id: this.p1Id, idx: targetIdx, name: info.name, kind: 'armor', ultimate: false };
+            } else {
+              const unlockedW = this.getUnlockedWeaponSkins(this.p1Id);
+              const nextW = [1, 2].find((idx) => !unlockedW.includes(idx));
+              if (nextW != null) {
+                if (!this.weaponSkinData[this.p1Id]) this.weaponSkinData[this.p1Id] = { unlocked: [0], selected: 0 };
+                this.weaponSkinData[this.p1Id].unlocked = [...unlockedW, nextW];
+                this.weaponSkinData[this.p1Id].selected = nextW;
+                saveLocal('mingjiang_weapon_skins', this.weaponSkinData);
+                const wInfo = getWeaponSkinInfo(this.p1Id, nextW);
+                this.lastUnlockedSkin = { id: this.p1Id, idx: nextW, name: wInfo.name, kind: 'weapon', ultimate: false };
+              }
             }
           }
         } else {
           this.viralLastGain = 0;
+        }
+        this._saveViralState();
+      } else if (this.mode === 'roguelike') {
+        if (winner.slot === 0) {
+          const rp = this.getRogueEnemyProfile(this.rogueFloor);
+          this.viralMyScore += rp.rewardPts;
+          this.rogueTotalPts = (this.rogueTotalPts || 0) + rp.rewardPts;
+          this.viralLastGain = this.rogueTotalPts;
+          if (this.rogueFloor > this.rogueBestFloor) {
+            this.rogueBestFloor = this.rogueFloor;
+          }
+          awardLongTermProgress(rp.expReward || 25);
+          const p1 = this.fighters[0];
+          const curRatio = p1 && p1.maxHp > 0 ? p1.hp / p1.maxHp : 0.5;
+          this.rogueHpRatio = Math.min(1, curRatio + 0.22);
+        } else {
+          this.viralLastGain = this.rogueTotalPts || 0;
+          if (this.rogueFloor - 1 > this.rogueBestFloor) {
+            this.rogueBestFloor = Math.max(0, this.rogueFloor - 1);
+          }
         }
         this._saveViralState();
       }
@@ -7867,6 +8447,20 @@ class DuelGame {
       return;
     }
     const [p1, p2] = this.fighters;
+    if (this.phase === 'reviveOffer') {
+      if (this.viralReviveOffer) {
+        this.viralReviveOffer.timer -= dt;
+        if (this.viralReviveOffer.timer <= 0) {
+          this.declineViralRevive();
+        }
+      }
+      this._updateParticles(dt * 0.35);
+      return;
+    }
+    if (this.phase === 'rogueDraft') {
+      this._updateParticles(dt * 0.35);
+      return;
+    }
     if (this.phase === 'entrance') {
       this.introElapsed += dt;
       this.phaseTimer -= dt;
@@ -7875,7 +8469,7 @@ class DuelGame {
       const p2Spot = this.isPortraitMode ? 760 : 920;
       const p1Far = this.isPortraitMode ? 475 : 260;
       const p2Far = this.isPortraitMode ? 805 : 1020;
-      if (this.mode === 'viral') {
+      if (this.mode === 'viral' || this.mode === 'roguelike') {
         if (el < 0.55) {
           this.entranceAct = 'stride';
           const easeW = 1 - Math.pow(1 - Math.min(1, el / 0.55), 3);
@@ -7983,10 +8577,16 @@ class DuelGame {
         this.phase = 'intro';
         if (this.mode === 'viral') {
           const vp = this.getViralProfile(this.viralFloor);
-          this.phaseTimer = 0.48;
+          this.phaseTimer = 0.45;
           this.bannerText = '决胜负！';
           this.bannerSub = `${vp.tag} · ${vp.title}`;
           this.bannerColor = '#D93B2B';
+        } else if (this.mode === 'roguelike') {
+          const rp = this.getRogueEnemyProfile(this.rogueFloor);
+          this.phaseTimer = 0.45;
+          this.bannerText = rp.isBoss ? '魔将镇关！' : `第 ${this.rogueFloor} 层！`;
+          this.bannerSub = `${p1.data.name}  血战  ${p2.data.name}`;
+          this.bannerColor = rp.isBoss ? '#C624D4' : '#D93B2B';
         } else {
           this.phaseTimer = 1.18;
           this.bannerText = '第一局';
@@ -8000,7 +8600,7 @@ class DuelGame {
     }
     if (this.phase === 'intro') {
       this.phaseTimer -= dt;
-      if (this.phaseTimer <= 0.62 && this.bannerText !== '决胜负！') {
+      if (this.phaseTimer <= 0.62 && this.bannerText !== '决胜负！' && this.mode !== 'roguelike') {
         this.bannerText = '决胜负！';
         this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
         this.bannerColor = '#D93B2B';
@@ -8013,6 +8613,14 @@ class DuelGame {
     } else if (this.phase === 'fighting') {
       this.timer = Math.max(0, this.timer - dt);
       this.matchElapsed += dt;
+      if (this.mode === 'roguelike') {
+        const rm = this.getRogueMods();
+        if (rm.cdScale < 0.99) {
+          const extraCd = dt * (1 / rm.cdScale - 1);
+          if (p1.cd.s1 > 0) p1.cd.s1 = Math.max(0, p1.cd.s1 - extraCd);
+          if (p1.cd.s2 > 0) p1.cd.s2 = Math.max(0, p1.cd.s2 - extraCd);
+        }
+      }
       if ((this.weatherShiftCount || 0) < 1) {
         this.weatherShiftTimer -= dt;
         if (this.weatherShiftTimer <= 0) {
@@ -8025,7 +8633,7 @@ class DuelGame {
           this.weatherShiftCount = (this.weatherShiftCount || 0) + 1;
         }
       }
-      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral') {
+      if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral' || this.mode === 'roguelike') {
         this.bot.update(p2, p1, dt);
       } else if (this.mode === 'online' && this.room.status === 'connected') {
         const remote = this.room.role === 'guest' ? p1 : p2;
@@ -8043,6 +8651,17 @@ class DuelGame {
       }
       if (this.phaseTimer <= 0) {
         if (this.matchWinner) {
+          if (this.mode === 'roguelike' && this.matchWinner.slot === 0) {
+            const isBossFloor = this.rogueFloor % 3 === 0;
+            this.phase = 'rogueDraft';
+            this.rogueDraft = {
+              cards: rollRogueCards(this.rogueCards, this.rogueFloor, isBossFloor),
+              rerolled: false,
+              bossBonus: isBossFloor,
+            };
+            this.sfx.victory();
+            return;
+          }
           this.screen = 'result';
           this.phase = 'matchEnd';
           this.sfx.victory();
@@ -17780,6 +18399,7 @@ class GameRenderer {
         ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
         ctx.restore();
       }
+      this._renderViralAdOverlay(ctx, game, viewW, viewH);
       this._renderViralToast(ctx, game, viewW);
       this.transform = { scale: portScale, ox: portOx, oy: portOy };
       return;
@@ -18020,6 +18640,7 @@ class GameRenderer {
         if (game.phase === 'fighting') {
           const p1 = game.fighters[0];
           const p2 = game.fighters[1];
+          const needAd = game.isTacticRequiresAd();
           const rowY = plaqueY + ph + 7;
           const rowH = 26;
           const modeW = 68;
@@ -18032,7 +18653,7 @@ class GameRenderer {
             const tx = stageX + 10 + idx * (btnW + gap);
             ctx.save();
             const pulseT = 0.5 + 0.5 * Math.sin(game.globalTime * 4.2 + idx * 1.4);
-            ctx.fillStyle = used ? 'rgba(20, 18, 16, 0.58)' : 'rgba(26, 17, 11, 0.82)';
+            ctx.fillStyle = used ? 'rgba(20, 18, 16, 0.58)' : 'rgba(26, 17, 11, 0.86)';
             ctx.strokeStyle = used ? 'rgba(130, 124, 116, 0.36)' : tac.color;
             ctx.lineWidth = used ? 1 : (1.5 + pulseT * 0.5);
             if (!used) {
@@ -18050,21 +18671,34 @@ class GameRenderer {
               ctx.font = `800 11px ${FONT_SANS}`;
               ctx.fillText(`✓ ${tac.name}`, tx + btnW * 0.5, rowY + rowH * 0.5 + 0.5);
             } else {
-              const dotR = 4.2;
-              const dotX = tx + 13;
-              const dotY = rowY + rowH * 0.5;
-              ctx.fillStyle = tac.color;
-              ctx.beginPath();
-              ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#FFFFFF';
-              ctx.beginPath();
-              ctx.arc(dotX - 1.2, dotY - 1.2, 1.4, 0, Math.PI * 2);
-              ctx.fill();
+              const iconX = tx + 13;
+              const iconY = rowY + rowH * 0.5;
+              if (needAd) {
+                ctx.fillStyle = '#FFE478';
+                ctx.beginPath();
+                ctx.arc(iconX, iconY, 7.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#241206';
+                ctx.beginPath();
+                ctx.moveTo(iconX - 2.2, iconY - 3.6);
+                ctx.lineTo(iconX + 3.8, iconY);
+                ctx.lineTo(iconX - 2.2, iconY + 3.6);
+                ctx.closePath();
+                ctx.fill();
+              } else {
+                ctx.fillStyle = tac.color;
+                ctx.beginPath();
+                ctx.arc(iconX, iconY, 4.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(iconX - 1.2, iconY - 1.2, 1.4, 0, Math.PI * 2);
+                ctx.fill();
+              }
               ctx.textAlign = 'center';
               ctx.fillStyle = '#FFF7E4';
-              ctx.font = `800 11.5px ${FONT_SANS}`;
-              ctx.fillText(tac.name, tx + 10 + (btnW - 10) * 0.5, rowY + rowH * 0.5 + 0.5);
+              ctx.font = `800 11px ${FONT_SANS}`;
+              ctx.fillText(tac.name, tx + 14 + (btnW - 16) * 0.5, rowY + rowH * 0.5 + 0.5);
             }
             ctx.restore();
             if (!used && hudScale > 0) {
@@ -18089,24 +18723,39 @@ class GameRenderer {
             this._addBtn('toggle_ctrl_battle', (modeX - stageX) / hudScale, (rowY - hudTop) / hudScale, modeW / hudScale, rowH / hudScale, () => game.toggleControlScheme());
           }
           let infoY = rowY + rowH + 6;
-          if (game.mode === 'viral') {
-            const vp = game.getViralProfile(game.viralFloor);
-            const prov = VIRAL_PROVINCES.find((v) => v.id === game.viralProvinceId) || VIRAL_PROVINCES[0];
-            const tagTxt = `🔥 ${vp.tag} · ${vp.title}（${vp.clearRate}） · ⚑${prov.name}`;
+          if (game.mode === 'viral' || game.mode === 'roguelike') {
+            const dMod = game.getDailyModifierInfo();
+            let tagTxt = '';
+            let tagStroke = '#FFE484';
+            if (game.mode === 'roguelike') {
+              const rp = game.getRogueEnemyProfile(game.rogueFloor);
+              const rm = game.getRogueMods();
+              tagTxt = `${rp.tag} · 叠卡${rm.totalCount}张 · 异变:${dMod.name}`;
+              tagStroke = rp.isBoss ? '#F098FF' : '#7CE8FF';
+            } else {
+              const vp = game.getViralProfile(game.viralFloor);
+              const prov = VIRAL_PROVINCES.find((v) => v.id === game.viralProvinceId) || VIRAL_PROVINCES[0];
+              tagTxt = `${vp.tag}·${vp.title}(${vp.clearRate}) · 异变:${dMod.name} · ⚑${prov.name}`;
+              tagStroke = vp.accent;
+            }
+            if (game.bossEnraged) {
+              tagTxt = `🔥 Boss半血狂暴中！攻势飙升 · 善用弹反/锦囊`;
+              tagStroke = '#FF5848';
+            }
             ctx.save();
-            ctx.font = `700 11px ${FONT_SANS}`;
-            const tw2 = Math.min(stageW - 28, ctx.measureText(tagTxt).width + 20);
+            ctx.font = `700 10.5px ${FONT_SANS}`;
+            const tw2 = Math.min(stageW - 22, ctx.measureText(tagTxt).width + 20);
             const tx2 = stageX + (stageW - tw2) * 0.5;
-            ctx.fillStyle = 'rgba(24, 12, 10, 0.72)';
-            ctx.strokeStyle = vp.accent;
-            ctx.lineWidth = 1.1;
+            ctx.fillStyle = game.bossEnraged ? 'rgba(136, 22, 18, 0.86)' : 'rgba(24, 12, 10, 0.76)';
+            ctx.strokeStyle = tagStroke;
+            ctx.lineWidth = 1.2;
             this._drawRoundRect(ctx, tx2, infoY, tw2, 20, 10);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#FFECC4';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(tagTxt, stageX + stageW * 0.5, infoY + 10.5);
+            ctx.fillText(tagTxt, stageX + stageW * 0.5, infoY + 10.5, tw2 - 12);
             ctx.restore();
             infoY += 25;
           }
@@ -18163,6 +18812,266 @@ class GameRenderer {
           }
         }
       }
+      if (game.phase === 'reviveOffer' && game.viralReviveOffer && !(game.adOverlay && game.adOverlay.active)) {
+        this.buttons = [];
+        const ro = game.viralReviveOffer;
+        const secLeft = Math.max(1, Math.ceil(ro.timer));
+        const pctProg = Math.max(0, Math.min(1, ro.timer / Math.max(0.1, ro.maxTimer)));
+        const pulse = 0.5 + 0.5 * Math.sin(game.globalTime * 6.5);
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 6, 6, 0.84)';
+        ctx.fillRect(stageX, 0, stageW, viewH);
+        const mw = Math.min(stageW - 28, 342);
+        const mh = 342;
+        const mx = stageX + (stageW - mw) * 0.5;
+        const my = Math.max(safeTop + 30, (viewH - mh) * 0.5);
+        const mbg = ctx.createLinearGradient(mx, my, mx, my + mh);
+        mbg.addColorStop(0, '#3C1612');
+        mbg.addColorStop(0.55, '#220E0B');
+        mbg.addColorStop(1, '#120807');
+        ctx.fillStyle = mbg;
+        ctx.strokeStyle = '#FFE484';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(255, 120, 48, 0.45)';
+        ctx.shadowBlur = 20;
+        this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        const cdCx = mx + mw * 0.5;
+        const cdCy = my + 48;
+        ctx.strokeStyle = 'rgba(255, 224, 132, 0.22)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(cdCx, cdCy, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#FF6E44';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(cdCx, cdCy, 28, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pctProg);
+        ctx.stroke();
+        ctx.fillStyle = '#FFFDF0';
+        ctx.font = `900 24px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${secLeft}`, cdCx, cdCy + 1);
+        ctx.fillStyle = '#FFE88A';
+        ctx.font = `900 20px ${FONT_SERIF}`;
+        const reviveHeadline = ro.bossHpPct <= 35
+          ? `就差一刀！对手仅剩 ${ro.bossHpPct}% 残血！`
+          : ro.bossHpPct <= 68
+            ? `战局胶着！对手剩 ${ro.bossHpPct}% 血，趁势反杀！`
+            : `强敌凶猛！满血带怒复活，一举逆转！`;
+        ctx.fillText(reviveHeadline, cdCx, my + 100, mw - 24);
+        const barW = mw - 48, barH = 14, barX = mx + 24, barY = my + 122;
+        ctx.fillStyle = 'rgba(10, 6, 5, 0.92)';
+        ctx.strokeStyle = 'rgba(255, 160, 120, 0.55)';
+        ctx.lineWidth = 1.2;
+        this._drawRoundRect(ctx, barX, barY, barW, barH, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#E63B2E';
+        this._drawRoundRect(ctx, barX + 1.5, barY + 1.5, Math.max(8, (barW - 3) * (ro.bossHpPct / 100)), barH - 3, 5.5);
+        ctx.fill();
+        const isRogue = game.mode === 'roguelike';
+        const subTip = isRogue
+          ? `已叠 ${game.getRogueMods().totalCount} 张神兵法，复活全部保留！（剩余 ${game.rogueRevivesLeft} 次）`
+          : `复活后我方满血+55%怒气，${ro.bossName} 保持残血不回满！`;
+        ctx.fillStyle = '#F2DCB2';
+        ctx.font = `700 12px ${FONT_SANS}`;
+        ctx.fillText(subTip, cdCx, my + 156, mw - 24);
+        const bW = mw - 32, bH = 68, bX = mx + 16, bY = my + 182;
+        const spScale = 1 + 0.02 * pulse;
+        ctx.save();
+        ctx.translate(bX + bW * 0.5, bY + bH * 0.5);
+        ctx.scale(spScale, spScale);
+        const bgG = ctx.createLinearGradient(-bW * 0.5, -bH * 0.5, bW * 0.5, bH * 0.5);
+        bgG.addColorStop(0, '#FF6828');
+        bgG.addColorStop(0.5, '#DC2B1C');
+        bgG.addColorStop(1, '#A41812');
+        ctx.fillStyle = bgG;
+        ctx.strokeStyle = '#FFF4AE';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(255, 198, 72, 0.55)';
+        ctx.shadowBlur = 16;
+        this._drawRoundRect(ctx, -bW * 0.5, -bH * 0.5, bW, bH, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#FFFDF2';
+        ctx.font = `900 19px ${FONT_SERIF}`;
+        ctx.fillText('▶ 看视频满血复活 · 原残血收割！', 0, -9);
+        ctx.fillStyle = '#FFEBA6';
+        ctx.font = `700 11.5px ${FONT_SANS}`;
+        ctx.fillText('仅需 3 秒 · 满血 + 55%怒气 + 震退对手', 0, 14);
+        ctx.restore();
+        if (hudScale > 0) {
+          this._addBtn('viral_accept_revive', (bX - stageX) / hudScale, (bY - hudTop) / hudScale, bW / hudScale, bH / hudScale, () => game.acceptViralRevive());
+        }
+        const dW = 164, dH = 34, dX = cdCx - dW * 0.5, dY = my + mh - 50;
+        ctx.fillStyle = 'rgba(30, 22, 18, 0.72)';
+        ctx.strokeStyle = 'rgba(170, 152, 130, 0.36)';
+        ctx.lineWidth = 1;
+        this._drawRoundRect(ctx, dX, dY, dW, dH, 17);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#B8A894';
+        ctx.font = `600 12px ${FONT_SANS}`;
+        ctx.fillText('放弃续命，直接结算', cdCx, dY + dH * 0.5 + 0.5);
+        if (hudScale > 0) {
+          this._addBtn('viral_decline_revive', (dX - stageX) / hudScale, (dY - hudTop) / hudScale, dW / hudScale, dH / hudScale, () => game.declineViralRevive());
+        }
+        ctx.restore();
+      }
+      if (game.phase === 'rogueDraft' && game.rogueDraft && !(game.adOverlay && game.adOverlay.active)) {
+        this.buttons = [];
+        const draft = game.rogueDraft;
+        const cards = draft.cards || [];
+        const rm = game.getRogueMods();
+        const hpPctNext = Math.min(100, Math.round((game.rogueHpRatio || 0.5) * 100));
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 7, 12, 0.88)';
+        ctx.fillRect(stageX, 0, stageW, viewH);
+        const mw = Math.min(stageW - 20, 366);
+        const mh = Math.min(viewH - safeTop - safeBot - 24, 590);
+        const mx = stageX + (stageW - mw) * 0.5;
+        const my = Math.max(safeTop + 12, (viewH - mh) * 0.5);
+        const mbg = ctx.createLinearGradient(mx, my, mx, my + mh);
+        mbg.addColorStop(0, '#2A1828');
+        mbg.addColorStop(0.55, '#19101A');
+        mbg.addColorStop(1, '#0F0A10');
+        ctx.fillStyle = mbg;
+        ctx.strokeStyle = draft.bossBonus ? '#FFE468' : '#E298FF';
+        ctx.lineWidth = 2.4;
+        this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+        ctx.fill();
+        ctx.stroke();
+        const cx = mx + mw * 0.5;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFE88E';
+        ctx.font = `900 22px ${FONT_SERIF}`;
+        ctx.fillText(draft.bossBonus ? `★ 第 ${game.rogueFloor} 层魔将已斩！` : `◆ 第 ${game.rogueFloor} 层破阵 · 择一兵法`, cx, my + 28);
+        ctx.fillStyle = '#DEC8F2';
+        ctx.font = `700 11.5px ${FONT_SANS}`;
+        ctx.fillText(`当前已叠 ${rm.totalCount} 张兵法 · 下层气血 ${hpPctNext}% · 点击卡片直接出征第 ${game.rogueFloor + 1} 层`, cx, my + 52, mw - 20);
+        const listTop = my + 72;
+        const adBlockH = 128;
+        const availCardH = Math.max(240, mh - 72 - adBlockH - 18);
+        const cGap = 9;
+        const cardH = Math.min(104, Math.floor((availCardH - cGap * 2) / 3));
+        const cardW = mw - 24;
+        const cardX = mx + 12;
+        cards.forEach((c, idx) => {
+          const cy = listTop + idx * (cardH + cGap);
+          const curStack = (game.rogueCards && game.rogueCards[c.id]) || 0;
+          const isLegend = c.rarity === 'legend';
+          const isEpic = c.rarity === 'epic';
+          const rarLabel = isLegend ? '绝世金策' : isEpic ? '紫阶奇谋' : '青囊良策';
+          const rarCol = isLegend ? '#FFE468' : isEpic ? '#E498FF' : '#7CE0FF';
+          ctx.save();
+          const cg = ctx.createLinearGradient(cardX, cy, cardX + cardW, cy + cardH);
+          if (isLegend) {
+            cg.addColorStop(0, 'rgba(98, 62, 16, 0.96)');
+            cg.addColorStop(1, 'rgba(42, 24, 10, 0.96)');
+          } else if (isEpic) {
+            cg.addColorStop(0, 'rgba(68, 28, 92, 0.96)');
+            cg.addColorStop(1, 'rgba(28, 14, 42, 0.96)');
+          } else {
+            cg.addColorStop(0, 'rgba(26, 40, 56, 0.94)');
+            cg.addColorStop(1, 'rgba(14, 22, 32, 0.96)');
+          }
+          ctx.fillStyle = cg;
+          ctx.strokeStyle = rarCol;
+          ctx.lineWidth = isLegend ? 2.4 : 1.7;
+          if (isLegend || isEpic) {
+            ctx.shadowColor = rarCol;
+            ctx.shadowBlur = isLegend ? 12 : 6;
+          }
+          this._drawRoundRect(ctx, cardX, cy, cardW, cardH, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          const scx = cardX + 34, scy = cy + cardH * 0.5;
+          ctx.fillStyle = 'rgba(18, 12, 16, 0.86)';
+          ctx.strokeStyle = c.color || rarCol;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(scx, scy, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = c.color || rarCol;
+          ctx.font = `900 22px ${FONT_SERIF}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(c.seal || '谋', scx, scy + 1);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#FFFDF2';
+          ctx.font = `900 17px ${FONT_SERIF}`;
+          ctx.fillText(c.name, cardX + 68, cy + cardH * 0.30);
+          const tagStr = curStack > 0 ? `${rarLabel} · Lv.${curStack}→${curStack + 1}` : rarLabel;
+          ctx.fillStyle = rarCol;
+          ctx.font = `800 10.5px ${FONT_SANS}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(tagStr, cardX + cardW - 12, cy + cardH * 0.28);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#EFE2CE';
+          ctx.font = `600 12px ${FONT_SANS}`;
+          const lines = this._wrapTextLines(ctx, c.desc, cardW - 84, 2);
+          lines.forEach((ln, li) => {
+            ctx.fillText(ln, cardX + 68, cy + cardH * 0.60 + li * 16);
+          });
+          ctx.restore();
+          if (hudScale > 0) {
+            this._addBtn(`rogue_pick_${c.id}`, (cardX - stageX) / hudScale, (cy - hudTop) / hudScale, cardW / hudScale, cardH / hudScale, () => game.pickRogueCard(c.id));
+          }
+        });
+        const adTop = my + mh - adBlockH - 6;
+        const allH = 58;
+        const ag = ctx.createLinearGradient(cardX, adTop, cardX + cardW, adTop + allH);
+        ag.addColorStop(0, '#E8521E');
+        ag.addColorStop(0.5, '#C82278');
+        ag.addColorStop(1, '#781EA8');
+        ctx.fillStyle = ag;
+        ctx.strokeStyle = '#FFF2A0';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = 'rgba(255, 190, 92, 0.45)';
+        ctx.shadowBlur = 14;
+        this._drawRoundRect(ctx, cardX, adTop, cardW, allH, 13);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFDF2';
+        ctx.font = `900 18px ${FONT_SERIF}`;
+        ctx.fillText('★ 看视频「全都要！」（三张全收！）', cx, adTop + 21);
+        ctx.fillStyle = '#FFEAA6';
+        ctx.font = `700 11px ${FONT_SANS}`;
+        ctx.fillText('仅需 3 秒 · 战力瞬间暴涨，直冲下一层！', cx, adTop + 43);
+        if (hudScale > 0) {
+          this._addBtn('rogue_take_all_ad', (cardX - stageX) / hudScale, (adTop - hudTop) / hudScale, cardW / hudScale, allH / hudScale, () => game.takeAllRogueCardsWithAd());
+        }
+        const rrY = adTop + allH + 10;
+        const rrH = 44;
+        const rg = ctx.createLinearGradient(cardX, rrY, cardX + cardW, rrY);
+        rg.addColorStop(0, '#8A5618');
+        rg.addColorStop(0.5, '#C68828');
+        rg.addColorStop(1, '#8A5618');
+        ctx.fillStyle = rg;
+        ctx.strokeStyle = '#FFE89E';
+        ctx.lineWidth = 1.8;
+        this._drawRoundRect(ctx, cardX, rrY, cardW, rrH, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFDF0';
+        ctx.font = `800 13.5px ${FONT_SANS}`;
+        ctx.fillText('▶ 看视频刷新词条 · 保底出【紫/金神卡】！', cx, rrY + rrH * 0.5 + 0.5);
+        if (hudScale > 0) {
+          this._addBtn('rogue_reroll_ad', (cardX - stageX) / hudScale, (rrY - hudTop) / hudScale, cardW / hudScale, rrH / hudScale, () => game.rerollRogueDraftWithAd());
+        }
+        ctx.restore();
+      }
       if (game.paused) {
         this.buttons = [];
         ctx.save();
@@ -18188,7 +19097,7 @@ class GameRenderer {
         ctx.fillText('休战暂歇', mx + mw * 0.5, my + 44);
         const pBtns = [
           { id: 'resume', label: '▶ 继续激战', bg: '#C42E24', border: '#FFE88E', fn: () => { game.paused = false; game.sfx.click(); } },
-          { id: 'restart', label: '↻ 重开对决', bg: '#4E341C', border: '#E8BE68', fn: () => game.startMatch() },
+          { id: 'restart', label: '↻ 重开对决', bg: '#4E341C', border: '#E8BE68', fn: () => (game.mode === 'roguelike' ? game.startRoguelike() : game.startMatch()) },
           { id: 'quit', label: '◀ 返回点将', bg: '#843816', border: '#FFE88E', fn: () => { game.paused = false; game.openSelect(); } },
           { id: 'home', label: '⌂ 返回首页', bg: '#5C2612', border: '#F2C872', fn: () => { game.paused = false; game.screen = 'title'; game.sfx.click(); } },
         ];
@@ -18211,7 +19120,7 @@ class GameRenderer {
         ctx.restore();
       }
     }
-    if (this.isPortrait && game.screen === 'battle' && game.phase !== 'entrance' && game.phase !== 'roundEnd' && !game.paused) {
+    if (this.isPortrait && game.screen === 'battle' && game.phase === 'fighting' && !game.paused && !(game.adOverlay && game.adOverlay.active)) {
       this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH);
     }
     if (this.isPortrait && isWide) {
@@ -18221,10 +19130,62 @@ class GameRenderer {
       ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
       ctx.restore();
     }
+    this._renderViralAdOverlay(ctx, game, viewW, viewH);
     this._renderViralToast(ctx, game, viewW);
     if (!isPortraitFullBattle) {
       this.transform = { scale, ox, oy };
     }
+  }
+  _renderViralAdOverlay(ctx, game, viewW, viewH) {
+    if (!game.adOverlay || !game.adOverlay.active) return;
+    this.buttons = [];
+    const ao = game.adOverlay;
+    const rem = Math.max(1, Math.ceil(ao.timer));
+    const prog = 1 - Math.max(0, Math.min(1, ao.timer / Math.max(0.1, ao.maxTimer || 3)));
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
+    ctx.fillRect(0, 0, viewW, viewH);
+    const mw = Math.min(viewW - 32, 344);
+    const mh = 224;
+    const mx = (viewW - mw) * 0.5;
+    const my = (viewH - mh) * 0.5;
+    const g = ctx.createLinearGradient(mx, my, mx, my + mh);
+    g.addColorStop(0, '#2E1E14');
+    g.addColorStop(1, '#140C08');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#FFE484';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+    const cx = viewW * 0.5;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 19px ${FONT_SERIF}`;
+    const cleanAdTitle = (ao.title || '▶ 激励视频播放中…').replace(/📺\s*/g, '▶ ');
+    ctx.fillText(cleanAdTitle, cx, my + 38, mw - 24);
+    const rCy = my + 96;
+    ctx.strokeStyle = 'rgba(255, 224, 132, 0.22)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, rCy, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFE478';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, rCy, 26, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog);
+    ctx.stroke();
+    ctx.fillStyle = '#FFFDF0';
+    ctx.font = `900 22px ${FONT_SANS}`;
+    ctx.fillText(`${rem}s`, cx, rCy + 1);
+    ctx.fillStyle = '#F2DCB2';
+    ctx.font = `700 12.5px ${FONT_SANS}`;
+    ctx.fillText(ao.sub || '倒计时结束立即发放奖励！', cx, my + 150, mw - 28);
+    ctx.fillStyle = '#9E8E78';
+    ctx.font = `500 11px ${FONT_SANS}`;
+    ctx.fillText('（当前为实验版 3 秒模拟 · 上线微信自动接入原生激励视频）', cx, my + 188, mw - 24);
+    ctx.restore();
   }
   _renderViralToast(ctx, game, viewW) {
     if (!game.viralToast || game.viralToast.timer <= 0) return;
@@ -18706,10 +19667,29 @@ class GameRenderer {
       game.provinceModalOpen = true;
       game.sfx.click();
     });
+    const dMod = game.getDailyModifierInfo();
+    const heroRank = game.getHeroRank(game.p1Id);
+    const modY = rankY + rankH + 6;
+    const modH = 22;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20, 12, 10, 0.80)';
+    ctx.strokeStyle = dMod.color;
+    ctx.lineWidth = 1.1;
+    this._drawRoundRect(ctx, rankX, modY, rankW, modH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFF2D2';
+    ctx.font = `700 10.5px ${FONT_SANS}`;
+    const speedPart = game.viralBestClearSec > 0 ? `速通 ${game.viralBestClearSec}秒` : '速通待破';
+    const streakPart = game.viralStreakDays > 0 ? `连签 ${game.viralStreakDays}天` : '今日首战';
+    ctx.fillText(`⚡今日天命：${dMod.name}(${dMod.tag}) · ${streakPart} · ${speedPart}`, W * 0.5, modY + modH * 0.5 + 0.5, rankW - 14);
+    ctx.restore();
     const cardX = 14;
     const cardW = W - 28;
     const cardH = Math.min(266, Math.max(244, Math.round(H * 0.312)));
-    const cardY = Math.max(rankY + rankH + 178, Math.round(H * 0.494));
+    const cardY = Math.max(modY + modH + 150, Math.round(H * 0.494));
     const drawChamfer = (x, y, w, h, cut = 16) => {
       ctx.beginPath();
       ctx.moveTo(x + cut, y);
@@ -18796,12 +19776,16 @@ class GameRenderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFF5DD';
-    ctx.font = `900 14px ${FONT_SERIF}`;
-    ctx.fillText(`出战名将：${curGeneral.name}`, cardX + 62, hRowY + 15);
+    ctx.font = `900 13.5px ${FONT_SERIF}`;
+    ctx.fillText(`出战：${curGeneral.name}`, cardX + 60, hRowY + 15);
+    const nameW = ctx.measureText(`出战：${curGeneral.name}`).width;
+    ctx.fillStyle = heroRank.color;
+    ctx.font = `800 11px ${FONT_SANS}`;
+    ctx.fillText(`[${heroRank.fullTitle}]`, cardX + 66 + nameW, hRowY + 15);
     ctx.fillStyle = '#DFC698';
     ctx.font = `600 10.5px ${FONT_SANS}`;
-    ctx.fillText(`${vp.subtitle} · 3大锦囊已就绪`, cardX + 62, hRowY + 32);
-    const chW = 60, chH = 26, chX = cardX + cardW - 12 - chW - 6, chY = hRowY + 9;
+    ctx.fillText(`${vp.subtitle}`, cardX + 60, hRowY + 32);
+    const chW = 62, chH = 26, chX = cardX + cardW - 12 - chW - 6, chY = hRowY + 9;
     ctx.fillStyle = 'rgba(84, 52, 24, 0.92)';
     ctx.strokeStyle = '#E8BE68';
     ctx.lineWidth = 1.2;
@@ -18872,13 +19856,14 @@ class GameRenderer {
     const pillW = Math.floor((W - 28 - pillGap * 3) / 4);
     const subItems = [
       {
-        id: 'mode_ai_select',
-        seal: '演',
-        sealBg: '#8A4E18',
-        title: '点将演武',
-        sub: '18名将选战',
-        col: '#E8BE68',
-        fn: () => { game.setMode('ai'); game.openSelect(); },
+        id: 'mode_roguelike_start',
+        seal: '煞',
+        sealBg: '#9C1C3E',
+        title: '无尽肉鸽',
+        sub: game.rogueBestFloor > 0 ? `最高${game.rogueBestFloor}层` : '兵法三选一',
+        col: '#FF86A4',
+        hot: true,
+        fn: () => game.startRoguelike(),
       },
       {
         id: 'open_skins_title',
@@ -18894,7 +19879,7 @@ class GameRenderer {
         seal: '巅',
         sealBg: '#6B249A',
         title: '绝境爬塔',
-        sub: game.isGauntletClearedToday() ? '今日已通' : '6连夺神装',
+        sub: game.isGauntletClearedToday() ? '今日已通' : '独享终极皮',
         col: '#E49EFF',
         fn: () => {
           if (game.isGauntletClearedToday()) {
@@ -18919,14 +19904,29 @@ class GameRenderer {
       const ix = 14 + idx * (pillW + pillGap);
       ctx.save();
       const ig = ctx.createLinearGradient(ix, rowY, ix, rowY + rowH);
-      ig.addColorStop(0, 'rgba(42, 28, 19, 0.94)');
+      ig.addColorStop(0, it.hot ? 'rgba(68, 20, 36, 0.96)' : 'rgba(42, 28, 19, 0.94)');
       ig.addColorStop(1, 'rgba(20, 14, 10, 0.96)');
       ctx.fillStyle = ig;
       ctx.strokeStyle = it.col;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = it.hot ? 2.0 : 1.5;
+      if (it.hot) {
+        ctx.shadowColor = 'rgba(255, 110, 146, 0.40)';
+        ctx.shadowBlur = 10;
+      }
       this._drawRoundRect(ctx, ix, rowY, pillW, rowH, 12);
       ctx.fill();
       ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (it.hot) {
+        ctx.fillStyle = '#E63628';
+        this._drawRoundRect(ctx, ix + pillW - 22, rowY - 5, 24, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = '#FFFDF0';
+        ctx.font = `900 8.5px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('新', ix + pillW - 10, rowY + 2.5);
+      }
       const badgeCx = ix + pillW * 0.5;
       const badgeCy = rowY + rowH * 0.29;
       const badgeR = 14;
@@ -18959,9 +19959,9 @@ class GameRenderer {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(216, 200, 170, 0.76)';
-    ctx.font = `600 11px ${FONT_SANS}`;
-    const rec = `战区个人贡献：${game.viralMyScore} 分 · 最高 ${game.viralBestCombo} 连击 · 累计 ${game.stats.wins} 胜`;
+    ctx.fillStyle = 'rgba(216, 200, 170, 0.78)';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    const rec = `战区贡献 ${game.viralMyScore} 分 · 肉鸽最高 ${game.rogueBestFloor} 层 · 最高 ${game.viralBestCombo} 连击 · ${game.stats.wins} 胜`;
     ctx.fillText(rec, W * 0.5, H - 14);
     ctx.restore();
     if (game.provinceModalOpen) {
@@ -22242,12 +23242,15 @@ class GameRenderer {
     const [p1, p2] = game.fighters;
     const isP1Win = w.slot === 0;
     const isViral = game.mode === 'viral';
+    const isRogue = game.mode === 'roguelike';
     const isTower = game.mode === 'tower';
     const isGauntlet = game.mode === 'gauntlet';
     const isTowerCleared = (isTower && isP1Win && !!game.towerCleared) || (isGauntlet && isP1Win && !!game.gauntletCleared) || (isViral && isP1Win && game.viralFloor >= 3);
     const canAdRevive = isGauntlet && !isP1Win && !game.gauntletReviveUsed;
     const board = game.getViralBoard();
     const myProv = board.myProv;
+    const heroRank = game.getHeroRank(game.p1Id);
+    const rogueMods = isRogue ? game.getRogueMods() : null;
     const vt = game.victoryTier || { id: 'win', label: '凯旋大胜', seal: '胜', color: '#FFE178', hpPct: p1.hp / Math.max(1, p1.maxHp) };
     const report = game.matchReport || {
       maxCombo: 0,
@@ -22272,6 +23275,10 @@ class GameRenderer {
       bg.addColorStop(0, '#2C140A');
       bg.addColorStop(0.5, '#190E0B');
       bg.addColorStop(1, '#0E0806');
+    } else if (isRogue) {
+      bg.addColorStop(0, '#22102C');
+      bg.addColorStop(0.52, '#140C18');
+      bg.addColorStop(1, '#0B070E');
     } else if (isP1Win) {
       bg.addColorStop(0, '#2B150D');
       bg.addColorStop(0.55, '#17100C');
@@ -22284,7 +23291,7 @@ class GameRenderer {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
-    ctx.translate(W * 0.5, 148);
+    ctx.translate(W * 0.5, 138);
     ctx.rotate(now * 0.16);
     const rays = 14;
     for (let i = 0; i < rays; i++) {
@@ -22292,9 +23299,11 @@ class GameRenderer {
       const a1 = a0 + (Math.PI / rays) * 0.56;
       ctx.fillStyle = isTowerCleared
         ? (isGauntlet ? 'rgba(224, 132, 255, 0.11)' : 'rgba(255, 210, 84, 0.11)')
-        : isP1Win
-          ? 'rgba(232, 180, 74, 0.08)'
-          : 'rgba(180, 72, 64, 0.06)';
+        : isRogue
+          ? 'rgba(186, 108, 255, 0.09)'
+          : isP1Win
+            ? 'rgba(232, 180, 74, 0.08)'
+            : 'rgba(180, 72, 64, 0.06)';
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, 460, a0, a1);
@@ -22305,28 +23314,36 @@ class GameRenderer {
     const pad = 12;
     const cardX = pad, cardY = 10, cardW = W - pad * 2, cardH = H - 20;
     ctx.save();
-    ctx.fillStyle = 'rgba(20, 14, 10, 0.92)';
-    ctx.strokeStyle = isTowerCleared ? (isGauntlet ? '#E890FF' : '#FFE68A') : isP1Win ? '#E8BE68' : '#B85A52';
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.93)';
+    ctx.strokeStyle = isTowerCleared
+      ? (isGauntlet ? '#E890FF' : '#FFE68A')
+      : isRogue
+        ? '#D694FF'
+        : isP1Win
+          ? '#E8BE68'
+          : '#B85A52';
     ctx.lineWidth = 2.4;
     this._drawRoundRect(ctx, cardX, cardY, cardW, cardH, 16);
     ctx.fill();
     ctx.stroke();
-    const heroH = 248;
+    const heroH = 232;
     const heroX = cardX + 6, heroY = cardY + 6, heroW = cardW - 12;
     ctx.save();
     this._drawRoundRect(ctx, heroX, heroY, heroW, heroH, 12);
     ctx.clip();
     const hBg = ctx.createLinearGradient(heroX, heroY, heroX + heroW, heroY + heroH);
-    hBg.addColorStop(0, isP1Win ? '#441B12' : '#24181A');
+    hBg.addColorStop(0, isRogue ? '#301442' : isP1Win ? '#441B12' : '#24181A');
     hBg.addColorStop(0.55, '#1D120D');
     hBg.addColorStop(1, '#100A08');
     ctx.fillStyle = hBg;
     ctx.fillRect(heroX, heroY, heroW, heroH);
     ctx.fillStyle = isTowerCleared
       ? (isGauntlet ? 'rgba(130, 42, 186, 0.34)' : 'rgba(196, 122, 22, 0.30)')
-      : isP1Win
-        ? 'rgba(176, 42, 28, 0.28)'
-        : 'rgba(84, 52, 56, 0.26)';
+      : isRogue
+        ? 'rgba(136, 48, 198, 0.30)'
+        : isP1Win
+          ? 'rgba(176, 42, 28, 0.28)'
+          : 'rgba(84, 52, 56, 0.26)';
     ctx.beginPath();
     ctx.moveTo(heroX, heroY);
     ctx.lineTo(heroX + heroW * 0.56, heroY);
@@ -22336,104 +23353,136 @@ class GameRenderer {
     ctx.fill();
     const showcaseData = game.lastUnlockedSkin
       ? game.getGeneralWithSkin(game.p1Id, game.lastUnlockedSkin.idx)
-      : w.data;
-    drawHeroShowcaseBust(ctx, showcaseData, heroX + heroW * 0.72, heroY + heroH * 0.65, 1.38, now, -1, false);
-    const lShade = ctx.createLinearGradient(heroX, 0, heroX + heroW * 0.68, 0);
-    lShade.addColorStop(0, 'rgba(14, 9, 7, 0.88)');
-    lShade.addColorStop(0.65, 'rgba(14, 9, 7, 0.45)');
+      : (isRogue ? p1.data : w.data);
+    drawHeroShowcaseBust(ctx, showcaseData, heroX + heroW * 0.72, heroY + heroH * 0.65, 1.32, now, -1, false);
+    const lShade = ctx.createLinearGradient(heroX, 0, heroX + heroW * 0.70, 0);
+    lShade.addColorStop(0, 'rgba(14, 9, 7, 0.90)');
+    lShade.addColorStop(0.65, 'rgba(14, 9, 7, 0.48)');
     lShade.addColorStop(1, 'rgba(14, 9, 7, 0)');
     ctx.fillStyle = lShade;
     ctx.fillRect(heroX, heroY, heroW * 0.72, heroH);
-    const titleMain = isTowerCleared
-      ? (isGauntlet ? '独步天下' : isViral ? '无双封神' : '威震九州')
-      : isP1Win
-        ? (vt.label || '凯旋大胜')
-        : report.isNearMiss
-          ? '功亏一篑'
-          : '饮恨沙场';
-    const sealChar = isTowerCleared ? '尊' : isP1Win ? (vt.seal || '胜') : '惜';
-    const sealCol = isTowerCleared
-      ? (isGauntlet ? '#9E32C8' : '#D48C1C')
-      : isP1Win
-        ? (vt.id === 'crush' ? '#D48A18' : vt.id === 'narrow' ? '#1E7A6E' : '#C42822')
-        : '#5A4A44';
-    this._drawSeal(ctx, heroX + 32, heroY + 34, 42, sealChar, sealCol);
+    const titleMain = isRogue
+      ? (game.rogueFloor >= 6 ? '血战封神' : game.rogueFloor >= 3 ? '百将力竭' : '初入血战')
+      : isTowerCleared
+        ? (isGauntlet ? '独步天下' : isViral ? '无双封神' : '威震九州')
+        : isP1Win
+          ? (vt.label || '凯旋大胜')
+          : report.isNearMiss
+            ? '功亏一篑'
+            : '饮恨沙场';
+    const sealChar = isRogue ? '煞' : isTowerCleared ? '尊' : isP1Win ? (vt.seal || '胜') : '惜';
+    const sealCol = isRogue
+      ? '#7C2CB8'
+      : isTowerCleared
+        ? (isGauntlet ? '#9E32C8' : '#D48C1C')
+        : isP1Win
+          ? (vt.id === 'crush' ? '#D48A18' : vt.id === 'narrow' ? '#1E7A6E' : '#C42822')
+          : '#5A4A44';
+    this._drawSeal(ctx, heroX + 30, heroY + 32, 40, sealChar, sealCol);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = `900 34px ${FONT_SERIF}`;
+    ctx.font = `900 32px ${FONT_SERIF}`;
     ctx.strokeStyle = '#140805';
     ctx.lineWidth = 6;
-    ctx.strokeText(titleMain, heroX + 62, heroY + 13);
-    ctx.fillStyle = isTowerCleared ? (isGauntlet ? '#F4B8FF' : '#FFE888') : isP1Win ? (vt.color || '#FFE68A') : '#E2C8BC';
-    ctx.fillText(titleMain, heroX + 62, heroY + 13);
+    ctx.strokeText(titleMain, heroX + 58, heroY + 12);
+    ctx.fillStyle = isRogue
+      ? '#F2C0FF'
+      : isTowerCleared
+        ? (isGauntlet ? '#F4B8FF' : '#FFE888')
+        : isP1Win
+          ? (vt.color || '#FFE68A')
+          : '#E2C8BC';
+    ctx.fillText(titleMain, heroX + 58, heroY + 12);
     const vp = game.getViralProfile(game.viralFloor);
-    const subLine = isViral
-      ? `全民破阵 ${vp.tag}（${vp.clearRate}）· ${isP1Win ? '破阵凯旋' : '差一步破阵'}`
-      : isGauntlet
-        ? (isTowerCleared ? `${p1.data.name} 连胜六关 · 登顶绝塔` : `绝境爬塔 第 ${game.gauntletFloor}/6 关 · ${isP1Win ? '破关晋级' : '止步此关'}`)
-        : isTower
-          ? (isTowerCleared ? `${p1.data.name} 连破二关 · 今日圆满` : `每日名将 第 ${game.towerFloor}/2 关 · 比分 ${p1.wins}:${p2.wins}`)
-          : `${w.data.name} 胜出 · 比分 ${p1.wins} : ${p2.wins}`;
+    const subLine = isRogue
+      ? `无尽肉鸽 · 止步第 ${game.rogueFloor} 层（历史最高 ${game.rogueBestFloor} 层）`
+      : isViral
+        ? `全民破阵 ${vp.tag}（${vp.clearRate}）· ${isP1Win ? '破阵凯旋' : '差一步破阵'}`
+        : isGauntlet
+          ? (isTowerCleared ? `${p1.data.name} 连胜六关 · 登顶绝塔` : `绝境爬塔 第 ${game.gauntletFloor}/6 关 · ${isP1Win ? '破关晋级' : '止步此关'}`)
+          : isTower
+            ? (isTowerCleared ? `${p1.data.name} 连破二关 · 今日圆满` : `每日名将 第 ${game.towerFloor}/2 关 · 比分 ${p1.wins}:${p2.wins}`)
+            : `${w.data.name} 胜出 · 比分 ${p1.wins} : ${p2.wins}`;
     ctx.fillStyle = '#F2DCB0';
-    ctx.font = `700 12.5px ${FONT_SANS}`;
-    ctx.fillText(subLine, heroX + 14, heroY + 62);
+    ctx.font = `700 12px ${FONT_SANS}`;
+    ctx.fillText(subLine, heroX + 14, heroY + 58);
     ctx.fillStyle = '#D8C29C';
-    ctx.font = `600 11.5px ${FONT_SANS}`;
-    ctx.fillText(`我方：${p1.data.name}   对决   ${p2.data.name}`, heroX + 14, heroY + 83);
-    const quoteText = (vt && vt.respectQuote)
-      ? `「${vt.respectQuote}」`
-      : (isP1Win ? `「${w.data.name}枪刀所指，何人敢挡！」` : '「胜败乃兵家常事，整军再战！」');
-    const qBoxY = heroY + heroH - (game.lastUnlockedSkin ? 84 : 54);
-    const qBoxH = 46;
-    ctx.fillStyle = 'rgba(12, 8, 6, 0.84)';
-    ctx.strokeStyle = isP1Win ? 'rgba(238, 196, 102, 0.72)' : 'rgba(180, 128, 118, 0.55)';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    const rankLabel = heroRank ? `【${heroRank.fullTitle}】` : '';
+    ctx.fillText(`我方：${p1.data.name}${rankLabel}  VS  ${p2.data.name}`, heroX + 14, heroY + 78, heroW * 0.72);
+    const quoteText = isRogue
+      ? `「孤军血战至第 ${game.rogueFloor} 层，身负 ${rogueMods ? rogueMods.totalCount : 0} 道兵法奇谋，来日必破百将！」`
+      : (vt && vt.respectQuote)
+        ? `「${vt.respectQuote}」`
+        : (isP1Win ? `「${w.data.name}枪刀所指，何人敢挡！」` : '「胜败乃兵家常事，整军再战！」');
+    const qBoxY = heroY + heroH - (game.lastUnlockedSkin ? 80 : 52);
+    const qBoxH = 44;
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.85)';
+    ctx.strokeStyle = isRogue ? 'rgba(216, 152, 255, 0.68)' : isP1Win ? 'rgba(238, 196, 102, 0.72)' : 'rgba(180, 128, 118, 0.55)';
     ctx.lineWidth = 1.4;
     this._drawRoundRect(ctx, heroX + 10, qBoxY, heroW - 20, qBoxH, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFF5DD';
-    ctx.font = `700 12px ${FONT_SERIF}`;
-    const qLines = this._wrapTextLines(ctx, quoteText, heroW - 38, 2);
+    ctx.font = `700 11.5px ${FONT_SERIF}`;
+    const qLines = this._wrapTextLines(ctx, quoteText, heroW - 36, 2);
     qLines.forEach((ln, idx) => {
-      ctx.fillText(ln, heroX + 18, qBoxY + (qLines.length === 1 ? 15 : 6 + idx * 17));
+      ctx.fillText(ln, heroX + 18, qBoxY + (qLines.length === 1 ? 15 : 6 + idx * 16));
     });
     if (game.lastUnlockedSkin) {
-      const uY = heroY + heroH - 32;
+      const uY = heroY + heroH - 30;
       const isUltSkin = !!game.lastUnlockedSkin.ultimate;
-      ctx.fillStyle = isUltSkin ? 'rgba(148, 48, 206, 0.92)' : 'rgba(196, 122, 22, 0.92)';
-      ctx.fillRect(heroX, uY, heroW, 32);
+      ctx.fillStyle = isUltSkin ? 'rgba(148, 48, 206, 0.94)' : 'rgba(196, 122, 22, 0.94)';
+      ctx.fillRect(heroX, uY, heroW, 30);
       ctx.fillStyle = '#FFFDF0';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
+      ctx.font = `800 12px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const kindLbl = isUltSkin ? '👑 终极皮肤' : game.lastUnlockedSkin.kind === 'weapon' ? '✦ 新神兵皮肤' : '✦ 新战甲皮肤';
-      ctx.fillText(`恭喜解锁${kindLbl}：【${game.lastUnlockedSkin.name}】`, heroX + heroW * 0.5, uY + 16);
+      const kindLbl = isUltSkin ? '★ 终极皮肤' : game.lastUnlockedSkin.kind === 'weapon' ? '✦ 新神兵皮肤' : '✦ 新战甲皮肤';
+      ctx.fillText(`恭喜解锁${kindLbl}：【${game.lastUnlockedSkin.name}】`, heroX + heroW * 0.5, uY + 15);
     }
     ctx.restore(); // end hero clip
     const statX = cardX + 10, statW = cardW - 20;
     const hookY = heroY + heroH + 8;
-    const hookH = 38;
+    const hookH = 36;
     ctx.save();
     let hookBg0 = 'rgba(168, 46, 24, 0.92)';
     let hookBg1 = 'rgba(104, 24, 16, 0.94)';
     let hookStroke = '#FFE484';
     let hookText = '';
-    if (isViral && isP1Win) {
-      const gain = game.viralLastGain || vp.rewardPts;
+    const gainPts = isRogue
+      ? Math.max(0, game.viralLastGain || game.rogueTotalPts || 0)
+      : (game.viralLastGain || vp.rewardPts);
+    if (game.viralRankUp) {
+      hookBg0 = 'rgba(168, 92, 16, 0.96)';
+      hookBg1 = 'rgba(116, 36, 128, 0.96)';
+      hookStroke = '#FFF09E';
+      hookText = `★ 官爵晋升！【${p1.data.name}】荣升【${game.viralRankUp.fullTitle}】· 战区 +${gainPts} 分`;
+    } else if (game.viralNewSpeedRecord && isViral && isP1Win) {
+      hookBg0 = 'rgba(182, 98, 16, 0.96)';
+      hookBg1 = 'rgba(116, 46, 14, 0.96)';
+      hookStroke = '#FFE684';
+      hookText = `⚡ 破阵速通新纪录 ${Math.round(report.elapsed)}秒！为【${myProv.name}】战区 +${gainPts} 分！`;
+    } else if (isRogue) {
+      hookBg0 = 'rgba(112, 34, 168, 0.95)';
+      hookBg1 = 'rgba(62, 18, 102, 0.96)';
+      hookStroke = '#F0BEFF';
+      hookText = `◆ 血战第 ${game.rogueFloor} 层 · 已叠 ${rogueMods ? rogueMods.totalCount : 0} 张兵法 · 为【${myProv.name}】+${gainPts} 分`;
+    } else if (isViral && isP1Win) {
       const gapDesc = board.aboveProv ? `距超越【${board.aboveProv.name}】差 ${Math.max(1, board.gapToAbove)} 场` : '稳居全国第 1！';
-      hookText = `⚑ 【${myProv.name}】战区 +${gain} 分！全国第 ${myProv.rank} 名 · ${gapDesc}`;
+      hookText = `⚑ 【${myProv.name}】战区 +${gainPts} 分！全国第 ${myProv.rank} 名 · ${gapDesc}`;
     } else if (!isP1Win && report.isNearMiss) {
       hookBg0 = 'rgba(196, 36, 26, 0.96)';
       hookBg1 = 'rgba(122, 18, 18, 0.96)';
       hookStroke = '#FF9C78';
-      hookText = `😤 仅差对手 ${report.enemyRemainHpPct}% 余血！差一刀就能为【${myProv.name}】拿分！`;
+      hookText = `⚔ 仅差对手 ${report.enemyRemainHpPct}% 余血！差一刀就能为【${myProv.name}】拿分！`;
     } else if (!isP1Win) {
       hookBg0 = 'rgba(66, 34, 24, 0.92)';
       hookBg1 = 'rgba(34, 18, 14, 0.94)';
       hookStroke = '#E8AE68';
-      hookText = `💡 绝地翻盘秘诀：实战点「🍵回春 / 🔥借东风 / 🛡金刚盾」三大锦囊！`;
+      hookText = `◆ 破关秘诀：对手半血狂暴前留怒，善用三大锦囊与残血续命反杀！`;
     } else {
-      hookText = `⚑ 【${myProv.name}】战区当前全国第 ${myProv.rank} 名 · 去「全民破阵」可为家乡冲榜！`;
+      hookText = `⚑ 【${myProv.name}】当前全国第 ${myProv.rank} 名 · 已连签 ${game.viralStreakDays || 1} 天`;
     }
     const hg = ctx.createLinearGradient(statX, hookY, statX + statW, hookY);
     hg.addColorStop(0, hookBg0);
@@ -22451,42 +23500,42 @@ class GameRenderer {
     ctx.fillText(hookText, statX + statW * 0.5, hookY + hookH * 0.5 + 0.5, statW - 14);
     ctx.restore();
     const statY = hookY + hookH + 8;
-    const rankBoxH = 82;
+    const rankBoxH = 74;
     const rbg = ctx.createLinearGradient(statX, statY, statX + statW, statY + rankBoxH);
     rbg.addColorStop(0, 'rgba(54, 34, 18, 0.96)');
     rbg.addColorStop(1, 'rgba(26, 17, 12, 0.96)');
     ctx.fillStyle = rbg;
     ctx.strokeStyle = report.rank.color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     this._drawRoundRect(ctx, statX, statY, statW, rankBoxH, 12);
     ctx.fill();
     ctx.stroke();
-    this._drawSeal(ctx, statX + 38, statY + 41, 52, report.rank.seal, isP1Win ? '#B82820' : '#4E3F39');
+    this._drawSeal(ctx, statX + 36, statY + 37, 48, report.rank.seal, isP1Win ? '#B82820' : '#4E3F39');
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = report.rank.color;
-    ctx.font = `900 18px ${FONT_SERIF}`;
-    ctx.fillText(`战绩评定 · ${report.rank.title}`, statX + 74, statY + 10);
+    ctx.font = `900 17px ${FONT_SERIF}`;
+    ctx.fillText(`战绩评定 · ${report.rank.title}`, statX + 70, statY + 9);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#E8D8B8';
     ctx.font = `600 10.5px ${FONT_SANS}`;
-    ctx.fillText(report.rank.desc, statX + statW - 12, statY + 14);
+    ctx.fillText(report.rank.desc, statX + statW - 12, statY + 12);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FFF5D0';
-    ctx.font = `800 13.5px ${FONT_SANS}`;
-    ctx.fillText('本次表现超越了 ', statX + 74, statY + 37);
+    ctx.font = `800 13px ${FONT_SANS}`;
+    ctx.fillText('本次表现超越了 ', statX + 70, statY + 33);
     const preW = ctx.measureText('本次表现超越了 ').width;
     ctx.fillStyle = '#FFE46B';
-    ctx.font = `900 17px ${FONT_SANS}`;
+    ctx.font = `900 16.5px ${FONT_SANS}`;
     const pctStr = `${report.beatPct.toFixed(1)}%`;
-    ctx.fillText(pctStr, statX + 74 + preW, statY + 34);
+    ctx.fillText(pctStr, statX + 70 + preW, statY + 30);
     const pctW = ctx.measureText(pctStr).width;
     ctx.fillStyle = '#FFF5D0';
-    ctx.font = `800 13.5px ${FONT_SANS}`;
-    ctx.fillText(' 的玩家！', statX + 74 + preW + pctW, statY + 37);
-    const pbX = statX + 74, pbY = statY + 61, pbW = statW - 88, pbH = 11;
+    ctx.font = `800 13px ${FONT_SANS}`;
+    ctx.fillText(' 的玩家！', statX + 70 + preW + pctW, statY + 33);
+    const pbX = statX + 70, pbY = statY + 55, pbW = statW - 84, pbH = 10;
     ctx.fillStyle = 'rgba(10, 7, 5, 0.90)';
-    this._drawRoundRect(ctx, pbX, pbY, pbW, pbH, 5.5);
+    this._drawRoundRect(ctx, pbX, pbY, pbW, pbH, 5);
     ctx.fill();
     const pFillW = Math.max(12, pbW * (report.beatPct / 100));
     const pGrad = ctx.createLinearGradient(pbX, pbY, pbX + pbW, pbY);
@@ -22494,11 +23543,31 @@ class GameRenderer {
     pGrad.addColorStop(0.55, '#F4C648');
     pGrad.addColorStop(1, '#FFF4A8');
     ctx.fillStyle = pGrad;
-    this._drawRoundRect(ctx, pbX, pbY, pFillW, pbH, 5.5);
+    this._drawRoundRect(ctx, pbX, pbY, pFillW, pbH, 5);
     ctx.fill();
     const mm = Math.floor(report.elapsed / 60);
     const ss = Math.floor(report.elapsed % 60);
     const durStr = mm > 0 ? `${mm}分${String(ss).padStart(2, '0')}秒` : `${ss}秒`;
+    const fourthCard = isRogue
+      ? {
+          label: '肉鸽兵法构筑',
+          val: `已叠 ${rogueMods ? rogueMods.totalCount : 0} 张`,
+          sub: `闯至第 ${game.rogueFloor} 层 · 历史最高 ${game.rogueBestFloor} 层`,
+          col: '#E8A8FF',
+        }
+      : isViral
+        ? {
+            label: '武将官爵 · 破防',
+            val: `${heroRank ? heroRank.fullTitle : '校尉'}`,
+            sub: `一闪 ${report.perfectFlashes || 0} 次 · 破防 ${report.guardBreaks} 次`,
+            col: '#FFAE78',
+          }
+        : {
+            label: '完美一闪 · 破防',
+            val: `一闪 ${report.perfectFlashes || 0} 次`,
+            sub: `破防 ${report.guardBreaks} 次 · 连携 ${report.synergyHits} 次`,
+            col: '#FFAE78',
+          };
     const statCards = [
       {
         label: '最高连击',
@@ -22515,130 +23584,372 @@ class GameRenderer {
       {
         label: '耗时与余血',
         val: `${durStr}`,
-        sub: isP1Win ? `凯旋余血 ${report.hpPct}%` : `对手余血 ${Math.max(1, Math.round((p2.hp / Math.max(1, p2.maxHp)) * 100))}%`,
+        sub: isP1Win
+          ? (game.viralBestClearSec ? `凯旋余血 ${report.hpPct}% · 纪录 ${game.viralBestClearSec}秒` : `凯旋余血 ${report.hpPct}%`)
+          : `对手余血 ${Math.max(1, Math.round((p2.hp / Math.max(1, p2.maxHp)) * 100))}%`,
         col: '#98F5AC',
       },
-      {
-        label: '完美一闪 · 破防',
-        val: `一闪 ${report.perfectFlashes || 0} 次`,
-        sub: `破防 ${report.guardBreaks} 次 · 连携 ${report.synergyHits} 次`,
-        col: '#FFAE78',
-      },
+      fourthCard,
     ];
     const gTop = statY + rankBoxH + 8;
     const gGap = 8;
     const cellW = (statW - gGap) * 0.5;
-    const cellH = 66;
+    const cellH = 58;
     statCards.forEach((sc, idx) => {
       const colIdx = idx % 2;
       const rowIdx = Math.floor(idx / 2);
       const sx = statX + colIdx * (cellW + gGap);
       const sy = gTop + rowIdx * (cellH + gGap);
       ctx.fillStyle = 'rgba(28, 20, 15, 0.94)';
-      ctx.strokeStyle = 'rgba(218, 178, 96, 0.42)';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = 'rgba(218, 178, 96, 0.40)';
+      ctx.lineWidth = 1.2;
       this._drawRoundRect(ctx, sx, sy, cellW, cellH, 10);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#C8B89A';
-      ctx.font = `700 11px ${FONT_SANS}`;
-      ctx.fillText(sc.label, sx + 11, sy + 7);
+      ctx.font = `700 10.5px ${FONT_SANS}`;
+      ctx.fillText(sc.label, sx + 10, sy + 6);
       ctx.fillStyle = sc.col;
-      ctx.font = `900 19.5px ${FONT_SERIF}`;
-      ctx.fillText(sc.val, sx + 11, sy + 23);
+      ctx.font = `900 18px ${FONT_SERIF}`;
+      ctx.fillText(sc.val, sx + 10, sy + 20, cellW - 18);
       ctx.fillStyle = '#DFD0B4';
-      ctx.font = `600 10px ${FONT_SANS}`;
-      ctx.fillText(sc.sub, sx + 11, sy + 47);
+      ctx.font = `600 9.5px ${FONT_SANS}`;
+      ctx.fillText(sc.sub, sx + 10, sy + 42, cellW - 18);
     });
-    const primaryBtn = isViral
-      ? (isP1Win
-          ? (game.viralFloor === 1
-              ? { id: 'viral_next_2', label: '🔥 冲第2关 · 0.48%地狱名将！→', bg: '#DC341C', border: '#FFF09E', fn: () => game.nextViralFloor() }
-              : game.viralFloor === 2
-                ? { id: 'viral_next_3', label: '👑 冲第3关 · 无双封神之战！→', bg: '#B42CC8', border: '#F6C6FF', fn: () => game.nextViralFloor() }
-                : { id: 'viral_again', label: `🏆 再刷一轮 · 为【${myProv.name}】霸榜！`, bg: '#D47618', border: '#FFF09E', fn: () => game.startViralRush(1) })
-          : { id: 'viral_revenge', label: `⚔ 3秒极速复仇 · 为【${myProv.name}】雪耻！`, bg: '#DC2C1C', border: '#FFF09E', fn: () => game.startViralRush(game.viralFloor) })
-      : isGauntlet
-        ? (isTowerCleared
-            ? { id: 'gauntlet_armory', label: '✦ 前往宝阁试穿终极皮肤', bg: '#8C28B0', border: '#F2B8FF', fn: () => game.openSkins(game.p1Id) }
-            : isP1Win
-              ? { id: 'gauntlet_next', label: `⚔ 迎战第 ${game.gauntletFloor + 1} 关 →`, bg: '#C42E24', border: '#FFE88E', fn: () => game.nextGauntletFloor() }
-              : canAdRevive
-                ? { id: 'gauntlet_ad_revive', label: '📺 看广告复活(限1次) 续战本关', bg: '#C87818', border: '#FFE88E', fn: () => game.reviveGauntletWithAd() }
-                : { id: 'gauntlet_retry', label: '↻ 重新开启绝境爬塔', bg: '#C42E24', border: '#FFE88E', fn: () => game.startGauntlet() })
-        : isTower
+    const primaryBtn = isRogue
+      ? {
+          id: 'rogue_again',
+          title: '再开无尽肉鸽 · 冲击更高层',
+          sub: `本局止步第 ${game.rogueFloor} 层（最高 ${game.rogueBestFloor} 层）· 重新构筑神兵法`,
+          c0: '#A832EC',
+          c1: '#561088',
+          glow: 'rgba(214, 118, 255, 0.65)',
+          border: '#F6CCFF',
+          fn: () => game.startRoguelike(),
+        }
+      : isViral
+        ? (isP1Win
+            ? (game.viralFloor === 1
+                ? {
+                    id: 'viral_next_2',
+                    title: '继续闯关 · 挑战第 2 关',
+                    sub: '0.48% 地狱名将 · 半血狂暴 · 赢 +15 战区积分 & 新皮肤',
+                    c0: '#F03E20',
+                    c1: '#8E140E',
+                    glow: 'rgba(255, 118, 48, 0.72)',
+                    border: '#FFF2A2',
+                    fn: () => game.nextViralFloor(),
+                  }
+                : game.viralFloor === 2
+                  ? {
+                      id: 'viral_next_3',
+                      title: '继续闯关 · 挑战第 3 关',
+                      sub: '0.09% 无双封神 · 40秒单局死斗 · 赢 +50 战区积分',
+                      c0: '#C42EE8',
+                      c1: '#641086',
+                      glow: 'rgba(226, 108, 255, 0.72)',
+                      border: '#F8CEFF',
+                      fn: () => game.nextViralFloor(),
+                    }
+                  : {
+                      id: 'viral_again',
+                      title: '再战一轮 · 刷新速通纪录',
+                      sub: `今日已封神！继续为【${myProv.name}】霸榜 + 提升武将官爵`,
+                      c0: '#E28618',
+                      c1: '#7E3C0A',
+                      glow: 'rgba(255, 198, 76, 0.68)',
+                      border: '#FFF4A8',
+                      fn: () => game.startViralRush(1),
+                    })
+            : {
+                id: 'viral_revenge',
+                title: `立即重战 · 挑战第 ${game.viralFloor} 关`,
+                sub: `3秒极速复仇 · 为【${myProv.name}】雪耻冲榜`,
+                c0: '#E6321E',
+                c1: '#7E120C',
+                glow: 'rgba(255, 96, 56, 0.68)',
+                border: '#FFE898',
+                fn: () => game.startViralRush(game.viralFloor),
+              })
+        : isGauntlet
           ? (isTowerCleared
-              ? { id: 'tower_armory', label: '✦ 前往宝阁查看新皮肤', bg: '#C47624', border: '#FFE88E', fn: () => game.openSkins(game.p1Id) }
+              ? {
+                  id: 'gauntlet_armory',
+                  title: '前往宝阁 · 试穿终极神装',
+                  sub: '六连胜通关！绝境爬塔专属 3 阶终极皮肤已永久解锁',
+                  c0: '#A62ED6',
+                  c1: '#54127A',
+                  glow: 'rgba(224, 128, 255, 0.68)',
+                  border: '#F4C4FF',
+                  fn: () => game.openSkins(game.p1Id),
+                }
               : isP1Win
-                ? { id: 'tower_next', label: '⚔ 挑战今日名将 · 第2关 →', bg: '#C42E24', border: '#FFE88E', fn: () => game.nextTowerFloor() }
-                : { id: 'tower_retry', label: '↻ 再战今日挑战', bg: '#C42E24', border: '#FFE88E', fn: () => game.startTower() })
-          : { id: 'rematch', label: '⚔ 再战一局', bg: '#C42E24', border: '#FFE88E', fn: () => game.startMatch() };
-    const actY = gTop + cellH * 2 + gGap + 10;
-    const actH = 52;
+                ? {
+                    id: 'gauntlet_next',
+                    title: `继续闯关 · 迎战第 ${game.gauntletFloor + 1} 关`,
+                    sub: `绝境爬塔第 ${game.gauntletFloor}/6 关已破 · 离独享终极皮肤更近一步！`,
+                    c0: '#E6361E',
+                    c1: '#80140E',
+                    glow: 'rgba(255, 112, 54, 0.68)',
+                    border: '#FFF09E',
+                    fn: () => game.nextGauntletFloor(),
+                  }
+                : canAdRevive
+                  ? {
+                      id: 'gauntlet_ad_revive',
+                      title: `看视频复活 · 续战第 ${game.gauntletFloor} 关`,
+                      sub: '本轮限 1 次免费复活机会 · 保留连胜进度不重置！',
+                      c0: '#DC8618',
+                      c1: '#7A420C',
+                      glow: 'rgba(255, 198, 72, 0.68)',
+                      border: '#FFF4A8',
+                      fn: () => game.reviveGauntletWithAd(),
+                    }
+                  : {
+                      id: 'gauntlet_retry',
+                      title: '重开绝境爬塔 · 再冲六连胜',
+                      sub: '通关 6 连胜即可永久解锁当前名将 3 阶终极皮肤',
+                      c0: '#DC321C',
+                      c1: '#78120C',
+                      glow: 'rgba(255, 104, 58, 0.65)',
+                      border: '#FFE898',
+                      fn: () => game.startGauntlet(),
+                    })
+          : isTower
+            ? (isTowerCleared
+                ? {
+                    id: 'tower_armory',
+                    title: '前往宝阁 · 查看新皮肤',
+                    sub: '今日名将挑战双关圆满！已为您解锁新战甲/神兵',
+                    c0: '#D6821E',
+                    c1: '#743E0C',
+                    glow: 'rgba(255, 194, 72, 0.65)',
+                    border: '#FFF0A0',
+                    fn: () => game.openSkins(game.p1Id),
+                  }
+                : isP1Win
+                  ? {
+                      id: 'tower_next',
+                      title: '继续闯关 · 挑战第 2 关',
+                      sub: '每日名将最终守将 · 赢取每日限定外观奖励',
+                      c0: '#E6361E',
+                      c1: '#7E140E',
+                      glow: 'rgba(255, 112, 54, 0.68)',
+                      border: '#FFF09E',
+                      fn: () => game.nextTowerFloor(),
+                    }
+                  : {
+                      id: 'tower_retry',
+                      title: '立即重战 · 再战每日名将',
+                      sub: '整顿阵势 · 再次迎战今日守擂名将',
+                      c0: '#DC321C',
+                      c1: '#78120C',
+                      glow: 'rgba(255, 104, 58, 0.65)',
+                      border: '#FFE898',
+                      fn: () => game.startTower(),
+                    })
+            : {
+                id: 'rematch',
+                title: '继续开战 · 再战一局',
+                sub: '趁热打铁 · 再与强敌一决雌雄',
+                c0: '#E2341E',
+                c1: '#7C120E',
+                glow: 'rgba(255, 108, 56, 0.65)',
+                border: '#FFE898',
+                fn: () => game.startMatch(),
+              };
+    const actY = gTop + cellH * 2 + gGap + 12;
+    const actH = 76;
+    const pulse = 0.5 + 0.5 * Math.sin(now * 5.2);
+    const arrowBounce = Math.sin(now * 7.2) * 3.5;
+    ctx.save();
+    ctx.shadowColor = primaryBtn.glow;
+    ctx.shadowBlur = 12 + pulse * 14;
     const ag = ctx.createLinearGradient(statX, actY, statX, actY + actH);
-    ag.addColorStop(0, primaryBtn.bg);
-    ag.addColorStop(1, '#581410');
+    ag.addColorStop(0, primaryBtn.c0);
+    ag.addColorStop(1, primaryBtn.c1);
     ctx.fillStyle = ag;
     ctx.strokeStyle = primaryBtn.border;
-    ctx.lineWidth = 2.4;
-    this._drawRoundRect(ctx, statX, actY, statW, actH, 12);
+    ctx.lineWidth = 2.8;
+    this._drawRoundRect(ctx, statX, actY, statW, actH, 15);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#FFF9E8';
-    ctx.font = `900 18.5px ${FONT_SERIF}`;
+    ctx.shadowBlur = 0;
+    ctx.save();
+    this._drawRoundRect(ctx, statX + 2, actY + 2, statW - 4, actH - 4, 13);
+    ctx.clip();
+    const sheenCycle = (now * 0.72) % 1.8;
+    if (sheenCycle < 1.0) {
+      const sx0 = statX - 60 + sheenCycle * (statW + 140);
+      const sheenG = ctx.createLinearGradient(sx0 - 36, actY, sx0 + 36, actY + actH);
+      sheenG.addColorStop(0, 'rgba(255, 250, 220, 0)');
+      sheenG.addColorStop(0.5, 'rgba(255, 250, 220, 0.32)');
+      sheenG.addColorStop(1, 'rgba(255, 250, 220, 0)');
+      ctx.fillStyle = sheenG;
+      ctx.beginPath();
+      ctx.moveTo(sx0 - 14, actY);
+      ctx.lineTo(sx0 + 30, actY);
+      ctx.lineTo(sx0 - 4, actY + actH);
+      ctx.lineTo(sx0 - 48, actY + actH);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255, 248, 226, 0.14)';
+    ctx.fillRect(statX, actY, statW, actH * 0.42);
+    ctx.restore();
+    const badgeR = 17;
+    const badgeCx = statX + 28;
+    const badgeCy = actY + actH * 0.5;
+    ctx.fillStyle = 'rgba(255, 244, 196, 0.22)';
+    ctx.strokeStyle = 'rgba(255, 244, 196, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(badgeCx, badgeCy, badgeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFF9E2';
+    ctx.beginPath();
+    ctx.moveTo(badgeCx - 5, badgeCy - 8);
+    ctx.lineTo(badgeCx + 9, badgeCy);
+    ctx.lineTo(badgeCx - 5, badgeCy + 8);
+    ctx.closePath();
+    ctx.fill();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(primaryBtn.label, statX + statW * 0.5, actY + actH * 0.5 + 1);
+    ctx.font = `900 22px ${FONT_SERIF}`;
+    ctx.strokeStyle = 'rgba(26, 6, 4, 0.88)';
+    ctx.lineWidth = 4.2;
+    ctx.strokeText(primaryBtn.title, statX + statW * 0.5 + 4, actY + 28, statW - 96);
+    ctx.fillStyle = '#FFFDF4';
+    ctx.fillText(primaryBtn.title, statX + statW * 0.5 + 4, actY + 28, statW - 96);
+    ctx.fillStyle = '#FFF0B8';
+    ctx.font = `700 11.5px ${FONT_SANS}`;
+    ctx.fillText(primaryBtn.sub, statX + statW * 0.5 + 4, actY + 55, statW - 90);
+    ctx.fillStyle = '#FFF2A8';
+    ctx.font = `900 26px ${FONT_SANS}`;
+    ctx.fillText('»', statX + statW - 22 + arrowBounce, actY + actH * 0.5);
+    ctx.restore();
     this._addBtn(`res_${primaryBtn.id}`, statX, actY, statW, actH, primaryBtn.fn);
-    const shareY = actY + actH + 8;
-    const shareH = 42;
-    const sg = ctx.createLinearGradient(statX, shareY, statX + statW, shareY);
-    sg.addColorStop(0, '#B8781C');
-    sg.addColorStop(0.5, '#E4AA3A');
-    sg.addColorStop(1, '#B8781C');
-    ctx.fillStyle = sg;
-    ctx.strokeStyle = '#FFF6C4';
-    ctx.lineWidth = 1.8;
-    this._drawRoundRect(ctx, statX, shareY, statW, shareH, 11);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#221006';
-    ctx.font = `900 14.5px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('📣 一键复制微信群战书 · 发群约战冲榜！', statX + statW * 0.5, shareY + shareH * 0.5 + 0.5);
-    this._addBtn('res_copy_share', statX, shareY, statW, shareH, () => game.copyShareBoast());
-    const retY = shareY + shareH + 8;
-    const retH = 44;
-    const retW = (statW - 10) * 0.5;
-    this._drawBackButton(ctx, 'res_select', statX, retY, retW, retH, '◀ 换将点将', () => game.openSelect(), 15);
-    this._drawBackButton(ctx, 'res_home', statX + retW + 10, retY, retW, retH, '⌂ 返回首页', () => {
-      game.screen = 'title';
-      game.sfx.click();
-    }, 15);
-    if (game.adOverlay && game.adOverlay.active) {
-      const rem = Math.max(1, Math.ceil(game.adOverlay.timer));
-      ctx.fillStyle = 'rgba(8, 6, 4, 0.92)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(32, 22, 16, 0.98)';
-      ctx.strokeStyle = '#FFE484';
-      ctx.lineWidth = 2.6;
-      this._drawRoundRect(ctx, 24, H * 0.5 - 105, W - 48, 210, 16);
+    const canTriple = (isViral && isP1Win) || (isRogue && (game.rogueTotalPts || game.viralLastGain || 0) > 0);
+    const subActY = actY + actH + 10;
+    const subActH = 44;
+    if (canTriple) {
+      const basePts = isRogue
+        ? Math.max(4, game.rogueTotalPts || game.viralLastGain || 4)
+        : (game.viralLastGain || vp.rewardPts);
+      const extraPts = basePts * 2;
+      ctx.save();
+      if (game.viralTripleClaimed) {
+        ctx.fillStyle = 'rgba(22, 62, 42, 0.86)';
+        ctx.strokeStyle = 'rgba(136, 232, 168, 0.65)';
+        ctx.lineWidth = 1.5;
+        this._drawRoundRect(ctx, statX, subActY, statW, subActH, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#B8FFD0';
+        ctx.font = `800 13.5px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`✓ 本局战区积分已 ×3 倍（共为【${myProv.name}】+${game.viralLastGain} 分）`, statX + statW * 0.5, subActY + subActH * 0.5, statW - 18);
+      } else {
+        const tg = ctx.createLinearGradient(statX, subActY, statX + statW, subActY);
+        tg.addColorStop(0, '#146E44');
+        tg.addColorStop(0.5, '#1D945B');
+        tg.addColorStop(1, '#125E3A');
+        ctx.fillStyle = tg;
+        ctx.strokeStyle = '#FFE484';
+        ctx.lineWidth = 1.9;
+        this._drawRoundRect(ctx, statX, subActY, statW, subActH, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFE884';
+        ctx.beginPath();
+        ctx.arc(statX + 24, subActY + subActH * 0.5, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0F4428';
+        ctx.beginPath();
+        ctx.moveTo(statX + 21, subActY + subActH * 0.5 - 5);
+        ctx.lineTo(statX + 29, subActY + subActH * 0.5);
+        ctx.lineTo(statX + 21, subActY + subActH * 0.5 + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FFFDF2';
+        ctx.font = `900 14.5px ${FONT_SANS}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`看视频 · 本局战区积分 ×3（额外 +${extraPts} 分！）`, statX + statW * 0.5 + 10, subActY + subActH * 0.5, statW - 56);
+        this._addBtn('res_triple_score', statX, subActY, statW, subActH, () => game.claimViralTripleScore());
+      }
+      ctx.restore();
+    } else {
+      ctx.save();
+      const sg = ctx.createLinearGradient(statX, subActY, statX + statW, subActY);
+      sg.addColorStop(0, 'rgba(92, 58, 22, 0.92)');
+      sg.addColorStop(0.5, 'rgba(132, 86, 28, 0.94)');
+      sg.addColorStop(1, 'rgba(84, 52, 20, 0.92)');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = 'rgba(240, 204, 116, 0.78)';
+      ctx.lineWidth = 1.5;
+      this._drawRoundRect(ctx, statX, subActY, statW, subActH, 11);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#FFE69A';
-      ctx.font = `900 22px ${FONT_SERIF}`;
+      ctx.fillStyle = '#FFF2CC';
+      ctx.font = `800 13.5px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('📺 激励广告播放中…', W * 0.5, H * 0.5 - 46);
-      ctx.fillStyle = '#E8D8B8';
-      ctx.font = `600 14px ${FONT_SANS}`;
-      ctx.fillText(`还剩 ${rem} 秒即可恢复次数，续战第 ${game.gauntletFloor} 关`, W * 0.5, H * 0.5 + 8);
-      ctx.fillStyle = '#9E8E78';
-      ctx.font = `500 11.5px ${FONT_SANS}`;
-      ctx.fillText('（微信小游戏正式环境自动调起原生激励视频）', W * 0.5, H * 0.5 + 52);
+      ctx.fillText(`★ 一键复制微信群战书 · 摇人帮【${myProv.name}】雪耻！`, statX + statW * 0.5, subActY + subActH * 0.5, statW - 18);
+      ctx.restore();
+      this._addBtn('res_copy_share', statX, subActY, statW, subActH, () => game.copyShareBoast());
+    }
+    const retY = subActY + subActH + 10;
+    const retH = 38;
+    const retGap = 8;
+    const retW = (statW - retGap * 2) / 3;
+    const smallBtns = canTriple
+      ? [
+          { id: 'res_copy_share', label: '★ 发战书', fn: () => game.copyShareBoast() },
+          { id: 'res_select', label: '◀ 换将', fn: () => game.openSelect() },
+          { id: 'res_home', label: '⌂ 首页', fn: () => { game.screen = 'title'; game.sfx.click(); } },
+        ]
+      : [
+          { id: 'res_rogue_go', label: '◆ 无尽肉鸽', fn: () => game.startRoguelike() },
+          { id: 'res_select', label: '◀ 换将', fn: () => game.openSelect() },
+          { id: 'res_home', label: '⌂ 首页', fn: () => { game.screen = 'title'; game.sfx.click(); } },
+        ];
+    smallBtns.forEach((sb, idx) => {
+      const bx = statX + idx * (retW + retGap);
+      ctx.save();
+      ctx.fillStyle = 'rgba(30, 22, 18, 0.92)';
+      ctx.strokeStyle = 'rgba(196, 162, 108, 0.44)';
+      ctx.lineWidth = 1.2;
+      this._drawRoundRect(ctx, bx, retY, retW, retH, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#DFCEAF';
+      ctx.font = `700 13px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sb.label, bx + retW * 0.5, retY + retH * 0.5 + 0.5);
+      ctx.restore();
+      this._addBtn(sb.id, bx, retY, retW, retH, sb.fn);
+    });
+    const footY = retY + retH + 16;
+    if (footY < cardY + cardH - 4) {
+      ctx.fillStyle = 'rgba(214, 194, 158, 0.80)';
+      ctx.font = `600 10.5px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const bestRecStr = game.viralBestClearSec
+        ? `速通纪录 ${game.viralBestClearSec}秒`
+        : `肉鸽最高 ${game.rogueBestFloor}层`;
+      ctx.fillText(
+        `连签 ${game.viralStreakDays || 1} 天  ·  ${p1.data.name}【${heroRank ? heroRank.fullTitle : '校尉'}】  ·  ${bestRecStr}`,
+        statX + statW * 0.5,
+        Math.min(cardY + cardH - 12, footY),
+        statW - 12
+      );
     }
     ctx.restore();
   }
@@ -23579,6 +24890,10 @@ function bootGame() {
   const ctx = canvas.getContext('2d');
   const game = new DuelGame();
   const renderer = new GameRenderer();
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__mjGame = game;
+    globalThis.__mjRenderer = renderer;
+  }
   let viewW = 1280;
   let viewH = 720;
   function resize() {
@@ -23635,9 +24950,9 @@ function bootGame() {
     return true;
   }
   function syncTouchToFighter() {
-    if (game.screen !== 'battle' || game.paused) return;
+    if (game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.phase === 'rogueDraft') return;
     const inp = game.fighters[0].input;
-    const singlePlayer = game.mode === 'ai' || game.mode === 'viral' || game.mode === 'tower' || game.mode === 'gauntlet';
+    const singlePlayer = game.mode === 'ai' || game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'tower' || game.mode === 'gauntlet';
     let left = keys.has('KeyA') || (singlePlayer && keys.has('ArrowLeft'));
     let right = keys.has('KeyD') || (singlePlayer && keys.has('ArrowRight'));
     let jump = keys.has('KeyW') || (singlePlayer && keys.has('ArrowUp'));
