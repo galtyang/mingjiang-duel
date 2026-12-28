@@ -584,7 +584,7 @@ export function startSkill(f, slot, opponent, game) {
       } else if (syn === 'lifeDrain') {
         const heal = Math.round(f.maxHp * 0.14);
         f.hp = Math.min(f.maxHp, f.hp + heal);
-        game.spawnCallout(f.x, f.y - 185, '饮血连携!', '#7CF096', 26);
+        game.spawnCallout(f.x, f.y - 185, '回元连携!', '#7CF096', 26);
       } else if (syn === 'windShadow') {
         game.spawnCallout(f.x, f.y - 185, '疾风连携!', '#D8A6FF', 26);
       } else if (syn === 'bleedBurst') {
@@ -593,7 +593,7 @@ export function startSkill(f, slot, opponent, game) {
           opponent.hp = Math.max(1, opponent.hp - burst);
           opponent.bleedTimer = 0;
         }
-        game.spawnCallout(f.x, f.y - 185, '杀神连携!', '#FF6B78', 26);
+        game.spawnCallout(f.x, f.y - 185, '武安连携!', '#FF6B78', 26);
       } else if (syn === 'stunSureHit') {
         game.spawnCallout(f.x, f.y - 185, f.id === 'xiangyu' ? '霸王连携!' : '震慑连携!', '#FFE484', 26);
       } else {
@@ -2308,7 +2308,7 @@ function updateUltimate(f, opp, prev, dt, game) {
       }
     });
   } else if (id === 'lvbu') {
-    // 鬼神降临: purple-crimson lightning fissures + 4 escalating giant halberd storms
+    // 战神降临: purple-crimson lightning fissures + 4 escalating giant halberd storms
     const stamps = [0.28, 0.56, 0.84, 1.16];
     stamps.forEach((st, idx) => {
       if (prev < st && t >= st) {
@@ -2398,7 +2398,7 @@ function updateUltimate(f, opp, prev, dt, game) {
     }
     f.vx *= Math.pow(0.08, dt);
   } else if (id === 'baiqi') {
-    // 坑杀千军: 5 cascading crimson earth-shattering sword pillars across the battlefield
+    // 武安剑阵: 5 cascading crimson earth-shattering sword pillars across the battlefield
     const pillars = [0.28, 0.46, 0.64, 0.82, 1.08];
     pillars.forEach((pt, idx) => {
       if (prev < pt && t >= pt) {

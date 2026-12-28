@@ -3913,7 +3913,7 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
       ctx.moveTo(-8.8, 5.6); ctx.lineTo(-2.5, 7.0);
       ctx.stroke();
     } else if (trait.mark === 'bloodMark') {
-      ctx.strokeStyle = 'rgba(196, 28, 28, 0.90)';
+      ctx.strokeStyle = 'rgba(186, 134, 62, 0.86)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(3.8, -11.5); ctx.lineTo(6.8, -6.2);
@@ -6262,9 +6262,9 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
     guanyu:    { bg: 'rgba(8, 44, 34, 0.56)',   ring: '#38F2B0', text: '武圣',   sub: '青龙啸天' },
     yuefei:    { bg: 'rgba(26, 36, 52, 0.56)',  ring: '#98D8FF', text: '还我河山', sub: '满江红' },
     mulan:     { bg: 'rgba(38, 16, 46, 0.54)',  ring: '#FF86A8', text: '朔月',   sub: '木兰花斩' },
-    lvbu:      { bg: 'rgba(28, 10, 48, 0.60)',  ring: '#B874FF', text: '无双',   sub: '鬼神降世' },
+    lvbu:      { bg: 'rgba(28, 10, 48, 0.60)',  ring: '#B874FF', text: '无双',   sub: '虎牢无双' },
     huoqubing: { bg: 'rgba(54, 34, 12, 0.54)',  ring: '#FFD466', text: '冠军',   sub: '封狼居胥' },
-    baiqi:     { bg: 'rgba(42, 6, 12, 0.62)',   ring: '#FF3848', text: '杀神',   sub: '长平剑冢' },
+    baiqi:     { bg: 'rgba(42, 6, 12, 0.62)',   ring: '#FF3848', text: '武安',   sub: '长平兵阵' },
     muguiying: { bg: 'rgba(34, 18, 54, 0.54)',  ring: '#D8A6FF', text: '天门',   sub: '破阵飞花' },
     qinqiong:  { bg: 'rgba(54, 38, 10, 0.56)',  ring: '#FFE878', text: '门神',   sub: '金锏镇岳' },
     xinqiji:   { bg: 'rgba(18, 22, 40, 0.58)',  ring: '#FFAA48', text: '破阵',   sub: '醉里挑灯' },
@@ -6272,7 +6272,7 @@ export function drawUltimateSetpiece(ctx, f, opp, time) {
     qijiguang:    { bg: 'rgba(8, 34, 48, 0.58)',   ring: '#48F0D8', text: '定海',   sub: '沧溟一闪' },
     licunxiao:    { bg: 'rgba(64, 18, 10, 0.58)',  ring: '#FF7A36', text: '飞虎',   sub: '将不过李' },
     xuerengui:    { bg: 'rgba(14, 34, 56, 0.56)',  ring: '#84E2FF', text: '定天山', sub: '白袍神射' },
-    yangzaixing:  { bg: 'rgba(68, 10, 14, 0.60)',  ring: '#FF5444', text: '血战',   sub: '小商忠魂' },
+    yangzaixing:  { bg: 'rgba(68, 10, 14, 0.60)',  ring: '#FF5444', text: '赤胆',   sub: '小商忠魂' },
     changyuchun:  { bg: 'rgba(62, 26, 8, 0.56)',   ring: '#FFC442', text: '十万',   sub: '采石破阵' },
     liguang:      { bg: 'rgba(46, 26, 12, 0.56)',  ring: '#FFD468', text: '飞将',   sub: '没羽射石' },
     zhaokuangyin: { bg: 'rgba(54, 38, 8, 0.58)',   ring: '#FFE878', text: '盘龙',   sub: '定四百州' },

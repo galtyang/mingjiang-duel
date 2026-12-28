@@ -69,7 +69,7 @@ export const STAGES = [
     season: 'scorched',
     flora: 'charred_tree',
     crowdTheme: 'torch_army',
-    crowdCaption: '烈焰焦土 · 楚军举火呐喊，誓死破秦',
+    crowdCaption: '烈焰焦土 · 楚军举火呐喊，破釜沉舟',
     skyTop: '#3E1C16',
     skyMid: '#7A3220',
     skyBottom: '#CE7844',
@@ -178,9 +178,9 @@ export const STAGES = [
   {
     id: 'changping',
     name: '长平绝谷',
-    subtitle: '奇兵断道 · 血月寒谷',
+    subtitle: '奇兵断道 · 朔风寒谷',
     eraTitle: '周赧王五十五年 · 上党绝谷',
-    epicInscription: '悬崖壁立断粮道，血月孤悬杀气寒',
+    epicInscription: '悬崖壁立断粮道，朔月孤悬剑气寒',
     sealChar: '秦',
     season: 'cold_valley',
     flora: 'cliff_pine',
@@ -439,9 +439,9 @@ export const STAGES = [
   {
     id: 'xiaoshang',
     name: '小商古桥',
-    subtitle: '单骑血战 · 暮雪断桥',
+    subtitle: '单骑孤胆 · 暮雪断桥',
     eraTitle: '宋绍兴十年 · 临颍小商河',
-    epicInscription: '单枪匹马破重围，血染商桥忠魂烈',
+    epicInscription: '单枪匹马破重围，雪映商桥忠魂烈',
     sealChar: '桥',
     season: 'bleak_winter',
     flora: 'river_reeds',
@@ -558,7 +558,7 @@ export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.id, s]));
 
 export const WEATHER_TYPES = {
   sunny:     { id: 'sunny',     name: '晴空烈阳', short: '晴', icon: '☀', color: '#FFE078', skyTint: 'rgba(255, 210, 110, 0.14)', desc: '烈阳高照 · 视野开阔' },
-  cloudy:    { id: 'cloudy',    name: '阴云压城', short: '阴', icon: '☁', color: '#B4C4D4', skyTint: 'rgba(24, 34, 46, 0.28)',  desc: '乌云低垂 · 肃杀凝重' },
+  cloudy:    { id: 'cloudy',    name: '阴云压城', short: '阴', icon: '☁', color: '#B4C4D4', skyTint: 'rgba(24, 34, 46, 0.28)',  desc: '乌云低垂 · 气势凝重' },
   rainstorm: { id: 'rainstorm', name: '狂风暴雨', short: '雨', icon: '🌧', color: '#68D2FF', skyTint: 'rgba(14, 32, 48, 0.36)',  desc: '电闪雷鸣 · 泥泞湿滑' },
   snowstorm: { id: 'snowstorm', name: '凛冽暴雪', short: '雪', icon: '❄', color: '#DCF4FF', skyTint: 'rgba(180, 215, 240, 0.22)', desc: '鹅毛飞雪 · 寒风刺骨' },
 };

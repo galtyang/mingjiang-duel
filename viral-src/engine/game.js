@@ -163,25 +163,61 @@ export class DuelGame {
     // Persistent win record (saved locally or via wx.setStorageSync)
     this.stats = loadLocal('mingjiang_stats', { wins: 0, matches: 0 });
     this.paused = false;
+    this.complianceModalOpen = false;
+    this.lobbyInviteMode = false; // 通过微信/抖音好友链接进入时直接展示受邀应战页
+
+    const applyIncomingInvite = (q) => {
+      if (!q || !q.room) return;
+      this.roomInputCode = String(q.room).replace(/\D/g, '').slice(0, 6);
+      if (q.p1 && GENERAL_MAP[q.p1]) {
+        this.p1Id = q.p1;
+        this.room.meta.p1Id = q.p1;
+      }
+      if (q.stage && STAGE_MAP[q.stage]) {
+        this.stageId = q.stage;
+        this.room.meta.stageId = q.stage;
+      }
+      if (this.p2Id === this.p1Id) {
+        this.p2Id = this.p1Id === 'qinqiong' ? 'guanyu' : 'qinqiong';
+      }
+      this.room.inviteFrom = q.from || '';
+      this.room.statusText = `已自动填入好友房号 ${this.roomInputCode} · 选好名将点「立即应战」秒开 3局2胜！`;
+      this.lobbyInviteMode = true;
+      this.mode = 'online';
+      this.screen = 'lobby';
+    };
 
     this.room.onEvent = (msg) => {
-      if (msg.type === 'ready') {
+      if (msg.type === 'matchStart' || msg.type === 'ready') {
         if (msg.p1Id && GENERAL_MAP[msg.p1Id]) this.p1Id = msg.p1Id;
         if (msg.p2Id && GENERAL_MAP[msg.p2Id]) this.p2Id = msg.p2Id;
         if (msg.stageId && STAGE_MAP[msg.stageId]) this.stageId = msg.stageId;
         this.mode = 'online';
+        this.lobbyInviteMode = false;
         this.startMatch();
+        this.showToast('⚔ 好友已连线！3 局 2 胜实时对决正式开战！', '#88FFA8', 2.4);
+      } else if (msg.type === 'matchEnd' && this.mode === 'online' && this.room.role === 'guest') {
+        const [f0, f1] = this.fighters || [];
+        if (f0 && f1) {
+          f0.wins = msg.w0 ?? f0.wins;
+          f1.wins = msg.w1 ?? f1.wins;
+          const winner = msg.winnerSlot === 1 ? f1 : f0;
+          this.matchWinner = winner;
+          this.matchReport = this._buildMatchReport(winner, Math.max(0, winner.hp / Math.max(1, winner.maxHp)));
+          this.screen = 'result';
+          this.phase = 'matchEnd';
+          this.sfx.victory();
+        }
       } else if (msg.type === 'inviteQuery' && msg.query && msg.query.room) {
-        this.roomInputCode = String(msg.query.room);
-        this.screen = 'lobby';
+        applyIncomingInvite(msg.query);
+      } else if (msg.type === 'peerLeft' && this.mode === 'online') {
+        this.showToast('提示：好友已离开对战房间', '#FFE084', 2.8);
       }
     };
 
     const launch = this.room.getLaunchRoom();
     if (launch && launch.room) {
-      this.roomInputCode = String(launch.room);
-      this.mode = 'online';
-      this.screen = 'lobby';
+      applyIncomingInvite(launch);
     }
 
     this._seedAmbient();
@@ -807,7 +843,7 @@ export class DuelGame {
       p1.hp = Math.min(p1.maxHp, p1.hp + heal);
       this.spawnPetals(p1.x, p1.y - 80, '#58E89E', 18);
       this.spawnShockwave(p1.x, p1.y - 70, '#58E89E', 145);
-      this.spawnCallout(p1.x, p1.y - 172, '回春 +26%血!', '#7CF0A8', 26);
+      this.spawnCallout(p1.x, p1.y - 172, '回春 +26%体力!', '#7CF0A8', 26);
     } else if (tacticId === 'rage') {
       p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.60));
       this.spawnSparks(p1.x, p1.y - 80, '#FFE478', 24);
@@ -833,8 +869,8 @@ export class DuelGame {
     if (this.isTacticRequiresAd()) {
       this.sfx.click();
       this._watchViralRewardedAd(
-        `📺 解锁军师锦囊 · ${tac ? tac.name : ''}`,
-        `播放完毕立即触发「${tac ? tac.desc : '强力增益'}」绝地翻盘！`,
+        `▶ 激励广告 · 解锁锦囊「${tac ? tac.name : ''}」`,
+        `广告播放完毕立即触发「${tac ? tac.desc : '强力增益'}」逆转局势！`,
         () => this._executeTacticNow(tacticId)
       );
       return true;
@@ -842,15 +878,15 @@ export class DuelGame {
     return this._executeTacticNow(tacticId);
   }
 
-  // 印钞机2号：对手保持残血，我方看广告满血满状态复活直接收割！
+  // 绝境重振：对手保持当前体力，我方看广告满体力重整旗鼓继续迎战！
   acceptViralRevive() {
     if (this.phase !== 'reviveOffer' || this.viralReviveUsed) return false;
     const p2 = this.fighters && this.fighters[1];
     const bossPct = p2 && p2.maxHp > 0 ? Math.max(1, Math.round((p2.hp / p2.maxHp) * 100)) : 15;
     this.sfx.click();
     this._watchViralRewardedAd(
-      '📺 残血续命 · 满血复活中…',
-      `对手仍剩 ${bossPct}% 残血！复活后自带55%怒气直接收割！`,
+      '▶ 激励广告 · 绝境重振中…',
+      `对手仍剩 ${bossPct}% 体力！重振后满状态并自带 55% 怒气！`,
       () => {
         const p1 = this.fighters && this.fighters[0];
         const boss = this.fighters && this.fighters[1];
@@ -879,9 +915,9 @@ export class DuelGame {
         this.phase = 'fighting';
         this.shake(14, 0.30);
         this.spawnShockwave(p1.x, p1.y - 70, '#FFE478', 210);
-        this.spawnCallout(p1.x, p1.y - 175, '满血复活！收割残血！', '#FFE878', 28);
+        this.spawnCallout(p1.x, p1.y - 175, '绝境重振！乘胜反击！', '#FFE878', 28);
         if (this.sfx.tacticBell) this.sfx.tacticBell();
-        this.showToast('🔥 满血复活成功！对手保持残血，快一刀收割！', '#FFE88E', 2.8);
+        this.showToast('★ 绝境重振成功！对手保持当前余力，一举破阵！', '#FFE88E', 2.8);
       }
     );
     return true;
@@ -899,7 +935,7 @@ export class DuelGame {
   }
 
   // =========================================================================
-  // 无尽肉鸽「百将血战」：14张古代兵法词条构筑 + 刷新保底金紫 + 「全都要」高转广告！
+  // 无尽肉鸽「百将演武」：14张古代兵法词条构筑 + 刷新保底金紫 + 「全都要」激励广告！
   // =========================================================================
   startRoguelike() {
     this.mode = 'roguelike';
@@ -910,6 +946,7 @@ export class DuelGame {
     this.rogueRevivesLeft = 2;
     this.rogueTotalPts = 0;
     this.provinceModalOpen = false;
+    this.complianceModalOpen = false;
     this.startMatch();
     return true;
   }
@@ -924,8 +961,8 @@ export class DuelGame {
     return {
       floor: fl,
       isBoss,
-      tag: isBoss ? `第 ${fl} 层 · 魔将镇关` : `无尽第 ${fl} 层`,
-      title: isBoss ? '魔将镇关 Boss' : '百将血战',
+      tag: isBoss ? `第 ${fl} 层 · 镇关大将` : `百将第 ${fl} 层`,
+      title: isBoss ? '镇关大将' : '百将演武',
       diff: fl <= 1 ? 1 : fl <= 3 ? 2 : 3,
       hpMult: +(0.78 + (fl - 1) * 0.22 + (isBoss ? 0.36 : 0)).toFixed(2),
       powerMult: +(0.76 + (fl - 1) * 0.11 + (isBoss ? 0.18 : 0)).toFixed(2),
@@ -961,38 +998,38 @@ export class DuelGame {
     }
     this._saveViralState();
     if (this.sfx.tacticBell) this.sfx.tacticBell();
-    this.showToast(`📜 获得兵法【${card.name}】！挺进无尽第 ${this.rogueFloor} 层！`, card.color || '#FFE88E', 2.4);
+    this.showToast(`◆ 获得兵法【${card.name}】！挺进第 ${this.rogueFloor} 层！`, card.color || '#FFE88E', 2.4);
     this.startMatch();
     return true;
   }
 
-  // 肉鸽广告钩子①：看广告保底刷新 3 张高阶（必出紫/金）兵法神卡！
+  // 肉鸽激励广告①：看广告保底刷新 3 张高阶（必出紫/金）兵法卡！
   rerollRogueDraftWithAd() {
     if (this.phase !== 'rogueDraft' || !this.rogueDraft) return false;
     this.sfx.click();
     this._watchViralRewardedAd(
-      '📺 天机重演 · 刷新高阶神兵法',
-      '观看完毕保底刷新出【紫·奇谋 / 金·绝世】顶级兵法卡！',
+      '▶ 激励广告 · 刷新高阶神兵法',
+      '广告播放完毕保底刷新出【紫·奇谋 / 金·绝世】高阶兵法卡！',
       () => {
         if (!this.rogueDraft) return;
         this.rogueDraft.cards = rollRogueCards(this.rogueCards, this.rogueFloor, true);
         this.rogueDraft.rerolled = true;
         if (this.sfx.tacticBell) this.sfx.tacticBell();
-        this.showToast('✨ 天机重演成功！已保底刷出高阶奇谋神卡！', '#FFE468', 2.6);
+        this.showToast('✦ 天机重演成功！已保底刷出高阶奇谋神卡！', '#FFE468', 2.6);
       }
     );
     return true;
   }
 
-  // 肉鸽广告钩子②（最爽高转化！）：看广告「全都要！」一次性收走全部 3 张兵法卡！
+  // 肉鸽激励广告②：看广告「全都要！」一次性收走全部 3 张兵法卡！
   takeAllRogueCardsWithAd() {
     if (this.phase !== 'rogueDraft' || !this.rogueDraft) return false;
     const cards = [...(this.rogueDraft.cards || [])];
     if (cards.length === 0) return false;
     this.sfx.click();
     this._watchViralRewardedAd(
-      '📺 奇谋全收 · 三张兵法全都要！',
-      `观看完毕直接将【${cards.map((c) => c.name).join(' + ')}】全部收入囊中！`,
+      '▶ 激励广告 · 三张兵法全都要！',
+      `广告播放完毕直接将【${cards.map((c) => c.name).join(' + ')}】全部收入囊中！`,
       () => {
         cards.forEach((c) => this._applyRogueCardEffect(c.id));
         this.rogueDraft = null;
@@ -1002,14 +1039,14 @@ export class DuelGame {
         }
         this._saveViralState();
         if (this.sfx.tacticBell) this.sfx.tacticBell();
-        this.showToast(`👑 三张神兵法全收！战力飙升，冲向第 ${this.rogueFloor} 层！`, '#FFE468', 3.0);
+        this.showToast(`★ 三张神兵法全收！战力飙升，冲向第 ${this.rogueFloor} 层！`, '#FFE468', 3.0);
         this.startMatch();
       }
     );
     return true;
   }
 
-  // 印钞机3号：结算页看视频让本局省榜战区积分 ×3 倍！（支持全民冲榜 & 无尽肉鸽）
+  // 结算页看广告让本局战区积分 ×3 倍！（支持全民破阵 & 无尽肉鸽）
   claimViralTripleScore() {
     if (this.screen !== 'result' || (this.mode !== 'viral' && this.mode !== 'roguelike') || this.viralTripleClaimed) return false;
     const isP1Win = !!(this.matchWinner && this.matchWinner.slot === 0);
@@ -1021,18 +1058,40 @@ export class DuelGame {
     const prov = VIRAL_PROVINCES.find((p) => p.id === this.viralProvinceId) || VIRAL_PROVINCES[0];
     this.sfx.click();
     this._watchViralRewardedAd(
-      `📺 战区积分 ×3 倍（+${extraGain} 分）`,
-      `观看完毕立刻为【${prov.name}】战区额外狂加 +${extraGain} 分！`,
+      `▶ 激励广告 · 战区积分 ×3（+${extraGain} 分）`,
+      `广告播放完毕立刻为【${prov.name}】战区额外增加 +${extraGain} 分！`,
       () => {
         this.viralTripleClaimed = true;
         this.viralMyScore += extraGain;
         this.viralLastGain = baseGain * 3;
         this._saveViralState();
         if (this.sfx.tacticBell) this.sfx.tacticBell();
-        this.showToast(`🏆 积分已 ×3！为【${prov.name}】战区狂加 +${this.viralLastGain} 分！`, '#88FFA8', 3.2);
+        this.showToast(`★ 积分已 ×3！为【${prov.name}】战区共加 +${this.viralLastGain} 分！`, '#88FFA8', 3.2);
       }
     );
     return true;
+  }
+
+  // 微信/抖音 3 局 2 胜好友约战一键邀战 & 结算原房再战
+  shareFriendInvite(platform = 'wechat') {
+    const g1 = GENERAL_MAP[this.p1Id] || GENERALS[0];
+    const st = this.stage || STAGES[0];
+    const res = this.room.shareInvite(g1.name, st.name, platform, this.p1Id, this.stageId);
+    const platName = platform === 'douyin' ? '抖音好友' : '微信好友';
+    this.showToast(`✓ 已生成${platName} 3局2胜对战链接（房号 ${res.code}），粘贴发给好友即可开打！`, '#88FFA8', 3.4);
+    this.sfx.click();
+    return res;
+  }
+
+  rematchOnline() {
+    if (this.mode !== 'online') return this.startMatch();
+    if (this.room.status === 'connected') {
+      this.room.requestRematch();
+      this.showToast('⚔ 正在开启新一轮 3 局 2 胜好友对战！', '#FFE88E', 2.2);
+      return true;
+    }
+    this.openLobby();
+    return false;
   }
 
   copyShareBoast() {
@@ -1096,14 +1155,14 @@ export class DuelGame {
     this.rogueDraft = null;
     this.rogueImmortalUsed = false;
     this.lastUnlockedSkin = null;
-    // Resolve random stage / P1 / P2 selections on match launch
-    if (this.stageRandom) {
+    // Resolve random stage / P1 / P2 selections on match launch (联机模式严格锁定双方约定的名将与战场!)
+    if (this.stageRandom && this.mode !== 'online') {
       const randStage = STAGES[Math.floor(Math.random() * STAGES.length)];
       this.stageId = randStage.id;
       this._seedAmbient();
     }
-    // 每日挑战、爬塔、全民冲榜、无尽肉鸽锁死当前出战名将
-    if (this.p1Random && this.mode !== 'tower' && this.mode !== 'gauntlet' && this.mode !== 'viral' && this.mode !== 'roguelike') {
+    // 每日挑战、爬塔、全民冲榜、无尽肉鸽、好友联机锁死当前出战名将
+    if (this.p1Random && this.mode !== 'tower' && this.mode !== 'gauntlet' && this.mode !== 'viral' && this.mode !== 'roguelike' && this.mode !== 'online') {
       const randP1 = GENERALS[Math.floor(Math.random() * GENERALS.length)];
       this.p1Id = randP1.id;
     }
@@ -1141,7 +1200,7 @@ export class DuelGame {
       }
       p2Id = this.gauntletQueue[(this.gauntletFloor - 1) % this.gauntletQueue.length] || GENERALS[0].id;
       this.p2Id = p2Id;
-    } else if (this.p2Random) {
+    } else if (this.p2Random && this.mode !== 'online') {
       const pool = GENERALS.filter((g) => g.id !== g1.id);
       const randP2 = pool[Math.floor(Math.random() * pool.length)] || GENERALS[0];
       p2Id = randP2.id;
@@ -1220,7 +1279,7 @@ export class DuelGame {
         dynastyKey: dyn.key,
         dynastyLabel: dyn.label,
         guestName: guest.name,
-        detail: '攻+8% 血+6% 怒+15',
+        detail: '攻+8% 体+6% 怒+15',
       };
       return {
         gen: {
@@ -1266,8 +1325,11 @@ export class DuelGame {
     this._startRound();
   }
 
-  openLobby() {
+  openLobby(inviteMode = false) {
     this.mode = 'online';
+    this.lobbyInviteMode = !!inviteMode;
+    this.provinceModalOpen = false;
+    this.complianceModalOpen = false;
     this.screen = 'lobby';
     this.sfx.click();
   }
@@ -1734,7 +1796,7 @@ export class DuelGame {
         if (defender.rageMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '夺怒', '#7CE8FF', 22);
         defender.rageMarkTimer = 6.0;
       } else if (syn === 'lifeDrain') {
-        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '血契', '#7CF096', 22);
+        if (defender.bloodMarkTimer <= 0) this.spawnCallout(defender.x, defender.y - 165, '战印', '#7CF096', 22);
         defender.bloodMarkTimer = 6.0;
       } else if (syn === 'windShadow') {
         if (attacker.windTimer <= 0) this.spawnCallout(attacker.x, attacker.y - 165, '疾风', '#D8A6FF', 22);
@@ -1776,7 +1838,7 @@ export class DuelGame {
       vibrate('light');
     }
 
-    // 爆款多巴胺正反馈：《跳一跳》式五声音阶递增编钟连击爽音！
+    // 五声音阶递增编钟连击爽音
     if (attacker.slot === 0 && attacker.comboCounter >= 2 && this.sfx.comboChime) {
       this.sfx.comboChime(attacker.comboCounter);
     }
@@ -1789,7 +1851,7 @@ export class DuelGame {
     } else if (opts.isCounter) {
       this.spawnCallout(hitX, hitY - 40, '弹反!', '#FFE484', 28);
     } else if (isRogueCrit) {
-      this.spawnCallout(hitX, hitY - 46, '⚡暴击!', '#FFE468', 27);
+      this.spawnCallout(hitX, hitY - 46, '⚡会心!', '#FFE468', 27);
     } else if (hitTier && (attacker.comboCounter === hitTier.min)) {
       this.spawnCallout(hitX, hitY - 48, `${attacker.comboCounter}连 · ${hitTier.label}!`, hitTier.color, 27);
       if (attacker.comboCounter >= 8) {
@@ -1806,7 +1868,7 @@ export class DuelGame {
       this.spawnShockwave(hitX, hitY, isRogueCrit ? '#FFE468' : opts.isCounter ? '#FFE484' : attacker.data.palette.glow, opts.isUlt ? 165 : 115);
     }
 
-    // Lifesteal sustain（技能原生吸血 + 肉鸽「嗜血饮锋」词条吸血！）
+    // 技能原生汲气 + 肉鸽「青囊汲气」回复体力
     const totalLifesteal = (opts.lifesteal || 0) + ((rogueMods && attacker.slot === 0) ? rogueMods.lifesteal : 0);
     if (totalLifesteal > 0 && attacker.hp > 0 && attacker.hp < attacker.maxHp) {
       const heal = Math.max(1, Math.round(dmg * totalLifesteal));
@@ -1814,7 +1876,7 @@ export class DuelGame {
       this.spawnPetals(attacker.x, attacker.y - 80, '#74F0A8', 6);
     }
 
-    // Boss「半血狂暴」爆发（第2/3关 & 无尽肉鸽Boss/高层：跌破50%血瞬发霸体战吼 + 怒气暴涨 + 攻击提升！）
+    // Boss「斗志激昂」爆发（第2/3关 & 无尽肉鸽镇关大将：体力跌破50%瞬发霸体战吼 + 怒气暴涨 + 猛攻提升！）
     if (defender.slot === 1 && !this.bossEnraged && defender.hp > 0 && defender.hp <= defender.maxHp * 0.50) {
       const stageCfg = this.mode === 'viral'
         ? this.getViralProfile(this.viralFloor)
@@ -1829,9 +1891,9 @@ export class DuelGame {
         this.shake(15, 0.32);
         this.flashAlpha = 0.28;
         this.spawnShockwave(defender.x, defender.y - 80, '#FF4838', 220);
-        this.spawnCallout(defender.x, defender.y - 175, '🔥 名将半血狂暴！', '#FF6852', 28);
+        this.spawnCallout(defender.x, defender.y - 175, '⚡ 名将斗志激昂！', '#FF6852', 28);
         if (this.sfx.drumStart) this.sfx.drumStart();
-        this.showToast(`🔥 ${defender.data.name} 触发半血狂暴！善用弹反或军师锦囊反杀！`, '#FF8668', 2.6);
+        this.showToast(`⚡ ${defender.data.name} 触发斗志激昂！攻势猛增，善用弹反与锦囊破局！`, '#FF8668', 2.6);
       }
     }
 
@@ -1862,7 +1924,7 @@ export class DuelGame {
     }
 
     if (defender.hp <= 0) {
-      // 无尽肉鸽绝世金卡「九命天罡」：致命受击自动免死并瞬回 45% 气血！
+      // 无尽肉鸽绝世金卡「九转回春」：危急濒危自动绝处回春并瞬回 45% 体力！
       if (defender.slot === 0 && rogueMods && rogueMods.hasImmortal && !this.rogueImmortalUsed) {
         this.rogueImmortalUsed = true;
         defender.hp = Math.max(1, Math.round(defender.maxHp * 0.45));
@@ -1872,12 +1934,12 @@ export class DuelGame {
         defender.superArmor = true;
         this.shake(14, 0.26);
         this.spawnShockwave(defender.x, defender.y - 80, '#F6A8FF', 210);
-        this.spawnCallout(defender.x, defender.y - 175, '★ 九命天罡 · 绝处逢生!', '#F6A8FF', 28);
+        this.spawnCallout(defender.x, defender.y - 175, '★ 九转回春 · 绝处逢生!', '#F6A8FF', 28);
         if (this.sfx.tacticBell) this.sfx.tacticBell();
         return true;
       }
 
-      // 印钞机2号：全民冲榜第2/3关 或 无尽肉鸽 阵亡时，拦截进入「残血续命」看广告满血收割弹窗！
+      // 全民破阵第2/3关 或 无尽肉鸽 濒危时，拦截进入「绝境重振」激励广告满态续战弹窗！
       const canOfferRevive = defender.slot === 0 && (
         (this.mode === 'viral' && this.viralFloor >= 2 && !this.viralReviveUsed) ||
         (this.mode === 'roguelike' && (this.rogueRevivesLeft || 0) > 0)
@@ -1919,7 +1981,7 @@ export class DuelGame {
     score += isP1Win ? diffBonus : Math.round(diffBonus * 0.35);
     score = Math.max(80, Math.min(998, Math.round(score)));
 
-    // 映射真实有层次感的全服超越百分比（15.2% ~ 99.6%）
+    // 演武基准评定百分位（15.2% ~ 99.6%，单机估算参考）
     let beatPct;
     if (score >= 860) beatPct = 95.0 + Math.min(4.6, ((score - 860) / 138) * 4.6);
     else if (score >= 730) beatPct = 82.0 + ((score - 730) / 130) * 12.9;
@@ -1928,7 +1990,7 @@ export class DuelGame {
     else beatPct = 15.2 + Math.max(0, (score - 80) / 340) * 26.5;
     beatPct = +Math.max(12.4, Math.min(99.6, beatPct)).toFixed(1);
 
-    // 纯正古中国风战绩段位篆印（告别英文 SSS/A/B！）
+    // 纯正古中国风战绩段位篆印
     const rank = score >= 860
       ? { title: '无双', seal: '尊', color: '#FFE478', desc: '冠绝群雄 · 威震九州' }
       : score >= 730
@@ -1973,13 +2035,13 @@ export class DuelGame {
     const koTitle = byTimeout
       ? '鸣金收兵'
       : byUlt
-        ? '绝杀破阵！'
+        ? '绝技破阵！'
         : hpPct < 0.15
           ? '绝境破阵！'
           : '破 阵！';
     const koSub = byTimeout ? `${winner.data.name} 占先胜出` : `${winner.data.name} 一击定乾坤`;
 
-    // 拳皇98 风格慢动作烈闪 + 古风「破阵！」巨字终结爆发
+    // 慢动作烈闪 + 古风「破阵！」巨字终结爆发
     this.koSlowmo = byTimeout ? 0.35 : 0.78;
     this.koFlash = {
       timer: byTimeout ? 0.85 : 1.15,
@@ -2000,11 +2062,17 @@ export class DuelGame {
     this.zoomPulse(byUlt ? 1.14 : 1.09, 0.65, loser.x, loser.y - 80);
     vibrate('heavy');
 
+    // 好友约战（online）与同屏（pvp）严格固定 3 局 2 胜（roundsNeeded = 2）！
     const roundsNeeded = (this.mode === 'tower' || this.mode === 'viral' || this.mode === 'roguelike')
       ? 1
-      : this.mode === 'gauntlet'
-        ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
-        : WORLD.roundsToWin;
+      : (this.mode === 'online' || this.mode === 'pvp')
+        ? 2
+        : this.mode === 'gauntlet'
+          ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
+          : WORLD.roundsToWin;
+    if (this.mode === 'online' && this.room.role === 'host' && winner.wins >= roundsNeeded) {
+      this.room.sendMatchEnd(winner.slot, this.fighters[0].wins, this.fighters[1].wins);
+    }
     this.crowdExcite[winner.slot] = 1.0;
     this.roundEndElapsed = 0;
     const isFastViralMode = this.mode === 'viral' || this.mode === 'roguelike';
@@ -2456,9 +2524,15 @@ export class DuelGame {
         } else if (this.mode === 'roguelike') {
           const rp = this.getRogueEnemyProfile(this.rogueFloor);
           this.phaseTimer = 0.45;
-          this.bannerText = rp.isBoss ? '魔将镇关！' : `第 ${this.rogueFloor} 层！`;
-          this.bannerSub = `${p1.data.name}  血战  ${p2.data.name}`;
+          this.bannerText = rp.isBoss ? '镇关大将！' : `第 ${this.rogueFloor} 层！`;
+          this.bannerSub = `${p1.data.name}  切磋  ${p2.data.name}`;
           this.bannerColor = rp.isBoss ? '#C624D4' : '#D93B2B';
+        } else if (this.mode === 'online') {
+          this.phaseTimer = 0.95;
+          const rLbl = this.round === 1 ? '第一局' : this.round === 2 ? '第二局' : '决胜局';
+          this.bannerText = `${rLbl} · 3局2胜`;
+          this.bannerSub = `${p1.data.name}  VS  ${p2.data.name}（比分 ${p1.wins}:${p2.wins}）`;
+          this.bannerColor = '#7CE8A8';
         } else {
           this.phaseTimer = 1.18;
           this.bannerText = '第一局';
@@ -2471,11 +2545,51 @@ export class DuelGame {
       return;
     }
 
+    // 联机客端（受邀好友）应用房主 20Hz 权威状态快照，确保双端血条/位置/3局2胜比分 100% 一致！
+    if (this.mode === 'online' && this.room.status === 'connected' && this.room.role === 'guest') {
+      const snap = this.room.consumeRemoteState();
+      if (snap && Array.isArray(snap.f) && snap.f.length === 2) {
+        this.timer = snap.t ?? this.timer;
+        if (snap.rd && snap.rd !== this.round) {
+          this.round = snap.rd;
+        }
+        p1.wins = snap.w0 ?? p1.wins;
+        p2.wins = snap.w1 ?? p2.wins;
+        if (snap.ph && snap.ph !== this.phase && snap.ph !== 'matchEnd') {
+          this.phase = snap.ph;
+          if (snap.bTxt !== undefined) this.bannerText = snap.bTxt;
+          if (snap.bSub !== undefined) this.bannerSub = snap.bSub;
+        }
+        [p1, p2].forEach((f, idx) => {
+          const d = snap.f[idx];
+          if (!d) return;
+          const dx = d[0] - f.x;
+          f.x = Math.abs(dx) > 95 ? d[0] : f.x + dx * 0.55;
+          f.y = Math.abs(d[1] - f.y) > 70 ? d[1] : f.y + (d[1] - f.y) * 0.55;
+          f.vx = d[2];
+          f.vy = d[3];
+          f.facing = d[4];
+          f.hp = d[5];
+          f.maxHp = d[6];
+          f.rage = d[7];
+          if (f.state !== d[8]) {
+            f.state = d[8];
+            f.stateTime = d[9];
+            f.stateDur = d[10];
+          }
+          f.comboCount = d[11] || 0;
+          f.shieldBuffTimer = d[12] ? Math.max(f.shieldBuffTimer, 0.2) : 0;
+        });
+      }
+    }
+
     if (this.phase === 'intro') {
       this.phaseTimer -= dt;
       if (this.phaseTimer <= 0.62 && this.bannerText !== '决胜负！' && this.mode !== 'roguelike') {
         this.bannerText = '决胜负！';
-        this.bannerSub = `${p1.data.name}  对决  ${p2.data.name}`;
+        this.bannerSub = this.mode === 'online'
+          ? `好友约战 3局2胜 · ${p1.data.name} (${p1.wins}) VS (${p2.wins}) ${p2.data.name}`
+          : `${p1.data.name}  对决  ${p2.data.name}`;
         this.bannerColor = '#D93B2B';
         this.sfx.drumStart();
       }
@@ -2509,12 +2623,12 @@ export class DuelGame {
         }
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral' || this.mode === 'roguelike') {
-        this.bot.update(p2, p1, dt);
+        this.bot.update(p2, p1, dt, { enraged: this.bossEnraged });
       } else if (this.mode === 'online' && this.room.status === 'connected') {
         const remote = this.room.role === 'guest' ? p1 : p2;
         this.room.consumeRemoteInput(remote.input);
       }
-      if (this.timer <= 0) {
+      if (this.timer <= 0 && !(this.mode === 'online' && this.room.role === 'guest')) {
         const w = p1.hp >= p2.hp ? p1 : p2;
         this._finishRound(w, true);
       }
@@ -2526,7 +2640,7 @@ export class DuelGame {
       }
       if (this.phaseTimer <= 0) {
         if (this.matchWinner) {
-          // 无尽肉鸽赢层：原地弹出超爽「兵法奇谋 · 三选一」肉鸽构筑弹窗！
+          // 无尽肉鸽赢层：原地弹出「兵法奇谋 · 三选一」构筑弹窗！
           if (this.mode === 'roguelike' && this.matchWinner.slot === 0) {
             const isBossFloor = this.rogueFloor % 3 === 0;
             this.phase = 'rogueDraft';
@@ -2541,14 +2655,14 @@ export class DuelGame {
           this.screen = 'result';
           this.phase = 'matchEnd';
           this.sfx.victory();
-        } else {
+        } else if (!(this.mode === 'online' && this.room.role === 'guest')) {
           this.round += 1;
           this._startRound();
         }
       }
     }
 
-    // 拳皇98 风格 KO 终结慢动作物理缩放（慢放看清绝杀击飞瞬间，随即恢复常速归位发言！）
+    // 终结慢动作物理缩放
     const fighterDt = (this.phase === 'roundEnd' && this.koSlowmo > 0) ? dt * 0.24 : dt;
     updateFighter(p1, p2, fighterDt, this);
     updateFighter(p2, p1, fighterDt, this);

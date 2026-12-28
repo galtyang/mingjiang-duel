@@ -83,14 +83,18 @@ export function bootGame() {
     return true;
   }
 
+  const getLocalSlot = () => (game.mode === 'online' && game.room && game.room.role === 'guest' ? 1 : 0);
+  const getLocalFighter = () => game.fighters[getLocalSlot()] || game.fighters[0];
+
   function syncTouchToFighter() {
     if (game.screen !== 'battle' || game.paused || game.phase === 'reviveOffer' || game.phase === 'rogueDraft') return;
-    const inp = game.fighters[0].input;
-    const singlePlayer = game.mode === 'ai' || game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'tower' || game.mode === 'gauntlet';
-    let left = keys.has('KeyA') || (singlePlayer && keys.has('ArrowLeft'));
-    let right = keys.has('KeyD') || (singlePlayer && keys.has('ArrowRight'));
-    let jump = keys.has('KeyW') || (singlePlayer && keys.has('ArrowUp'));
-    let block = keys.has('KeyS') || (singlePlayer && keys.has('ArrowDown'));
+    const localSlot = getLocalSlot();
+    const inp = game.fighters[localSlot].input;
+    const singleSideKeys = game.mode !== 'pvp';
+    let left = keys.has('KeyA') || (singleSideKeys && keys.has('ArrowLeft'));
+    let right = keys.has('KeyD') || (singleSideKeys && keys.has('ArrowRight'));
+    let jump = keys.has('KeyW') || (singleSideKeys && keys.has('ArrowUp'));
+    let block = keys.has('KeyS') || (singleSideKeys && keys.has('ArrowDown'));
     let crouch = keys.has('KeyC');
     let attackHeld = keys.has('KeyJ');
 
@@ -144,6 +148,7 @@ export function bootGame() {
   }
 
   function triggerAction(fighter, id) {
+    if (!fighter) return;
     if (id === 'attack') fighter.input.attackPressed = true;
     else if (id === 'dash') fighter.input.dashPressed = true;
     else if (id === 's1') fighter.input.s1Pressed = true;
@@ -202,16 +207,17 @@ export function bootGame() {
         if (hitBtn) continue;
 
         if (game.screen === 'battle' && !game.paused) {
+          const localF = getLocalFighter();
           // Dedicated buttons take priority if touched directly; otherwise check move slider
           const cid = findTouchControl(p.x, p.y, w.x, w.y);
           if (cid && cid !== 'left' && cid !== 'right') {
             activeTouches.set(p.id, cid);
-            triggerAction(game.fighters[0], cid);
+            triggerAction(localF, cid);
           } else if (sliderPointerId === null && updateSliderFromPoint(p.x, p.y, w.x, w.y)) {
             sliderPointerId = p.id;
           } else if (cid) {
             activeTouches.set(p.id, cid);
-            triggerAction(game.fighters[0], cid);
+            triggerAction(localF, cid);
           }
         }
       }
@@ -230,7 +236,7 @@ export function bootGame() {
         if (cid && cid !== prev) {
           activeTouches.set(p.id, cid);
           if (cid === 'dash' || cid === 'attack' || cid === 's1' || cid === 's2' || cid === 'ult' || cid === 'smartSkill' || cid === 'parryDash') {
-            triggerAction(game.fighters[0], cid);
+            triggerAction(getLocalFighter(), cid);
           }
         }
       }
@@ -254,12 +260,12 @@ export function bootGame() {
       const firstPress = !keys.has(code);
       keys.add(code);
       if (firstPress && game.screen === 'battle' && !game.paused) {
-        const p1 = game.fighters[0];
-        if (code === 'KeyJ') p1.input.attackPressed = true;
-        else if (code === 'Space') p1.input.dashPressed = true;
-        else if (code === 'KeyU') p1.input.s1Pressed = true;
-        else if (code === 'KeyI') p1.input.s2Pressed = true;
-        else if (code === 'KeyO') p1.input.ultPressed = true;
+        const localF = getLocalFighter();
+        if (code === 'KeyJ') localF.input.attackPressed = true;
+        else if (code === 'Space') localF.input.dashPressed = true;
+        else if (code === 'KeyU') localF.input.s1Pressed = true;
+        else if (code === 'KeyI') localF.input.s2Pressed = true;
+        else if (code === 'KeyO') localF.input.ultPressed = true;
         else if (code === 'Escape' || code === 'KeyP') game.paused = !game.paused;
 
         if (game.mode === 'pvp') {
@@ -297,10 +303,13 @@ export function bootGame() {
     try {
       syncTouchToFighter();
       if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected') {
-        const localSlot = game.room.role === 'guest' ? 1 : 0;
+        const localSlot = getLocalSlot();
         game.room.sendInput(game.fighters[localSlot].input, ts);
       }
       game.update(dt);
+      if (game.screen === 'battle' && game.mode === 'online' && game.room.status === 'connected' && game.room.role === 'host') {
+        game.room.sendHostState(game, ts);
+      }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[game.update]', err);
     }
