@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="名将破阵 · 全民冲榜爆款实验版（单手一指破阵、完美一闪、全国34省市战区榜、每日0.48%地狱名将与三大军师锦囊）。" />
+  <meta name="description" content="名将破阵 · 历史名将国风武艺演武对战（单手一指破阵、完美一闪、全国34省区战区演武榜、无尽肉鸽与微信/抖音好友3局2胜联机）。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="名将破阵·全民版" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%E7%A0%B4%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E7%A0%B4%3C/text%3E%3C/svg%3E" />
   <title>名将破阵 · 全民冲榜爆款版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +35,19 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 }
 
 /* viral-src/platform/adapter.js */
-const isWeChat = typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
+const isDouyin = typeof tt !== 'undefined' && typeof tt.createCanvas === 'function';
+const isWeChat = !isDouyin && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
+const isMiniGame = isWeChat || isDouyin;
+const miniApi = isDouyin ? tt : (isWeChat ? wx : null);
+function getPlatformKind() {
+  if (isDouyin) return 'douyin';
+  if (isWeChat) return 'wechat';
+  if (typeof window !== 'undefined') {
+    if (window.CrazyGames && window.CrazyGames.SDK) return 'crazygames';
+    if (window.PokiSDK) return 'poki';
+  }
+  return 'web';
+}
 function _patchRoundRect(ctx) {
   if (!ctx || typeof ctx.roundRect === 'function') return ctx;
   ctx.roundRect = function roundRectPolyfill(x, y, w, h, radii = 0) {
@@ -58,8 +70,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.
   _patchRoundRect(CanvasRenderingContext2D.prototype);
 }
 function createMainCanvas() {
-  if (isWeChat) {
-    const c = wx.createCanvas();
+  if (isMiniGame && miniApi) {
+    const c = miniApi.createCanvas();
     try { _patchRoundRect(c.getContext('2d')); } catch (_) {}
     return c;
   }
@@ -72,8 +84,8 @@ function createMainCanvas() {
 }
 function createOffscreenCanvas(w, h) {
   let c;
-  if (isWeChat) {
-    c = wx.createCanvas();
+  if (isMiniGame && miniApi) {
+    c = miniApi.createCanvas();
   } else {
     c = document.createElement('canvas');
   }
@@ -84,7 +96,7 @@ function createOffscreenCanvas(w, h) {
 }
 let _safeProbeEl = null;
 function _ensureSafeProbe() {
-  if (isWeChat || typeof document === 'undefined' || !document.body) return null;
+  if (isMiniGame || typeof document === 'undefined' || !document.body) return null;
   if (_safeProbeEl && _safeProbeEl.isConnected) return _safeProbeEl;
   const el = document.createElement('div');
   el.style.cssText = [
@@ -105,11 +117,13 @@ function _ensureSafeProbe() {
   return el;
 }
 function getViewport() {
-  if (isWeChat) {
-    const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+  if (isMiniGame && miniApi) {
+    const info = typeof miniApi.getWindowInfo === 'function'
+      ? miniApi.getWindowInfo()
+      : (typeof miniApi.getSystemInfoSync === 'function' ? miniApi.getSystemInfoSync() : { windowWidth: 390, windowHeight: 844, pixelRatio: 2 });
     return {
-      width: info.windowWidth,
-      height: info.windowHeight,
+      width: info.windowWidth || 390,
+      height: info.windowHeight || 844,
       dpr: Math.min(info.pixelRatio || 2, 2.5),
     };
   }
@@ -140,7 +154,7 @@ function nowMs() {
   return Date.now();
 }
 function isTouchDevice() {
-  if (isWeChat) return true;
+  if (isMiniGame) return true;
   if (typeof window === 'undefined') return false;
   return (
     (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
@@ -150,8 +164,8 @@ function isTouchDevice() {
 }
 function vibrate(type = 'light') {
   try {
-    if (isWeChat && typeof wx.vibrateShort === 'function') {
-      wx.vibrateShort({ type });
+    if (isMiniGame && miniApi && typeof miniApi.vibrateShort === 'function') {
+      miniApi.vibrateShort({ type });
     } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       const ms = type === 'heavy' ? 28 : type === 'medium' ? 16 : 8;
       navigator.vibrate(ms);
@@ -159,17 +173,19 @@ function vibrate(type = 'light') {
   } catch (_) {}
 }
 function getSafeAreaInsets() {
-  if (isWeChat && typeof wx.getWindowInfo === 'function') {
-    const info = wx.getWindowInfo();
-    const sa = info.safeArea;
-    if (sa) {
-      return {
-        left: Math.max(0, sa.left || 0),
-        right: Math.max(0, (info.windowWidth || 0) - (sa.right || info.windowWidth || 0)),
-        top: Math.max(0, sa.top || 0),
-        bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight || 0)),
-      };
-    }
+  if (isMiniGame && miniApi) {
+    try {
+      const info = typeof miniApi.getWindowInfo === 'function' ? miniApi.getWindowInfo() : miniApi.getSystemInfoSync();
+      const sa = info && info.safeArea;
+      if (sa) {
+        return {
+          left: Math.max(0, sa.left || 0),
+          right: Math.max(0, (info.windowWidth || 0) - (sa.right || info.windowWidth || 0)),
+          top: Math.max(0, sa.top || 0),
+          bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight || 0)),
+        };
+      }
+    } catch (_) {}
   }
   try {
     const el = _ensureSafeProbe();
@@ -186,9 +202,9 @@ function getSafeAreaInsets() {
   return { left: 0, right: 0, top: 0, bottom: 0 };
 }
 function bindResize(cb) {
-  if (isWeChat) {
-    if (typeof wx.onWindowResize === 'function') {
-      wx.onWindowResize(cb);
+  if (isMiniGame && miniApi) {
+    if (typeof miniApi.onWindowResize === 'function') {
+      miniApi.onWindowResize(cb);
     }
     return () => {};
   }
@@ -210,7 +226,7 @@ function bindResize(cb) {
   };
 }
 function bindPointer(canvas, handlers) {
-  if (isWeChat) {
+  if (isMiniGame && miniApi) {
     const mapTouches = (res) =>
       (res.changedTouches || []).map((t) => ({
         id: t.identifier,
@@ -220,15 +236,15 @@ function bindPointer(canvas, handlers) {
     const onStart = (res) => handlers.onDown(mapTouches(res));
     const onMove = (res) => handlers.onMove(mapTouches(res));
     const onEnd = (res) => handlers.onUp(mapTouches(res));
-    wx.onTouchStart(onStart);
-    wx.onTouchMove(onMove);
-    wx.onTouchEnd(onEnd);
-    wx.onTouchCancel(onEnd);
+    miniApi.onTouchStart(onStart);
+    miniApi.onTouchMove(onMove);
+    miniApi.onTouchEnd(onEnd);
+    miniApi.onTouchCancel(onEnd);
     return () => {
-      if (wx.offTouchStart) wx.offTouchStart(onStart);
-      if (wx.offTouchMove) wx.offTouchMove(onMove);
-      if (wx.offTouchEnd) wx.offTouchEnd(onEnd);
-      if (wx.offTouchCancel) wx.offTouchCancel(onEnd);
+      if (miniApi.offTouchStart) miniApi.offTouchStart(onStart);
+      if (miniApi.offTouchMove) miniApi.offTouchMove(onMove);
+      if (miniApi.offTouchEnd) miniApi.offTouchEnd(onEnd);
+      if (miniApi.offTouchCancel) miniApi.offTouchCancel(onEnd);
     };
   }
   const getLocal = (ev) => {
@@ -271,7 +287,7 @@ function bindPointer(canvas, handlers) {
   };
 }
 function bindKeyboard(onKeyChange) {
-  if (isWeChat || typeof window === 'undefined') return () => {};
+  if (isMiniGame || typeof window === 'undefined') return () => {};
   const down = (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key) || ['Space'].includes(e.code)) {
       e.preventDefault();
@@ -289,8 +305,8 @@ function bindKeyboard(onKeyChange) {
   };
 }
 function createAudioEngine() {
-  if (isWeChat && typeof wx.createWebAudioContext === 'function') {
-    try { return wx.createWebAudioContext(); } catch (_) {}
+  if (isMiniGame && miniApi && typeof miniApi.createWebAudioContext === 'function') {
+    try { return miniApi.createWebAudioContext(); } catch (_) {}
   }
   if (typeof window !== 'undefined') {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -303,38 +319,222 @@ function createAudioEngine() {
 function saveLocal(key, val) {
   try {
     const s = JSON.stringify(val);
-    if (isWeChat) wx.setStorageSync(key, s);
+    if (isMiniGame && miniApi && typeof miniApi.setStorageSync === 'function') miniApi.setStorageSync(key, s);
     else if (typeof localStorage !== 'undefined') localStorage.setItem(key, s);
   } catch (_) {}
 }
 function loadLocal(key, fallback) {
   try {
-    const s = isWeChat ? wx.getStorageSync(key) : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null);
+    const s = (isMiniGame && miniApi && typeof miniApi.getStorageSync === 'function')
+      ? miniApi.getStorageSync(key)
+      : (typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null);
     if (!s) return fallback;
     return JSON.parse(s);
   } catch (_) {
     return fallback;
   }
 }
-function showRewardedAd(onReward, onFallbackUI) {
+function removeLocal(key) {
+  try {
+    if (isMiniGame && miniApi && typeof miniApi.removeStorageSync === 'function') miniApi.removeStorageSync(key);
+    else if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+  } catch (_) {}
+}
+function clearAllPlatformStorage(keys = []) {
+  const defaults = [
+    'mingjiang_privacy_agreed_v1',
+    'mingjiang_viral_v1',
+    'mingjiang_viral_state_v1',
+    'mingjiang_skins',
+    'mingjiang_skins_v1',
+    'mingjiang_selected_skins_v1',
+    'mingjiang_weapon_skins',
+    'mingjiang_weapon_skins_v1',
+    'mingjiang_selected_weapons_v1',
+    'mingjiang_tower',
+    'mingjiang_tower_clear_date',
+    'mingjiang_gauntlet_clear_date',
+    'mingjiang_ws_url',
+    'mingjiang_douyin_sidebar_date',
+    ...keys,
+  ];
+  for (const k of defaults) removeLocal(k);
+}
+function copyTextUniversal(text) {
+  try {
+    if (isMiniGame && miniApi && typeof miniApi.setClipboardData === 'function') {
+      miniApi.setClipboardData({ data: String(text || '') });
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(String(text || '')).catch(() => {});
+      return true;
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      const ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+function showPlatformRewardedAd(adConfig, onReward, onFallbackUI, onCancel) {
+  const cfg = adConfig || {};
   if (isWeChat && typeof wx.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.wechatRewardedId || '').trim();
+    if (unitId && !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = wx.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) => {
+          ad.offClose(handleClose);
+          if (!res || res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        ad.show().catch(() => {
+          ad.load().then(() => ad.show()).catch(() => {
+            ad.offClose(handleClose);
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) {}
+    }
+  }
+  if (isDouyin && typeof tt.createRewardedVideoAd === 'function') {
+    const unitId = String(cfg.douyinRewardedId || '').trim();
+    if (unitId && !unitId.includes('PLACEHOLDER')) {
+      try {
+        const ad = tt.createRewardedVideoAd({ adUnitId: unitId });
+        const handleClose = (res) => {
+          ad.offClose(handleClose);
+          if (res && res.isEnded) onReward();
+          else if (onCancel) onCancel();
+        };
+        ad.onClose(handleClose);
+        ad.show().catch(() => {
+          ad.load().then(() => ad.show()).catch(() => {
+            ad.offClose(handleClose);
+            if (onFallbackUI) onFallbackUI();
+            else onReward();
+          });
+        });
+        return;
+      } catch (_) {}
+    }
+  }
+  if (typeof window !== 'undefined' && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
     try {
-      const ad = wx.createRewardedVideoAd({ adUnitId: 'adunit-mingjiang-gauntlet-revive' });
-      const handleClose = (res) => {
-        ad.offClose(handleClose);
-        if (!res || res.isEnded) onReward();
-      };
-      ad.onClose(handleClose);
-      ad.show().catch(() => {
-        ad.offClose(handleClose);
+      window.CrazyGames.SDK.ad.requestAd('rewarded', {
+        adFinished: () => onReward(),
+        adError: () => {
+          if (onFallbackUI) onFallbackUI();
+          else if (onCancel) onCancel();
+        },
+      });
+      return;
+    } catch (_) {}
+  }
+  if (typeof window !== 'undefined' && window.PokiSDK && typeof window.PokiSDK.rewardedBreak === 'function') {
+    try {
+      window.PokiSDK.rewardedBreak().then((success) => {
+        if (success) onReward();
+        else if (onCancel) onCancel();
+      }).catch(() => {
         if (onFallbackUI) onFallbackUI();
-        else onReward();
       });
       return;
     } catch (_) {}
   }
   if (onFallbackUI) onFallbackUI();
   else onReward();
+}
+function showRewardedAd(onReward, onFallbackUI, adConfig) {
+  return showPlatformRewardedAd(adConfig, onReward, onFallbackUI);
+}
+function notifyPlatformGameplay(state) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game) {
+      if (state === 'start') window.CrazyGames.SDK.game.gameplayStart();
+      else if (state === 'stop') window.CrazyGames.SDK.game.gameplayStop();
+      else if (state === 'happytime') window.CrazyGames.SDK.game.happytime();
+    }
+  } catch (_) {}
+  try {
+    if (window.PokiSDK) {
+      if (state === 'start' && typeof window.PokiSDK.gameplayStart === 'function') window.PokiSDK.gameplayStart();
+      else if (state === 'stop' && typeof window.PokiSDK.gameplayStop === 'function') window.PokiSDK.gameplayStop();
+    }
+  } catch (_) {}
+}
+function openPlatformCustomerService(contactEmail = '') {
+  try {
+    if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
+      wx.openCustomerServiceConversation({
+        showMessageCard: true,
+        sendMessageTitle: '名将破阵 · 玩家客服与建议反馈',
+      });
+      return { ok: true, mode: 'wechat' };
+    }
+    if (isDouyin && typeof tt.openCustomerServiceConversation === 'function') {
+      tt.openCustomerServiceConversation({ type: 1 });
+      return { ok: true, mode: 'douyin' };
+    }
+  } catch (_) {}
+  if (contactEmail) copyTextUniversal(contactEmail);
+  return { ok: true, mode: 'copy' };
+}
+function exitPlatformApp() {
+  try {
+    if (isWeChat && typeof wx.exitMiniProgram === 'function') {
+      wx.exitMiniProgram({});
+      return true;
+    }
+    if (isDouyin && typeof tt.exitMiniProgram === 'function') {
+      tt.exitMiniProgram({});
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+function checkDouyinSidebarAvailable(cb) {
+  if (!isDouyin || typeof tt.checkScene !== 'function') {
+    if (cb) cb(false);
+    return;
+  }
+  try {
+    tt.checkScene({
+      scene: 'sidebar',
+      success: (res) => { if (cb) cb(!!(res && res.isExist)); },
+      fail: () => { if (cb) cb(false); },
+    });
+  } catch (_) {
+    if (cb) cb(false);
+  }
+}
+function navigateToDouyinSidebar(onSuccess, onFail) {
+  if (!isDouyin || typeof tt.navigateToScene !== 'function') {
+    if (onFail) onFail();
+    return;
+  }
+  try {
+    tt.navigateToScene({
+      scene: 'sidebar',
+      success: () => { if (onSuccess) onSuccess(); },
+      fail: () => { if (onFail) onFail(); },
+    });
+  } catch (_) {
+    if (onFail) onFail();
+  }
 }
 
 /* viral-src/i18n/lang.js */
@@ -659,18 +859,36 @@ const VIRAL_ROGUE_CARDS = [
   { id: 'wushuang', name: '无双战尊', rarity: 'legend', seal: '尊', color: '#FFE468', desc: '【绝世】全攻 +30%、减伤 18%、体力上限 +25%！', maxStack: 2 },
   { id: 'immortal', name: '九转回春', rarity: 'legend', seal: '罡', color: '#F6A8FF', desc: '【绝世】危急濒危自动绝处回春并瞬回 45% 体力（每层限1次）！', maxStack: 1 },
 ];
+const PLATFORM_AD_CONFIG = {
+  wechatRewardedId: '', // 微信流量主激励视频 ID，例如 'adunit-xxxxxxxxxxxxxxxx'
+  douyinRewardedId: '', // 抖音流量主激励视频 ID，例如 'xxxxxxxxxxxx'
+};
 const COMPLIANCE_INFO = {
+  appName: '名将破阵',
+  version: 'V1.0',
   ageTag: '12+',
+  copyrightOwner: '名将破阵独立研发团队（可替换为个人姓名/企业主体）',
+  copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
+  icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
+  supportEmail: 'support@mingjiangduel.game',
   healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
+  privacySummary: [
+    '欢迎体验《名将破阵》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
+    '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
+    '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
+    '4. 您的权利：您可随时在首页底部「12+ 合规与帮助」中联系客服、举报反馈或一键撤回隐私授权并清空全部本地数据。',
+  ],
   ageDetails: [
     '1. 本游戏为古代历史名将冷兵器武艺切磋对战作品，适用于年满 12 周岁及以上的用户，建议未成年人在家长监护下使用。',
-    '2. 游戏画面为国风武侠漫画演武风格，无真实暴力血腥内容，内含竞技对抗与好友切磋玩法。',
-    '3. 当前版本为纯体验/激励广告演示模式，不含任何充值付费与抽奖消费功能。',
+    '2. 游戏画面为国风武侠漫画演武风格，无真实暴力血腥内容，无陌生人自由文本聊天功能。',
+    '3. 未成年人防沉迷：接入小游戏平台实名认证与防沉迷体系，未满 18 周岁用户仅可在周五、周六、周日及法定节假日每日 20:00–21:00 体验 1 小时。',
+    '4. 消费提示：当前为纯体验/激励广告模式（IAA），不含任何充值付费与现金抽奖功能。',
   ],
   privacyDetails: [
-    '· 本地数据：您的战绩、外观解锁与出战选择仅保存在本机浏览器本地存储（localStorage），不会上传或泄露您的个人隐私信息。',
-    '· 演武榜单：首页战区荣誉榜与战绩评定为单机演武估算基准，接入官方联机服后将同步真实数据。',
-    '· 好友联机：开启好友 1v1 联机时仅传输实时房间号与按键指令，不采集通讯录或敏感身份数据。',
+    '· 本地存储：您的战绩、外观解锁与设置仅保存在本机本地存储，可随时点击下方「撤回同意并清除数据」一键彻底清空。',
+    '· 演武榜单：首页战区荣誉榜与战绩评定为单机演武估算基准，接入官方联机服后同步真实数据。',
+    '· 好友联机：发起好友 3 局 2 胜约战时仅传输 6 位房间号与按键指令，不采集通讯录或聊天内容。',
   ],
 };
 function rollRogueCards(ownedCounts = {}, floor = 1, forceHighRarity = false) {
@@ -6353,7 +6571,6 @@ class BotAI {
 }
 
 /* viral-src/net/wechatRoom.js */
-const isDouyin = typeof tt !== 'undefined' && typeof tt.getSystemInfoSync === 'function';
 const PUBLIC_MQTT_BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
@@ -7223,8 +7440,17 @@ class DuelGame {
     this.globalTime = 0;
     this.stats = loadLocal('mingjiang_stats', { wins: 0, matches: 0 });
     this.paused = false;
+    this.privacyAgreed = loadLocal('mingjiang_privacy_agreed_v1', false) === true;
+    this.privacyModalOpen = !this.privacyAgreed;
+    this.privacyDeclined = false;
+    this.revokeConfirmStep = false;
     this.complianceModalOpen = false;
     this.lobbyInviteMode = false; // 通过微信/抖音好友链接进入时直接展示受邀应战页
+    this.douyinSidebarReady = isDouyin;
+    this.douyinSidebarClaimedToday = loadLocal('mingjiang_douyin_sidebar_date', '') === todayStr;
+    checkDouyinSidebarAvailable((ok) => {
+      this.douyinSidebarReady = !!ok;
+    });
     const applyIncomingInvite = (q) => {
       if (!q || !q.room) return;
       this.roomInputCode = String(q.room).replace(/\D/g, '').slice(0, 6);
@@ -7720,16 +7946,21 @@ class DuelGame {
       this.adOverlay = null;
       this.startMatch();
     };
-    showRewardedAd(grantRevive, () => {
+    showPlatformRewardedAd(PLATFORM_AD_CONFIG, grantRevive, () => {
       this.adOverlay = {
         active: true,
-        timer: 4.5,
-        maxTimer: 4.5,
+        timer: 3.5,
+        maxTimer: 3.5,
+        title: '▶ 激励广告 · 恢复爬塔挑战',
+        sub: '观看完毕即刻重振旗鼓，续战当前层！',
         onComplete: grantRevive,
       };
+    }, () => {
+      this.showToast('需完整观看激励广告才可恢复爬塔机会', '#FFE084', 2.4);
     });
   }
   _saveViralState() {
+    if (!this.privacyAgreed) return;
     saveLocal('mingjiang_viral_v1', {
       provinceId: this.viralProvinceId,
       myScore: this.viralMyScore,
@@ -7744,6 +7975,103 @@ class DuelGame {
       heroExp: this.viralHeroExp,
       rogueBestFloor: this.rogueBestFloor,
     });
+  }
+  acceptPrivacy() {
+    this.privacyAgreed = true;
+    this.privacyModalOpen = false;
+    this.privacyDeclined = false;
+    this.revokeConfirmStep = false;
+    saveLocal('mingjiang_privacy_agreed_v1', true);
+    this.sfx.click();
+    this.showToast('✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
+    return true;
+  }
+  declinePrivacy() {
+    this.privacyAgreed = false;
+    this.privacyModalOpen = false;
+    this.privacyDeclined = true;
+    this.sfx.click();
+    exitPlatformApp();
+    return true;
+  }
+  reopenPrivacyFromDeclined() {
+    this.privacyDeclined = false;
+    this.privacyModalOpen = true;
+    this.sfx.click();
+    return true;
+  }
+  openCustomerService() {
+    this.sfx.click();
+    const res = openPlatformCustomerService(COMPLIANCE_INFO.supportEmail);
+    if (res.mode === 'wechat' || res.mode === 'douyin') {
+      this.showToast('正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
+    } else {
+      this.showToast(`✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
+    }
+    return res;
+  }
+  submitComplianceReport() {
+    this.sfx.click();
+    const txt = `[名将破阵违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    copyTextUniversal(COMPLIANCE_INFO.supportEmail);
+    this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
+    return txt;
+  }
+  revokePrivacyAndReset() {
+    this.sfx.click();
+    if (!this.revokeConfirmStep) {
+      this.revokeConfirmStep = true;
+      this.showToast('⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
+      return false;
+    }
+    clearAllPlatformStorage(['mingjiang_stats']);
+    this.viralMyScore = 0;
+    this.viralFloor = 1;
+    this.viralTodayClears = 0;
+    this.viralBestCombo = 0;
+    this.viralStreakDays = 0;
+    this.viralLastWinDate = '';
+    this.viralBestClearSec = 0;
+    this.viralHeroExp = {};
+    this.rogueBestFloor = 0;
+    this.skinData = {};
+    this.weaponSkinData = {};
+    this.stats = { wins: 0, matches: 0 };
+    this.towerBest = 0;
+    this.towerLastClearDate = '';
+    this.gauntletLastClearDate = '';
+    this.douyinSidebarClaimedToday = false;
+    this.complianceModalOpen = false;
+    this.revokeConfirmStep = false;
+    this.privacyAgreed = false;
+    this.privacyModalOpen = true;
+    this.privacyDeclined = false;
+    this.screen = 'title';
+    this.showToast('✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
+    return true;
+  }
+  triggerDouyinSidebarGift() {
+    this.sfx.click();
+    const today = this._getTodayKey();
+    if (this.douyinSidebarClaimedToday) {
+      this.showToast('今日抖音侧边栏复访礼已领取，明日 0 点刷新！', '#FFE88E', 2.4);
+      return false;
+    }
+    const grant = () => {
+      this.douyinSidebarClaimedToday = true;
+      this.viralMyScore += 15;
+      if (this.privacyAgreed) {
+        saveLocal('mingjiang_douyin_sidebar_date', today);
+        this._saveViralState();
+      }
+      this.showToast('🎉 抖音侧边栏复访礼到账！战区演武积分 +15！', '#88FFA8', 3.0);
+    };
+    if (isDouyin) {
+      navigateToDouyinSidebar(grant, grant);
+    } else {
+      grant();
+    }
+    return true;
   }
   getDailyModifierInfo() {
     return getDailyModifier(this._getTodayKey());
@@ -7765,15 +8093,17 @@ class DuelGame {
       this.adOverlay = null;
       if (onReward) onReward();
     };
-    showRewardedAd(complete, () => {
+    showPlatformRewardedAd(PLATFORM_AD_CONFIG, complete, () => {
       this.adOverlay = {
         active: true,
         timer: 3.0,
         maxTimer: 3.0,
-        title: title || '📺 激励视频播放中…',
+        title: title || '▶ 激励广告播放中…',
         sub: sub || '播放完毕立刻领取翻盘神技！',
         onComplete: complete,
       };
+    }, () => {
+      this.showToast('需完整观看激励广告才可领取奖励', '#FFE084', 2.4);
     });
   }
   getViralProfile(floor = this.viralFloor) {
@@ -8281,6 +8611,7 @@ class DuelGame {
     ];
     this.matchReport = null;
     this.screen = 'battle';
+    notifyPlatformGameplay('start');
     this._startRound();
   }
   openLobby(inviteMode = false) {
@@ -9492,11 +9823,15 @@ class DuelGame {
               bossBonus: isBossFloor,
             };
             this.sfx.victory();
+            notifyPlatformGameplay('stop');
+            notifyPlatformGameplay('happytime');
             return;
           }
           this.screen = 'result';
           this.phase = 'matchEnd';
           this.sfx.victory();
+          notifyPlatformGameplay('stop');
+          if (this.matchWinner && this.matchWinner.slot === 0) notifyPlatformGameplay('happytime');
         } else if (!(this.mode === 'online' && this.room.role === 'guest')) {
           this.round += 1;
           this._startRound();
@@ -19225,6 +19560,9 @@ class GameRenderer {
       } else {
         this._renderSelectPortrait(ctx, game, PORT_W, PORT_H);
       }
+      if (game.privacyModalOpen || game.privacyDeclined) {
+        this._renderPrivacyGateModal(ctx, game, PORT_W, PORT_H);
+      }
       ctx.restore();
       if (this.isPortrait && isWide) {
         ctx.save();
@@ -19381,6 +19719,11 @@ class GameRenderer {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, previewSceneCtx);
       });
       this._renderLobby(ctx, game);
+    }
+    if (game.privacyModalOpen || game.privacyDeclined) {
+      this._renderPrivacyGateModal(ctx, game, WORLD.width, WORLD.height);
+    } else if (game.complianceModalOpen) {
+      this._renderComplianceModal(ctx, game, WORLD.width, WORLD.height);
     }
     ctx.restore();
     if (isPortraitFullBattle) {
@@ -20358,12 +20701,30 @@ class GameRenderer {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(232, 220, 196, 0.8)';
-    ctx.font = `500 17px ${FONT_SANS}`;
+    ctx.font = `500 16px ${FONT_SANS}`;
     const rec = game.stats.matches > 0
       ? (isEn() ? `Record: ${game.stats.wins}W / ${game.stats.matches}M   ·   ` : `累计战绩：${game.stats.wins} 胜 / ${game.stats.matches} 战   ·   `)
       : '';
-    ctx.fillText(`${rec}${t('footerTag')}`, 640, 668);
+    ctx.fillText(`${rec}${t('footerTag')}`, 640, 662);
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#9AD8FF';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, 210, 680, 44, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 13px ${FONT_SANS}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, 232, 692.5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(220, 206, 178, 0.86)';
+    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.fillText('抵制不良游戏，拒绝盗版游戏。适度游戏益脑，沉迷游戏伤身。（点此查看适龄、防沉迷、备案与客服）', 264, 692.5);
     ctx.restore();
+    this._addBtn('open_compliance_modal_land', 200, 676, 880, 34, () => {
+      game.complianceModalOpen = true;
+      game.sfx.click();
+    });
   }
   _renderTitlePortrait(ctx, game, W = 420, H = 824) {
     const activeWeather = game.weather || getStageDefaultWeather(game.stage);
@@ -20451,6 +20812,26 @@ class GameRenderer {
     ctx.fillText('⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
     ctx.restore();
     this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
+    if (game.douyinSidebarReady) {
+      ctx.save();
+      const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
+      const sbG = ctx.createLinearGradient(sbX, sbY, sbX + sbW, sbY);
+      sbG.addColorStop(0, 'rgba(34, 18, 48, 0.95)');
+      sbG.addColorStop(1, 'rgba(138, 22, 66, 0.95)');
+      ctx.fillStyle = sbG;
+      ctx.strokeStyle = game.douyinSidebarClaimedToday ? '#9AA8B8' : '#38F2EE';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, sbX, sbY, sbW, sbH, 12.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = game.douyinSidebarClaimedToday ? '#D4DCE6' : '#FFF8FC';
+      ctx.font = `800 10px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15分', sbX + sbW * 0.5, sbY + 13);
+      ctx.restore();
+      this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
+    }
     drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, isEn() ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
     drawEdgeMiniPill('mute_title', W - 64, 12, 52, game.sfx.muted ? t('muted') : t('sound'), () => game.sfx.toggleMute());
     ctx.save();
@@ -20899,80 +21280,267 @@ class GameRenderer {
       ctx.restore();
     }
     if (game.complianceModalOpen) {
-      this.buttons = [];
-      ctx.save();
-      ctx.fillStyle = 'rgba(6, 5, 4, 0.88)';
-      ctx.fillRect(0, 0, W, H);
-      const mx = 16, my = 66, mw = W - 32, mh = H - 132;
-      const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
-      mg.addColorStop(0, '#281C14');
-      mg.addColorStop(1, '#120C08');
-      ctx.fillStyle = mg;
-      ctx.strokeStyle = '#88D4FF';
-      ctx.lineWidth = 2.2;
-      this._drawRoundRect(ctx, mx, my, mw, mh, 18);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#146EC4';
-      ctx.strokeStyle = '#A8E4FF';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, mx + 18, my + 18, 48, 28, 7);
+      this._renderComplianceModal(ctx, game, W, H);
+    }
+  }
+  _renderPrivacyGateModal(ctx, game, W, H) {
+    this.buttons = [];
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 4, 3, 0.92)';
+    ctx.fillRect(0, 0, W, H);
+    const isWideCanvas = W > 600;
+    const mw = isWideCanvas ? 560 : Math.min(392, W - 28);
+    const mh = game.privacyDeclined ? (isWideCanvas ? 310 : 330) : (isWideCanvas ? 570 : Math.min(646, H - 52));
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#2A1D14');
+    mg.addColorStop(1, '#120C08');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#E8C468';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+    if (game.privacyDeclined) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFE694';
+      ctx.font = `900 22px ${FONT_SERIF}`;
+      ctx.fillText('暂未同意隐私保护指引', W * 0.5, my + 56);
+      ctx.fillStyle = '#E4D6BC';
+      ctx.font = `600 13px ${FONT_SANS}`;
+      const desc = '我们充分尊重您的选择，当前未写入任何本地存档数据。您可直接关闭当前页面退出，或随时重新阅读并同意后开启游戏。';
+      const ls = this._wrapTextLines(ctx, desc, mw - 56, 4);
+      ls.forEach((ln, i) => ctx.fillText(ln, W * 0.5, my + 112 + i * 22));
+      const bw = mw - 72, bh = 50, bx = mx + 36, by = my + mh - 86;
+      const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+      bg.addColorStop(0, '#1D9B5A');
+      bg.addColorStop(1, '#106238');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#92FFC4';
+      ctx.lineWidth = 2;
+      this._drawRoundRect(ctx, bx, by, bw, bh, 12);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `900 16px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('12+', mx + 42, my + 32.5);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#FFE89E';
-      ctx.font = `900 20px ${FONT_SERIF}`;
-      ctx.fillText('适龄提示与合规隐私声明', mx + 76, my + 32);
-      let cy = my + 60;
-      ctx.fillStyle = 'rgba(18, 34, 48, 0.88)';
-      ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
-      ctx.lineWidth = 1.2;
-      this._drawRoundRect(ctx, mx + 16, cy, mw - 32, 74, 10);
+      ctx.fillText('重新阅读隐私指引并进入', bx + bw * 0.5, by + bh * 0.5 + 1);
+      this._addBtn('privacy_reopen', bx, by, bw, bh, () => game.reopenPrivacyFromDeclined());
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#A8E4FF';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, mx + 18, my + 18, 46, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 14.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 41, my + 31.5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 ${isWideCanvas ? 22 : 18.5}px ${FONT_SERIF}`;
+    ctx.fillText('用户服务协议与隐私保护指引', mx + 74, my + 31);
+    let cy = my + 58;
+    ctx.fillStyle = 'rgba(18, 36, 52, 0.90)';
+    ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    const advBoxH = isWideCanvas ? 66 : 74;
+    this._drawRoundRect(ctx, mx + 16, cy, mw - 32, advBoxH, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8CE0FF';
+    ctx.font = `800 11.5px ${FONT_SANS}`;
+    ctx.fillText('《健康游戏忠告》', mx + 26, cy + 16);
+    ctx.fillStyle = '#F5ECD8';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 52, 3);
+    advLines.forEach((ln, i) => ctx.fillText(ln, mx + 26, cy + 34 + i * 15.5));
+    cy += advBoxH + 14;
+    ctx.fillStyle = '#F2E4C8';
+    ctx.font = `600 ${isWideCanvas ? 12.5 : 11.5}px ${FONT_SANS}`;
+    (COMPLIANCE_INFO.privacySummary || []).forEach((item, idx) => {
+      ctx.fillStyle = idx === 0 ? '#FFE698' : '#E6D8BE';
+      const ls = this._wrapTextLines(ctx, item, mw - 38, 4);
+      ls.forEach((ln) => {
+        ctx.fillText(ln, mx + 18, cy);
+        cy += isWideCanvas ? 18 : 16.5;
+      });
+      cy += isWideCanvas ? 8 : 6;
+    });
+    const infoBoxY = Math.min(cy + 4, my + mh - 134);
+    const infoBoxH = 50;
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.88)';
+    ctx.strokeStyle = 'rgba(220, 180, 96, 0.36)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, mx + 16, infoBoxY, mw - 32, infoBoxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#C9B48C';
+    ctx.font = `600 10px ${FONT_SANS}`;
+    ctx.fillText(`著作权登记：${COMPLIANCE_INFO.copyrightRegNo}`, mx + 24, infoBoxY + 17, mw - 48);
+    ctx.fillText(`小程序备案：${COMPLIANCE_INFO.icpFilingNo}`, mx + 24, infoBoxY + 35, mw - 48);
+    const btnY = my + mh - 66;
+    const btnH = 48;
+    const btnGap = 12;
+    const leftW = Math.floor((mw - 32 - btnGap) * 0.44);
+    const rightW = mw - 32 - btnGap - leftW;
+    const lx = mx + 16;
+    const rx = lx + leftW + btnGap;
+    ctx.fillStyle = 'rgba(54, 42, 34, 0.96)';
+    ctx.strokeStyle = 'rgba(228, 206, 174, 0.72)';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, lx, btnY, leftW, btnH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#EFE2CC';
+    ctx.font = `700 13.5px ${FONT_SANS}`;
+    ctx.fillText('暂不同意并退出', lx + leftW * 0.5, btnY + btnH * 0.5 + 0.5);
+    this._addBtn('privacy_decline', lx, btnY, leftW, btnH, () => game.declinePrivacy());
+    const okG = ctx.createLinearGradient(rx, btnY, rx, btnY + btnH);
+    okG.addColorStop(0, '#1FA35E');
+    okG.addColorStop(1, '#10663A');
+    ctx.fillStyle = okG;
+    ctx.strokeStyle = '#98FFC8';
+    ctx.lineWidth = 2;
+    this._drawRoundRect(ctx, rx, btnY, rightW, btnH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 15.5px ${FONT_SANS}`;
+    ctx.fillText('✓ 同意并进入游戏', rx + rightW * 0.5, btnY + btnH * 0.5 + 0.5);
+    this._addBtn('privacy_accept', rx, btnY, rightW, btnH, () => game.acceptPrivacy());
+    ctx.restore();
+  }
+  _renderComplianceModal(ctx, game, W, H) {
+    this.buttons = [];
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
+    ctx.fillRect(0, 0, W, H);
+    const isWideCanvas = W > 600;
+    const mw = isWideCanvas ? 660 : Math.min(394, W - 26);
+    const mh = isWideCanvas ? 640 : Math.min(706, H - 36);
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#281C14');
+    mg.addColorStop(1, '#120C08');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#88D4FF';
+    ctx.lineWidth = 2.2;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#A8E4FF';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, mx + 16, my + 14, 46, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 15px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 39, my + 27.5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 ${isWideCanvas ? 21 : 18}px ${FONT_SERIF}`;
+    ctx.fillText('适龄提示 · 防沉迷与合规帮助', mx + 70, my + 27);
+    let cy = my + 50;
+    ctx.fillStyle = 'rgba(18, 34, 48, 0.90)';
+    ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    const advH = isWideCanvas ? 60 : 66;
+    this._drawRoundRect(ctx, mx + 14, cy, mw - 28, advH, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8CE0FF';
+    ctx.font = `800 11px ${FONT_SANS}`;
+    ctx.fillText('《健康游戏忠告》', mx + 22, cy + 14);
+    ctx.fillStyle = '#F5ECD8';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 46, 3);
+    advLines.forEach((ln, i) => ctx.fillText(ln, mx + 22, cy + 30 + i * 14.5));
+    cy += advH + 12;
+    ctx.fillStyle = '#FFE488';
+    ctx.font = `800 12px ${FONT_SANS}`;
+    ctx.fillText('一、CADPA 12+ 适龄与防沉迷说明', mx + 16, cy + 6);
+    cy += 20;
+    ctx.fillStyle = '#E8DAC2';
+    ctx.font = `500 10.5px ${FONT_SANS}`;
+    COMPLIANCE_INFO.ageDetails.forEach((item) => {
+      const ls = this._wrapTextLines(ctx, item, mw - 34, 3);
+      ls.forEach((ln) => { ctx.fillText(ln, mx + 16, cy); cy += 14; });
+      cy += 3;
+    });
+    cy += 4;
+    ctx.fillStyle = '#FFE488';
+    ctx.font = `800 12px ${FONT_SANS}`;
+    ctx.fillText('二、著作权、ICP 备案与隐私保护', mx + 16, cy + 6);
+    cy += 18;
+    const regBoxH = 54;
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.88)';
+    ctx.strokeStyle = 'rgba(220, 180, 96, 0.36)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, mx + 14, cy, mw - 28, regBoxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#E2CEAA';
+    ctx.font = `600 10px ${FONT_SANS}`;
+    ctx.fillText(`运营/著作权人：${COMPLIANCE_INFO.copyrightOwner}`, mx + 22, cy + 13, mw - 44);
+    ctx.fillText(`软著登记号：${COMPLIANCE_INFO.copyrightRegNo}`, mx + 22, cy + 28, mw - 44);
+    ctx.fillText(`ICP 备案号：${COMPLIANCE_INFO.icpFilingNo}`, mx + 22, cy + 43, mw - 44);
+    cy += regBoxH + 10;
+    ctx.fillStyle = '#D8C8AE';
+    ctx.font = `500 10.5px ${FONT_SANS}`;
+    COMPLIANCE_INFO.privacyDetails.forEach((item) => {
+      const ls = this._wrapTextLines(ctx, item, mw - 34, 3);
+      ls.forEach((ln) => { ctx.fillText(ln, mx + 16, cy); cy += 13.8; });
+      cy += 2.5;
+    });
+    const actY = my + mh - 104;
+    const actH = 38;
+    const actGap = 8;
+    const actW = Math.floor((mw - 28 - actGap * 2) / 3);
+    const actions = [
+      { id: 'comp_cs', label: '💬 联系客服', bg: '#166846', bd: '#7CF2BE', fn: () => game.openCustomerService() },
+      { id: 'comp_report', label: '🛡 违规举报', bg: '#7A5416', bd: '#FFE084', fn: () => game.submitComplianceReport() },
+      {
+        id: 'comp_revoke',
+        label: game.revokeConfirmStep ? '⚠ 确认清档!' : '🗑 撤回并清档',
+        bg: game.revokeConfirmStep ? '#C82218' : '#5E2420',
+        bd: game.revokeConfirmStep ? '#FFDD88' : '#FF9A8A',
+        fn: () => game.revokePrivacyAndReset(),
+      },
+    ];
+    actions.forEach((ac, idx) => {
+      const ax = mx + 14 + idx * (actW + actGap);
+      ctx.fillStyle = ac.bg;
+      ctx.strokeStyle = ac.bd;
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, ax, actY, actW, actH, 9);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#8CE0FF';
-      ctx.font = `800 12px ${FONT_SANS}`;
-      ctx.fillText('《健康游戏忠告》', mx + 26, cy + 16);
-      ctx.fillStyle = '#F5ECD8';
-      ctx.font = `600 11.5px ${FONT_SANS}`;
-      const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 52, 3);
-      advLines.forEach((ln, i) => ctx.fillText(ln, mx + 26, cy + 36 + i * 16));
-      cy += 86;
-      ctx.fillStyle = '#FFE488';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
-      ctx.fillText('一、CADPA 12+ 适龄说明', mx + 18, cy + 10);
-      cy += 24;
-      ctx.fillStyle = '#E8DAC2';
-      ctx.font = `500 11px ${FONT_SANS}`;
-      COMPLIANCE_INFO.ageDetails.forEach((item) => {
-        const ls = this._wrapTextLines(ctx, item, mw - 38, 3);
-        ls.forEach((ln) => { ctx.fillText(ln, mx + 18, cy); cy += 15.5; });
-        cy += 4;
-      });
-      cy += 6;
-      ctx.fillStyle = '#FFE488';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
-      ctx.fillText('二、数据存储与隐私保护', mx + 18, cy + 6);
-      cy += 22;
-      ctx.fillStyle = '#D8C8AE';
-      ctx.font = `500 11px ${FONT_SANS}`;
-      COMPLIANCE_INFO.privacyDetails.forEach((item) => {
-        const ls = this._wrapTextLines(ctx, item, mw - 38, 3);
-        ls.forEach((ln) => { ctx.fillText(ln, mx + 18, cy); cy += 15.5; });
-        cy += 4;
-      });
-      const clW = mw - 64, clH = 44, clX = mx + 32, clY = my + mh - 56;
-      this._drawBackButton(ctx, 'close_compliance_modal', clX, clY, clW, clH, '✓ 我已知晓并关闭', () => {
-        game.complianceModalOpen = false;
-        game.sfx.click();
-      }, 15);
-      ctx.restore();
-    }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFF9EC';
+      ctx.font = `800 11.5px ${FONT_SANS}`;
+      ctx.fillText(ac.label, ax + actW * 0.5, actY + actH * 0.5 + 0.5, actW - 8);
+      this._addBtn(ac.id, ax, actY, actW, actH, ac.fn);
+    });
+    const clW = mw - 28, clH = 42, clX = mx + 14, clY = my + mh - 54;
+    this._drawBackButton(ctx, 'close_compliance_modal', clX, clY, clW, clH, '✓ 我已知晓并关闭', () => {
+      game.complianceModalOpen = false;
+      game.revokeConfirmStep = false;
+      game.sfx.click();
+    }, 15);
+    ctx.restore();
   }
   _renderSelectPortrait(ctx, game, W = 420, H = 824) {
     const activeWeather = game.weather || getStageDefaultWeather(game.stage);

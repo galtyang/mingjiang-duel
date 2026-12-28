@@ -2,12 +2,12 @@
 
 import { GENERAL_MAP, GENERALS, GENERAL_SKINS, getSkinInfo, applyGeneralSkin, getWeaponSkinInfo, applyWeaponSkin, getCounterRelation, getIntroDialogue, getNarrowWinQuote, getEndDialogue, applyStageAffinity, isSameDynasty, getWeatherAffinity } from '../data/generals.js';
 import { STAGE_MAP, STAGES, WEATHER_TYPES, WEATHER_LIST, getStageDefaultWeather, getStageAllowedWeathers, clampWeatherForStage } from '../data/stages.js';
-import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods } from '../data/viralConfig.js';
+import { VIRAL_PROVINCES, VIRAL_STAGES_PROFILE, VIRAL_TACTICS, getViralComboTier, computeViralBoard, buildViralShareText, getDailyModifier, getViralHeroRank, VIRAL_ROGUE_CARDS, rollRogueCards, summarizeRogueMods, PLATFORM_AD_CONFIG, COMPLIANCE_INFO } from '../data/viralConfig.js';
 import { createFighter, resetFighterForRound, updateFighter, getHurtbox, rectOverlap, WORLD } from './fighter.js';
 import { BotAI } from '../ai/bot.js';
 import { SoundEffects } from '../audio/sfx.js';
 import { FriendRoomClient } from '../net/wechatRoom.js';
-import { vibrate, saveLocal, loadLocal, showRewardedAd } from '../platform/adapter.js';
+import { vibrate, saveLocal, loadLocal, showPlatformRewardedAd, notifyPlatformGameplay, openPlatformCustomerService, exitPlatformApp, clearAllPlatformStorage, checkDouyinSidebarAvailable, navigateToDouyinSidebar, isDouyin, copyTextUniversal } from '../platform/adapter.js';
 
 export class DuelGame {
   constructor() {
@@ -163,8 +163,17 @@ export class DuelGame {
     // Persistent win record (saved locally or via wx.setStorageSync)
     this.stats = loadLocal('mingjiang_stats', { wins: 0, matches: 0 });
     this.paused = false;
+    this.privacyAgreed = loadLocal('mingjiang_privacy_agreed_v1', false) === true;
+    this.privacyModalOpen = !this.privacyAgreed;
+    this.privacyDeclined = false;
+    this.revokeConfirmStep = false;
     this.complianceModalOpen = false;
     this.lobbyInviteMode = false; // 通过微信/抖音好友链接进入时直接展示受邀应战页
+    this.douyinSidebarReady = isDouyin;
+    this.douyinSidebarClaimedToday = loadLocal('mingjiang_douyin_sidebar_date', '') === todayStr;
+    checkDouyinSidebarAvailable((ok) => {
+      this.douyinSidebarReady = !!ok;
+    });
 
     const applyIncomingInvite = (q) => {
       if (!q || !q.room) return;
@@ -710,17 +719,22 @@ export class DuelGame {
       this.adOverlay = null;
       this.startMatch();
     };
-    showRewardedAd(grantRevive, () => {
+    showPlatformRewardedAd(PLATFORM_AD_CONFIG, grantRevive, () => {
       this.adOverlay = {
         active: true,
-        timer: 4.5,
-        maxTimer: 4.5,
+        timer: 3.5,
+        maxTimer: 3.5,
+        title: '▶ 激励广告 · 恢复爬塔挑战',
+        sub: '观看完毕即刻重振旗鼓，续战当前层！',
         onComplete: grantRevive,
       };
+    }, () => {
+      this.showToast('需完整观看激励广告才可恢复爬塔机会', '#FFE084', 2.4);
     });
   }
 
   _saveViralState() {
+    if (!this.privacyAgreed) return;
     saveLocal('mingjiang_viral_v1', {
       provinceId: this.viralProvinceId,
       myScore: this.viralMyScore,
@@ -735,6 +749,110 @@ export class DuelGame {
       heroExp: this.viralHeroExp,
       rogueBestFloor: this.rogueBestFloor,
     });
+  }
+
+  acceptPrivacy() {
+    this.privacyAgreed = true;
+    this.privacyModalOpen = false;
+    this.privacyDeclined = false;
+    this.revokeConfirmStep = false;
+    saveLocal('mingjiang_privacy_agreed_v1', true);
+    this.sfx.click();
+    this.showToast('✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
+    return true;
+  }
+
+  declinePrivacy() {
+    this.privacyAgreed = false;
+    this.privacyModalOpen = false;
+    this.privacyDeclined = true;
+    this.sfx.click();
+    exitPlatformApp();
+    return true;
+  }
+
+  reopenPrivacyFromDeclined() {
+    this.privacyDeclined = false;
+    this.privacyModalOpen = true;
+    this.sfx.click();
+    return true;
+  }
+
+  openCustomerService() {
+    this.sfx.click();
+    const res = openPlatformCustomerService(COMPLIANCE_INFO.supportEmail);
+    if (res.mode === 'wechat' || res.mode === 'douyin') {
+      this.showToast('正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
+    } else {
+      this.showToast(`✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
+    }
+    return res;
+  }
+
+  submitComplianceReport() {
+    this.sfx.click();
+    const txt = `[名将破阵违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    copyTextUniversal(COMPLIANCE_INFO.supportEmail);
+    this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
+    return txt;
+  }
+
+  revokePrivacyAndReset() {
+    this.sfx.click();
+    if (!this.revokeConfirmStep) {
+      this.revokeConfirmStep = true;
+      this.showToast('⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
+      return false;
+    }
+    clearAllPlatformStorage(['mingjiang_stats']);
+    this.viralMyScore = 0;
+    this.viralFloor = 1;
+    this.viralTodayClears = 0;
+    this.viralBestCombo = 0;
+    this.viralStreakDays = 0;
+    this.viralLastWinDate = '';
+    this.viralBestClearSec = 0;
+    this.viralHeroExp = {};
+    this.rogueBestFloor = 0;
+    this.skinData = {};
+    this.weaponSkinData = {};
+    this.stats = { wins: 0, matches: 0 };
+    this.towerBest = 0;
+    this.towerLastClearDate = '';
+    this.gauntletLastClearDate = '';
+    this.douyinSidebarClaimedToday = false;
+    this.complianceModalOpen = false;
+    this.revokeConfirmStep = false;
+    this.privacyAgreed = false;
+    this.privacyModalOpen = true;
+    this.privacyDeclined = false;
+    this.screen = 'title';
+    this.showToast('✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
+    return true;
+  }
+
+  triggerDouyinSidebarGift() {
+    this.sfx.click();
+    const today = this._getTodayKey();
+    if (this.douyinSidebarClaimedToday) {
+      this.showToast('今日抖音侧边栏复访礼已领取，明日 0 点刷新！', '#FFE88E', 2.4);
+      return false;
+    }
+    const grant = () => {
+      this.douyinSidebarClaimedToday = true;
+      this.viralMyScore += 15;
+      if (this.privacyAgreed) {
+        saveLocal('mingjiang_douyin_sidebar_date', today);
+        this._saveViralState();
+      }
+      this.showToast('🎉 抖音侧边栏复访礼到账！战区演武积分 +15！', '#88FFA8', 3.0);
+    };
+    if (isDouyin) {
+      navigateToDouyinSidebar(grant, grant);
+    } else {
+      grant();
+    }
+    return true;
   }
 
   getDailyModifierInfo() {
@@ -760,15 +878,17 @@ export class DuelGame {
       this.adOverlay = null;
       if (onReward) onReward();
     };
-    showRewardedAd(complete, () => {
+    showPlatformRewardedAd(PLATFORM_AD_CONFIG, complete, () => {
       this.adOverlay = {
         active: true,
         timer: 3.0,
         maxTimer: 3.0,
-        title: title || '📺 激励视频播放中…',
+        title: title || '▶ 激励广告播放中…',
         sub: sub || '播放完毕立刻领取翻盘神技！',
         onComplete: complete,
       };
+    }, () => {
+      this.showToast('需完整观看激励广告才可领取奖励', '#FFE084', 2.4);
     });
   }
 
@@ -1322,6 +1442,7 @@ export class DuelGame {
     ];
     this.matchReport = null;
     this.screen = 'battle';
+    notifyPlatformGameplay('start');
     this._startRound();
   }
 
@@ -2650,11 +2771,15 @@ export class DuelGame {
               bossBonus: isBossFloor,
             };
             this.sfx.victory();
+            notifyPlatformGameplay('stop');
+            notifyPlatformGameplay('happytime');
             return;
           }
           this.screen = 'result';
           this.phase = 'matchEnd';
           this.sfx.victory();
+          notifyPlatformGameplay('stop');
+          if (this.matchWinner && this.matchWinner.slot === 0) notifyPlatformGameplay('happytime');
         } else if (!(this.mode === 'online' && this.room.role === 'guest')) {
           this.round += 1;
           this._startRound();

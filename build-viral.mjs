@@ -42,18 +42,22 @@ const polyfill = `if (typeof CanvasRenderingContext2D !== 'undefined' && !Canvas
   };
 }`;
 
+const bundledScript = `(() => {\n${polyfill}\n${js}\nbootGame();\n})();`;
+import vm from 'node:vm';
+new vm.Script(bundledScript, { filename: 'mingjiang-viral-bundle.js' });
+
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="名将破阵 · 全民冲榜爆款实验版（单手一指破阵、完美一闪、全国34省市战区榜、每日0.48%地狱名将与三大军师锦囊）。" />
+  <meta name="description" content="名将破阵 · 历史名将国风武艺演武对战（单手一指破阵、完美一闪、全国34省区战区演武榜、无尽肉鸽与微信/抖音好友3局2胜联机）。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="名将破阵·全民版" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%E7%A0%B4%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E7%A0%B4%3C/text%3E%3C/svg%3E" />
   <title>名将破阵 · 全民冲榜爆款版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
@@ -64,11 +68,7 @@ const html = `<!DOCTYPE html>
 <body>
   <canvas id="gameCanvas"></canvas>
   <script>
-(() => {
-${polyfill}
-${js}
-bootGame();
-})();
+${bundledScript}
   </script>
 </body>
 </html>
@@ -78,5 +78,5 @@ for (const rel of ['dist/mingjiang-viral.html', 'docs/viral/index.html']) {
   const outPath = path.resolve(rel);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, html, 'utf8');
-  console.log(`Built ${outPath} (${Buffer.byteLength(html)} bytes)`);
+  console.log(`Built ${outPath} (${Buffer.byteLength(html)} bytes) [bundle syntax OK]`);
 }

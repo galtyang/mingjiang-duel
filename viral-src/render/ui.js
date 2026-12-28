@@ -367,6 +367,9 @@ export class GameRenderer {
       } else {
         this._renderSelectPortrait(ctx, game, PORT_W, PORT_H);
       }
+      if (game.privacyModalOpen || game.privacyDeclined) {
+        this._renderPrivacyGateModal(ctx, game, PORT_W, PORT_H);
+      }
       ctx.restore();
 
       if (this.isPortrait && isWide) {
@@ -538,6 +541,12 @@ export class GameRenderer {
         drawStageBackground(wctx, game.stage, game.globalTime, game.ambient, previewSceneCtx);
       });
       this._renderLobby(ctx, game);
+    }
+
+    if (game.privacyModalOpen || game.privacyDeclined) {
+      this._renderPrivacyGateModal(ctx, game, WORLD.width, WORLD.height);
+    } else if (game.complianceModalOpen) {
+      this._renderComplianceModal(ctx, game, WORLD.width, WORLD.height);
     }
 
     ctx.restore();
@@ -1640,16 +1649,35 @@ export class GameRenderer {
     // Mute button top right
     this._drawMuteButton(ctx, game, 1188, 36);
 
-    // Bottom info strip
+    // Bottom info strip + CADPA 12+ 适龄与《健康游戏忠告》入口
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(232, 220, 196, 0.8)';
-    ctx.font = `500 17px ${FONT_SANS}`;
+    ctx.font = `500 16px ${FONT_SANS}`;
     const rec = game.stats.matches > 0
       ? (isEn() ? `Record: ${game.stats.wins}W / ${game.stats.matches}M   ·   ` : `累计战绩：${game.stats.wins} 胜 / ${game.stats.matches} 战   ·   `)
       : '';
-    ctx.fillText(`${rec}${t('footerTag')}`, 640, 668);
+    ctx.fillText(`${rec}${t('footerTag')}`, 640, 662);
+
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#9AD8FF';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, 210, 680, 44, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 13px ${FONT_SANS}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, 232, 692.5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(220, 206, 178, 0.86)';
+    ctx.font = `600 13px ${FONT_SANS}`;
+    ctx.fillText('抵制不良游戏，拒绝盗版游戏。适度游戏益脑，沉迷游戏伤身。（点此查看适龄、防沉迷、备案与客服）', 264, 692.5);
     ctx.restore();
+    this._addBtn('open_compliance_modal_land', 200, 676, 880, 34, () => {
+      game.complianceModalOpen = true;
+      game.sfx.click();
+    });
   }
 
   _renderTitlePortrait(ctx, game, W = 420, H = 824) {
@@ -1746,6 +1774,27 @@ export class GameRenderer {
     ctx.fillText('⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
     ctx.restore();
     this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
+
+    if (game.douyinSidebarReady) {
+      ctx.save();
+      const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
+      const sbG = ctx.createLinearGradient(sbX, sbY, sbX + sbW, sbY);
+      sbG.addColorStop(0, 'rgba(34, 18, 48, 0.95)');
+      sbG.addColorStop(1, 'rgba(138, 22, 66, 0.95)');
+      ctx.fillStyle = sbG;
+      ctx.strokeStyle = game.douyinSidebarClaimedToday ? '#9AA8B8' : '#38F2EE';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, sbX, sbY, sbW, sbH, 12.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = game.douyinSidebarClaimedToday ? '#D4DCE6' : '#FFF8FC';
+      ctx.font = `800 10px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15分', sbX + sbW * 0.5, sbY + 13);
+      ctx.restore();
+      this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
+    }
 
     drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, isEn() ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
     drawEdgeMiniPill('mute_title', W - 64, 12, 52, game.sfx.muted ? t('muted') : t('sound'), () => game.sfx.toggleMute());
@@ -2249,89 +2298,309 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // 8. CADPA 12+ 适龄提示 · 《健康游戏忠告》与隐私合规声明弹窗
+    // 8. CADPA 12+ 适龄提示 · 防沉迷 · 软著备案公示 · 客服/举报/撤回授权完整弹窗
     if (game.complianceModalOpen) {
-      this.buttons = [];
-      ctx.save();
-      ctx.fillStyle = 'rgba(6, 5, 4, 0.88)';
-      ctx.fillRect(0, 0, W, H);
+      this._renderComplianceModal(ctx, game, W, H);
+    }
+  }
 
-      const mx = 16, my = 66, mw = W - 32, mh = H - 132;
-      const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
-      mg.addColorStop(0, '#281C14');
-      mg.addColorStop(1, '#120C08');
-      ctx.fillStyle = mg;
-      ctx.strokeStyle = '#88D4FF';
-      ctx.lineWidth = 2.2;
-      this._drawRoundRect(ctx, mx, my, mw, mh, 18);
-      ctx.fill();
-      ctx.stroke();
+  // 首次启动《用户服务协议与隐私保护指引》强拦截弹窗（横竖屏双适配，不同意前阻断一切交互）
+  _renderPrivacyGateModal(ctx, game, W, H) {
+    this.buttons = [];
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 4, 3, 0.92)';
+    ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = '#146EC4';
-      ctx.strokeStyle = '#A8E4FF';
-      ctx.lineWidth = 1.6;
-      this._drawRoundRect(ctx, mx + 18, my + 18, 48, 28, 7);
+    const isWideCanvas = W > 600;
+    const mw = isWideCanvas ? 560 : Math.min(392, W - 28);
+    const mh = game.privacyDeclined ? (isWideCanvas ? 310 : 330) : (isWideCanvas ? 570 : Math.min(646, H - 52));
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#2A1D14');
+    mg.addColorStop(1, '#120C08');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#E8C468';
+    ctx.lineWidth = 2.4;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // 情况 A：玩家点了「暂不同意并退出」（小游戏端已调 exitMiniProgram，网页端显示礼貌退出提示页）
+    if (game.privacyDeclined) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFE694';
+      ctx.font = `900 22px ${FONT_SERIF}`;
+      ctx.fillText('暂未同意隐私保护指引', W * 0.5, my + 56);
+
+      ctx.fillStyle = '#E4D6BC';
+      ctx.font = `600 13px ${FONT_SANS}`;
+      const desc = '我们充分尊重您的选择，当前未写入任何本地存档数据。您可直接关闭当前页面退出，或随时重新阅读并同意后开启游戏。';
+      const ls = this._wrapTextLines(ctx, desc, mw - 56, 4);
+      ls.forEach((ln, i) => ctx.fillText(ln, W * 0.5, my + 112 + i * 22));
+
+      const bw = mw - 72, bh = 50, bx = mx + 36, by = my + mh - 86;
+      const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+      bg.addColorStop(0, '#1D9B5A');
+      bg.addColorStop(1, '#106238');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#92FFC4';
+      ctx.lineWidth = 2;
+      this._drawRoundRect(ctx, bx, by, bw, bh, 12);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `900 16px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('12+', mx + 42, my + 32.5);
+      ctx.fillText('重新阅读隐私指引并进入', bx + bw * 0.5, by + bh * 0.5 + 1);
+      this._addBtn('privacy_reopen', bx, by, bw, bh, () => game.reopenPrivacyFromDeclined());
+      ctx.restore();
+      return;
+    }
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#FFE89E';
-      ctx.font = `900 20px ${FONT_SERIF}`;
-      ctx.fillText('适龄提示与合规隐私声明', mx + 76, my + 32);
+    // 情况 B：首次启动强弹《用户服务协议与隐私保护指引》
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#A8E4FF';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, mx + 18, my + 18, 46, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 14.5px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 41, my + 31.5);
 
-      let cy = my + 60;
-      ctx.fillStyle = 'rgba(18, 34, 48, 0.88)';
-      ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
-      ctx.lineWidth = 1.2;
-      this._drawRoundRect(ctx, mx + 16, cy, mw - 32, 74, 10);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 ${isWideCanvas ? 22 : 18.5}px ${FONT_SERIF}`;
+    ctx.fillText('用户服务协议与隐私保护指引', mx + 74, my + 31);
+
+    let cy = my + 58;
+    // 标准 48 字《健康游戏忠告》专框
+    ctx.fillStyle = 'rgba(18, 36, 52, 0.90)';
+    ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    const advBoxH = isWideCanvas ? 66 : 74;
+    this._drawRoundRect(ctx, mx + 16, cy, mw - 32, advBoxH, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8CE0FF';
+    ctx.font = `800 11.5px ${FONT_SANS}`;
+    ctx.fillText('《健康游戏忠告》', mx + 26, cy + 16);
+    ctx.fillStyle = '#F5ECD8';
+    ctx.font = `600 11px ${FONT_SANS}`;
+    const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 52, 3);
+    advLines.forEach((ln, i) => ctx.fillText(ln, mx + 26, cy + 34 + i * 15.5));
+
+    cy += advBoxH + 14;
+    ctx.fillStyle = '#F2E4C8';
+    ctx.font = `600 ${isWideCanvas ? 12.5 : 11.5}px ${FONT_SANS}`;
+    (COMPLIANCE_INFO.privacySummary || []).forEach((item, idx) => {
+      ctx.fillStyle = idx === 0 ? '#FFE698' : '#E6D8BE';
+      const ls = this._wrapTextLines(ctx, item, mw - 38, 4);
+      ls.forEach((ln) => {
+        ctx.fillText(ln, mx + 18, cy);
+        cy += isWideCanvas ? 18 : 16.5;
+      });
+      cy += isWideCanvas ? 8 : 6;
+    });
+
+    // 著作权与 ICP 备案公示条
+    const infoBoxY = Math.min(cy + 4, my + mh - 134);
+    const infoBoxH = 50;
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.88)';
+    ctx.strokeStyle = 'rgba(220, 180, 96, 0.36)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, mx + 16, infoBoxY, mw - 32, infoBoxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#C9B48C';
+    ctx.font = `600 10px ${FONT_SANS}`;
+    ctx.fillText(`著作权登记：${COMPLIANCE_INFO.copyrightRegNo}`, mx + 24, infoBoxY + 17, mw - 48);
+    ctx.fillText(`小程序备案：${COMPLIANCE_INFO.icpFilingNo}`, mx + 24, infoBoxY + 35, mw - 48);
+
+    // 底部同等显著双按钮：左「暂不同意并退出」 / 右「同意并进入游戏」（严禁默认勾选）
+    const btnY = my + mh - 66;
+    const btnH = 48;
+    const btnGap = 12;
+    const leftW = Math.floor((mw - 32 - btnGap) * 0.44);
+    const rightW = mw - 32 - btnGap - leftW;
+    const lx = mx + 16;
+    const rx = lx + leftW + btnGap;
+
+    // 左键：暂不同意并退出（高对比度清晰可见）
+    ctx.fillStyle = 'rgba(54, 42, 34, 0.96)';
+    ctx.strokeStyle = 'rgba(228, 206, 174, 0.72)';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, lx, btnY, leftW, btnH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#EFE2CC';
+    ctx.font = `700 13.5px ${FONT_SANS}`;
+    ctx.fillText('暂不同意并退出', lx + leftW * 0.5, btnY + btnH * 0.5 + 0.5);
+    this._addBtn('privacy_decline', lx, btnY, leftW, btnH, () => game.declinePrivacy());
+
+    // 右键：同意并进入游戏
+    const okG = ctx.createLinearGradient(rx, btnY, rx, btnY + btnH);
+    okG.addColorStop(0, '#1FA35E');
+    okG.addColorStop(1, '#10663A');
+    ctx.fillStyle = okG;
+    ctx.strokeStyle = '#98FFC8';
+    ctx.lineWidth = 2;
+    this._drawRoundRect(ctx, rx, btnY, rightW, btnH, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 15.5px ${FONT_SANS}`;
+    ctx.fillText('✓ 同意并进入游戏', rx + rightW * 0.5, btnY + btnH * 0.5 + 0.5);
+    this._addBtn('privacy_accept', rx, btnY, rightW, btnH, () => game.acceptPrivacy());
+
+    ctx.restore();
+  }
+
+  // 完整 12+ 适龄提示 · 未成年人防沉迷 · 软著备案公示 · 客服/举报/一键清档弹窗（横竖屏通用）
+  _renderComplianceModal(ctx, game, W, H) {
+    this.buttons = [];
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 5, 4, 0.90)';
+    ctx.fillRect(0, 0, W, H);
+
+    const isWideCanvas = W > 600;
+    const mw = isWideCanvas ? 660 : Math.min(394, W - 26);
+    const mh = isWideCanvas ? 640 : Math.min(706, H - 36);
+    const mx = (W - mw) * 0.5;
+    const my = (H - mh) * 0.5;
+
+    const mg = ctx.createLinearGradient(mx, my, mx, my + mh);
+    mg.addColorStop(0, '#281C14');
+    mg.addColorStop(1, '#120C08');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#88D4FF';
+    ctx.lineWidth = 2.2;
+    this._drawRoundRect(ctx, mx, my, mw, mh, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    // 顶部 12+ 蓝标与标题
+    ctx.fillStyle = '#146EC4';
+    ctx.strokeStyle = '#A8E4FF';
+    ctx.lineWidth = 1.6;
+    this._drawRoundRect(ctx, mx + 16, my + 14, 46, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 15px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 39, my + 27.5);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFE89E';
+    ctx.font = `900 ${isWideCanvas ? 21 : 18}px ${FONT_SERIF}`;
+    ctx.fillText('适龄提示 · 防沉迷与合规帮助', mx + 70, my + 27);
+
+    // 1. 48 字《健康游戏忠告》
+    let cy = my + 50;
+    ctx.fillStyle = 'rgba(18, 34, 48, 0.90)';
+    ctx.strokeStyle = 'rgba(136, 212, 255, 0.45)';
+    ctx.lineWidth = 1.2;
+    const advH = isWideCanvas ? 60 : 66;
+    this._drawRoundRect(ctx, mx + 14, cy, mw - 28, advH, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8CE0FF';
+    ctx.font = `800 11px ${FONT_SANS}`;
+    ctx.fillText('《健康游戏忠告》', mx + 22, cy + 14);
+    ctx.fillStyle = '#F5ECD8';
+    ctx.font = `600 10.5px ${FONT_SANS}`;
+    const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 46, 3);
+    advLines.forEach((ln, i) => ctx.fillText(ln, mx + 22, cy + 30 + i * 14.5));
+
+    // 2. 一、CADPA 12+ 适龄与国家未成年人防沉迷说明
+    cy += advH + 12;
+    ctx.fillStyle = '#FFE488';
+    ctx.font = `800 12px ${FONT_SANS}`;
+    ctx.fillText('一、CADPA 12+ 适龄与防沉迷说明', mx + 16, cy + 6);
+    cy += 20;
+    ctx.fillStyle = '#E8DAC2';
+    ctx.font = `500 10.5px ${FONT_SANS}`;
+    COMPLIANCE_INFO.ageDetails.forEach((item) => {
+      const ls = this._wrapTextLines(ctx, item, mw - 34, 3);
+      ls.forEach((ln) => { ctx.fillText(ln, mx + 16, cy); cy += 14; });
+      cy += 3;
+    });
+
+    // 3. 二、著作权 / ICP 备案公示与隐私保护
+    cy += 4;
+    ctx.fillStyle = '#FFE488';
+    ctx.font = `800 12px ${FONT_SANS}`;
+    ctx.fillText('二、著作权、ICP 备案与隐私保护', mx + 16, cy + 6);
+    cy += 18;
+    const regBoxH = 54;
+    ctx.fillStyle = 'rgba(20, 14, 10, 0.88)';
+    ctx.strokeStyle = 'rgba(220, 180, 96, 0.36)';
+    ctx.lineWidth = 1;
+    this._drawRoundRect(ctx, mx + 14, cy, mw - 28, regBoxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#E2CEAA';
+    ctx.font = `600 10px ${FONT_SANS}`;
+    ctx.fillText(`运营/著作权人：${COMPLIANCE_INFO.copyrightOwner}`, mx + 22, cy + 13, mw - 44);
+    ctx.fillText(`软著登记号：${COMPLIANCE_INFO.copyrightRegNo}`, mx + 22, cy + 28, mw - 44);
+    ctx.fillText(`ICP 备案号：${COMPLIANCE_INFO.icpFilingNo}`, mx + 22, cy + 43, mw - 44);
+
+    cy += regBoxH + 10;
+    ctx.fillStyle = '#D8C8AE';
+    ctx.font = `500 10.5px ${FONT_SANS}`;
+    COMPLIANCE_INFO.privacyDetails.forEach((item) => {
+      const ls = this._wrapTextLines(ctx, item, mw - 34, 3);
+      ls.forEach((ln) => { ctx.fillText(ln, mx + 16, cy); cy += 13.8; });
+      cy += 2.5;
+    });
+
+    // 4. 三大商业过审必检操作键：联系客服 / 违规举报 / 撤回同意并清档
+    const actY = my + mh - 104;
+    const actH = 38;
+    const actGap = 8;
+    const actW = Math.floor((mw - 28 - actGap * 2) / 3);
+    const actions = [
+      { id: 'comp_cs', label: '💬 联系客服', bg: '#166846', bd: '#7CF2BE', fn: () => game.openCustomerService() },
+      { id: 'comp_report', label: '🛡 违规举报', bg: '#7A5416', bd: '#FFE084', fn: () => game.submitComplianceReport() },
+      {
+        id: 'comp_revoke',
+        label: game.revokeConfirmStep ? '⚠ 确认清档!' : '🗑 撤回并清档',
+        bg: game.revokeConfirmStep ? '#C82218' : '#5E2420',
+        bd: game.revokeConfirmStep ? '#FFDD88' : '#FF9A8A',
+        fn: () => game.revokePrivacyAndReset(),
+      },
+    ];
+    actions.forEach((ac, idx) => {
+      const ax = mx + 14 + idx * (actW + actGap);
+      ctx.fillStyle = ac.bg;
+      ctx.strokeStyle = ac.bd;
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, ax, actY, actW, actH, 9);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#8CE0FF';
-      ctx.font = `800 12px ${FONT_SANS}`;
-      ctx.fillText('《健康游戏忠告》', mx + 26, cy + 16);
-      ctx.fillStyle = '#F5ECD8';
-      ctx.font = `600 11.5px ${FONT_SANS}`;
-      const advLines = this._wrapTextLines(ctx, COMPLIANCE_INFO.healthAdvice, mw - 52, 3);
-      advLines.forEach((ln, i) => ctx.fillText(ln, mx + 26, cy + 36 + i * 16));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFF9EC';
+      ctx.font = `800 11.5px ${FONT_SANS}`;
+      ctx.fillText(ac.label, ax + actW * 0.5, actY + actH * 0.5 + 0.5, actW - 8);
+      this._addBtn(ac.id, ax, actY, actW, actH, ac.fn);
+    });
 
-      cy += 86;
-      ctx.fillStyle = '#FFE488';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
-      ctx.fillText('一、CADPA 12+ 适龄说明', mx + 18, cy + 10);
-      cy += 24;
-      ctx.fillStyle = '#E8DAC2';
-      ctx.font = `500 11px ${FONT_SANS}`;
-      COMPLIANCE_INFO.ageDetails.forEach((item) => {
-        const ls = this._wrapTextLines(ctx, item, mw - 38, 3);
-        ls.forEach((ln) => { ctx.fillText(ln, mx + 18, cy); cy += 15.5; });
-        cy += 4;
-      });
-
-      cy += 6;
-      ctx.fillStyle = '#FFE488';
-      ctx.font = `800 12.5px ${FONT_SANS}`;
-      ctx.fillText('二、数据存储与隐私保护', mx + 18, cy + 6);
-      cy += 22;
-      ctx.fillStyle = '#D8C8AE';
-      ctx.font = `500 11px ${FONT_SANS}`;
-      COMPLIANCE_INFO.privacyDetails.forEach((item) => {
-        const ls = this._wrapTextLines(ctx, item, mw - 38, 3);
-        ls.forEach((ln) => { ctx.fillText(ln, mx + 18, cy); cy += 15.5; });
-        cy += 4;
-      });
-
-      const clW = mw - 64, clH = 44, clX = mx + 32, clY = my + mh - 56;
-      this._drawBackButton(ctx, 'close_compliance_modal', clX, clY, clW, clH, '✓ 我已知晓并关闭', () => {
-        game.complianceModalOpen = false;
-        game.sfx.click();
-      }, 15);
-      ctx.restore();
-    }
+    const clW = mw - 28, clH = 42, clX = mx + 14, clY = my + mh - 54;
+    this._drawBackButton(ctx, 'close_compliance_modal', clX, clY, clW, clH, '✓ 我已知晓并关闭', () => {
+      game.complianceModalOpen = false;
+      game.revokeConfirmStep = false;
+      game.sfx.click();
+    }, 15);
+    ctx.restore();
   }
 
   _renderSelectPortrait(ctx, game, W = 420, H = 824) {

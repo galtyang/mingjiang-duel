@@ -5,9 +5,7 @@
 // 3. 默认内置零依赖加密 MQTT-over-WSS 公共实时中继（主备自动切换，免部署开箱即可跨手机真实对战）
 // 4. 同时兼容自定义原生 JSON WebSocket 服务器（?ws=wss://你的域名/ws 对接 server/relay.mjs）
 
-import { isWeChat, saveLocal, loadLocal } from '../platform/adapter.js';
-
-export const isDouyin = typeof tt !== 'undefined' && typeof tt.getSystemInfoSync === 'function';
+import { isWeChat, isDouyin, saveLocal, loadLocal } from '../platform/adapter.js';
 
 // 默认公共加密 WSS 实时中继节点（主备自动切换；正式商用可在 URL 传 ?ws=wss://你的域名/ws 切至自建 server/relay.mjs）
 export const PUBLIC_MQTT_BROKERS = [
