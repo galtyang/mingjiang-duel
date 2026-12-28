@@ -840,7 +840,7 @@ export class DuelGame {
 
   submitComplianceReport() {
     this.sfx.click();
-    const txt = `[一指格斗：名将违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    const txt = `[一指格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
     this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;

@@ -1475,11 +1475,13 @@ export class GameRenderer {
     ctx.shadowBlur = 18;
     ctx.fillStyle = '#F5EBCE';
     ctx.font = `900 ${isEn() ? 78 : 104}px ${FONT_SERIF}`;
-    ctx.fillText(t('titleMain'), 640, 186);
+    const landTitle = t('titleMain');
+    ctx.fillText(landTitle, 640, 186);
 
     // Cinnabar stamp next to title
     ctx.shadowBlur = 0;
-    if (!isEn()) this._drawSeal(ctx, 886, 152, 46, '武');
+    const landW = ctx.measureText(landTitle).width;
+    if (!isEn()) this._drawSeal(ctx, 640 + landW * 0.5 + 36, 152, 46, '武');
 
     // Subtitle
     ctx.fillStyle = '#E0C07A';
@@ -1869,7 +1871,7 @@ export class GameRenderer {
     }
     ctx.restore();
 
-    // 2. 国风书法大标题《一指格斗：名将》+ 高亮「⚡ 单指格斗」核心玩法鎏金胶囊徽标
+    // 2. 国风书法大标题《一指格斗》+ 高亮「⚡ 单指格斗」核心玩法鎏金胶囊徽标
     const titleY = Math.max(62, Math.round(H * 0.075));
     ctx.save();
     ctx.textAlign = 'center';
@@ -1877,16 +1879,18 @@ export class GameRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
     ctx.lineWidth = 6.5;
-    ctx.font = `900 ${isEn() ? 30 : 38}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 30 : 42}px ${FONT_SERIF}`;
+    const titleStr = t('titleMain');
     const titleCenterX = W * 0.5 - (isEn() ? 0 : 12);
-    ctx.strokeText(t('titleMain'), titleCenterX, titleY, W - 56);
+    ctx.strokeText(titleStr, titleCenterX, titleY, W - 56);
     const titleGrad = ctx.createLinearGradient(0, titleY - 22, 0, titleY + 22);
     titleGrad.addColorStop(0, '#FFFDF2');
     titleGrad.addColorStop(0.55, '#FFE292');
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
-    ctx.fillText(t('titleMain'), titleCenterX, titleY, W - 56);
-    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + 148), titleY - 8, 21, '武', '#C62820');
+    ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
+    const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + titleMeasW * 0.5 + 18), titleY - 8, 22, '武', '#C62820');
 
     // 醒目赤金发光「⚡ 单指格斗」玩法胶囊（0.3 秒让玩家秒懂单手极简格斗！）
     const tagW = Math.min(W - 36, 304);

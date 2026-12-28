@@ -6,7 +6,7 @@
   <meta name="description" content="One-Tap Fighter: Dynasty — Fast-paced one-finger 1v1 ancient Chinese martial arts fighter with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelike mode, and live Best-of-3 friend duels." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="一指格斗：名将" />
+  <meta name="apple-mobile-web-app-title" content="一指格斗" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E6%AD%A6%3C/text%3E%3C/svg%3E" />
@@ -536,7 +536,7 @@ function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '一指格斗：名将 · 玩家客服与建议反馈',
+        sendMessageTitle: '一指格斗 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }
@@ -643,7 +643,7 @@ const EN_ARCHETYPES = {
   tactic: 'Tactic',
 };
 const STRINGS = {
-  titleMain: { zh: '一指格斗：名将', en: 'ONE-TAP FIGHTER' },
+  titleMain: { zh: '一指格斗', en: 'ONE-TAP FIGHTER' },
   titleSub: { zh: '单指极简动作格斗 · 关公战秦琼 · 一指连招弹反一闪', en: 'One-Tap Dynasty 1v1 Fighter · Instant Combos, Parries & Flash-Slash' },
   modeAi: { zh: '人机演武', en: 'VS AI' },
   modePvp: { zh: '双人同屏', en: '2P Local' },
@@ -953,16 +953,16 @@ const PLATFORM_NET_CONFIG = {
   wechatRelayUrl: '', // 例如 'wss://duel.yourdomain.com/ws'
 };
 const COMPLIANCE_INFO = {
-  appName: '一指格斗：名将',
+  appName: '一指格斗',
   version: 'V1.0',
   ageTag: '12+',
-  copyrightOwner: '一指格斗：名将独立研发团队（可替换为个人姓名/企业主体）',
-  copyrightRegNo: '软著登记办理中（下证后填写：软著登字第XXXXXXX号）',
-  icpFilingNo: '小程序ICP备案办理中（下证后填写：XICP备XXXXXXXX号-1X）',
+  copyrightOwner: '一指格斗研发团队',
+  copyrightRegNo: '软著登记受理中',
+  icpFilingNo: '小程序ICP备案审核中',
   supportEmail: 'support@mingjiangduel.game',
   healthAdvice: '抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。',
   privacySummary: [
-    '欢迎体验《一指格斗：名将》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
+    '欢迎体验《一指格斗》！在您开始游戏前，请仔细阅读并了解以下隐私与服务要点：',
     '1. 最小必要本地存储：您的通关进度、外观解锁与设置仅保存在本机本地存储，不采集通讯录、位置或敏感身份信息。',
     '2. 好友联机与激励广告：仅当您主动发起好友约战或点击「看广告」按钮时，才会传输房间指令或拉起平台官方广告组件。',
     '3. 未成年人保护：本游戏适用 12 周岁及以上用户，严格执行国家防沉迷限玩规定，且不含任何现金充值与付费抽奖功能。',
@@ -1036,21 +1036,21 @@ function buildViralShareText({ provinceName, heroName, enemyName, won, floor, ma
   const rankTag = heroRankTitle ? `[${heroRankTitle}]` : '';
   const speedTag = elapsedSec > 0 ? `${Math.round(elapsedSec)}秒` : '';
   if (mode === 'roguelike') {
-    return `【一指格斗：名将·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来单指切磋破纪录！`;
+    return `【一指格斗·无尽肉鸽】我用${rankTag}${heroName}携 ${rogueCardsCount} 道古代兵法奇谋连闯至第 ${floor} 层，最高打出 ${maxCombo} 连击！快来单指切磋破纪录！`;
   }
   if (won && floor >= 3) {
-    return `【一指格斗：名将·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
+    return `【一指格斗·无双封神】我用${rankTag}${heroName}${speedTag}单局力克无双守将${enemyName}，为「${provinceName}」战区添彩！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪！`;
   }
   if (won && floor >= 2) {
-    return `【一指格斗：名将·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
+    return `【一指格斗·每日破阵】我代表「${provinceName}」用${rankTag}${heroName}${speedTag}击败宗师名将${enemyName}！最高 ${maxCombo} 连击、${perfectFlashes} 次完美一闪、${parries} 次弹反！`;
   }
   if (won) {
-    return `【一指格斗：名将】刚用${rankTag}${heroName}${speedTag}单指连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
+    return `【一指格斗】刚用${rankTag}${heroName}${speedTag}单指连招首捷，正在挑战宗师名将${enemyName}！最高打出 ${maxCombo} 连击，演武评分 ${beatPct}！`;
   }
   if (enemyHpPct <= 28) {
-    return `【一指格斗：名将】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
+    return `【一指格斗】好可惜！只差对手最后 ${enemyHpPct}% 体力就能击败宗师名将${enemyName}！我用${heroName}打出了 ${maxCombo} 连击，等你来切磋！`;
   }
-  return `【一指格斗：名将】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋单指连招格斗！`;
+  return `【一指格斗】今日宗师名将${enemyName}半程激昂太硬核了！我用${heroName}已打出 ${maxCombo} 连击，欢迎来切磋单指连招格斗！`;
 }
 
 /* viral-src/data/generals.js */
@@ -7203,8 +7203,8 @@ class FriendRoomClient {
   _bindPlatformShare() {
     const buildCard = () => ({
       title: this.roomCode
-        ? `【一指格斗：名将·3局2胜】房号 ${this.roomCode}，单指来1v1切磋！`
-        : '【一指格斗：名将】关公战秦琼 · 单指连招3局2胜约战！',
+        ? `【一指格斗·3局2胜】房号 ${this.roomCode}，单指来1v1切磋！`
+        : '【一指格斗】关公战秦琼 · 单指连招3局2胜约战！',
       query: this.roomCode
         ? `room=${this.roomCode}&p1=${this.meta.p1Id || 'guanyu'}&stage=${this.meta.stageId || 'julu'}`
         : '',
@@ -7257,7 +7257,7 @@ class FriendRoomClient {
     const isDy = platform === 'douyin';
     const platTag = isDy ? '抖音好友' : '微信好友';
     const query = `room=${code}&p1=${p1Id}&stage=${stageId}&from=${isDy ? 'dy' : 'wx'}`;
-    const title = `【一指格斗：名将 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接单指1v1开打！（房号 ${code}）`;
+    const title = `【一指格斗 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接单指1v1开打！（房号 ${code}）`;
     const shareUrl = this.buildInviteUrl(code, p1Id, stageId, isDy ? 'douyin' : 'wechat');
     this.lastShareUrl = shareUrl;
     this.lastSharePlatform = isDy ? 'douyin' : 'wechat';
@@ -7276,8 +7276,8 @@ class FriendRoomClient {
       } catch (_) {}
     }
     const copyContent = isDy
-      ? `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我单指 1v1 切磋：\n${shareUrl}`
-      : `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
+      ? `⚔️【一指格斗 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我单指 1v1 切磋：\n${shareUrl}`
+      : `⚔️【一指格斗 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
     copyTextRobust(copyContent);
     this.statusText = `已复制${platTag}对战链接（房号 ${code}）· 粘贴发给TA即可秒进开打！`;
     return { ok: true, mode: 'clipboard', platform: isDy ? 'douyin' : 'wechat', code, shareUrl };
@@ -8432,7 +8432,7 @@ class DuelGame {
   }
   submitComplianceReport() {
     this.sfx.click();
-    const txt = `[一指格斗：名将违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
+    const txt = `[一指格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
     this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
@@ -21185,9 +21185,11 @@ class GameRenderer {
     ctx.shadowBlur = 18;
     ctx.fillStyle = '#F5EBCE';
     ctx.font = `900 ${isEn() ? 78 : 104}px ${FONT_SERIF}`;
-    ctx.fillText(t('titleMain'), 640, 186);
+    const landTitle = t('titleMain');
+    ctx.fillText(landTitle, 640, 186);
     ctx.shadowBlur = 0;
-    if (!isEn()) this._drawSeal(ctx, 886, 152, 46, '武');
+    const landW = ctx.measureText(landTitle).width;
+    if (!isEn()) this._drawSeal(ctx, 640 + landW * 0.5 + 36, 152, 46, '武');
     ctx.fillStyle = '#E0C07A';
     ctx.font = `600 ${isEn() ? 20 : 24}px ${FONT_SANS}`;
     ctx.fillText(t('titleSub'), 640, 258);
@@ -21545,16 +21547,18 @@ class GameRenderer {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#140B06';
     ctx.lineWidth = 6.5;
-    ctx.font = `900 ${isEn() ? 30 : 38}px ${FONT_SERIF}`;
+    ctx.font = `900 ${isEn() ? 30 : 42}px ${FONT_SERIF}`;
+    const titleStr = t('titleMain');
     const titleCenterX = W * 0.5 - (isEn() ? 0 : 12);
-    ctx.strokeText(t('titleMain'), titleCenterX, titleY, W - 56);
+    ctx.strokeText(titleStr, titleCenterX, titleY, W - 56);
     const titleGrad = ctx.createLinearGradient(0, titleY - 22, 0, titleY + 22);
     titleGrad.addColorStop(0, '#FFFDF2');
     titleGrad.addColorStop(0.55, '#FFE292');
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
-    ctx.fillText(t('titleMain'), titleCenterX, titleY, W - 56);
-    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + 148), titleY - 8, 21, '武', '#C62820');
+    ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
+    const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
+    if (!isEn()) this._drawSeal(ctx, Math.min(W - 26, titleCenterX + titleMeasW * 0.5 + 18), titleY - 8, 22, '武', '#C62820');
     const tagW = Math.min(W - 36, 304);
     const tagH = 21;
     const tagX = (W - tagW) * 0.5;

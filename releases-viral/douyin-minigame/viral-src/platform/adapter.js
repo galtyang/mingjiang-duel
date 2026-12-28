@@ -549,7 +549,7 @@ export function openPlatformCustomerService(contactEmail = '') {
     if (isWeChat && typeof wx.openCustomerServiceConversation === 'function') {
       wx.openCustomerServiceConversation({
         showMessageCard: true,
-        sendMessageTitle: '一指格斗：名将 · 玩家客服与建议反馈',
+        sendMessageTitle: '一指格斗 · 玩家客服与建议反馈',
       });
       return { ok: true, mode: 'wechat' };
     }

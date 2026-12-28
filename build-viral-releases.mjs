@@ -45,7 +45,7 @@ const commonGameJson = JSON.stringify({
 // =========================================================================
 // 2. 微信小程序游戏发布包 (wechat-minigame)
 // =========================================================================
-const wxGameJs = `// 微信小游戏入口文件 — 《一指格斗：名将》版本 B
+const wxGameJs = `// 微信小游戏入口文件 — 《一指格斗》版本 B
 // 在微信开发者工具中「导入项目」选择本目录并将 project.config.json 中的 appid 换为你的正式 AppID 即可真机调试与上传。
 import { bootGame } from './viral-src/main.js';
 
@@ -67,7 +67,7 @@ if (typeof wx !== 'undefined') {
   try { wx.showShareMenu && wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] }); } catch (_) {}
   try {
     wx.onShareAppMessage && wx.onShareAppMessage(() => ({
-      title: '一指格斗：名将 — 关公战秦琼，单指连招弹反超爽！',
+      title: '一指格斗 — 关公战秦琼，单指连招弹反超爽！',
       imageUrl: 'share.jpg',
     }));
   } catch (_) {}
@@ -77,7 +77,7 @@ bootGame();
 `;
 
 const wxProjectConfig = JSON.stringify({
-  description: '一指格斗：名将 — 微信小程序游戏正式发布工程（版本B）',
+  description: '一指格斗 — 微信小程序游戏正式发布工程（版本B）',
   packOptions: { ignore: [{ type: 'file', value: '.DS_Store' }] },
   setting: {
     urlCheck: false,
@@ -90,7 +90,7 @@ const wxProjectConfig = JSON.stringify({
   },
   compileType: 'game',
   libVersion: '3.4.0',
-  appid: 'touristappid',
+  appid: 'wx4a8fe958e54603f6',
   projectname: 'mingjiang-viral-wechat',
   condition: {},
 }, null, 2) + '\n';
@@ -105,7 +105,7 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(WX_DIR, 'icon.j
 // =========================================================================
 // 3. 抖音小游戏发布包 (douyin-minigame)
 // =========================================================================
-const dyGameJs = `// 抖音小游戏入口文件 — 《一指格斗：名将》版本 B
+const dyGameJs = `// 抖音小游戏入口文件 — 《一指格斗》版本 B
 // 在抖音开发者工具中「导入项目」选择本目录，填入你在抖音开放平台申请的正式 AppID 即可预览上传。
 import { bootGame } from './viral-src/main.js';
 
@@ -127,7 +127,7 @@ if (typeof tt !== 'undefined') {
   try { tt.showShareMenu && tt.showShareMenu({ withShareTicket: true }); } catch (_) {}
   try {
     tt.onShareAppMessage && tt.onShareAppMessage(() => ({
-      title: '一指格斗：名将 — 18位历史名将单指连招格斗，来和我3局2胜！',
+      title: '一指格斗 — 18位历史名将单指连招格斗，来和我3局2胜！',
       imageUrl: 'share.jpg',
     }));
   } catch (_) {}
@@ -201,13 +201,13 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(POKI_DIR, 'icon
 // =========================================================================
 // 5. 新版海外英文商店文案 (releases-viral/STORE_COPY_EN.md)
 // =========================================================================
-const storeCopyEn = `# One-Tap Fighter: Dynasty (一指格斗：名将) — Version B Global Store Copy
+const storeCopyEn = `# One-Tap Fighter: Dynasty (一指格斗) — Version B Global Store Copy
 
 ## Short Tagline (itch.io / CrazyGames / Poki)
 18 Legendary Chinese Generals · One-Finger Flash-Slash 1v1 Fighter · Endless Roguelike & Live Best-of-3 Friend Duels!
 
 ## Full Description
-Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty (一指格斗：名将)**, an adrenaline-pumping 1v1 historical martial arts fighting game built for instant play on both mobile and desktop!
+Step into ink-and-gold ancient battlefields in **One-Tap Fighter: Dynasty (一指格斗)**, an adrenaline-pumping 1v1 historical martial arts fighting game built for instant play on both mobile and desktop!
 
 ### Key Highlights
 - **18 Iconic Historical Generals**: Guan Yu, Xiang Yu, Yue Fei, Hua Mulan, Lu Bu, Huo Qubing, Bai Qi, Mu Guiying, Qin Qiong, Xin Qiji, Han Xin, Qi Jiguang, Li Cunxiao, Xue Rengui, Yang Zaixing, Chang Yuchun, Li Guang, and Zhao Kuangyin — each with authentic weapon styles, multi-hit martial combos, crouch-counter strikes, aerial plunge attacks, and full-screen cinematic ultimates.

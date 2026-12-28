@@ -51,14 +51,14 @@ const html = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="一指格斗：名将 · 单指极简动作格斗（关公战秦琼、一指连招弹反、完美一闪、全国34省区战区榜、无尽肉鸽与好友3局2胜联机）。" />
+  <meta name="description" content="一指格斗 · 单指极简动作格斗（关公战秦琼、一指连招弹反、完美一闪、全国34省区战区榜、无尽肉鸽与好友3局2胜联机）。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="一指格斗：名将" />
+  <meta name="apple-mobile-web-app-title" content="一指格斗" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#181310" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E6%AD%A6%3C/text%3E%3C/svg%3E" />
-  <title>一指格斗：名将 · 单指连招弹反版</title>
+  <title>一指格斗 · 单指连招弹反版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #181310; touch-action: none; }

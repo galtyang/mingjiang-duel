@@ -6,8 +6,8 @@ const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'copyright-materials');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const SOFT_NAME = '一指格斗名将小游戏软件';
-const SOFT_SHORT = '一指格斗：名将';
+const SOFT_NAME = '一指格斗小游戏软件';
+const SOFT_SHORT = '一指格斗';
 const SOFT_VER = 'V1.0';
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -165,6 +165,7 @@ fs.writeFileSync(codeHtmlPath, codeDocHtml, 'utf8');
 // 生成材料 2：12 页图文规范《软件设计及操作说明书》（HTML + A4 PDF）
 // =========================================================================
 const SHOT_BASE = '/home/antigravity/.gemini/jetski/brain/754aaed3dfd69905c8bba515206c33c4/browser_sandbox/screenshots';
+const FILING_SHOT_BASE = '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/54f262bc-b0ce-4a9c-9b5f-0201b453731a/wechat-filing';
 function imgDataUri(absPath) {
   if (!fs.existsSync(absPath)) return '';
   const ext = path.extname(absPath).toLowerCase() === '.jpg' ? 'jpeg' : 'png';
@@ -172,10 +173,10 @@ function imgDataUri(absPath) {
   return `data:image/${ext};base64,${b64}`;
 }
 
-const shotTitle = imgDataUri(path.join(SHOT_BASE, 'step_229_shot_1_onetap_1_title.png'));
-const shotCompliance = imgDataUri(path.join(SHOT_BASE, 'step_231_shot_1_onetap_2_compliance.png'));
-const shotResult = imgDataUri(path.join(SHOT_BASE, 'step_136_shot_1_qa3_result_next.png'));
-const shotFight = imgDataUri(path.join(SHOT_BASE, 'step_140_shot_2_qa4_boss2_fight.png'));
+const shotTitle = imgDataUri(path.join(FILING_SHOT_BASE, '1_场景/01_主界面_古风山河关公战秦琼.jpg'));
+const shotCompliance = imgDataUri(path.join(FILING_SHOT_BASE, '5_系统功能/10_合规12+适龄防沉迷与客服清档系统.jpg'));
+const shotResult = imgDataUri(path.join(FILING_SHOT_BASE, '2_玩法/04_破阵胜利古风战报结算界面.jpg'));
+const shotFight = imgDataUri(path.join(FILING_SHOT_BASE, '2_玩法/01_单指连招与攻防对战实机.jpg'));
 const shotLobbyHost = imgDataUri(path.join(SHOT_BASE, 'step_148_shot_1_qa5_lobby_host.png'));
 const shotLobbyGuest = imgDataUri(path.join(SHOT_BASE, 'step_150_shot_1_qa6_lobby_guest.png'));
 

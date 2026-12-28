@@ -289,8 +289,8 @@ export class FriendRoomClient {
   _bindPlatformShare() {
     const buildCard = () => ({
       title: this.roomCode
-        ? `【一指格斗：名将·3局2胜】房号 ${this.roomCode}，单指来1v1切磋！`
-        : '【一指格斗：名将】关公战秦琼 · 单指连招3局2胜约战！',
+        ? `【一指格斗·3局2胜】房号 ${this.roomCode}，单指来1v1切磋！`
+        : '【一指格斗】关公战秦琼 · 单指连招3局2胜约战！',
       query: this.roomCode
         ? `room=${this.roomCode}&p1=${this.meta.p1Id || 'guanyu'}&stage=${this.meta.stageId || 'julu'}`
         : '',
@@ -348,7 +348,7 @@ export class FriendRoomClient {
     const isDy = platform === 'douyin';
     const platTag = isDy ? '抖音好友' : '微信好友';
     const query = `room=${code}&p1=${p1Id}&stage=${stageId}&from=${isDy ? 'dy' : 'wx'}`;
-    const title = `【一指格斗：名将 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接单指1v1开打！（房号 ${code}）`;
+    const title = `【一指格斗 · 3局2胜约战】我选了【${p1Name}】在「${stageName}」等你，点开链接直接单指1v1开打！（房号 ${code}）`;
     const shareUrl = this.buildInviteUrl(code, p1Id, stageId, isDy ? 'douyin' : 'wechat');
     this.lastShareUrl = shareUrl;
     this.lastSharePlatform = isDy ? 'douyin' : 'wechat';
@@ -373,8 +373,8 @@ export class FriendRoomClient {
 
     // 网页 / 微信聊天 / 抖音私信直链一键复制
     const copyContent = isDy
-      ? `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我单指 1v1 切磋：\n${shareUrl}`
-      : `⚔️【一指格斗：名将 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
+      ? `⚔️【一指格斗 · 3局2胜好友对战】\n我以【${p1Name}】开设 3 局 2 胜战局（房号 ${code}），复制到浏览器或直接点开链接，立刻跟我单指 1v1 切磋：\n${shareUrl}`
+      : `⚔️【一指格斗 · 3局2胜好友对战】\n我以【${p1Name}】在「${stageName}」等你 3 局 2 胜决斗！（房号 ${code}）\n直接点开微信链接即刻开打：\n${shareUrl}`;
     copyTextRobust(copyContent);
     this.statusText = `已复制${platTag}对战链接（房号 ${code}）· 粘贴发给TA即可秒进开打！`;
     return { ok: true, mode: 'clipboard', platform: isDy ? 'douyin' : 'wechat', code, shareUrl };

@@ -1,5 +1,5 @@
 {
-  "description": "一指格斗：名将 — 微信小程序游戏正式发布工程（版本B）",
+  "description": "一指格斗 — 微信小程序游戏正式发布工程（版本B）",
   "packOptions": {
     "ignore": [
       {
@@ -19,7 +19,7 @@
   },
   "compileType": "game",
   "libVersion": "3.4.0",
-  "appid": "touristappid",
+  "appid": "wx4a8fe958e54603f6",
   "projectname": "mingjiang-viral-wechat",
   "condition": {}
 }
