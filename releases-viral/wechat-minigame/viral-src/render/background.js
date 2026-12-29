@@ -2,7 +2,7 @@
 const { WORLD } = require('../engine/fighter.js');
 const { createOffscreenCanvas } = require('../platform/adapter.js');
 const { drawGeneralPortrait } = require('./character.js');
-const { isEn, generalDisplayName } = require('../i18n/lang.js');
+const { isEn, generalDisplayName, stageDisplayName, stageDisplaySub, stageDisplaySeal } = require('../i18n/lang.js');
 
 let paperPatternCanvas = null;
 
@@ -1157,10 +1157,10 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
     ctx.fillRect(cx - 88, 278, 176, 52);
     ctx.strokeRect(cx - 88, 278, 176, 52);
     ctx.fillStyle = '#FFE394';
-    ctx.font = '900 30px "STKaiti", "KaiTi", "Songti SC", serif';
+    ctx.font = isEn() ? '900 22px Georgia, serif' : '900 30px "STKaiti", "KaiTi", "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('虎 牢 关', cx, 305);
+    ctx.fillText(isEn() ? 'HULAO PASS' : '虎 牢 关', cx, 305);
 
     // Swaying crimson war lanterns & banners
     for (const side of [-1, 1]) {
@@ -1237,9 +1237,9 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#E8C068';
-    ctx.font = '900 72px "STKaiti", "KaiTi", serif';
+    ctx.font = isEn() ? '900 44px Georgia, serif' : '900 72px "STKaiti", "KaiTi", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('楚', fx + 78, 232);
+    ctx.fillText(isEn() ? 'CHU' : '楚', fx + 78, 232);
 
     // Monumental bronze war cauldron with roaring fire
     const bx = 810, by = 520;
@@ -1442,6 +1442,7 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.fillRect(0, 0, w, h);
 
   // 5. Epic historical title card + crimson seal + inscription
+  const enCard = isEn();
   const titleAlpha = p < 0.14 ? (p / 0.14) : (p > 0.86 ? (1 - p) / 0.14 : 1);
   ctx.globalAlpha = Math.max(0, Math.min(1, titleAlpha));
 
@@ -1459,11 +1460,11 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#E6C278';
   ctx.font = '700 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(stage.eraTitle || stage.subtitle, w * 0.5, 460);
+  ctx.fillText(enCard ? stageDisplaySub(stage) : (stage.eraTitle || stage.subtitle), w * 0.5, 460);
 
   // Monumental gold calligraphy stage name
-  const spacedName = stage.name.split('').join(' ');
-  ctx.font = '900 72px "STKaiti", "KaiTi", "Songti SC", serif';
+  const spacedName = enCard ? stageDisplayName(stage).toUpperCase() : stage.name.split('').join(' ');
+  ctx.font = enCard ? '900 54px Georgia, serif' : '900 72px "STKaiti", "KaiTi", "Songti SC", serif';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowBlur = 18;
   ctx.fillStyle = '#FFF0C2';
@@ -1471,7 +1472,7 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.shadowBlur = 0;
 
   // Crimson ancient stamp seal beside the stage name
-  const sealX = w * 0.5 + 210;
+  const sealX = w * 0.5 + (enCard ? 260 : 210);
   const sealY = 492;
   ctx.fillStyle = '#B5261E';
   ctx.strokeStyle = '#FFD88A';
@@ -1481,13 +1482,13 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#FFF4DA';
-  ctx.font = '900 26px "STKaiti", "KaiTi", serif';
-  ctx.fillText(stage.sealChar || '战', sealX + 22, sealY + 23);
+  ctx.font = enCard ? '900 13px sans-serif' : '900 26px "STKaiti", "KaiTi", serif';
+  ctx.fillText(stageDisplaySeal(stage), sealX + 22, sealY + 23);
 
   // Historical epic inscription line
   ctx.fillStyle = '#F2E5C9';
-  ctx.font = '600 24px "STKaiti", "KaiTi", "Songti SC", serif';
-  ctx.fillText(`—— ${stage.epicInscription || stage.subtitle} ——`, w * 0.5, 582);
+  ctx.font = enCard ? '600 20px Georgia, serif' : '600 24px "STKaiti", "KaiTi", "Songti SC", serif';
+  ctx.fillText(enCard ? `— ${stageDisplaySub(stage)} —` : `—— ${stage.epicInscription || stage.subtitle} ——`, w * 0.5, 582);
 
   if (matchSub) {
     ctx.fillStyle = 'rgba(242, 224, 180, 0.86)';
@@ -1571,9 +1572,9 @@ function drawExtraLandmark(ctx, stage, time) {
     ctx.fillStyle = '#244A82';
     ctx.fillRect(cx, gY - 224, 68, 44);
     ctx.fillStyle = '#FFE494';
-    ctx.font = '900 24px "STKaiti", serif';
+    ctx.font = isEn() ? '900 15px Georgia, serif' : '900 24px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('岳', cx + 34, gY - 194);
+    ctx.fillText(isEn() ? 'SONG' : '岳', cx + 34, gY - 194);
   } else if (stage.landmark === 'valley') {
     ctx.fillStyle = '#1D1419';
     ctx.beginPath();
@@ -1667,6 +1668,7 @@ function drawExtraLandmark(ctx, stage, time) {
 
 function drawExtraEstablishingShot(ctx, stage, time, w, h) {
   const cx = w * 0.5;
+  const en = isEn();
   if (stage.id === 'xiangfan') {
     ctx.fillStyle = '#182832';
     ctx.fillRect(-100, 470, w + 200, 290);
@@ -1731,12 +1733,13 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.arc(cx, 175, 74, Math.PI, 0);
     ctx.fill();
     ctx.fillStyle = '#FFE494';
-    ctx.font = '900 42px "STKaiti", serif';
+    ctx.font = en ? '900 34px Georgia, serif' : '900 42px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('封', cx, 238);
-    ctx.fillText('狼', cx, 292);
-    ctx.fillText('居', cx, 346);
-    ctx.fillText('胥', cx, 400);
+    const stele = en ? ['P', 'E', 'A', 'K'] : ['封', '狼', '居', '胥'];
+    ctx.fillText(stele[0], cx, 238);
+    ctx.fillText(stele[1], cx, 292);
+    ctx.fillText(stele[2], cx, 346);
+    ctx.fillText(stele[3], cx, 400);
   } else if (stage.id === 'zhuxian') {
     ctx.fillStyle = '#3B2D1F';
     ctx.fillRect(-100, 500, w + 200, 260);
@@ -1765,9 +1768,9 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#FFE694';
-    ctx.font = '900 72px "STKaiti", serif';
+    ctx.font = en ? '900 42px Georgia, serif' : '900 72px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('岳', cx + 86, 208);
+    ctx.fillText(en ? 'SONG' : '岳', cx + 86, 208);
   } else if (stage.id === 'changping') {
     ctx.fillStyle = '#160F14';
     ctx.beginPath();
@@ -1840,10 +1843,10 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.fillRect(cx - 96, 266, 192, 52);
     ctx.strokeRect(cx - 96, 266, 192, 52);
     ctx.fillStyle = '#FFE694';
-    ctx.font = '900 30px "STKaiti", serif';
+    ctx.font = en ? '900 21px Georgia, serif' : '900 30px "STKaiti", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('玄 武 门', cx, 293);
+    ctx.fillText(en ? 'XUANWU GATE' : '玄 武 门', cx, 293);
   } else if (stage.id === 'beigu') {
     ctx.fillStyle = '#101D28';
     ctx.fillRect(-100, 470, w + 200, 280);

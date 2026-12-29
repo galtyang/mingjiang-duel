@@ -840,10 +840,10 @@ function navigateToDouyinSidebar(onSuccess, onFail) {
 
 /* viral-src/i18n/lang.js */
 function detectDefaultLang() {
-  const saved = loadLocal('mingjiang_lang', '');
-  if (saved === 'en' || saved === 'zh') return saved;
   if (isWeChat || isDouyin) return 'zh';
   if (isCrazyGamesBuild() || isOverseasBuild()) return 'en';
+  const saved = loadLocal('mingjiang_lang', '');
+  if (saved === 'en' || saved === 'zh') return saved;
   try {
     const nav = (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'zh';
     return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
@@ -1073,6 +1073,48 @@ function weaponSkinDisplayName(info, idx = 0) {
 function archetypeDisplayName(archId, fallbackZh) {
   if (currentLang === 'en') return EN_ARCHETYPES[archId] || fallbackZh;
   return fallbackZh;
+}
+const EN_ULT_THEMES = {
+  xiangyu:      { text: 'CHU',      sub: 'CAULDRON SMASH' },
+  guanyu:       { text: 'WAR GOD',  sub: 'AZURE DRAGON ROAR' },
+  yuefei:       { text: 'LOYALTY',  sub: 'WRATH OF LOYALTY' },
+  mulan:        { text: 'MOON',     sub: 'MOONLIT STEEL' },
+  lvbu:         { text: 'PEERLESS', sub: 'WAR GOD DESCENT' },
+  huoqubing:    { text: 'CHAMPION', sub: 'SEAL LANGJUXU' },
+  baiqi:        { text: 'BLADE',    sub: 'SWORD FORMATION' },
+  muguiying:    { text: 'MATRIX',   sub: 'HEAVEN GATE RAID' },
+  qinqiong:     { text: 'GUARDIAN', sub: 'TWIN MACE TEMPEST' },
+  xinqiji:      { text: 'SWORD',    sub: 'AUTUMN MUSTER' },
+  hanxin:       { text: 'TACTICS',  sub: 'TENFOLD AMBUSH' },
+  qijiguang:    { text: 'OCEAN',    sub: 'CALM THE SEAS' },
+  licunxiao:    { text: 'TIGER',    sub: 'UNMATCHED VALOR' },
+  xuerengui:    { text: 'ARROW',    sub: 'THREE ARROWS PEAK' },
+  yangzaixing:  { text: 'VALOR',    sub: 'SILVER SPEAR SOUL' },
+  changyuchun:  { text: 'VANGUARD', sub: 'TIGER VANGUARD' },
+  liguang:      { text: 'ARCHER',   sub: 'ARROW THROUGH STONE' },
+  zhaokuangyin: { text: 'DRAGON',   sub: 'UNITE THE REALM' },
+};
+const EN_HERO_SEALS = {
+  xiangyu: 'CHU', guanyu: 'SHU', yuefei: 'YUE', mulan: 'WEI', lvbu: 'LU', huoqubing: 'HAN',
+  baiqi: 'QIN', muguiying: 'MU', qinqiong: 'TNG', xinqiji: 'XIN', hanxin: 'HAN', qijiguang: 'QI',
+  licunxiao: 'LI', xuerengui: 'XUE', yangzaixing: 'YNG', changyuchun: 'MNG', liguang: 'BOW', zhaokuangyin: 'SNG',
+  soldier: 'GRD',
+};
+const EN_FLAG_MAP = {
+  忠: 'LOY', 武: 'WAR', 汉: 'HAN', 霸: 'CHU', 圣: 'GOD', 勇: 'BRV', 龙: 'DRG', 虎: 'TGR',
+  神: 'MAX', 仙: 'TAC', 义: 'HON', 破: 'BRK', 帅: 'CMD', 将: 'GEN', 兵: 'GRD', 岳: 'YUE',
+  楚: 'CHU', 秦: 'QIN', 唐: 'TNG', 宋: 'SNG', 明: 'MNG', 魏: 'WEI', 蜀: 'SHU', 飞: 'FLY',
+};
+function generalSealEn(dataOrId, fallbackZh = '武') {
+  if (currentLang !== 'en') return (typeof dataOrId === 'object' && dataOrId ? dataOrId.titleSeal : '') || fallbackZh;
+  const id = typeof dataOrId === 'object' && dataOrId ? (dataOrId.isSoldier ? 'soldier' : dataOrId.id) : String(dataOrId || '');
+  return EN_HERO_SEALS[id] || 'WAR';
+}
+function flagTextEn(zhText = '武') {
+  if (currentLang !== 'en') return zhText;
+  const s = String(zhText || '').trim();
+  if (!s || !/[\u4e00-\u9fff]/.test(s)) return s || 'WAR';
+  return EN_FLAG_MAP[s] || EN_FLAG_MAP[s[0]] || 'WAR';
 }
 
 /* viral-src/data/viralConfig.js */
@@ -8274,6 +8316,7 @@ class DuelGame {
     this.screen = 'title';
     this.mode = 'viral'; // 'viral' | 'roguelike' | 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
+    this.freeDuelRoundsToWin = 2; // 自由单挑默认 3 局 2 胜（先胜 2 局，开战前可自由改 1 局快战）
     this.roomInputCode = '';
     const viralSave = loadLocal('mingjiang_viral_v1', {
       provinceId: 'GD',
@@ -8725,7 +8768,7 @@ class DuelGame {
     else if (unlocked >= 104) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
     else if (unlocked >= 78) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 104; }
     else if (unlocked >= 52) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 78; }
-    return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
+    return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank: isEn() ? rankEn : rank, rankZh: rank, rankEn, rankColor, nextAt };
   }
   openSkins(generalId = null, tab = 'armor') {
     this.skinReturnScreen = this.screen === 'select' ? 'select' : 'title';
@@ -8923,6 +8966,22 @@ class DuelGame {
     this.selectTarget = 0;
     this.sfx.click();
   }
+  openFreeDuel() {
+    if (this.screen === 'battle') notifyPlatformGameplay('stop');
+    this.paused = false;
+    this.mode = 'ai';
+    this.freeDuelRoundsToWin = 2; // 默认 3 局 2 胜
+    this.p1Random = true;         // 默认双随机（我方随机 + 对手随机 + 战场随机，开战前均可改）
+    this.p2Random = true;
+    this.stageRandom = true;
+    this.selectTarget = 0;
+    this.screen = 'select';
+    this.sfx.click();
+  }
+  toggleFreeDuelFormat() {
+    this.freeDuelRoundsToWin = this.freeDuelRoundsToWin === 1 ? 2 : 1;
+    this.sfx.click();
+  }
   getTowerProfile(floor = this.towerFloor) {
     if (floor <= 1) {
       return { diff: 0, hpMult: 1.0, powerMult: 1.0, defMult: 1.0, label: '先锋亲兵 · 简单', labelEn: 'Vanguard · Easy', isSoldier: true };
@@ -9050,7 +9109,7 @@ class DuelGame {
     this.revokeConfirmStep = false;
     saveLocal('mingjiang_privacy_agreed_v1', true);
     this.sfx.click();
-    this.showToast('✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
+    this.showToast(isEn() ? '✓ Terms accepted. Enjoy the duel!' : '✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
     return true;
   }
   declinePrivacy() {
@@ -9071,9 +9130,9 @@ class DuelGame {
     this.sfx.click();
     const res = openPlatformCustomerService(COMPLIANCE_INFO.supportEmail);
     if (res.mode === 'wechat' || res.mode === 'douyin') {
-      this.showToast('正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
+      this.showToast(isEn() ? 'Opening support chat…' : '正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
     } else {
-      this.showToast(`✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
+      this.showToast(isEn() ? `✓ Support email copied: ${COMPLIANCE_INFO.supportEmail}` : `✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
     }
     return res;
   }
@@ -9081,7 +9140,7 @@ class DuelGame {
     this.sfx.click();
     const txt = `[一指格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
-    this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
+    this.showToast(isEn() ? `✓ Report contact copied: ${COMPLIANCE_INFO.supportEmail}` : `✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
   }
   isWxFreeAdMode() {
@@ -9097,7 +9156,7 @@ class DuelGame {
     this.sfx.click();
     if (!this.revokeConfirmStep) {
       this.revokeConfirmStep = true;
-      this.showToast('⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
+      this.showToast(isEn() ? '⚠ Tap again to reset all local progress!' : '⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
       return false;
     }
     clearAllPlatformStorage(['mingjiang_stats']);
@@ -9132,7 +9191,7 @@ class DuelGame {
     this.privacyModalOpen = true;
     this.privacyDeclined = false;
     this.screen = 'title';
-    this.showToast('✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
+    this.showToast(isEn() ? '✓ Local save data cleared.' : '✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
     return true;
   }
   triggerDouyinSidebarGift() {
@@ -10707,9 +10766,11 @@ class DuelGame {
       ? 1
       : (this.mode === 'online' || this.mode === 'pvp')
         ? 2
-        : this.mode === 'gauntlet'
-          ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
-          : WORLD.roundsToWin;
+        : this.mode === 'ai'
+          ? (this.freeDuelRoundsToWin || 2)
+          : this.mode === 'gauntlet'
+            ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
+            : WORLD.roundsToWin;
     if (this.mode === 'online' && this.room.role === 'host' && winner.wins >= roundsNeeded) {
       this.room.sendMatchEnd(winner.slot, this.fighters[0].wins, this.fighters[1].wins);
     }
@@ -10733,7 +10794,12 @@ class DuelGame {
         done: false,
       };
       const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
-      const endDialogue = en ? null : getEndDialogue(tierId, winner.id, loser.id);
+      const enEndMap = {
+        crush: ['None can withstand my blade today!', 'Your martial mastery is truly peerless!'],
+        narrow: ['A razor-thin clash — victory by a hair!', 'One more heartbeat and the duel was mine!'],
+        win: ['Well fought! Victory belongs to the bold!', 'A worthy duel — we shall cross blades again!'],
+      };
+      const endDialogue = en ? enEndMap[tierId] : getEndDialogue(tierId, winner.id, loser.id);
       const rogueWinFast = this.mode === 'roguelike' && winner.slot === 0;
       if (tierId === 'crush') {
         this.victoryTier = {
@@ -10747,7 +10813,7 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 2.4 : 4.65);
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 3.2 : 4.65);
       } else if (tierId === 'narrow') {
         const respectQuote = endDialogue ? (endDialogue[0] || getNarrowWinQuote(winner.id)) : 'A razor-thin victory snatched from the brink!';
         this.victoryTier = {
@@ -10761,7 +10827,7 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.50 : isFastViralMode ? 2.35 : (en ? 2.5 : 4.85);
+        this.phaseTimer = rogueWinFast ? 1.50 : isFastViralMode ? 2.35 : (en ? 3.3 : 4.85);
       } else {
         this.victoryTier = {
           id: 'win',
@@ -10774,7 +10840,7 @@ class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 2.4 : 4.65);
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 3.2 : 4.65);
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral' || this.mode === 'roguelike') {
         this.stats.matches += 1;
@@ -10868,6 +10934,12 @@ class DuelGame {
           }
         }
         this._saveViralState();
+      } else if (this.mode === 'ai') {
+        this.viralLastGain = 0;
+        if (winner.slot === 0) {
+          awardLongTermProgress((this.freeDuelRoundsToWin || 2) >= 2 ? 25 : 12);
+          this._saveViralState();
+        }
       }
       if (this.mode === 'tower' && winner.slot === 0) {
         this.towerWins += 1;
@@ -11164,8 +11236,8 @@ class DuelGame {
             : (rp.isBoss ? '镇关大将！' : `第 ${this.rogueFloor} 层！`);
           this.bannerSub = en ? `${p1Name}  VS  ${p2Name}` : `${p1.data.name}  切磋  ${p2.data.name}`;
           this.bannerColor = rp.isBoss ? '#C624D4' : '#D93B2B';
-        } else if (this.mode === 'online') {
-          this.phaseTimer = 0.95;
+        } else if (this.mode === 'online' || (this.mode === 'ai' && (this.freeDuelRoundsToWin || 2) >= 2) || this.mode === 'pvp') {
+          this.phaseTimer = this.mode === 'online' ? 0.95 : 1.15;
           const rLbl = en
             ? (this.round === 1 ? 'ROUND 1' : this.round === 2 ? 'ROUND 2' : 'FINAL ROUND')
             : (this.round === 1 ? '第一局' : this.round === 2 ? '第二局' : '决胜局');
@@ -11173,7 +11245,7 @@ class DuelGame {
           this.bannerSub = en
             ? `${p1Name}  VS  ${p2Name} (${p1.wins}:${p2.wins})`
             : `${p1.data.name}  VS  ${p2.data.name}（比分 ${p1.wins}:${p2.wins}）`;
-          this.bannerColor = '#7CE8A8';
+          this.bannerColor = this.mode === 'online' ? '#7CE8A8' : '#E5BE6E';
         } else {
           this.phaseTimer = 1.18;
           this.bannerText = en ? 'ROUND 1' : '第一局';
@@ -11228,9 +11300,10 @@ class DuelGame {
         const en = isEn();
         const p1Name = generalDisplayName(p1.data);
         const p2Name = generalDisplayName(p2.data);
+        const isBo3Mode = this.mode === 'online' || this.mode === 'pvp' || (this.mode === 'ai' && (this.freeDuelRoundsToWin || 2) >= 2);
         this.bannerText = fightTxt;
-        this.bannerSub = this.mode === 'online'
-          ? (en ? `Best-of-3 · ${p1Name} (${p1.wins}) VS (${p2.wins}) ${p2Name}` : `好友约战 3局2胜 · ${p1.data.name} (${p1.wins}) VS (${p2.wins}) ${p2.data.name}`)
+        this.bannerSub = isBo3Mode
+          ? (en ? `Best-of-3 · ${p1Name} (${p1.wins}) VS (${p2.wins}) ${p2Name}` : `3局2胜 · ${p1.data.name} (${p1.wins}) VS (${p2.wins}) ${p2.data.name}`)
           : (en ? `${p1Name}  VS  ${p2Name}` : `${p1.data.name}  对决  ${p2.data.name}`);
         this.bannerColor = '#D93B2B';
         this.sfx.drumStart();
@@ -12424,10 +12497,10 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
     ctx.fillRect(cx - 88, 278, 176, 52);
     ctx.strokeRect(cx - 88, 278, 176, 52);
     ctx.fillStyle = '#FFE394';
-    ctx.font = '900 30px "STKaiti", "KaiTi", "Songti SC", serif';
+    ctx.font = isEn() ? '900 22px Georgia, serif' : '900 30px "STKaiti", "KaiTi", "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('虎 牢 关', cx, 305);
+    ctx.fillText(isEn() ? 'HULAO PASS' : '虎 牢 关', cx, 305);
     for (const side of [-1, 1]) {
       const lx = cx + side * 165;
       const sway = Math.sin(time * 3.2 + side) * 7;
@@ -12497,9 +12570,9 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#E8C068';
-    ctx.font = '900 72px "STKaiti", "KaiTi", serif';
+    ctx.font = isEn() ? '900 44px Georgia, serif' : '900 72px "STKaiti", "KaiTi", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('楚', fx + 78, 232);
+    ctx.fillText(isEn() ? 'CHU' : '楚', fx + 78, 232);
     const bx = 810, by = 520;
     const fg = ctx.createRadialGradient(bx, by - 120, 12, bx, by - 110, 240);
     fg.addColorStop(0, 'rgba(255, 220, 110, 0.85)');
@@ -12677,6 +12750,7 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   vig.addColorStop(1, 'rgba(10, 6, 4, 0.48)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
+  const enCard = isEn();
   const titleAlpha = p < 0.14 ? (p / 0.14) : (p > 0.86 ? (1 - p) / 0.14 : 1);
   ctx.globalAlpha = Math.max(0, Math.min(1, titleAlpha));
   const strip = ctx.createLinearGradient(0, 420, 0, 628);
@@ -12690,15 +12764,15 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#E6C278';
   ctx.font = '700 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(stage.eraTitle || stage.subtitle, w * 0.5, 460);
-  const spacedName = stage.name.split('').join(' ');
-  ctx.font = '900 72px "STKaiti", "KaiTi", "Songti SC", serif';
+  ctx.fillText(enCard ? stageDisplaySub(stage) : (stage.eraTitle || stage.subtitle), w * 0.5, 460);
+  const spacedName = enCard ? stageDisplayName(stage).toUpperCase() : stage.name.split('').join(' ');
+  ctx.font = enCard ? '900 54px Georgia, serif' : '900 72px "STKaiti", "KaiTi", "Songti SC", serif';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowBlur = 18;
   ctx.fillStyle = '#FFF0C2';
   ctx.fillText(spacedName, w * 0.5, 522);
   ctx.shadowBlur = 0;
-  const sealX = w * 0.5 + 210;
+  const sealX = w * 0.5 + (enCard ? 260 : 210);
   const sealY = 492;
   ctx.fillStyle = '#B5261E';
   ctx.strokeStyle = '#FFD88A';
@@ -12708,11 +12782,11 @@ function drawStageEstablishingShot(ctx, stage, time, progress, matchSub = '') {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#FFF4DA';
-  ctx.font = '900 26px "STKaiti", "KaiTi", serif';
-  ctx.fillText(stage.sealChar || '战', sealX + 22, sealY + 23);
+  ctx.font = enCard ? '900 13px sans-serif' : '900 26px "STKaiti", "KaiTi", serif';
+  ctx.fillText(stageDisplaySeal(stage), sealX + 22, sealY + 23);
   ctx.fillStyle = '#F2E5C9';
-  ctx.font = '600 24px "STKaiti", "KaiTi", "Songti SC", serif';
-  ctx.fillText(`—— ${stage.epicInscription || stage.subtitle} ——`, w * 0.5, 582);
+  ctx.font = enCard ? '600 20px Georgia, serif' : '600 24px "STKaiti", "KaiTi", "Songti SC", serif';
+  ctx.fillText(enCard ? `— ${stageDisplaySub(stage)} —` : `—— ${stage.epicInscription || stage.subtitle} ——`, w * 0.5, 582);
   if (matchSub) {
     ctx.fillStyle = 'rgba(242, 224, 180, 0.86)';
     ctx.font = '700 17px "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -12794,9 +12868,9 @@ function drawExtraLandmark(ctx, stage, time) {
     ctx.fillStyle = '#244A82';
     ctx.fillRect(cx, gY - 224, 68, 44);
     ctx.fillStyle = '#FFE494';
-    ctx.font = '900 24px "STKaiti", serif';
+    ctx.font = isEn() ? '900 15px Georgia, serif' : '900 24px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('岳', cx + 34, gY - 194);
+    ctx.fillText(isEn() ? 'SONG' : '岳', cx + 34, gY - 194);
   } else if (stage.landmark === 'valley') {
     ctx.fillStyle = '#1D1419';
     ctx.beginPath();
@@ -12889,6 +12963,7 @@ function drawExtraLandmark(ctx, stage, time) {
 }
 function drawExtraEstablishingShot(ctx, stage, time, w, h) {
   const cx = w * 0.5;
+  const en = isEn();
   if (stage.id === 'xiangfan') {
     ctx.fillStyle = '#182832';
     ctx.fillRect(-100, 470, w + 200, 290);
@@ -12953,12 +13028,13 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.arc(cx, 175, 74, Math.PI, 0);
     ctx.fill();
     ctx.fillStyle = '#FFE494';
-    ctx.font = '900 42px "STKaiti", serif';
+    ctx.font = en ? '900 34px Georgia, serif' : '900 42px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('封', cx, 238);
-    ctx.fillText('狼', cx, 292);
-    ctx.fillText('居', cx, 346);
-    ctx.fillText('胥', cx, 400);
+    const stele = en ? ['P', 'E', 'A', 'K'] : ['封', '狼', '居', '胥'];
+    ctx.fillText(stele[0], cx, 238);
+    ctx.fillText(stele[1], cx, 292);
+    ctx.fillText(stele[2], cx, 346);
+    ctx.fillText(stele[3], cx, 400);
   } else if (stage.id === 'zhuxian') {
     ctx.fillStyle = '#3B2D1F';
     ctx.fillRect(-100, 500, w + 200, 260);
@@ -12987,9 +13063,9 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#FFE694';
-    ctx.font = '900 72px "STKaiti", serif';
+    ctx.font = en ? '900 42px Georgia, serif' : '900 72px "STKaiti", serif';
     ctx.textAlign = 'center';
-    ctx.fillText('岳', cx + 86, 208);
+    ctx.fillText(en ? 'SONG' : '岳', cx + 86, 208);
   } else if (stage.id === 'changping') {
     ctx.fillStyle = '#160F14';
     ctx.beginPath();
@@ -13062,10 +13138,10 @@ function drawExtraEstablishingShot(ctx, stage, time, w, h) {
     ctx.fillRect(cx - 96, 266, 192, 52);
     ctx.strokeRect(cx - 96, 266, 192, 52);
     ctx.fillStyle = '#FFE694';
-    ctx.font = '900 30px "STKaiti", serif';
+    ctx.font = en ? '900 21px Georgia, serif' : '900 30px "STKaiti", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('玄 武 门', cx, 293);
+    ctx.fillText(en ? 'XUANWU GATE' : '玄 武 门', cx, 293);
   } else if (stage.id === 'beigu') {
     ctx.fillStyle = '#101D28';
     ctx.fillRect(-100, 470, w + 200, 280);
@@ -14431,10 +14507,10 @@ function drawSkinBackOrnament(ctx, id, pal, time, scale = 1, cx = 0, cy = -52) {
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE892';
-    ctx.font = '900 17px "Songti SC", serif';
+    ctx.font = isEn() ? '900 11px sans-serif' : '900 17px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(orn.flag || '忠', -46, -48 + wave * 0.5);
+    ctx.fillText(flagTextEn(orn.flag || '忠'), -46, -48 + wave * 0.5);
     ctx.restore();
   } else if (theme === 'bloodAsura') {
     ctx.save();
@@ -16357,10 +16433,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFE888';
-      ctx.font = '900 13px "Songti SC", serif';
+      ctx.font = isEn() ? '900 9.5px sans-serif' : '900 13px "Songti SC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('汉', 13, -39 + waveF * 0.4);
+      ctx.fillText(isEn() ? 'HAN' : '汉', 13, -39 + waveF * 0.4);
       ctx.restore();
     } else if (weaponMode === "cannon") {
       ctx.save();
@@ -16541,10 +16617,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.arc(waveB * 0.3, -18, 12, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 232, 148, 0.72)';
-    ctx.font = 'bold 13px "Songti SC", serif';
+    ctx.font = isEn() ? 'bold 9.5px sans-serif' : 'bold 13px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(f.data.titleSeal || '武', waveB * 0.3, -18);
+    ctx.fillText(generalSealEn(f.data, f.data.titleSeal || '武'), waveB * 0.3, -18);
     ctx.restore();
   }
   ctx.restore(); // torso
@@ -19092,6 +19168,9 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
   };
   const th = ULT_THEMES[id];
   if (th) {
+    const en = isEn();
+    const enTh = en ? (EN_ULT_THEMES[id] || { text: 'ULT', sub: 'ULTIMATE' }) : null;
+    const bgWord = en ? enTh.text : th.text;
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.fillStyle = 'rgba(8, 6, 5, 0.56)';
@@ -19112,10 +19191,13 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.setLineDash([]);
     ctx.globalAlpha = fade * 0.20;
     ctx.fillStyle = th.ring;
-    ctx.font = `900 ${th.text.length >= 4 ? 68 : th.text.length === 2 ? 98 : 132}px "Songti SC", serif`;
+    const bgFontSz = en
+      ? (bgWord.length >= 7 ? 50 : bgWord.length >= 5 ? 64 : 82)
+      : (th.text.length >= 4 ? 68 : th.text.length === 2 ? 98 : 132);
+    ctx.font = `900 ${bgFontSz}px "Songti SC", Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(th.text, 0, 4);
+    ctx.fillText(bgWord, 0, 4);
     ctx.restore();
     if (p < 0.44) {
       const cutIn = Math.min(1, p / 0.10);
@@ -19155,13 +19237,18 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#FFEAB0';
-      ctx.font = '900 32px "Songti SC", "STSong", serif';
-      ctx.fillText(th.sub, txtCx, bandY - 11);
+      ctx.font = en ? '900 25px Georgia, serif' : '900 32px "Songti SC", "STSong", serif';
+      ctx.fillText(en ? enTh.sub : th.sub, txtCx, bandY - 11);
       ctx.shadowBlur = 0;
       ctx.fillStyle = th.ring;
-      ctx.font = '700 15px "PingFang SC", sans-serif';
-      const ultName = (f.data.skills && f.data.skills.ult && f.data.skills.ult.name) || th.text;
-      ctx.fillText(`【${f.data.name} · ${ultName}】`, txtCx, bandY + 20);
+      ctx.font = en ? '700 13.5px sans-serif' : '700 15px "PingFang SC", sans-serif';
+      if (en) {
+        const enProf = generalProfileEn(f.data);
+        ctx.fillText(`[${generalDisplayName(f.data)} · ${enProf.title}]`, txtCx, bandY + 20);
+      } else {
+        const ultName = (f.data.skills && f.data.skills.ult && f.data.skills.ult.name) || th.text;
+        ctx.fillText(`【${f.data.name} · ${ultName}】`, txtCx, bandY + 20);
+      }
       ctx.restore();
       ctx.strokeStyle = '#E8C268';
       ctx.lineWidth = 2.6;
@@ -19348,10 +19435,10 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.lineWidth = 2.2;
     ctx.strokeRect(-42, -32, 84, 44);
     ctx.fillStyle = '#FFE488';
-    ctx.font = '900 32px "Songti SC", serif';
+    ctx.font = isEn() ? '900 22px Georgia, serif' : '900 32px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('霸', 0, -9);
+    ctx.fillText(isEn() ? 'CHU' : '霸', 0, -9);
     ctx.restore();
     if (p > 0.56) {
       const sp = (p - 0.56) / 0.44;
@@ -19722,7 +19809,8 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.stroke();
     ctx.restore();
   } else if (id === 'hanxin') {
-    const chars = ['汉', '谋', '围', '破'];
+    const en = isEn();
+    const chars = en ? ['HAN', 'TAC', 'NET', 'WIN'] : ['汉', '谋', '围', '破'];
     const pos = [-170, -75, 75, 170];
     ctx.save();
     ctx.globalAlpha = fade * 0.85;
@@ -19747,7 +19835,7 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.fillRect(bx - 22, topY, 44, 72);
       ctx.strokeRect(bx - 22, topY, 44, 72);
       ctx.fillStyle = '#FFF6D0';
-      ctx.font = 'bold 28px "Songti SC", serif';
+      ctx.font = en ? '900 13.5px sans-serif' : 'bold 28px "Songti SC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(chars[idx], bx, topY + 36);
@@ -20626,10 +20714,10 @@ function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, bac
     ctx.arc(sway * 0.25, 24, 16, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 232, 152, 0.80)';
-    ctx.font = 'bold 16px "Songti SC", serif';
+    ctx.font = isEn() ? 'bold 11px sans-serif' : 'bold 16px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(general.titleSeal || '武', sway * 0.25, 24);
+    ctx.fillText(generalSealEn(general, general.titleSeal || '武'), sway * 0.25, 24);
     ctx.restore();
     ctx.save();
     ctx.translate(0, 62);
@@ -20850,8 +20938,9 @@ class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#E8C476';
-    ctx.font = `900 ${Math.round(r * 1.05)}px ${FONT_SERIF}`;
-    ctx.fillText('封', cx, cy - (compact ? 11 : 23));
+    const enLock = isEn();
+    ctx.font = `900 ${Math.round(r * (enLock ? 0.54 : 1.05))}px ${enLock ? FONT_SANS : FONT_SERIF}`;
+    ctx.fillText(enLock ? 'LOCK' : '封', cx, cy - (compact ? 11 : 23));
     ctx.fillStyle = '#E5D6B6';
     ctx.font = `800 ${compact ? 12 : 17}px ${FONT_SERIF}`;
     ctx.fillText(`🔒 ${title}`, cx, cy + (compact ? 22 : 34));
@@ -21506,7 +21595,7 @@ class GameRenderer {
             this._addBtn('toggle_ctrl_battle', (modeX - stageX) / hudScale, (rowY - hudTop) / hudScale, modeW / hudScale, rowH / hudScale, () => game.toggleControlScheme());
           }
           let infoY = rowY + rowH + 6;
-          if (game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'online') {
+          if (game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'online' || game.mode === 'ai') {
             let tagTxt = '';
             let tagStroke = '#FFE484';
             if (game.mode === 'online') {
@@ -21517,6 +21606,19 @@ class GameRenderer {
                 ? `⚔ Online BO3 (${mySide}) · Score ${p1 ? p1.wins : 0}:${p2 ? p2.wins : 0} · Room ${game.room.roomCode || '----'}`
                 : `⚔ 好友约战·3局2胜（${mySide}） · 比分 ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0} · 房号 ${game.room.roomCode || '----'}`;
               tagStroke = '#7CE8A8';
+            } else if (game.mode === 'ai') {
+              const isBo3 = (game.freeDuelRoundsToWin || 2) >= 2;
+              const diffLbl = en
+                ? (['Easy', 'Normal', 'Master'][game.difficulty] || 'Normal')
+                : (['初出', '老将', '无双'][game.difficulty] || '老将');
+              tagTxt = isBo3
+                ? (en
+                  ? `⚔ Free Duel · Best of 3 (${diffLbl}) · Score ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0}`
+                  : `⚔ 自由单挑 · 3局2胜（${diffLbl}） · 比分 ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0}`)
+                : (en
+                  ? `⚡ Free Duel · 1-Round Clash (${diffLbl})`
+                  : `⚡ 自由单挑 · 1局快战（${diffLbl}）`);
+              tagStroke = '#7CF0C8';
             } else if (game.mode === 'roguelike') {
               const dMod = game.getDailyModifierInfo();
               const rp = game.getRogueEnemyProfile(game.rogueFloor);
@@ -22206,7 +22308,7 @@ class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = 4;
-    ctx.fillText(label || '◀ 返回', x + w * 0.5, y + h * 0.5 + 0.5);
+    ctx.fillText(label || (isEn() ? '◀ Back' : '◀ 返回'), x + w * 0.5, y + h * 0.5 + 0.5);
     ctx.restore();
     this._addBtn(id, x - 5, y - 5, w + 10, h + 10, onClick);
   }
@@ -22534,11 +22636,11 @@ class GameRenderer {
       ctx.restore();
       this._addBtn(id, x, y, w, 25, fn);
     };
-    drawEdgeMiniPill('mode_pvp', 12, 12, en ? 64 : 54, en ? '⚔ 2P Local' : '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
+    drawEdgeMiniPill('mode_pvp', 10, 12, en ? 60 : 50, en ? '⚔ 2P Local' : '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
     const hideCnHeader = game.isCrazyGames || game.isOverseas;
     if (game.isOnlineFeatureVisible() && !hideCnHeader) {
       ctx.save();
-      const frX = en ? 80 : 70, frY = 12, frW = 104, frH = 25;
+      const frX = en ? 74 : 64, frY = 12, frW = 92, frH = 25;
       const frG = ctx.createLinearGradient(frX, frY, frX + frW, frY);
       frG.addColorStop(0, 'rgba(20, 118, 72, 0.94)');
       frG.addColorStop(1, 'rgba(16, 86, 88, 0.94)');
@@ -22549,18 +22651,18 @@ class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#F2FFF8';
-      ctx.font = `800 10.5px ${FONT_SANS}`;
+      ctx.font = `800 10px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(en ? '⚔ Friend BO3' : '⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
+      ctx.fillText(en ? '⚔ Friend BO3' : '⚔ 约战·BO3', frX + frW * 0.5, frY + 13);
       ctx.restore();
       this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
     } else if (hideCnHeader) {
-      drawEdgeMiniPill('mode_ai_cg', 80, 12, 74, en ? '⚔ Free Duel' : '⚔ 自由演武', () => { game.setMode('ai'); game.openSelect(); });
+      drawEdgeMiniPill('mode_ai_cg', 74, 12, 76, en ? '⚔ Free Duel' : '⚔ 自由单挑', () => game.openFreeDuel());
     }
     if (game.douyinSidebarReady && !hideCnHeader) {
       ctx.save();
-      const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
+      const sbX = 160, sbY = 12, sbW = 96, sbH = 25;
       const sbG = ctx.createLinearGradient(sbX, sbY, sbX + sbW, sbY);
       sbG.addColorStop(0, 'rgba(34, 18, 48, 0.95)');
       sbG.addColorStop(1, 'rgba(138, 22, 66, 0.95)');
@@ -22571,22 +22673,33 @@ class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = game.douyinSidebarClaimedToday ? '#D4DCE6' : '#FFF8FC';
-      ctx.font = `800 10px ${FONT_SANS}`;
+      ctx.font = `800 9.5px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15分', sbX + sbW * 0.5, sbY + 13);
+      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15', sbX + sbW * 0.5, sbY + 13);
       ctx.restore();
       this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
-    }
-    if (!hideCnHeader) {
-      drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, en ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
     }
     const audioMode = game.sfx.getAudioMode();
     const audioLabel = en
       ? (audioMode === 'muted' ? '🔇 Mute' : audioMode === 'sfxOnly' ? '⚔ SFX' : '🎵 Sound')
       : (audioMode === 'muted' ? '🔇静音' : audioMode === 'sfxOnly' ? '⚔仅效' : '🎵全音');
-    const audioW = hideCnHeader ? 68 : 52;
-    drawEdgeMiniPill('mute_title', W - 12 - audioW, 12, audioW, audioLabel, () => {
+    const audioW = hideCnHeader ? 66 : 50;
+    const ctrlW = hideCnHeader ? 64 : 50;
+    const ctrlX = hideCnHeader ? (W - 10 - audioW - 4 - ctrlW) : (W - 10 - audioW - 4 - 42 - 4 - ctrlW);
+    const isOneCtrl = game.controlScheme === 'onehand';
+    drawEdgeMiniPill(
+      'toggle_ctrl_title',
+      ctrlX,
+      12,
+      ctrlW,
+      en ? (isOneCtrl ? '⚡1-Tap' : '🎮Pad') : (isOneCtrl ? '⚡一指' : '🎮手搓'),
+      () => game.toggleControlScheme()
+    );
+    if (!hideCnHeader) {
+      drawEdgeMiniPill('lang_toggle', W - 10 - audioW - 4 - 42, 12, 42, en ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
+    }
+    drawEdgeMiniPill('mute_title', W - 10 - audioW, 12, audioW, audioLabel, () => {
       const m = game.sfx.cycleAudioMode();
       const tip = en
         ? (m === 'all' ? '🎵 Music + Sound Effects ON' : (m === 'sfxOnly' ? '⚔ SFX Only (Music OFF)' : '🔇 All Audio Muted'))
@@ -23056,6 +23169,15 @@ class GameRenderer {
     const pillW = Math.floor((W - 28 - pillGap * 3) / 4);
     const subItems = [
       {
+        id: 'mode_free_duel',
+        seal: en ? '⚔' : '战',
+        sealBg: '#146B5A',
+        title: en ? 'Free Duel' : '自由单挑',
+        sub: en ? 'BO3 · Anytime' : '3局2胜·随时战',
+        col: '#7CF0C8',
+        fn: () => game.openFreeDuel(),
+      },
+      {
         id: 'mode_roguelike_start',
         seal: en ? '★' : '韬',
         sealBg: '#9C1C3E',
@@ -23067,7 +23189,7 @@ class GameRenderer {
       },
       {
         id: 'open_skins_title',
-        seal: en ? '⚔' : '阁',
+        seal: en ? '◈' : '阁',
         sealBg: '#9C6214',
         title: en ? 'Armory' : '名将宝阁',
         sub: en ? `${sp.unlocked}/${sp.total} Skins` : `${sp.unlocked}/${sp.total}收藏`,
@@ -23093,15 +23215,6 @@ class GameRenderer {
             game.openSelect();
           }
         },
-      },
-      {
-        id: 'toggle_ctrl_title',
-        seal: en ? (game.controlScheme === 'onehand' ? '⚡' : '🎮') : (game.controlScheme === 'onehand' ? '指' : '搓'),
-        sealBg: game.controlScheme === 'onehand' ? '#146B5A' : '#1E4C7A',
-        title: en ? (game.controlScheme === 'onehand' ? '1-Tap Mode' : 'Arcade') : (game.controlScheme === 'onehand' ? '一指模式' : '经典手搓'),
-        sub: en ? 'Tap to Swap' : '点击切换',
-        col: game.controlScheme === 'onehand' ? '#7CF0C8' : '#8CC8FF',
-        fn: () => game.toggleControlScheme(),
       },
     ];
     subItems.forEach((it, idx) => {
@@ -24026,10 +24139,10 @@ class GameRenderer {
     ctx.fillStyle = '#FFE69A';
     ctx.font = `900 ${en ? 19 : 22}px ${FONT_SERIF}`;
     if (en) {
-      ctx.fillText('⚔ WARRIORS', W * 0.5, 27);
+      ctx.fillText(game.mode === 'ai' ? '⚔ FREE DUEL' : '⚔ WARRIORS', W * 0.5, 27);
     } else {
-      ctx.fillText('点将台', W * 0.5 - 12, 27);
-      this._drawSeal(ctx, W * 0.5 + 34, 27, 24, '兵');
+      ctx.fillText(game.mode === 'ai' ? '自由单挑' : '点将台', W * 0.5 - 12, 27);
+      this._drawSeal(ctx, W * 0.5 + (game.mode === 'ai' ? 44 : 34), 27, 24, game.mode === 'ai' ? '战' : '兵');
     }
     ctx.fillStyle = 'rgba(46, 32, 18, 0.94)';
     ctx.strokeStyle = '#E5BE6E';
@@ -24040,10 +24153,10 @@ class GameRenderer {
     ctx.fillStyle = '#FFE69A';
     ctx.font = `700 13.5px ${FONT_SANS}`;
     ctx.fillText(`✦ ${t('skinPreviewBtn')}`, W - pad - 48, 27.5);
-    const isSinglePick = game.mode === 'tower' || game.mode === 'gauntlet';
+    const isSinglePick = game.mode === 'tower' || game.mode === 'gauntlet' || game.mode === 'viral';
     this._addBtn('select_open_skins', W - pad - 96, 8, 96, 38, () => game.openSkins(game.selectTarget === 0 || isSinglePick ? game.p1Id : game.p2Id));
     ctx.restore();
-    const p1Label = game.p1Random ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p1Id]);
+    const p1Label = game.p1Random && !isSinglePick ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p1Id]);
     const p2Label = game.p2Random ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p2Id]);
     const tabH = 34;
     const tabY = 52;
@@ -24067,16 +24180,18 @@ class GameRenderer {
         tabY + 17,
         166
       );
-      ctx.fillStyle = game.p1Random ? '#FFE484' : 'rgba(34, 26, 20, 0.9)';
-      ctx.strokeStyle = '#E5BE6E';
-      this._drawRoundRect(ctx, pad + 184, tabY, 64, tabH, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = game.p1Random ? '#1A120C' : '#FFE484';
-      ctx.font = `700 ${en ? 11.5 : 13}px ${FONT_SANS}`;
-      ctx.fillText(en ? '🎲Rand' : '🎲随机', pad + 216, tabY + 17);
+      if (game.mode !== 'viral') {
+        ctx.fillStyle = game.p1Random ? '#FFE484' : 'rgba(34, 26, 20, 0.9)';
+        ctx.strokeStyle = '#E5BE6E';
+        this._drawRoundRect(ctx, pad + 184, tabY, 64, tabH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = game.p1Random ? '#1A120C' : '#FFE484';
+        ctx.font = `700 ${en ? 11.5 : 13}px ${FONT_SANS}`;
+        ctx.fillText(en ? '🎲Rand' : '🎲随机', pad + 216, tabY + 17);
+        this._addBtn('rand_p1', pad + 184, tabY, 64, tabH, () => game.toggleRandomP1());
+      }
       ctx.restore();
-      this._addBtn('rand_p1', pad + 184, tabY, 64, tabH, () => game.toggleRandomP1());
     } else {
       const tabs = [
         { idx: 0, label: en ? `P1:${p1Label}` : `我方:${p1Label}`, x: pad, col: '#D4A544', isRand: game.p1Random, onRand: () => game.toggleRandomP1() },
@@ -24109,30 +24224,81 @@ class GameRenderer {
         this._addBtn(`rand_p${tb.idx + 1}`, tb.x + 99, tabY, 40, tabH, tb.onRand);
       });
     }
-    const towerDoneToday = game.isTowerClearedToday();
-    const isTower = game.mode === 'tower' && !towerDoneToday;
-    ctx.save();
-    ctx.fillStyle = game.mode === 'gauntlet' ? '#7E2BB8' : towerDoneToday ? 'rgba(38,34,30,0.75)' : isTower ? '#C93C28' : 'rgba(34, 26, 20, 0.9)';
-    ctx.strokeStyle = game.mode === 'gauntlet' ? '#F2B8FF' : towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = towerDoneToday && game.mode !== 'gauntlet' ? '#9E9484' : '#FFF4D4';
-    ctx.font = `700 ${en ? 11 : 12}px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const modeToggleTxt = en
-      ? (game.mode === 'gauntlet' ? '🏔 6-Tower' : (towerDoneToday ? 'Cleared' : (isTower ? '★ Daily' : 'Daily Boss')))
-      : (game.mode === 'gauntlet' ? '🏔 6关爬塔' : (towerDoneToday ? '今日已通' : (isTower ? '★ 每日名将' : '每日名将')));
-    ctx.fillText(modeToggleTxt, W - pad - 52, tabY + 17, 94);
-    ctx.restore();
-    if (!towerDoneToday || game.mode === 'gauntlet') {
-      this._addBtn('select_tower_toggle', W - pad - 104, tabY, 104, tabH, () => {
-        if (game.mode === 'gauntlet') game.setMode('ai');
-        else game.setMode(isTower ? 'ai' : 'tower');
-        game.selectTarget = 0;
-      });
+    if (game.mode === 'ai') {
+      const isBo3 = (game.freeDuelRoundsToWin || 2) >= 2;
+      ctx.save();
+      ctx.fillStyle = isBo3 ? 'rgba(20, 108, 86, 0.94)' : 'rgba(136, 72, 20, 0.94)';
+      ctx.strokeStyle = isBo3 ? '#88FFD0' : '#FFE284';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF9E8';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        en ? (isBo3 ? '⚔ Best of 3 ↻' : '⚡ 1 Round ↻') : (isBo3 ? '⚔ 3局2胜 ↻' : '⚡ 1局快战 ↻'),
+        W - pad - 52,
+        tabY + 17,
+        96
+      );
+      ctx.restore();
+      this._addBtn('select_bo3_toggle', W - pad - 104, tabY, 104, tabH, () => game.toggleFreeDuelFormat());
+    } else if (game.mode === 'pvp') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(28, 68, 98, 0.92)';
+      ctx.strokeStyle = '#98DCFF';
+      ctx.lineWidth = 1.5;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F2FAFF';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(en ? '⚔ 2P Best of 3' : '⚔ 同屏3局2胜', W - pad - 52, tabY + 17, 96);
+      ctx.restore();
+    } else if (game.mode === 'viral') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 38, 22, 0.92)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 1.5;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF6E2';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(en ? `★ Stage ${game.viralFloor}` : `★ 破阵第${game.viralFloor}关`, W - pad - 52, tabY + 17, 96);
+      ctx.restore();
+    } else {
+      const towerDoneToday = game.isTowerClearedToday();
+      const isTower = game.mode === 'tower' && !towerDoneToday;
+      ctx.save();
+      ctx.fillStyle = game.mode === 'gauntlet' ? '#7E2BB8' : towerDoneToday ? 'rgba(38,34,30,0.75)' : isTower ? '#C93C28' : 'rgba(34, 26, 20, 0.9)';
+      ctx.strokeStyle = game.mode === 'gauntlet' ? '#F2B8FF' : towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = towerDoneToday && game.mode !== 'gauntlet' ? '#9E9484' : '#FFF4D4';
+      ctx.font = `700 ${en ? 11 : 12}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const modeToggleTxt = en
+        ? (game.mode === 'gauntlet' ? '🏔 6-Tower' : (towerDoneToday ? 'Cleared' : (isTower ? '★ Daily' : 'Daily Boss')))
+        : (game.mode === 'gauntlet' ? '🏔 6关爬塔' : (towerDoneToday ? '今日已通' : (isTower ? '★ 每日名将' : '每日名将')));
+      ctx.fillText(modeToggleTxt, W - pad - 52, tabY + 17, 94);
+      ctx.restore();
+      if (!towerDoneToday || game.mode === 'gauntlet') {
+        this._addBtn('select_tower_toggle', W - pad - 104, tabY, 104, tabH, () => {
+          if (game.mode === 'gauntlet') game.openFreeDuel();
+          else game.setMode(isTower ? 'ai' : 'tower');
+          game.selectTarget = 0;
+        });
+      }
     }
     const activeId = (isSinglePick || game.selectTarget === 0) ? game.p1Id : game.p2Id;
     const previewSkinIdx = game.selectPreviewSkinIdx != null ? game.selectPreviewSkinIdx : game.getSelectedSkin(activeId);
@@ -24297,8 +24463,8 @@ class GameRenderer {
       const row = Math.floor(idx / cols);
       const gx = pad + col * (gw + gGapX);
       const gy = gridY + row * (gh + gGapY);
-      const isP1 = game.p1Id === g.id;
-      const isP2 = game.p2Id === g.id;
+      const isP1 = (!game.p1Random || isSinglePick) && game.p1Id === g.id;
+      const isP2 = !isSinglePick && !game.p2Random && game.p2Id === g.id;
       ctx.save();
       ctx.fillStyle = isP1 || isP2 ? 'rgba(66, 48, 32, 0.96)' : 'rgba(26, 20, 16, 0.90)';
       ctx.strokeStyle = isP1 ? '#FFE484' : isP2 ? '#E05848' : 'rgba(212, 165, 68, 0.34)';
@@ -24473,6 +24639,7 @@ class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = towerLocked ? '#B8AF9E' : '#FFF7E2';
     ctx.font = `900 ${en ? 20 : 22}px ${FONT_SERIF}`;
+    const isBo3Ai = game.mode === 'ai' && (game.freeDuelRoundsToWin || 2) >= 2;
     const startMainTxt = en
       ? (towerLocked
         ? 'Daily Boss Cleared'
@@ -24480,23 +24647,33 @@ class GameRenderer {
           ? 'CHALLENGE DAILY BOSS'
           : game.mode === 'gauntlet'
             ? 'START 6-FLOOR TOWER'
-            : 'FIGHT NOW!')
+            : game.mode === 'viral'
+              ? `⚔ FIGHT STAGE ${game.viralFloor}!`
+              : game.mode === 'ai'
+                ? (isBo3Ai ? '⚔ FIGHT NOW · BEST OF 3!' : '⚡ FIGHT NOW · 1 ROUND!')
+                : '⚔ FIGHT NOW · BEST OF 3!')
       : (towerLocked
         ? '今日名将已通关'
         : game.mode === 'tower'
           ? '挑战今日名将'
           : game.mode === 'gauntlet'
             ? '开启绝境爬塔 (6连战)'
-            : '登坛开战');
+            : game.mode === 'viral'
+              ? `⚔ 立即破阵 · 第 ${game.viralFloor} 关`
+              : game.mode === 'ai'
+                ? (isBo3Ai ? '⚔ 登坛开战 · 3局2胜' : '⚡ 登坛开战 · 1局快战')
+                : '⚔ 登坛开战 · 3局2胜');
     ctx.fillText(startMainTxt, W * 0.5, startY + 23);
     ctx.fillStyle = towerLocked ? '#948B7B' : '#FADCA0';
     ctx.font = `600 ${en ? 11.5 : 12.5}px ${FONT_SANS}`;
-    const p1N = game.p1Random ? (en ? '🎲Random' : '🎲随机名将') : generalDisplayName(GENERAL_MAP[game.p1Id]);
+    const p1N = (game.p1Random && !isSinglePick) ? (en ? '🎲Random' : '🎲随机名将') : generalDisplayName(GENERAL_MAP[game.p1Id]);
     const p2N = game.mode === 'tower'
       ? generalDisplayName(game.getDailyGeneral(game.p1Id))
       : game.mode === 'gauntlet'
         ? (en ? '6 Bosses (Win Mythic Skin)' : '6位随机名将(送终极皮肤)')
-        : (game.p2Random ? (en ? '🎲Random' : '🎲随机对手') : generalDisplayName(GENERAL_MAP[game.p2Id]));
+        : game.mode === 'viral'
+          ? (en ? `Daily Stage ${game.viralFloor}` : `每日破阵第${game.viralFloor}关`)
+          : (game.p2Random ? (en ? '🎲Random' : '🎲随机对手') : generalDisplayName(GENERAL_MAP[game.p2Id]));
     const stN = game.stageRandom ? (en ? '🎲Random Arena' : '🎲随机战场') : stageDisplayName(game.stage);
     ctx.fillText(`${p1N}  VS  ${p2N}  ·  ${stN}`, W * 0.5, startY + 46, innerW - 20);
     ctx.restore();
@@ -24504,6 +24681,7 @@ class GameRenderer {
       this._addBtn('start_battle', pad, startY, innerW, startH, () => {
         if (game.mode === 'gauntlet') game.startGauntlet();
         else if (game.mode === 'tower') game.startTower();
+        else if (game.mode === 'viral') game.startViralRush(game.viralFloor);
         else game.startMatch();
       });
     }
@@ -25854,9 +26032,10 @@ class GameRenderer {
       const loser = winner === game.fighters[0] ? game.fighters[1] : game.fighters[0];
       const [winLine, loseLine] = vt.endDialogue;
       const hpPctNum = Math.max(1, Math.round((vt.hpPct || 0) * 100));
+      const enEnd = isEn();
       if (rel >= 1.20) {
         ctx.save();
-        const badgeW = 380, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
+        const badgeW = enEnd ? 430 : 380, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
         ctx.fillStyle = 'rgba(20, 14, 10, 0.90)';
         ctx.strokeStyle = vt.color;
         ctx.lineWidth = 2.4;
@@ -25864,17 +26043,24 @@ class GameRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = vt.color;
-        ctx.font = `900 22px ${FONT_SERIF}`;
+        ctx.font = `900 ${enEnd ? 19 : 22}px ${FONT_SERIF}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`【${vt.label}】 ${winner.data.name} 胜 · 余力 ${hpPctNum}%`, 640, badgeY + 23);
+        const endBadgeTxt = enEnd
+          ? `[${vt.label}] ${generalDisplayName(winner.data)} Wins · ${hpPctNum}% HP`
+          : `【${vt.label}】 ${winner.data.name} 胜 · 余力 ${hpPctNum}%`;
+        ctx.fillText(endBadgeTxt, 640, badgeY + 23, badgeW - 24);
         ctx.restore();
       }
       const drawEndMouthCard = (fighter, text, isWinner, active, fadeProg) => {
         const isLeft = fighter.slot === 0;
-        const roleTag = isWinner
-          ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
-          : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
+        const roleTag = enEnd
+          ? (isWinner
+            ? (vt.id === 'crush' ? 'Dominant' : vt.id === 'narrow' ? 'Clutch Win' : 'Victor')
+            : (vt.id === 'crush' ? 'Humbled' : 'Defeated'))
+          : (isWinner
+            ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
+            : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应'));
         const mouthX = fighter.x + (isLeft ? 18 : -18);
         const mouthY = fighter.y - (isWinner ? 128 : 108);
         this._drawMouthSpeechBubble(ctx, {
@@ -25977,6 +26163,7 @@ class GameRenderer {
     const dir = f.slot === 0 ? 1 : -1;
     const enProf = en ? generalProfileEn(f.data) : null;
     ctx.save();
+    if (this.isPortrait) ctx.translate(0, 326);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = 'rgba(16, 11, 9, 0.84)';
     ctx.beginPath();
@@ -26972,7 +27159,12 @@ class GameRenderer {
     const assists = game.spectatorAssists || [];
     drawSideStatus(p1, assists[0], true, 126);
     drawSideStatus(p2, assists[1], false, 1154);
-    const showSecondSeal = game.mode !== 'tower' && (game.mode !== 'gauntlet' || game.gauntletFloor >= 5);
+    const showSecondSeal =
+      game.mode !== 'tower' &&
+      game.mode !== 'viral' &&
+      game.mode !== 'roguelike' &&
+      (game.mode !== 'gauntlet' || game.gauntletFloor >= 5) &&
+      (game.mode !== 'ai' || (game.freeDuelRoundsToWin || 2) >= 2);
     for (let i = 0; i < 2; i++) {
       ctx.fillStyle = p1.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
       ctx.strokeStyle = '#E0B556';
@@ -28286,8 +28478,12 @@ class GameRenderer {
               : {
                   id: 'rematch',
                   guide: '',
-                  title: en ? 'REMATCH · FIGHT AGAIN ▶' : '继续开战 · 再战一局 ▶',
-                  sub: en ? 'Jump right back into another duel' : '趁热打铁 · 再与名将切磋一番',
+                  title: (game.mode === 'ai' && (game.freeDuelRoundsToWin || 2) < 2)
+                    ? (en ? '⚡ REMATCH · 1 ROUND ▶' : '⚡ 继续开战 · 再战一局 ▶')
+                    : (en ? '⚔ REMATCH · BEST OF 3 ▶' : '⚔ 再来一局 · 3局2胜 ▶'),
+                  sub: (game.mode === 'ai' && (game.p1Random || game.p2Random))
+                    ? (en ? 'Auto-rolls new random warriors & arena!' : '保持随机开关 · 自动抽取新名将与战场开打')
+                    : (en ? 'Jump right back into another duel' : '趁热打铁 · 再与名将切磋一番'),
                   c0: '#E2341E', c1: '#7C120E', base3d: '#480A08', glow: 'rgba(255, 108, 56, 0.65)', border: '#FFE898',
                   fn: () => game.runWithMidgameAd(() => game.startMatch()),
                 };

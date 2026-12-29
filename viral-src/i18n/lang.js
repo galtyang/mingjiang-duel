@@ -2,10 +2,10 @@
 import { loadLocal, saveLocal, isWeChat, isDouyin, isCrazyGamesBuild, isOverseasBuild } from '../platform/adapter.js';
 
 function detectDefaultLang() {
-  const saved = loadLocal('mingjiang_lang', '');
-  if (saved === 'en' || saved === 'zh') return saved;
   if (isWeChat || isDouyin) return 'zh';
   if (isCrazyGamesBuild() || isOverseasBuild()) return 'en';
+  const saved = loadLocal('mingjiang_lang', '');
+  if (saved === 'en' || saved === 'zh') return saved;
   try {
     const nav = (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'zh';
     return String(nav).toLowerCase().startsWith('zh') ? 'zh' : 'en';
@@ -259,3 +259,51 @@ export function archetypeDisplayName(archId, fallbackZh) {
   if (currentLang === 'en') return EN_ARCHETYPES[archId] || fallbackZh;
   return fallbackZh;
 }
+
+export const EN_ULT_THEMES = {
+  xiangyu:      { text: 'CHU',      sub: 'CAULDRON SMASH' },
+  guanyu:       { text: 'WAR GOD',  sub: 'AZURE DRAGON ROAR' },
+  yuefei:       { text: 'LOYALTY',  sub: 'WRATH OF LOYALTY' },
+  mulan:        { text: 'MOON',     sub: 'MOONLIT STEEL' },
+  lvbu:         { text: 'PEERLESS', sub: 'WAR GOD DESCENT' },
+  huoqubing:    { text: 'CHAMPION', sub: 'SEAL LANGJUXU' },
+  baiqi:        { text: 'BLADE',    sub: 'SWORD FORMATION' },
+  muguiying:    { text: 'MATRIX',   sub: 'HEAVEN GATE RAID' },
+  qinqiong:     { text: 'GUARDIAN', sub: 'TWIN MACE TEMPEST' },
+  xinqiji:      { text: 'SWORD',    sub: 'AUTUMN MUSTER' },
+  hanxin:       { text: 'TACTICS',  sub: 'TENFOLD AMBUSH' },
+  qijiguang:    { text: 'OCEAN',    sub: 'CALM THE SEAS' },
+  licunxiao:    { text: 'TIGER',    sub: 'UNMATCHED VALOR' },
+  xuerengui:    { text: 'ARROW',    sub: 'THREE ARROWS PEAK' },
+  yangzaixing:  { text: 'VALOR',    sub: 'SILVER SPEAR SOUL' },
+  changyuchun:  { text: 'VANGUARD', sub: 'TIGER VANGUARD' },
+  liguang:      { text: 'ARCHER',   sub: 'ARROW THROUGH STONE' },
+  zhaokuangyin: { text: 'DRAGON',   sub: 'UNITE THE REALM' },
+};
+
+const EN_HERO_SEALS = {
+  xiangyu: 'CHU', guanyu: 'SHU', yuefei: 'YUE', mulan: 'WEI', lvbu: 'LU', huoqubing: 'HAN',
+  baiqi: 'QIN', muguiying: 'MU', qinqiong: 'TNG', xinqiji: 'XIN', hanxin: 'HAN', qijiguang: 'QI',
+  licunxiao: 'LI', xuerengui: 'XUE', yangzaixing: 'YNG', changyuchun: 'MNG', liguang: 'BOW', zhaokuangyin: 'SNG',
+  soldier: 'GRD',
+};
+
+const EN_FLAG_MAP = {
+  忠: 'LOY', 武: 'WAR', 汉: 'HAN', 霸: 'CHU', 圣: 'GOD', 勇: 'BRV', 龙: 'DRG', 虎: 'TGR',
+  神: 'MAX', 仙: 'TAC', 义: 'HON', 破: 'BRK', 帅: 'CMD', 将: 'GEN', 兵: 'GRD', 岳: 'YUE',
+  楚: 'CHU', 秦: 'QIN', 唐: 'TNG', 宋: 'SNG', 明: 'MNG', 魏: 'WEI', 蜀: 'SHU', 飞: 'FLY',
+};
+
+export function generalSealEn(dataOrId, fallbackZh = '武') {
+  if (currentLang !== 'en') return (typeof dataOrId === 'object' && dataOrId ? dataOrId.titleSeal : '') || fallbackZh;
+  const id = typeof dataOrId === 'object' && dataOrId ? (dataOrId.isSoldier ? 'soldier' : dataOrId.id) : String(dataOrId || '');
+  return EN_HERO_SEALS[id] || 'WAR';
+}
+
+export function flagTextEn(zhText = '武') {
+  if (currentLang !== 'en') return zhText;
+  const s = String(zhText || '').trim();
+  if (!s || !/[\u4e00-\u9fff]/.test(s)) return s || 'WAR';
+  return EN_FLAG_MAP[s] || EN_FLAG_MAP[s[0]] || 'WAR';
+}
+

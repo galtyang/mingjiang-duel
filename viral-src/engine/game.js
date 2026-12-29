@@ -28,6 +28,7 @@ export class DuelGame {
     this.screen = 'title';
     this.mode = 'viral'; // 'viral' | 'roguelike' | 'ai' | 'pvp' | 'tower' | 'gauntlet' | 'online'
     this.difficulty = 1; // 0 | 1 | 2
+    this.freeDuelRoundsToWin = 2; // 自由单挑默认 3 局 2 胜（先胜 2 局，开战前可自由改 1 局快战）
     this.roomInputCode = '';
 
     // 爆款实验版专属状态：一指破阵操控 + 全国34省战区榜 + 3关冲榜 + 无尽肉鸽 + 商业化锦囊/续命/三倍积分 + 官爵/连签/首通/全通累计
@@ -524,7 +525,7 @@ export class DuelGame {
     else if (unlocked >= 104) { rank = '万象名将'; rankEn = 'Warlord'; rankColor = '#FFB842'; nextAt = total; }
     else if (unlocked >= 78) { rank = '武库藏锋'; rankEn = 'Armory Lord'; rankColor = '#FFE178'; nextAt = 104; }
     else if (unlocked >= 52) { rank = '披坚执锐'; rankEn = 'Vanguard'; rankColor = '#7CE8A4'; nextAt = 78; }
-    return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank, rankEn, rankColor, nextAt };
+    return { unlocked, total, armorUnlocked, armorTotal, weaponUnlocked, weaponTotal, rank: isEn() ? rankEn : rank, rankZh: rank, rankEn, rankColor, nextAt };
   }
 
   openSkins(generalId = null, tab = 'armor') {
@@ -742,6 +743,24 @@ export class DuelGame {
     this.sfx.click();
   }
 
+  openFreeDuel() {
+    if (this.screen === 'battle') notifyPlatformGameplay('stop');
+    this.paused = false;
+    this.mode = 'ai';
+    this.freeDuelRoundsToWin = 2; // 默认 3 局 2 胜
+    this.p1Random = true;         // 默认双随机（我方随机 + 对手随机 + 战场随机，开战前均可改）
+    this.p2Random = true;
+    this.stageRandom = true;
+    this.selectTarget = 0;
+    this.screen = 'select';
+    this.sfx.click();
+  }
+
+  toggleFreeDuelFormat() {
+    this.freeDuelRoundsToWin = this.freeDuelRoundsToWin === 1 ? 2 : 1;
+    this.sfx.click();
+  }
+
   getTowerProfile(floor = this.towerFloor) {
     if (floor <= 1) {
       return { diff: 0, hpMult: 1.0, powerMult: 1.0, defMult: 1.0, label: '先锋亲兵 · 简单', labelEn: 'Vanguard · Easy', isSoldier: true };
@@ -877,7 +896,7 @@ export class DuelGame {
     this.revokeConfirmStep = false;
     saveLocal('mingjiang_privacy_agreed_v1', true);
     this.sfx.click();
-    this.showToast('✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
+    this.showToast(isEn() ? '✓ Terms accepted. Enjoy the duel!' : '✓ 已同意协议，祝您武运昌隆、适度游戏！', '#88FFA8', 2.4);
     return true;
   }
 
@@ -901,9 +920,9 @@ export class DuelGame {
     this.sfx.click();
     const res = openPlatformCustomerService(COMPLIANCE_INFO.supportEmail);
     if (res.mode === 'wechat' || res.mode === 'douyin') {
-      this.showToast('正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
+      this.showToast(isEn() ? 'Opening support chat…' : '正在为您打开官方在线客服会话…', '#88FFA8', 2.4);
     } else {
-      this.showToast(`✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
+      this.showToast(isEn() ? `✓ Support email copied: ${COMPLIANCE_INFO.supportEmail}` : `✓ 已复制客服邮箱 ${COMPLIANCE_INFO.supportEmail}，欢迎反馈！`, '#88FFA8', 3.0);
     }
     return res;
   }
@@ -912,7 +931,7 @@ export class DuelGame {
     this.sfx.click();
     const txt = `[一指格斗违规/内容举报] 邮箱：${COMPLIANCE_INFO.supportEmail}`;
     copyTextUniversal(COMPLIANCE_INFO.supportEmail);
-    this.showToast(`✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
+    this.showToast(isEn() ? `✓ Report contact copied: ${COMPLIANCE_INFO.supportEmail}` : `✓ 举报通道已就绪，已复制联系邮箱 ${COMPLIANCE_INFO.supportEmail}`, '#FFE88E', 3.0);
     return txt;
   }
 
@@ -935,7 +954,7 @@ export class DuelGame {
     this.sfx.click();
     if (!this.revokeConfirmStep) {
       this.revokeConfirmStep = true;
-      this.showToast('⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
+      this.showToast(isEn() ? '⚠ Tap again to reset all local progress!' : '⚠ 再次点击「确认撤回并清档」将清空本地战绩与皮肤进度！', '#FF9888', 3.2);
       return false;
     }
     clearAllPlatformStorage(['mingjiang_stats']);
@@ -970,7 +989,7 @@ export class DuelGame {
     this.privacyModalOpen = true;
     this.privacyDeclined = false;
     this.screen = 'title';
-    this.showToast('✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
+    this.showToast(isEn() ? '✓ Local save data cleared.' : '✓ 已撤回隐私授权并清空全部本机存档数据', '#8CE0FF', 2.8);
     return true;
   }
 
@@ -2696,14 +2715,16 @@ export class DuelGame {
     this.zoomPulse(byUlt ? 1.14 : 1.09, 0.65, loser.x, loser.y - 80);
     vibrate('heavy');
 
-    // 好友约战（online）与同屏（pvp）严格固定 3 局 2 胜（roundsNeeded = 2）！
+    // 好友约战（online）与同屏（pvp）严格固定 3 局 2 胜；自由单挑（ai）默认 3 局 2 胜且可在开战前自由调整！
     const roundsNeeded = (this.mode === 'tower' || this.mode === 'viral' || this.mode === 'roguelike')
       ? 1
       : (this.mode === 'online' || this.mode === 'pvp')
         ? 2
-        : this.mode === 'gauntlet'
-          ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
-          : WORLD.roundsToWin;
+        : this.mode === 'ai'
+          ? (this.freeDuelRoundsToWin || 2)
+          : this.mode === 'gauntlet'
+            ? this.getGauntletProfile(this.gauntletFloor).roundsToWin
+            : WORLD.roundsToWin;
     if (this.mode === 'online' && this.room.role === 'host' && winner.wins >= roundsNeeded) {
       this.room.sendMatchEnd(winner.slot, this.fighters[0].wins, this.fighters[1].wins);
     }
@@ -2727,7 +2748,12 @@ export class DuelGame {
         done: false,
       };
       const tierId = hpPct > 0.70 ? 'crush' : (hpPct < 0.15 ? 'narrow' : 'win');
-      const endDialogue = en ? null : getEndDialogue(tierId, winner.id, loser.id);
+      const enEndMap = {
+        crush: ['None can withstand my blade today!', 'Your martial mastery is truly peerless!'],
+        narrow: ['A razor-thin clash — victory by a hair!', 'One more heartbeat and the duel was mine!'],
+        win: ['Well fought! Victory belongs to the bold!', 'A worthy duel — we shall cross blades again!'],
+      };
+      const endDialogue = en ? enEndMap[tierId] : getEndDialogue(tierId, winner.id, loser.id);
       const rogueWinFast = this.mode === 'roguelike' && winner.slot === 0;
       if (tierId === 'crush') {
         this.victoryTier = {
@@ -2741,7 +2767,7 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 2.4 : 4.65);
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 3.2 : 4.65);
       } else if (tierId === 'narrow') {
         const respectQuote = endDialogue ? (endDialogue[0] || getNarrowWinQuote(winner.id)) : 'A razor-thin victory snatched from the brink!';
         this.victoryTier = {
@@ -2755,7 +2781,7 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.50 : isFastViralMode ? 2.35 : (en ? 2.5 : 4.85);
+        this.phaseTimer = rogueWinFast ? 1.50 : isFastViralMode ? 2.35 : (en ? 3.3 : 4.85);
       } else {
         this.victoryTier = {
           id: 'win',
@@ -2768,7 +2794,7 @@ export class DuelGame {
           winnerSlot: winner.slot,
           loserSlot: loser.slot,
         };
-        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 2.4 : 4.65);
+        this.phaseTimer = rogueWinFast ? 1.45 : isFastViralMode ? 2.25 : (en ? 3.2 : 4.65);
       }
       if (this.mode === 'ai' || this.mode === 'tower' || this.mode === 'gauntlet' || this.mode === 'viral' || this.mode === 'roguelike') {
         this.stats.matches += 1;
@@ -2873,6 +2899,12 @@ export class DuelGame {
           }
         }
         this._saveViralState();
+      } else if (this.mode === 'ai') {
+        this.viralLastGain = 0;
+        if (winner.slot === 0) {
+          awardLongTermProgress((this.freeDuelRoundsToWin || 2) >= 2 ? 25 : 12);
+          this._saveViralState();
+        }
       }
       if (this.mode === 'tower' && winner.slot === 0) {
         this.towerWins += 1;
@@ -3202,8 +3234,8 @@ export class DuelGame {
             : (rp.isBoss ? '镇关大将！' : `第 ${this.rogueFloor} 层！`);
           this.bannerSub = en ? `${p1Name}  VS  ${p2Name}` : `${p1.data.name}  切磋  ${p2.data.name}`;
           this.bannerColor = rp.isBoss ? '#C624D4' : '#D93B2B';
-        } else if (this.mode === 'online') {
-          this.phaseTimer = 0.95;
+        } else if (this.mode === 'online' || (this.mode === 'ai' && (this.freeDuelRoundsToWin || 2) >= 2) || this.mode === 'pvp') {
+          this.phaseTimer = this.mode === 'online' ? 0.95 : 1.15;
           const rLbl = en
             ? (this.round === 1 ? 'ROUND 1' : this.round === 2 ? 'ROUND 2' : 'FINAL ROUND')
             : (this.round === 1 ? '第一局' : this.round === 2 ? '第二局' : '决胜局');
@@ -3211,7 +3243,7 @@ export class DuelGame {
           this.bannerSub = en
             ? `${p1Name}  VS  ${p2Name} (${p1.wins}:${p2.wins})`
             : `${p1.data.name}  VS  ${p2.data.name}（比分 ${p1.wins}:${p2.wins}）`;
-          this.bannerColor = '#7CE8A8';
+          this.bannerColor = this.mode === 'online' ? '#7CE8A8' : '#E5BE6E';
         } else {
           this.phaseTimer = 1.18;
           this.bannerText = en ? 'ROUND 1' : '第一局';
@@ -3269,9 +3301,10 @@ export class DuelGame {
         const en = isEn();
         const p1Name = generalDisplayName(p1.data);
         const p2Name = generalDisplayName(p2.data);
+        const isBo3Mode = this.mode === 'online' || this.mode === 'pvp' || (this.mode === 'ai' && (this.freeDuelRoundsToWin || 2) >= 2);
         this.bannerText = fightTxt;
-        this.bannerSub = this.mode === 'online'
-          ? (en ? `Best-of-3 · ${p1Name} (${p1.wins}) VS (${p2.wins}) ${p2Name}` : `好友约战 3局2胜 · ${p1.data.name} (${p1.wins}) VS (${p2.wins}) ${p2.data.name}`)
+        this.bannerSub = isBo3Mode
+          ? (en ? `Best-of-3 · ${p1Name} (${p1.wins}) VS (${p2.wins}) ${p2Name}` : `3局2胜 · ${p1.data.name} (${p1.wins}) VS (${p2.wins}) ${p2.data.name}`)
           : (en ? `${p1Name}  VS  ${p2Name}` : `${p1.data.name}  对决  ${p2.data.name}`);
         this.bannerColor = '#D93B2B';
         this.sfx.drumStart();

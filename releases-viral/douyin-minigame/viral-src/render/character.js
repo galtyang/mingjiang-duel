@@ -3,7 +3,7 @@
 const { WORLD } = require('../engine/fighter.js');
 const { createOffscreenCanvas } = require('../platform/adapter.js');
 const { getHeroArtImage, HERO_FACE_FOCUS } = require('../data/artAssets.js');
-const { isEn } = require('../i18n/lang.js');
+const { isEn, generalDisplayName, generalProfileEn, EN_ULT_THEMES, generalSealEn, flagTextEn } = require('../i18n/lang.js');
 
 let _portraitPixelCanvas = null;
 let _portraitPixelCtx = null;
@@ -1119,10 +1119,10 @@ function drawSkinBackOrnament(ctx, id, pal, time, scale = 1, cx = 0, cy = -52) {
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#FFE892';
-    ctx.font = '900 17px "Songti SC", serif';
+    ctx.font = isEn() ? '900 11px sans-serif' : '900 17px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(orn.flag || '忠', -46, -48 + wave * 0.5);
+    ctx.fillText(flagTextEn(orn.flag || '忠'), -46, -48 + wave * 0.5);
     ctx.restore();
   } else if (theme === 'bloodAsura') {
     // 9. 血玉杀神 / 焚天修罗：猩红血月当空 + 暗红杀气剑意裂空脉冲！
@@ -3249,10 +3249,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFE888';
-      ctx.font = '900 13px "Songti SC", serif';
+      ctx.font = isEn() ? '900 9.5px sans-serif' : '900 13px "Songti SC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('汉', 13, -39 + waveF * 0.4);
+      ctx.fillText(isEn() ? 'HAN' : '汉', 13, -39 + waveF * 0.4);
       ctx.restore();
     } else if (weaponMode === "cannon") {
       // 戚继光 · 火龙出水：左手稳稳架起大明青铜龙首火龙筒喷涌烈焰！
@@ -3457,10 +3457,10 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.arc(waveB * 0.3, -18, 12, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 232, 148, 0.72)';
-    ctx.font = 'bold 13px "Songti SC", serif';
+    ctx.font = isEn() ? 'bold 9.5px sans-serif' : 'bold 13px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(f.data.titleSeal || '武', waveB * 0.3, -18);
+    ctx.fillText(generalSealEn(f.data, f.data.titleSeal || '武'), waveB * 0.3, -18);
     ctx.restore();
   }
 
@@ -6340,6 +6340,9 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
   };
   const th = ULT_THEMES[id];
   if (th) {
+    const en = isEn();
+    const enTh = en ? (EN_ULT_THEMES[id] || { text: 'ULT', sub: 'ULTIMATE' }) : null;
+    const bgWord = en ? enTh.text : th.text;
     ctx.save();
     ctx.globalAlpha = fade;
     // 暗金玄墨电影压暗天幕（延伸覆盖竖屏上下视域）
@@ -6363,10 +6366,13 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.setLineDash([]);
     ctx.globalAlpha = fade * 0.20;
     ctx.fillStyle = th.ring;
-    ctx.font = `900 ${th.text.length >= 4 ? 68 : th.text.length === 2 ? 98 : 132}px "Songti SC", serif`;
+    const bgFontSz = en
+      ? (bgWord.length >= 7 ? 50 : bgWord.length >= 5 ? 64 : 82)
+      : (th.text.length >= 4 ? 68 : th.text.length === 2 ? 98 : 132);
+    ctx.font = `900 ${bgFontSz}px "Songti SC", Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(th.text, 0, 4);
+    ctx.fillText(bgWord, 0, 4);
     ctx.restore();
 
     // 电影级纯水墨鎏金斜切奥义书带 (0 ~ 0.42 阶段：彻底不渲染人物头像，专注居中烫金书法与名将大招实战异象！)
@@ -6415,13 +6421,18 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#FFEAB0';
-      ctx.font = '900 32px "Songti SC", "STSong", serif';
-      ctx.fillText(th.sub, txtCx, bandY - 11);
+      ctx.font = en ? '900 25px Georgia, serif' : '900 32px "Songti SC", "STSong", serif';
+      ctx.fillText(en ? enTh.sub : th.sub, txtCx, bandY - 11);
       ctx.shadowBlur = 0;
       ctx.fillStyle = th.ring;
-      ctx.font = '700 15px "PingFang SC", sans-serif';
-      const ultName = (f.data.skills && f.data.skills.ult && f.data.skills.ult.name) || th.text;
-      ctx.fillText(`【${f.data.name} · ${ultName}】`, txtCx, bandY + 20);
+      ctx.font = en ? '700 13.5px sans-serif' : '700 15px "PingFang SC", sans-serif';
+      if (en) {
+        const enProf = generalProfileEn(f.data);
+        ctx.fillText(`[${generalDisplayName(f.data)} · ${enProf.title}]`, txtCx, bandY + 20);
+      } else {
+        const ultName = (f.data.skills && f.data.skills.ult && f.data.skills.ult.name) || th.text;
+        ctx.fillText(`【${f.data.name} · ${ultName}】`, txtCx, bandY + 20);
+      }
       ctx.restore();
 
       // 斜切光带上下鎏金锋利边框
@@ -6645,10 +6656,10 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.lineWidth = 2.2;
     ctx.strokeRect(-42, -32, 84, 44);
     ctx.fillStyle = '#FFE488';
-    ctx.font = '900 32px "Songti SC", serif';
+    ctx.font = isEn() ? '900 22px Georgia, serif' : '900 32px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('霸', 0, -9);
+    ctx.fillText(isEn() ? 'CHU' : '霸', 0, -9);
     ctx.restore();
 
     // 砸落瞬间冲天熔岩光柱与碎石震波
@@ -7049,7 +7060,8 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
     ctx.restore();
   } else if (id === 'hanxin') {
     // 韩信 · 多多益善: 4 towering Han war-banners surrounding the enemy + glowing cyan ambush formation grid!
-    const chars = ['汉', '谋', '围', '破'];
+    const en = isEn();
+    const chars = en ? ['HAN', 'TAC', 'NET', 'WIN'] : ['汉', '谋', '围', '破'];
     const pos = [-170, -75, 75, 170];
     ctx.save();
     ctx.globalAlpha = fade * 0.85;
@@ -7074,7 +7086,7 @@ function drawUltimateSetpiece(ctx, f, opp, time) {
       ctx.fillRect(bx - 22, topY, 44, 72);
       ctx.strokeRect(bx - 22, topY, 44, 72);
       ctx.fillStyle = '#FFF6D0';
-      ctx.font = 'bold 28px "Songti SC", serif';
+      ctx.font = en ? '900 13.5px sans-serif' : 'bold 28px "Songti SC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(chars[idx], bx, topY + 36);
@@ -8088,10 +8100,10 @@ function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, bac
     ctx.arc(sway * 0.25, 24, 16, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 232, 152, 0.80)';
-    ctx.font = 'bold 16px "Songti SC", serif';
+    ctx.font = isEn() ? 'bold 11px sans-serif' : 'bold 16px "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(general.titleSeal || '武', sway * 0.25, 24);
+    ctx.fillText(generalSealEn(general, general.titleSeal || '武'), sway * 0.25, 24);
     ctx.restore();
 
     // Back of head & hair/helmet guard

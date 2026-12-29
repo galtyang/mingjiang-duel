@@ -85,8 +85,9 @@ export class GameRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#E8C476';
-    ctx.font = `900 ${Math.round(r * 1.05)}px ${FONT_SERIF}`;
-    ctx.fillText('封', cx, cy - (compact ? 11 : 23));
+    const enLock = isEn();
+    ctx.font = `900 ${Math.round(r * (enLock ? 0.54 : 1.05))}px ${enLock ? FONT_SANS : FONT_SERIF}`;
+    ctx.fillText(enLock ? 'LOCK' : '封', cx, cy - (compact ? 11 : 23));
 
     // 锁印下方提示铭牌
     ctx.fillStyle = '#E5D6B6';
@@ -826,9 +827,9 @@ export class GameRenderer {
             this._addBtn('toggle_ctrl_battle', (modeX - stageX) / hudScale, (rowY - hudTop) / hudScale, modeW / hudScale, rowH / hudScale, () => game.toggleControlScheme());
           }
 
-          // 关卡 + 今日天命异变 / 无尽肉鸽层数 / 好友约战3局2胜实时状态条
+          // 关卡 + 今日天命异变 / 无尽肉鸽层数 / 好友约战或自由单挑3局2胜实时状态条
           let infoY = rowY + rowH + 6;
-          if (game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'online') {
+          if (game.mode === 'viral' || game.mode === 'roguelike' || game.mode === 'online' || game.mode === 'ai') {
             let tagTxt = '';
             let tagStroke = '#FFE484';
             if (game.mode === 'online') {
@@ -839,6 +840,19 @@ export class GameRenderer {
                 ? `⚔ Online BO3 (${mySide}) · Score ${p1 ? p1.wins : 0}:${p2 ? p2.wins : 0} · Room ${game.room.roomCode || '----'}`
                 : `⚔ 好友约战·3局2胜（${mySide}） · 比分 ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0} · 房号 ${game.room.roomCode || '----'}`;
               tagStroke = '#7CE8A8';
+            } else if (game.mode === 'ai') {
+              const isBo3 = (game.freeDuelRoundsToWin || 2) >= 2;
+              const diffLbl = en
+                ? (['Easy', 'Normal', 'Master'][game.difficulty] || 'Normal')
+                : (['初出', '老将', '无双'][game.difficulty] || '老将');
+              tagTxt = isBo3
+                ? (en
+                  ? `⚔ Free Duel · Best of 3 (${diffLbl}) · Score ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0}`
+                  : `⚔ 自由单挑 · 3局2胜（${diffLbl}） · 比分 ${p1 ? p1.wins : 0} : ${p2 ? p2.wins : 0}`)
+                : (en
+                  ? `⚡ Free Duel · 1-Round Clash (${diffLbl})`
+                  : `⚡ 自由单挑 · 1局快战（${diffLbl}）`);
+              tagStroke = '#7CF0C8';
             } else if (game.mode === 'roguelike') {
               const dMod = game.getDailyModifierInfo();
               const rp = game.getRogueEnemyProfile(game.rogueFloor);
@@ -1600,7 +1614,7 @@ export class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = 4;
-    ctx.fillText(label || '◀ 返回', x + w * 0.5, y + h * 0.5 + 0.5);
+    ctx.fillText(label || (isEn() ? '◀ Back' : '◀ 返回'), x + w * 0.5, y + h * 0.5 + 0.5);
     ctx.restore();
 
     // 点击热区四周额外扩展 5px，手机拇指盲点也必中！
@@ -1969,13 +1983,13 @@ export class GameRenderer {
       ctx.restore();
       this._addBtn(id, x, y, w, 25, fn);
     };
-    drawEdgeMiniPill('mode_pvp', 12, 12, en ? 64 : 54, en ? '⚔ 2P Local' : '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
+    drawEdgeMiniPill('mode_pvp', 10, 12, en ? 60 : 50, en ? '⚔ 2P Local' : '⚔ 同屏', () => { game.setMode('pvp'); game.openSelect(); });
 
     // 顶部醒目翠金「⚔ 好友约战」入口（微信首版未配 WSS 或海外版隐藏国内约战时自动适配）
     const hideCnHeader = game.isCrazyGames || game.isOverseas;
     if (game.isOnlineFeatureVisible() && !hideCnHeader) {
       ctx.save();
-      const frX = en ? 80 : 70, frY = 12, frW = 104, frH = 25;
+      const frX = en ? 74 : 64, frY = 12, frW = 92, frH = 25;
       const frG = ctx.createLinearGradient(frX, frY, frX + frW, frY);
       frG.addColorStop(0, 'rgba(20, 118, 72, 0.94)');
       frG.addColorStop(1, 'rgba(16, 86, 88, 0.94)');
@@ -1986,20 +2000,19 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#F2FFF8';
-      ctx.font = `800 10.5px ${FONT_SANS}`;
+      ctx.font = `800 10px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(en ? '⚔ Friend BO3' : '⚔ 好友约战·BO3', frX + frW * 0.5, frY + 13);
+      ctx.fillText(en ? '⚔ Friend BO3' : '⚔ 约战·BO3', frX + frW * 0.5, frY + 13);
       ctx.restore();
       this._addBtn('mode_online', frX, frY, frW, frH, () => game.openLobby(false));
     } else if (hideCnHeader) {
-      // 海外版顶部快捷「⚔ Free Duel (VS AI)」入口，方便玩家自由选将切磋
-      drawEdgeMiniPill('mode_ai_cg', 80, 12, 74, en ? '⚔ Free Duel' : '⚔ 自由演武', () => { game.setMode('ai'); game.openSelect(); });
+      drawEdgeMiniPill('mode_ai_cg', 74, 12, 76, en ? '⚔ Free Duel' : '⚔ 自由单挑', () => game.openFreeDuel());
     }
 
     if (game.douyinSidebarReady && !hideCnHeader) {
       ctx.save();
-      const sbX = 180, sbY = 12, sbW = 114, sbH = 25;
+      const sbX = 160, sbY = 12, sbW = 96, sbH = 25;
       const sbG = ctx.createLinearGradient(sbX, sbY, sbX + sbW, sbY);
       sbG.addColorStop(0, 'rgba(34, 18, 48, 0.95)');
       sbG.addColorStop(1, 'rgba(138, 22, 66, 0.95)');
@@ -2010,23 +2023,34 @@ export class GameRenderer {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = game.douyinSidebarClaimedToday ? '#D4DCE6' : '#FFF8FC';
-      ctx.font = `800 10px ${FONT_SANS}`;
+      ctx.font = `800 9.5px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15分', sbX + sbW * 0.5, sbY + 13);
+      ctx.fillText(game.douyinSidebarClaimedToday ? '✓ 侧边栏已领' : '🎁 侧边栏+15', sbX + sbW * 0.5, sbY + 13);
       ctx.restore();
       this._addBtn('douyin_sidebar_gift', sbX, sbY, sbW, sbH, () => game.triggerDouyinSidebarGift());
     }
 
-    if (!hideCnHeader) {
-      drawEdgeMiniPill('lang_toggle', W - 114, 12, 46, en ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
-    }
     const audioMode = game.sfx.getAudioMode();
     const audioLabel = en
       ? (audioMode === 'muted' ? '🔇 Mute' : audioMode === 'sfxOnly' ? '⚔ SFX' : '🎵 Sound')
       : (audioMode === 'muted' ? '🔇静音' : audioMode === 'sfxOnly' ? '⚔仅效' : '🎵全音');
-    const audioW = hideCnHeader ? 68 : 52;
-    drawEdgeMiniPill('mute_title', W - 12 - audioW, 12, audioW, audioLabel, () => {
+    const audioW = hideCnHeader ? 66 : 50;
+    const ctrlW = hideCnHeader ? 64 : 50;
+    const ctrlX = hideCnHeader ? (W - 10 - audioW - 4 - ctrlW) : (W - 10 - audioW - 4 - 42 - 4 - ctrlW);
+    const isOneCtrl = game.controlScheme === 'onehand';
+    drawEdgeMiniPill(
+      'toggle_ctrl_title',
+      ctrlX,
+      12,
+      ctrlW,
+      en ? (isOneCtrl ? '⚡1-Tap' : '🎮Pad') : (isOneCtrl ? '⚡一指' : '🎮手搓'),
+      () => game.toggleControlScheme()
+    );
+    if (!hideCnHeader) {
+      drawEdgeMiniPill('lang_toggle', W - 10 - audioW - 4 - 42, 12, 42, en ? '中文' : 'EN', () => { toggleLang(); game.sfx.click(); });
+    }
+    drawEdgeMiniPill('mute_title', W - 10 - audioW, 12, audioW, audioLabel, () => {
       const m = game.sfx.cycleAudioMode();
       const tip = en
         ? (m === 'all' ? '🎵 Music + Sound Effects ON' : (m === 'sfxOnly' ? '⚔ SFX Only (Music OFF)' : '🔇 All Audio Muted'))
@@ -2554,6 +2578,15 @@ export class GameRenderer {
     const pillW = Math.floor((W - 28 - pillGap * 3) / 4);
     const subItems = [
       {
+        id: 'mode_free_duel',
+        seal: en ? '⚔' : '战',
+        sealBg: '#146B5A',
+        title: en ? 'Free Duel' : '自由单挑',
+        sub: en ? 'BO3 · Anytime' : '3局2胜·随时战',
+        col: '#7CF0C8',
+        fn: () => game.openFreeDuel(),
+      },
+      {
         id: 'mode_roguelike_start',
         seal: en ? '★' : '韬',
         sealBg: '#9C1C3E',
@@ -2565,7 +2598,7 @@ export class GameRenderer {
       },
       {
         id: 'open_skins_title',
-        seal: en ? '⚔' : '阁',
+        seal: en ? '◈' : '阁',
         sealBg: '#9C6214',
         title: en ? 'Armory' : '名将宝阁',
         sub: en ? `${sp.unlocked}/${sp.total} Skins` : `${sp.unlocked}/${sp.total}收藏`,
@@ -2591,15 +2624,6 @@ export class GameRenderer {
             game.openSelect();
           }
         },
-      },
-      {
-        id: 'toggle_ctrl_title',
-        seal: en ? (game.controlScheme === 'onehand' ? '⚡' : '🎮') : (game.controlScheme === 'onehand' ? '指' : '搓'),
-        sealBg: game.controlScheme === 'onehand' ? '#146B5A' : '#1E4C7A',
-        title: en ? (game.controlScheme === 'onehand' ? '1-Tap Mode' : 'Arcade') : (game.controlScheme === 'onehand' ? '一指模式' : '经典手搓'),
-        sub: en ? 'Tap to Swap' : '点击切换',
-        col: game.controlScheme === 'onehand' ? '#7CF0C8' : '#8CC8FF',
-        fn: () => game.toggleControlScheme(),
       },
     ];
 
@@ -3650,10 +3674,10 @@ export class GameRenderer {
     ctx.fillStyle = '#FFE69A';
     ctx.font = `900 ${en ? 19 : 22}px ${FONT_SERIF}`;
     if (en) {
-      ctx.fillText('⚔ WARRIORS', W * 0.5, 27);
+      ctx.fillText(game.mode === 'ai' ? '⚔ FREE DUEL' : '⚔ WARRIORS', W * 0.5, 27);
     } else {
-      ctx.fillText('点将台', W * 0.5 - 12, 27);
-      this._drawSeal(ctx, W * 0.5 + 34, 27, 24, '兵');
+      ctx.fillText(game.mode === 'ai' ? '自由单挑' : '点将台', W * 0.5 - 12, 27);
+      this._drawSeal(ctx, W * 0.5 + (game.mode === 'ai' ? 44 : 34), 27, 24, game.mode === 'ai' ? '战' : '兵');
     }
 
     // Armory button top-right
@@ -3666,12 +3690,12 @@ export class GameRenderer {
     ctx.fillStyle = '#FFE69A';
     ctx.font = `700 13.5px ${FONT_SANS}`;
     ctx.fillText(`✦ ${t('skinPreviewBtn')}`, W - pad - 48, 27.5);
-    const isSinglePick = game.mode === 'tower' || game.mode === 'gauntlet';
+    const isSinglePick = game.mode === 'tower' || game.mode === 'gauntlet' || game.mode === 'viral';
     this._addBtn('select_open_skins', W - pad - 96, 8, 96, 38, () => game.openSkins(game.selectTarget === 0 || isSinglePick ? game.p1Id : game.p2Id));
     ctx.restore();
 
-    // 3. P1 / P2 Picker Tabs + Random Toggles + Daily/Gauntlet Mode Badge (y = 52 .. 90)
-    const p1Label = game.p1Random ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p1Id]);
+    // 3. P1 / P2 Picker Tabs + Random Toggles + Free Duel BO3 / Mode Badge (y = 52 .. 90)
+    const p1Label = game.p1Random && !isSinglePick ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p1Id]);
     const p2Label = game.p2Random ? (en ? '🎲Rand' : '🎲随机') : generalDisplayName(GENERAL_MAP[game.p2Id]);
     const tabH = 34;
     const tabY = 52;
@@ -3696,16 +3720,18 @@ export class GameRenderer {
         166
       );
 
-      ctx.fillStyle = game.p1Random ? '#FFE484' : 'rgba(34, 26, 20, 0.9)';
-      ctx.strokeStyle = '#E5BE6E';
-      this._drawRoundRect(ctx, pad + 184, tabY, 64, tabH, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = game.p1Random ? '#1A120C' : '#FFE484';
-      ctx.font = `700 ${en ? 11.5 : 13}px ${FONT_SANS}`;
-      ctx.fillText(en ? '🎲Rand' : '🎲随机', pad + 216, tabY + 17);
+      if (game.mode !== 'viral') {
+        ctx.fillStyle = game.p1Random ? '#FFE484' : 'rgba(34, 26, 20, 0.9)';
+        ctx.strokeStyle = '#E5BE6E';
+        this._drawRoundRect(ctx, pad + 184, tabY, 64, tabH, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = game.p1Random ? '#1A120C' : '#FFE484';
+        ctx.font = `700 ${en ? 11.5 : 13}px ${FONT_SANS}`;
+        ctx.fillText(en ? '🎲Rand' : '🎲随机', pad + 216, tabY + 17);
+        this._addBtn('rand_p1', pad + 184, tabY, 64, tabH, () => game.toggleRandomP1());
+      }
       ctx.restore();
-      this._addBtn('rand_p1', pad + 184, tabY, 64, tabH, () => game.toggleRandomP1());
     } else {
       const tabs = [
         { idx: 0, label: en ? `P1:${p1Label}` : `我方:${p1Label}`, x: pad, col: '#D4A544', isRand: game.p1Random, onRand: () => game.toggleRandomP1() },
@@ -3740,31 +3766,82 @@ export class GameRenderer {
       });
     }
 
-    // Tower / Gauntlet quick toggle at right of tab row
-    const towerDoneToday = game.isTowerClearedToday();
-    const isTower = game.mode === 'tower' && !towerDoneToday;
-    ctx.save();
-    ctx.fillStyle = game.mode === 'gauntlet' ? '#7E2BB8' : towerDoneToday ? 'rgba(38,34,30,0.75)' : isTower ? '#C93C28' : 'rgba(34, 26, 20, 0.9)';
-    ctx.strokeStyle = game.mode === 'gauntlet' ? '#F2B8FF' : towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = towerDoneToday && game.mode !== 'gauntlet' ? '#9E9484' : '#FFF4D4';
-    ctx.font = `700 ${en ? 11 : 12}px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const modeToggleTxt = en
-      ? (game.mode === 'gauntlet' ? '🏔 6-Tower' : (towerDoneToday ? 'Cleared' : (isTower ? '★ Daily' : 'Daily Boss')))
-      : (game.mode === 'gauntlet' ? '🏔 6关爬塔' : (towerDoneToday ? '今日已通' : (isTower ? '★ 每日名将' : '每日名将')));
-    ctx.fillText(modeToggleTxt, W - pad - 52, tabY + 17, 94);
-    ctx.restore();
-    if (!towerDoneToday || game.mode === 'gauntlet') {
-      this._addBtn('select_tower_toggle', W - pad - 104, tabY, 104, tabH, () => {
-        if (game.mode === 'gauntlet') game.setMode('ai');
-        else game.setMode(isTower ? 'ai' : 'tower');
-        game.selectTarget = 0;
-      });
+    // 右侧胶囊：自由单挑模式下为「⚔ 3局2胜 ↻ / ⚡ 1局快战 ↻」赛制自由切换（默认 3局2胜）；其他模式为模式徽标
+    if (game.mode === 'ai') {
+      const isBo3 = (game.freeDuelRoundsToWin || 2) >= 2;
+      ctx.save();
+      ctx.fillStyle = isBo3 ? 'rgba(20, 108, 86, 0.94)' : 'rgba(136, 72, 20, 0.94)';
+      ctx.strokeStyle = isBo3 ? '#88FFD0' : '#FFE284';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF9E8';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        en ? (isBo3 ? '⚔ Best of 3 ↻' : '⚡ 1 Round ↻') : (isBo3 ? '⚔ 3局2胜 ↻' : '⚡ 1局快战 ↻'),
+        W - pad - 52,
+        tabY + 17,
+        96
+      );
+      ctx.restore();
+      this._addBtn('select_bo3_toggle', W - pad - 104, tabY, 104, tabH, () => game.toggleFreeDuelFormat());
+    } else if (game.mode === 'pvp') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(28, 68, 98, 0.92)';
+      ctx.strokeStyle = '#98DCFF';
+      ctx.lineWidth = 1.5;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F2FAFF';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(en ? '⚔ 2P Best of 3' : '⚔ 同屏3局2胜', W - pad - 52, tabY + 17, 96);
+      ctx.restore();
+    } else if (game.mode === 'viral') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(148, 38, 22, 0.92)';
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 1.5;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFF6E2';
+      ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(en ? `★ Stage ${game.viralFloor}` : `★ 破阵第${game.viralFloor}关`, W - pad - 52, tabY + 17, 96);
+      ctx.restore();
+    } else {
+      const towerDoneToday = game.isTowerClearedToday();
+      const isTower = game.mode === 'tower' && !towerDoneToday;
+      ctx.save();
+      ctx.fillStyle = game.mode === 'gauntlet' ? '#7E2BB8' : towerDoneToday ? 'rgba(38,34,30,0.75)' : isTower ? '#C93C28' : 'rgba(34, 26, 20, 0.9)';
+      ctx.strokeStyle = game.mode === 'gauntlet' ? '#F2B8FF' : towerDoneToday ? 'rgba(150,140,120,0.4)' : '#FFE484';
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, W - pad - 104, tabY, 104, tabH, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = towerDoneToday && game.mode !== 'gauntlet' ? '#9E9484' : '#FFF4D4';
+      ctx.font = `700 ${en ? 11 : 12}px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const modeToggleTxt = en
+        ? (game.mode === 'gauntlet' ? '🏔 6-Tower' : (towerDoneToday ? 'Cleared' : (isTower ? '★ Daily' : 'Daily Boss')))
+        : (game.mode === 'gauntlet' ? '🏔 6关爬塔' : (towerDoneToday ? '今日已通' : (isTower ? '★ 每日名将' : '每日名将')));
+      ctx.fillText(modeToggleTxt, W - pad - 52, tabY + 17, 94);
+      ctx.restore();
+      if (!towerDoneToday || game.mode === 'gauntlet') {
+        this._addBtn('select_tower_toggle', W - pad - 104, tabY, 104, tabH, () => {
+          if (game.mode === 'gauntlet') game.openFreeDuel();
+          else game.setMode(isTower ? 'ai' : 'tower');
+          game.selectTarget = 0;
+        });
+      }
     }
 
     // 4. Active Hero Dynamic Ancient Portrait Card (y = 94 .. 290)
@@ -3953,8 +4030,8 @@ export class GameRenderer {
       const row = Math.floor(idx / cols);
       const gx = pad + col * (gw + gGapX);
       const gy = gridY + row * (gh + gGapY);
-      const isP1 = game.p1Id === g.id;
-      const isP2 = game.p2Id === g.id;
+      const isP1 = (!game.p1Random || isSinglePick) && game.p1Id === g.id;
+      const isP2 = !isSinglePick && !game.p2Random && game.p2Id === g.id;
       ctx.save();
       ctx.fillStyle = isP1 || isP2 ? 'rgba(66, 48, 32, 0.96)' : 'rgba(26, 20, 16, 0.90)';
       ctx.strokeStyle = isP1 ? '#FFE484' : isP2 ? '#E05848' : 'rgba(212, 165, 68, 0.34)';
@@ -4144,6 +4221,7 @@ export class GameRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = towerLocked ? '#B8AF9E' : '#FFF7E2';
     ctx.font = `900 ${en ? 20 : 22}px ${FONT_SERIF}`;
+    const isBo3Ai = game.mode === 'ai' && (game.freeDuelRoundsToWin || 2) >= 2;
     const startMainTxt = en
       ? (towerLocked
         ? 'Daily Boss Cleared'
@@ -4151,24 +4229,34 @@ export class GameRenderer {
           ? 'CHALLENGE DAILY BOSS'
           : game.mode === 'gauntlet'
             ? 'START 6-FLOOR TOWER'
-            : 'FIGHT NOW!')
+            : game.mode === 'viral'
+              ? `⚔ FIGHT STAGE ${game.viralFloor}!`
+              : game.mode === 'ai'
+                ? (isBo3Ai ? '⚔ FIGHT NOW · BEST OF 3!' : '⚡ FIGHT NOW · 1 ROUND!')
+                : '⚔ FIGHT NOW · BEST OF 3!')
       : (towerLocked
         ? '今日名将已通关'
         : game.mode === 'tower'
           ? '挑战今日名将'
           : game.mode === 'gauntlet'
             ? '开启绝境爬塔 (6连战)'
-            : '登坛开战');
+            : game.mode === 'viral'
+              ? `⚔ 立即破阵 · 第 ${game.viralFloor} 关`
+              : game.mode === 'ai'
+                ? (isBo3Ai ? '⚔ 登坛开战 · 3局2胜' : '⚡ 登坛开战 · 1局快战')
+                : '⚔ 登坛开战 · 3局2胜');
     ctx.fillText(startMainTxt, W * 0.5, startY + 23);
 
     ctx.fillStyle = towerLocked ? '#948B7B' : '#FADCA0';
     ctx.font = `600 ${en ? 11.5 : 12.5}px ${FONT_SANS}`;
-    const p1N = game.p1Random ? (en ? '🎲Random' : '🎲随机名将') : generalDisplayName(GENERAL_MAP[game.p1Id]);
+    const p1N = (game.p1Random && !isSinglePick) ? (en ? '🎲Random' : '🎲随机名将') : generalDisplayName(GENERAL_MAP[game.p1Id]);
     const p2N = game.mode === 'tower'
       ? generalDisplayName(game.getDailyGeneral(game.p1Id))
       : game.mode === 'gauntlet'
         ? (en ? '6 Bosses (Win Mythic Skin)' : '6位随机名将(送终极皮肤)')
-        : (game.p2Random ? (en ? '🎲Random' : '🎲随机对手') : generalDisplayName(GENERAL_MAP[game.p2Id]));
+        : game.mode === 'viral'
+          ? (en ? `Daily Stage ${game.viralFloor}` : `每日破阵第${game.viralFloor}关`)
+          : (game.p2Random ? (en ? '🎲Random' : '🎲随机对手') : generalDisplayName(GENERAL_MAP[game.p2Id]));
     const stN = game.stageRandom ? (en ? '🎲Random Arena' : '🎲随机战场') : stageDisplayName(game.stage);
     ctx.fillText(`${p1N}  VS  ${p2N}  ·  ${stN}`, W * 0.5, startY + 46, innerW - 20);
     ctx.restore();
@@ -4176,6 +4264,7 @@ export class GameRenderer {
       this._addBtn('start_battle', pad, startY, innerW, startH, () => {
         if (game.mode === 'gauntlet') game.startGauntlet();
         else if (game.mode === 'tower') game.startTower();
+        else if (game.mode === 'viral') game.startViralRush(game.viralFloor);
         else game.startMatch();
       });
     }
@@ -5733,9 +5822,10 @@ export class GameRenderer {
       const hpPctNum = Math.max(1, Math.round((vt.hpPct || 0) * 100));
 
       // 慢动作破阵 + 归位完成后显示顶部古风战绩铭牌
+      const enEnd = isEn();
       if (rel >= 1.20) {
         ctx.save();
-        const badgeW = 380, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
+        const badgeW = enEnd ? 430 : 380, badgeH = 44, badgeX = 640 - badgeW * 0.5, badgeY = 114;
         ctx.fillStyle = 'rgba(20, 14, 10, 0.90)';
         ctx.strokeStyle = vt.color;
         ctx.lineWidth = 2.4;
@@ -5743,18 +5833,25 @@ export class GameRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = vt.color;
-        ctx.font = `900 22px ${FONT_SERIF}`;
+        ctx.font = `900 ${enEnd ? 19 : 22}px ${FONT_SERIF}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`【${vt.label}】 ${winner.data.name} 胜 · 余力 ${hpPctNum}%`, 640, badgeY + 23);
+        const endBadgeTxt = enEnd
+          ? `[${vt.label}] ${generalDisplayName(winner.data)} Wins · ${hpPctNum}% HP`
+          : `【${vt.label}】 ${winner.data.name} 胜 · 余力 ${hpPctNum}%`;
+        ctx.fillText(endBadgeTxt, 640, badgeY + 23, badgeW - 24);
         ctx.restore();
       }
 
       const drawEndMouthCard = (fighter, text, isWinner, active, fadeProg) => {
         const isLeft = fighter.slot === 0;
-        const roleTag = isWinner
-          ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
-          : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应');
+        const roleTag = enEnd
+          ? (isWinner
+            ? (vt.id === 'crush' ? 'Dominant' : vt.id === 'narrow' ? 'Clutch Win' : 'Victor')
+            : (vt.id === 'crush' ? 'Humbled' : 'Defeated'))
+          : (isWinner
+            ? (vt.id === 'crush' ? '威震三军' : vt.id === 'narrow' ? '险中求胜' : '凯旋胜者')
+            : (vt.id === 'crush' ? '败者叹服' : vt.id === 'narrow' ? '惜败回应' : '败者回应'));
         // 锚定归位后该人物的真实嘴边位置（玩家在左、电脑/P2在右）
         const mouthX = fighter.x + (isLeft ? 18 : -18);
         const mouthY = fighter.y - (isWinner ? 128 : 108);
@@ -5869,6 +5966,7 @@ export class GameRenderer {
     const dir = f.slot === 0 ? 1 : -1;
     const enProf = en ? generalProfileEn(f.data) : null;
     ctx.save();
+    if (this.isPortrait) ctx.translate(0, 326);
     ctx.globalAlpha = alpha;
     // Diagonal ink banner band (pure calligraphy + vermilion seal, zero portrait!)
     ctx.fillStyle = 'rgba(16, 11, 9, 0.84)';
@@ -7021,8 +7119,13 @@ export class GameRenderer {
     drawSideStatus(p1, assists[0], true, 126);
     drawSideStatus(p2, assists[1], false, 1154);
 
-    // BO3 win seals (tower and gauntlet floors 1-4 are single-round; gauntlet floors 5-6 are BO3!)
-    const showSecondSeal = game.mode !== 'tower' && (game.mode !== 'gauntlet' || game.gauntletFloor >= 5);
+    // BO3 win seals (1-round modes show 1 seal; BO3 modes show 2 seals!)
+    const showSecondSeal =
+      game.mode !== 'tower' &&
+      game.mode !== 'viral' &&
+      game.mode !== 'roguelike' &&
+      (game.mode !== 'gauntlet' || game.gauntletFloor >= 5) &&
+      (game.mode !== 'ai' || (game.freeDuelRoundsToWin || 2) >= 2);
     for (let i = 0; i < 2; i++) {
       ctx.fillStyle = p1.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
       ctx.strokeStyle = '#E0B556';
@@ -8467,8 +8570,12 @@ export class GameRenderer {
               : {
                   id: 'rematch',
                   guide: '',
-                  title: en ? 'REMATCH · FIGHT AGAIN ▶' : '继续开战 · 再战一局 ▶',
-                  sub: en ? 'Jump right back into another duel' : '趁热打铁 · 再与名将切磋一番',
+                  title: (game.mode === 'ai' && (game.freeDuelRoundsToWin || 2) < 2)
+                    ? (en ? '⚡ REMATCH · 1 ROUND ▶' : '⚡ 继续开战 · 再战一局 ▶')
+                    : (en ? '⚔ REMATCH · BEST OF 3 ▶' : '⚔ 再来一局 · 3局2胜 ▶'),
+                  sub: (game.mode === 'ai' && (game.p1Random || game.p2Random))
+                    ? (en ? 'Auto-rolls new random warriors & arena!' : '保持随机开关 · 自动抽取新名将与战场开打')
+                    : (en ? 'Jump right back into another duel' : '趁热打铁 · 再与名将切磋一番'),
                   c0: '#E2341E', c1: '#7C120E', base3d: '#480A08', glow: 'rgba(255, 108, 56, 0.65)', border: '#FFE898',
                   fn: () => game.runWithMidgameAd(() => game.startMatch()),
                 };
