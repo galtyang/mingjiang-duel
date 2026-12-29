@@ -1997,7 +1997,7 @@ export class GameRenderer {
     }
     ctx.restore();
 
-    // 2. 国风书法大标题《一指格斗》+ 高亮「⚡ 单指格斗」核心玩法鎏金胶囊徽标
+    // 2. 国风书法大标题《一指格斗》+ 核心玩法鎏金胶囊徽标（无旁置印章，避免微信备案 OCR 误读）
     const titleY = Math.max(62, Math.round(H * 0.075));
     ctx.save();
     ctx.textAlign = 'center';
@@ -2007,7 +2007,7 @@ export class GameRenderer {
     ctx.lineWidth = 6.5;
     ctx.font = `900 ${en ? 30 : 42}px ${FONT_SERIF}`;
     const titleStr = t('titleMain');
-    const titleCenterX = W * 0.5 - (en ? 0 : 12);
+    const titleCenterX = W * 0.5;
     ctx.strokeText(titleStr, titleCenterX, titleY, W - 56);
     const titleGrad = ctx.createLinearGradient(0, titleY - 22, 0, titleY + 22);
     titleGrad.addColorStop(0, '#FFFDF2');
@@ -2015,10 +2015,8 @@ export class GameRenderer {
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
     ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
-    const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
-    if (!en) this._drawSeal(ctx, Math.min(W - 24, titleCenterX + titleMeasW * 0.5 + 30), titleY - 11, 20, '武', '#C62820');
 
-    // 醒目赤金发光「⚡ 单指格斗」玩法胶囊（0.3 秒让玩家秒懂单手极简格斗！）
+    // 醒目赤金发光玩法胶囊
     const tagW = Math.min(W - 36, 316);
     const tagH = 21;
     const tagX = (W - tagW) * 0.5;
@@ -2038,7 +2036,7 @@ export class GameRenderer {
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#FFFDF2';
     ctx.font = `900 ${en ? 10 : 10.8}px ${FONT_SANS}`;
-    ctx.fillText(en ? '⚡ ONE-TAP COMBOS · PARRY · 18 DYNASTY GENERALS' : '⚡ 单指格斗 · 一指连招 · 弹反一闪 · 关公战秦琼', W * 0.5, tagY + tagH * 0.5 + 0.5, tagW - 14);
+    ctx.fillText(en ? '⚡ ONE-TAP COMBOS · PARRY · 18 DYNASTY GENERALS' : '⚡ 一指连招 · 弹反一闪 · 18位名将 · 关公战秦琼', W * 0.5, tagY + tagH * 0.5 + 0.5, tagW - 14);
     ctx.restore();
 
     // 3. 34 战区演武榜横条

@@ -22314,7 +22314,7 @@ class GameRenderer {
     ctx.lineWidth = 6.5;
     ctx.font = `900 ${en ? 30 : 42}px ${FONT_SERIF}`;
     const titleStr = t('titleMain');
-    const titleCenterX = W * 0.5 - (en ? 0 : 12);
+    const titleCenterX = W * 0.5;
     ctx.strokeText(titleStr, titleCenterX, titleY, W - 56);
     const titleGrad = ctx.createLinearGradient(0, titleY - 22, 0, titleY + 22);
     titleGrad.addColorStop(0, '#FFFDF2');
@@ -22322,8 +22322,6 @@ class GameRenderer {
     titleGrad.addColorStop(1, '#D49A3E');
     ctx.fillStyle = titleGrad;
     ctx.fillText(titleStr, titleCenterX, titleY, W - 56);
-    const titleMeasW = Math.min(W - 56, ctx.measureText(titleStr).width);
-    if (!en) this._drawSeal(ctx, Math.min(W - 24, titleCenterX + titleMeasW * 0.5 + 30), titleY - 11, 20, '武', '#C62820');
     const tagW = Math.min(W - 36, 316);
     const tagH = 21;
     const tagX = (W - tagW) * 0.5;
@@ -22343,7 +22341,7 @@ class GameRenderer {
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#FFFDF2';
     ctx.font = `900 ${en ? 10 : 10.8}px ${FONT_SANS}`;
-    ctx.fillText(en ? '⚡ ONE-TAP COMBOS · PARRY · 18 DYNASTY GENERALS' : '⚡ 单指格斗 · 一指连招 · 弹反一闪 · 关公战秦琼', W * 0.5, tagY + tagH * 0.5 + 0.5, tagW - 14);
+    ctx.fillText(en ? '⚡ ONE-TAP COMBOS · PARRY · 18 DYNASTY GENERALS' : '⚡ 一指连招 · 弹反一闪 · 18位名将 · 关公战秦琼', W * 0.5, tagY + tagH * 0.5 + 0.5, tagW - 14);
     ctx.restore();
     const rankX = 14;
     const rankY = titleY + 49;
