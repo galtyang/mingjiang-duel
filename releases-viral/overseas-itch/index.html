@@ -1120,16 +1120,16 @@ const VIRAL_STAGES_PROFILE = [
     tagEn: 'Stage 1',
     title: '牛刀小试',
     titleEn: 'Vanguard Trial',
-    subtitle: '轻松破营 · 锦囊免费体验',
-    subtitleEn: 'Warm-up Duel · Free Tactics',
+    subtitle: '轻松破营 · 5秒金身免费试用',
+    subtitleEn: 'Warm-up · Free 5s Invincible',
     clearRate: '★ 新锐难',
     clearRateEn: '★ Rookie',
     accent: '#78F0A4',
-    badge: '新锐试锋 · 锦囊免费试用',
-    badgeEn: 'Warm-up · Tactics Free',
+    badge: '新锐试锋 · 5秒金身免费试用',
+    badgeEn: 'Warm-up · Free 5s Invincible',
     diff: 1,
     hpMult: 0.72,
-    powerMult: 0.72,
+    powerMult: 0.70,
     defMult: 1.15,
     skinIdx: 0,
     roundsToWin: 1,
@@ -1152,31 +1152,31 @@ const VIRAL_STAGES_PROFILE = [
     tagEn: 'Stage 2',
     title: '宗师名将',
     titleEn: 'Master General',
-    subtitle: '半程激昂 · 首通解锁名将皮',
-    subtitleEn: 'Mid-Fight Surge · Unlock Skin',
+    subtitle: '轻松切磋 · 首通解锁名将皮',
+    subtitleEn: 'Master Duel · Unlock Skin',
     clearRate: '★★★ 宗师',
     clearRateEn: '★★★ Master',
     accent: '#FF8658',
-    badge: '宗师守关 · 激昂斗志来袭',
-    badgeEn: 'Master Boss · Enrage at 50% HP',
+    badge: '宗师守关 · 善用绕背与弹反破招',
+    badgeEn: 'Master Boss · Flank & Parry to Win',
     diff: 2,
-    hpMult: 1.18,
-    powerMult: 1.05,
-    defMult: 0.95,
+    hpMult: 0.98,
+    powerMult: 0.86,
+    defMult: 1.02,
     skinIdx: 2,
     roundsToWin: 1,
-    roundTime: 60,
+    roundTime: 65,
     rewardPts: 15,
     repeatPts: 5,
     expReward: 65,
     repeatExp: 20,
     freeTactics: false,
     bossRage: true,
-    rageBurst: 25,
-    rageDmgBonus: 1.10,
-    rageShieldDur: 1.2,
-    quote: '能闯至此关算有几分本事！待我斗志激昂，看你如何接招！',
-    quoteEn: 'Impressive to reach me! Let us see how you handle my battle surge!',
+    rageBurst: 18,
+    rageDmgBonus: 1.05,
+    rageShieldDur: 0.85,
+    quote: '能闯至此关算有几分本事！接我三招，看你如何拆解！',
+    quoteEn: 'Impressive to reach me! Let us see how you counter my blades!',
   },
   {
     floor: 3,
@@ -1184,37 +1184,44 @@ const VIRAL_STAGES_PROFILE = [
     tagEn: 'Stage 3',
     title: '无双封神',
     titleEn: 'Peerless Legend',
-    subtitle: '58秒无双硬仗 · 首通+50分',
-    subtitleEn: '58s Final Boss · First Clear +50',
+    subtitle: '68秒无双决战 · 首通+50分',
+    subtitleEn: '68s Final Boss · First Clear +50',
     clearRate: '★★★★★ 无双',
     clearRateEn: '★★★★★ Legend',
     accent: '#E69CFF',
-    badge: '无双决胜 · 首通战区 +50 分',
-    badgeEn: 'Final Duel · First Clear +50 Pts',
+    badge: '无双决胜 · 善用绕背与5秒金身破局',
+    badgeEn: 'Final Duel · Flank & 5s Invincible',
     diff: 3,
-    hpMult: 1.42,
-    powerMult: 1.18,
-    defMult: 0.92,
+    hpMult: 1.22,
+    powerMult: 0.98,
+    defMult: 0.96,
     skinIdx: 3,
     roundsToWin: 1,
-    roundTime: 58,
+    roundTime: 68,
     rewardPts: 50,
     repeatPts: 15,
     expReward: 150,
     repeatExp: 45,
     freeTactics: false,
     bossRage: true,
-    rageBurst: 35,
-    rageDmgBonus: 1.11,
-    rageShieldDur: 1.3,
-    quote: '无双之巅，唯强手可登！单局硬碰硬，胜我便名震九州！',
-    quoteEn: 'Only the strongest reach the summit! Defeat me and shake the realm!',
+    rageBurst: 25,
+    rageDmgBonus: 1.06,
+    rageShieldDur: 1.0,
+    quote: '无双之巅，唯智勇可登！看你如何破我无双枪阵！',
+    quoteEn: 'Only the bold reach the summit! Break my stance and claim glory!',
   },
 ];
 const VIRAL_TACTICS = [
-  { id: 'heal',   name: '回春',   en: 'Heal',   icon: '🍵', color: '#58E89E', desc: '瞬回26%体力',       descEn: 'Restore +26% HP instantly' },
-  { id: 'rage',   name: '借东风', en: 'Rage+',  icon: '🔥', color: '#FF9A3C', desc: '瞬增60%怒气',       descEn: 'Gain +60% Rage instantly' },
-  { id: 'shield', name: '金刚盾', en: 'Shield', icon: '🛡', color: '#64D4FF', desc: '3.2秒霸体减伤45%', descEn: '3.2s Super Armor (-45% DMG)' },
+  {
+    id: 'godmode',
+    name: '战神金身 · 5秒无敌',
+    shortName: '5秒无敌翻盘',
+    en: '5s INVINCIBLE',
+    icon: '✦',
+    color: '#FFE066',
+    desc: '震退强敌 + 5秒无敌破防 + 回25%体力 + 50%怒气',
+    descEn: 'Knockback + 5s Invincible Guard-Break + 25% HP & 50% Rage',
+  },
 ];
 const VIRAL_DAILY_MODIFIERS = [
   {
@@ -4383,6 +4390,8 @@ function createFighter(general, slot, x, facing) {
     stateDur: 0,
     superArmor: false,
     invuln: 0,
+    shieldBuffTimer: 0,
+    godModeTimer: 0, // 5 秒战神金身无敌+破防倒计时
     parryWindow: 0,
     counterReady: 0, // > 0 after blocking/parrying: press attack to trigger golden riposte!
     evadeCooldown: 0,
@@ -4390,6 +4399,7 @@ function createFighter(general, slot, x, facing) {
     chargeMax: 0.45,
     chargePower: 1.0,
     isBackstep: false,
+    isSlide: false,
     flashTimer: 0,
     comboStep: 0,
     comboQueued: false,
@@ -4400,6 +4410,12 @@ function createFighter(general, slot, x, facing) {
     hitCount: 0,
     comboCounter: 0,
     comboDecay: 0,
+    hitChainCount: 0,
+    hitChainResetTimer: 0,
+    escapeBurstCd: 0,
+    escapeBurstLock: 0,
+    backstabDir: facing,
+    otgHitsTaken: 0,
     armorBreakTimer: 0,
     stunMarkTimer: 0,
     bleedTimer: 0,
@@ -4446,12 +4462,15 @@ function resetFighterForRound(f, x, facing) {
   f.stateDur = 0;
   f.superArmor = false;
   f.invuln = 0;
+  f.shieldBuffTimer = 0;
+  f.godModeTimer = 0;
   f.parryWindow = 0;
   f.counterReady = 0;
   f.evadeCooldown = 0;
   f.chargeTime = 0;
   f.chargePower = 1.0;
   f.isBackstep = false;
+  f.isSlide = false;
   f.flashTimer = 0;
   f.comboStep = 0;
   f.comboQueued = false;
@@ -4461,6 +4480,12 @@ function resetFighterForRound(f, x, facing) {
   f.hitIndex = 0;
   f.comboCounter = 0;
   f.comboDecay = 0;
+  f.hitChainCount = 0;
+  f.hitChainResetTimer = 0;
+  f.escapeBurstCd = 0;
+  f.escapeBurstLock = 0;
+  f.backstabDir = facing;
+  f.otgHitsTaken = 0;
   f.armorBreakTimer = 0;
   f.stunMarkTimer = 0;
   f.ultLinkTimer = 0;
@@ -4519,7 +4544,7 @@ function startComboAttack(f, step, game) {
   f.comboQueued = false;
   f.currentMove = move;
   f.moveHitSet.clear();
-  f.superArmor = f.shieldBuffTimer > 0;
+  f.superArmor = f.shieldBuffTimer > 0 || f.godModeTimer > 0;
   const isLast = safeStep === combos.length - 1;
   let lungeVx = isLast ? 185 : raw.arc === 'thrust' ? 145 : 95;
   if (game && game.controlScheme === 'onehand' && f.slot === 0 && game.fighters && game.fighters[1]) {
@@ -4545,7 +4570,7 @@ function startPlungeAttack(f, game) {
   f.comboWindow = 0;
   f.vy = Math.max(f.vy, 920);
   f.vx = f.facing * 145;
-  f.superArmor = f.shieldBuffTimer > 0;
+  f.superArmor = f.shieldBuffTimer > 0 || f.godModeTimer > 0;
   addSlashArc(f, {
     radius: 108,
     startAngle: -0.35,
@@ -4894,9 +4919,24 @@ function updateFighter(f, opp, dt, game) {
   f.animPhase += dt * (f.state === 'walk' ? 11 : f.state === 'idle' ? 3.2 : 7);
   if (f.invuln > 0) f.invuln = Math.max(0, f.invuln - dt);
   if (f.parryWindow > 0) f.parryWindow = Math.max(0, f.parryWindow - dt);
+  if (f.godModeTimer > 0) {
+    f.godModeTimer = Math.max(0, f.godModeTimer - dt);
+    if (f.godModeTimer > 0) {
+      f.invuln = Math.max(f.invuln, 0.16);
+      f.superArmor = true;
+    } else if (f.shieldBuffTimer <= 0 && !['heavy', 'counter', 'ult'].includes(f.state)) {
+      f.superArmor = false;
+    }
+  }
   if (f.shieldBuffTimer > 0) {
     f.shieldBuffTimer = Math.max(0, f.shieldBuffTimer - dt);
     if (f.shieldBuffTimer > 0) f.superArmor = true;
+  }
+  if (f.escapeBurstCd > 0) f.escapeBurstCd = Math.max(0, f.escapeBurstCd - dt);
+  if (f.escapeBurstLock > 0) f.escapeBurstLock = Math.max(0, f.escapeBurstLock - dt);
+  if (f.hitChainResetTimer > 0) {
+    f.hitChainResetTimer = Math.max(0, f.hitChainResetTimer - dt);
+    if (f.hitChainResetTimer <= 0) f.hitChainCount = 0;
   }
   if (f.counterReady > 0) f.counterReady = Math.max(0, f.counterReady - dt);
   if (f.evadeCooldown > 0) f.evadeCooldown = Math.max(0, f.evadeCooldown - dt);
@@ -4909,7 +4949,7 @@ function updateFighter(f, opp, dt, game) {
   if (f.ultLinkTimer > 0) f.ultLinkTimer = Math.max(0, f.ultLinkTimer - dt);
   if (f.bleedTimer > 0) {
     f.bleedTimer = Math.max(0, f.bleedTimer - dt);
-    if (game.phase === 'fighting') {
+    if (game.phase === 'fighting' && f.godModeTimer <= 0) {
       f.hp = Math.max(1, f.hp - 26 * dt);
     }
   }
@@ -4952,6 +4992,23 @@ function updateFighter(f, opp, dt, game) {
   const prevStateTime = f.stateTime;
   f.stateTime += dt;
   const canAct = ['idle', 'walk', 'block', 'jump', 'crouch'].includes(f.state);
+  const startFlankBackstab = () => {
+    f.state = 'backstab';
+    f.stateTime = 0;
+    f.stateDur = 0.38;
+    f.invuln = Math.max(f.invuln, 0.44);
+    f.cd.backstab = 1.0;
+    f.moveHitSet.clear();
+    f.comboStep = 0;
+    f.comboWindow = 0;
+    const toOpp = opp.x >= f.x ? 1 : -1;
+    f.facing = toOpp;
+    f.backstabDir = toOpp; // 锁定起手方向，保证 100% 落位在敌人背后，绝不反拉回正面
+    f.vx = toOpp * 960;
+    game.sfx.dash();
+    game.spawnDust(f.x, WORLD.groundY, 7, -toOpp);
+    game.spawnCallout(f.x, f.y - 155, isEn() ? 'FLANK!' : '疾影绕背!', f.data.palette.glow || '#FFE484', 22);
+  };
   if (canAct && game.phase === 'fighting') {
     if (inp.ultPressed && f.rage >= f.maxRage) {
       startSkill(f, 'ult', opp, game);
@@ -4961,42 +5018,35 @@ function updateFighter(f, opp, dt, game) {
       startSkill(f, 's2', opp, game);
     } else if (inp.s1Pressed && f.cd.s1 <= 0) {
       startSkill(f, 's1', opp, game);
+    } else if (inp.attackPressed && (inp.crouch || f.state === 'crouch') && grounded && f.cd.backstab <= 0) {
+      startFlankBackstab();
     } else if ((inp.dashPressed || (inp.block && (inp.left || inp.right))) && f.cd.dash <= 0) {
       const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       const dir = moveDir !== 0 ? moveDir : f.facing;
       const isBackstep = moveDir === -f.facing;
+      const closePassThrough = !isBackstep && f.slot === 0 && Math.abs(opp.x - f.x) < 175 && dir === (opp.x >= f.x ? 1 : -1);
       f.state = 'dash';
       f.stateTime = 0;
       f.isBackstep = isBackstep;
+      f.isSlide = closePassThrough;
       if (isBackstep) {
-        f.invuln = 0.1;
+        f.invuln = Math.max(f.invuln, 0.16);
         f.stateDur = 0.20;
-        f.cd.dash = 0.85;
+        f.cd.dash = 0.72;
         f.vx = dir * (f.data.stats.speed * 2.55);
         game.sfx.evade();
         game.spawnDust(f.x, WORLD.groundY, 5, -dir);
       } else {
-        f.invuln = 0.22;
+        f.invuln = Math.max(f.invuln, closePassThrough ? 0.30 : 0.24);
         f.stateDur = 0.24;
-        f.cd.dash = 1.05;
-        f.vx = dir * (f.data.stats.speed * 2.45);
+        f.cd.dash = 0.80;
+        f.vx = dir * (closePassThrough ? Math.max(760, f.data.stats.speed * 2.85) : (f.data.stats.speed * 2.50));
         game.sfx.dash();
-        game.spawnDust(f.x, WORLD.groundY, 6, -dir);
+        game.spawnDust(f.x, WORLD.groundY, 7, -dir);
+        if (closePassThrough) {
+          game.spawnCallout(f.x, f.y - 148, isEn() ? 'SLIP BEHIND!' : '闪身穿背!', '#98ECFF', 20);
+        }
       }
-    } else if (inp.attackPressed && (inp.crouch || f.state === 'crouch') && grounded && f.cd.backstab <= 0) {
-      f.state = 'backstab';
-      f.stateTime = 0;
-      f.stateDur = 0.42;
-      f.invuln = 0.24;
-      f.cd.backstab = 2.5;
-      f.moveHitSet.clear();
-      f.comboStep = 0;
-      f.comboWindow = 0;
-      f.facing = opp.x >= f.x ? 1 : -1;
-      f.vx = f.facing * 920;
-      game.sfx.dash();
-      game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
-      game.spawnCallout(f.x, f.y - 155, isEn() ? 'FLANK!' : '绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;
@@ -5020,6 +5070,20 @@ function updateFighter(f, opp, dt, game) {
       }
       f.state = 'block';
       f.vx *= Math.pow(0.005, dt);
+    } else if (inp.crouch && (inp.left || inp.right) && grounded && f.cd.dash <= 0) {
+      const slideDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      f.state = 'dash';
+      f.stateTime = 0;
+      f.stateDur = 0.24;
+      f.isBackstep = false;
+      f.isSlide = true;
+      f.invuln = Math.max(f.invuln, 0.30);
+      f.cd.dash = 0.72;
+      f.facing = slideDir;
+      f.vx = slideDir * Math.max(760, f.data.stats.speed * 2.85);
+      game.sfx.dash();
+      game.spawnDust(f.x, WORLD.groundY, 7, -slideDir);
+      game.spawnCallout(f.x, f.y - 142, isEn() ? 'SLIDE!' : '滑步穿身!', '#A8F0FF', 20);
     } else if (inp.crouch && grounded) {
       f.state = 'crouch';
       f.vx *= Math.pow(0.01, dt);
@@ -5142,16 +5206,44 @@ function updateFighter(f, opp, dt, game) {
       f.state = grounded ? 'idle' : 'jump';
     }
   } else if (f.state === 'dash') {
-    if (Math.random() < 0.7) {
+    if (Math.random() < 0.75) {
       f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.22, maxLife: 0.22, state: 'dash' });
     }
-    f.vx *= Math.pow(0.35, dt);
+    f.vx *= Math.pow(f.isSlide ? 0.55 : 0.35, dt);
     if (f.stateTime >= f.stateDur) {
+      f.isSlide = false;
       f.state = grounded ? 'idle' : 'jump';
     }
   } else if (f.state === 'hit') {
     f.vx *= Math.pow(0.04, dt);
-    if (f.stateTime >= f.stateDur && grounded) {
+    const wantsEscape = inp.block || inp.dashPressed || (inp.crouch && inp.attackPressed);
+    if (f.slot === 0 && f.hitChainCount >= 2 && f.escapeBurstCd <= 0 && wantsEscape && game.phase === 'fighting') {
+      const pushDir = opp.x >= f.x ? 1 : -1;
+      f.hitChainCount = 0;
+      f.escapeBurstCd = 1.8;
+      f.escapeBurstLock = 0.58;
+      f.invuln = Math.max(f.invuln, 0.44);
+      f.comboStep = 0;
+      opp.comboCounter = 0;
+      opp.vx = pushDir * 310;
+      opp.x = clampWall(opp.x + pushDir * 24);
+      if (Math.abs(opp.x - f.x) < 240 && ['attack', 'heavy', 'charge', 'skill1', 'skill2'].includes(opp.state)) {
+        opp.state = 'hit';
+        opp.stateTime = 0;
+        opp.stateDur = 0.26;
+      }
+      game.sfx.parry();
+      game.shake(6, 0.14);
+      game.spawnShockwave(f.x, f.y - 74, '#FFE478', 175);
+      game.spawnSparks(f.x, f.y - 78, '#FFF4B0', 14);
+      game.spawnCallout(f.x, f.y - 168, isEn() ? 'ESCAPE BURST!' : '震气脱身!', '#FFE678', 24);
+      if (inp.crouch && inp.attackPressed && grounded && f.cd.backstab <= 0) {
+        startFlankBackstab();
+      } else {
+        f.state = grounded ? 'idle' : 'jump';
+        f.stateTime = 0;
+      }
+    } else if (f.stateTime >= f.stateDur && grounded) {
       f.state = 'idle';
       f.comboStep = 0;
       opp.comboCounter = 0;
@@ -5159,10 +5251,34 @@ function updateFighter(f, opp, dt, game) {
   } else if (f.state === 'knockdown') {
     f.vx *= Math.pow(0.03, dt);
     if (f.stateTime >= f.stateDur) {
-      f.state = 'idle';
-      f.invuln = 0.65;
       f.comboStep = 0;
-      opp.comboCounter = 0;
+      if (f.slot === 0) {
+        f.state = 'idle';
+        f.invuln = Math.max(f.invuln, 0.72);
+        f.hitChainCount = 0;
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+      } else if (f.otgHitsTaken > 0) {
+        const awayDir = f.x >= opp.x ? 1 : -1;
+        f.state = 'dash';
+        f.stateTime = 0;
+        f.stateDur = 0.22;
+        f.isBackstep = true;
+        f.isSlide = false;
+        f.invuln = Math.max(f.invuln, 0.28);
+        f.vx = awayDir * 480;
+        f.facing = -awayDir;
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+        game.sfx.evade();
+        game.spawnDust(f.x, WORLD.groundY, 8, -awayDir);
+        game.spawnCallout(f.x, f.y - 145, isEn() ? 'TECH ROLL!' : '受身起身!', '#C8E8FF', 19);
+      } else {
+        f.state = 'idle';
+        f.invuln = Math.max(f.invuln, 0.14);
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+      }
     }
   } else if (f.state === 'attack') {
     const move = f.currentMove;
@@ -5296,21 +5412,29 @@ function updateFighter(f, opp, dt, game) {
     }
   } else if (f.state === 'backstab') {
     const t = f.stateTime;
-    if (t < 0.17) {
-      if (Math.random() < 0.85) {
-        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.18, maxLife: 0.18 });
+    const bDir = f.backstabDir || 1;
+    if (t < 0.13) {
+      if (Math.random() < 0.88) {
+        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.20, maxLife: 0.20 });
       }
-    } else if (prevStateTime < 0.17 && t >= 0.17) {
-      const behindDir = opp.x >= f.x ? 1 : -1;
-      f.x = clampWall(opp.x + behindDir * 78);
+    } else if (prevStateTime < 0.13 && t >= 0.13) {
+      let targetX = opp.x + bDir * 82;
+      if (targetX < WORLD.leftWall + 12) {
+        opp.x = clampWall(WORLD.leftWall + 96);
+        targetX = opp.x - 82;
+      } else if (targetX > WORLD.rightWall - 12) {
+        opp.x = clampWall(WORLD.rightWall - 96);
+        targetX = opp.x + 82;
+      }
+      f.x = clampWall(targetX);
       f.facing = opp.x >= f.x ? 1 : -1;
       f.vx = 0;
       addSlashArc(f, {
-        radius: 130,
+        radius: 142,
         startAngle: -1.45,
         endAngle: 1.05,
-        thickness: 24,
-        life: 0.24,
+        thickness: 26,
+        life: 0.26,
         color: f.data.palette.glow || '#FFE484',
         kind: 'cross',
       });
@@ -5318,21 +5442,22 @@ function updateFighter(f, opp, dt, game) {
     } else {
       f.vx *= Math.pow(0.02, dt);
     }
-    if (t >= 0.18 && t <= 0.32 && !f.moveHitSet.has(0)) {
+    if (t >= 0.14 && t <= 0.31 && !f.moveHitSet.has(0)) {
       const box = {
-        x: f.facing > 0 ? f.x - 10 : f.x - 150,
-        y: f.y - 135,
-        w: 160,
-        h: 120,
+        x: f.facing > 0 ? f.x - 14 : f.x - 166,
+        y: f.y - 140,
+        w: 180,
+        h: 130,
       };
       if (game.tryHit(f, opp, box, {
-        dmg: 54 * f.data.stats.power,
-        knockX: 250,
-        knockY: -120,
-        hitstun: 0.34,
-        hitstop: 0.065,
+        dmg: 62 * f.data.stats.power,
+        knockX: 255,
+        knockY: -125,
+        hitstun: 0.38,
+        hitstop: 0.075,
         heavy: true,
-        rageGain: 12,
+        breakGuard: true, // 绕背斩自带破防，直接撕开 Boss 防守架势！
+        rageGain: 15,
       })) {
         f.moveHitSet.add(0);
       }
@@ -5355,7 +5480,8 @@ function updateFighter(f, opp, dt, game) {
   applyPhysics(f, dt);
   const minDist = f.id === 'xiangyu' || opp.id === 'xiangyu' ? 68 : 58;
   const dist = opp.x - f.x;
-  if (Math.abs(dist) < minDist && Math.abs(opp.y - f.y) < 105 && f.invuln <= 0 && opp.invuln <= 0 && f.state !== 'dash' && opp.state !== 'dash') {
+  const passState = f.state === 'dash' || opp.state === 'dash' || f.state === 'backstab' || opp.state === 'backstab';
+  if (Math.abs(dist) < minDist && Math.abs(opp.y - f.y) < 105 && f.invuln <= 0 && opp.invuln <= 0 && !passState) {
     const push = (minDist - Math.abs(dist)) * 0.5;
     const sign = dist >= 0 ? 1 : -1;
     f.x = clampWall(f.x - sign * push);
@@ -7032,17 +7158,19 @@ class BotAI {
     this.attackCadence = 0;
     this.wasHurt = false;
     this.escapeCounterCd = 0;
+    this.breatherTimer = 0;
   }
   reset() {
-    this.thinkTimer = 0.22;
+    this.thinkTimer = 0.28;
     this.intent = 'approach';
-    this.intentTimer = 0.25;
+    this.intentTimer = 0.28;
     this.blockHoldTime = 0;
     this.blockCooldown = 0;
     this.chargeTimer = 0;
     this.attackCadence = 0;
     this.wasHurt = false;
     this.escapeCounterCd = 0;
+    this.breatherTimer = 0;
   }
   update(bot, opp, dt, opts = {}) {
     const inp = bot.input;
@@ -7056,60 +7184,70 @@ class BotAI {
     const enraged = !!opts.enraged;
     const dist = Math.abs(opp.x - bot.x);
     const dir = opp.x >= bot.x ? 1 : -1;
-    const oppAttacking = ['attack', 'heavy', 'charge', 'skill1', 'skill2', 'ult', 'plunge', 'crouchAtk'].includes(opp.state);
+    const oppAttacking = ['attack', 'heavy', 'charge', 'skill1', 'skill2', 'ult', 'plunge', 'backstab'].includes(opp.state);
     const oppBlocking = opp.state === 'block';
     this.thinkTimer -= dt;
     this.intentTimer -= dt;
     if (this.blockCooldown > 0) this.blockCooldown = Math.max(0, this.blockCooldown - dt);
     if (this.attackCadence > 0) this.attackCadence = Math.max(0, this.attackCadence - dt);
     if (this.escapeCounterCd > 0) this.escapeCounterCd = Math.max(0, this.escapeCounterCd - dt);
-    const isHurtNow = bot.state === 'hurt' || bot.state === 'knockdown';
+    if (this.breatherTimer > 0) this.breatherTimer = Math.max(0, this.breatherTimer - dt);
+    if (opp.slot === 0 && !(bot.data && bot.data.isSoldier)) {
+      if ((bot.comboCounter >= 3 && opp.state === 'hit') || (opp.escapeBurstLock && opp.escapeBurstLock > 0)) {
+        this.breatherTimer = Math.max(this.breatherTimer, d >= 3 ? 0.42 : 0.56);
+        this.intent = 'retreat';
+        this.intentTimer = 0.28;
+        this.attackCadence = Math.max(this.attackCadence, d >= 3 ? 0.34 : 0.42);
+      } else if (opp.state === 'knockdown') {
+        this.breatherTimer = Math.max(this.breatherTimer, 0.16);
+        this.intent = 'retreat';
+        this.intentTimer = 0.18;
+      }
+      if (this.breatherTimer > 0) {
+        if (dist < 145) {
+          inp.left = dir > 0;
+          inp.right = dir < 0;
+        }
+        return;
+      }
+    }
+    const isHurtNow = bot.state === 'hit' || bot.state === 'knockdown';
     const justRecovered = this.wasHurt && !isHurtNow;
     this.wasHurt = isHurtNow;
-    if (justRecovered && this.escapeCounterCd <= 0 && d >= 2 && !(bot.data && bot.data.isSoldier) && dist < 210) {
-      const triggerRate = d >= 3 ? (enraged ? 0.45 : 0.38) : 0.26;
-      if (Math.random() < triggerRate) {
-        this.escapeCounterCd = d >= 3 ? 2.6 : 2.8;
-        this.attackCadence = 0;
-        this.thinkTimer = 0;
-        if (bot.rage >= bot.maxRage && Math.random() < 0.50) {
-          inp.ultPressed = true;
+    if (justRecovered && !(bot.data && bot.data.isSoldier)) {
+      if (this.escapeCounterCd <= 0 && d >= 2 && dist < 205) {
+        this.escapeCounterCd = d >= 3 ? 1.15 : 1.45;
+        const roll = Math.random();
+        if (roll < (d >= 3 ? 0.72 : 0.62)) {
+          if (bot.cd.s1 <= 0 && roll < (d >= 3 ? 0.48 : 0.28)) inp.s1Pressed = true;
+          else inp.attackPressed = true;
           this.intent = 'combo';
-          this.intentTimer = 0.42;
+          this.intentTimer = 0.34;
+          this.attackCadence = d >= 3 ? 0.28 : 0.34;
+          this.thinkTimer = 0.22;
           return;
         }
-        if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.46 : 0.28)) {
-          inp.s2Pressed = true;
-          this.intent = 'combo';
-          this.intentTimer = 0.42;
-          return;
-        }
-        if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.42 : 0.26)) {
-          inp.s1Pressed = true;
-          this.intent = 'combo';
-          this.intentTimer = 0.40;
-          return;
-        }
-        if (oppAttacking && this.blockCooldown <= 0 && Math.random() < (d >= 3 ? 0.38 : 0.26)) {
+        if (roll < 0.86 && this.blockCooldown <= 0) {
           this.intent = 'block';
           this.blockHoldTime = 0;
-          this.intentTimer = 0.24;
+          this.intentTimer = 0.20;
+          this.thinkTimer = 0.22;
           inp.block = true;
           return;
         }
-        inp.attackPressed = true;
-        this.intent = 'combo';
-        this.intentTimer = 0.40;
-        this.attackCadence = d >= 3 ? 0.21 : 0.28;
+        this.intent = 'retreat';
+        this.intentTimer = 0.18;
         return;
       }
+      this.attackCadence = Math.min(this.attackCadence, d >= 3 ? 0.10 : 0.14);
+      this.thinkTimer = Math.min(this.thinkTimer, 0.12);
     }
     if (bot.data && bot.data.isSoldier) {
       if (this.intent === 'block') {
         this.blockHoldTime += dt;
-        if (this.blockHoldTime >= 0.32 || this.intentTimer <= 0 || !oppAttacking) {
+        if (this.blockHoldTime >= 0.30 || this.intentTimer <= 0 || !oppAttacking) {
           this.blockHoldTime = 0;
-          this.blockCooldown = 1.25;
+          this.blockCooldown = 1.35;
           this.intent = 'strike';
           this.intentTimer = 0.42;
         } else {
@@ -7118,12 +7256,12 @@ class BotAI {
         }
       }
       if (oppAttacking && dist < 185 && this.thinkTimer <= 0 && this.blockCooldown <= 0) {
-        if (Math.random() < 0.14) {
+        if (Math.random() < 0.12) {
           this.intent = 'block';
           this.blockHoldTime = 0;
-          this.intentTimer = 0.22 + Math.random() * 0.12;
+          this.intentTimer = 0.20 + Math.random() * 0.10;
         }
-        this.thinkTimer = 0.55 + Math.random() * 0.22;
+        this.thinkTimer = 0.58 + Math.random() * 0.24;
       }
       if (this.intentTimer <= 0) {
         const r = Math.random();
@@ -7131,11 +7269,11 @@ class BotAI {
           this.intent = r < 0.80 ? 'approach' : 'wait';
           this.intentTimer = 0.35 + Math.random() * 0.30;
         } else {
-          if (r < 0.54) this.intent = 'strike';
+          if (r < 0.52) this.intent = 'strike';
           else if (r < 0.78) this.intent = 'retreat';
-          else if (r < 0.86 && this.blockCooldown <= 0) { this.intent = 'block'; this.blockHoldTime = 0; }
+          else if (r < 0.85 && this.blockCooldown <= 0) { this.intent = 'block'; this.blockHoldTime = 0; }
           else this.intent = 'wait';
-          this.intentTimer = 0.34 + Math.random() * 0.28;
+          this.intentTimer = 0.36 + Math.random() * 0.28;
         }
       }
       if (this.intent === 'block') {
@@ -7145,7 +7283,7 @@ class BotAI {
         inp.right = dir > 0;
         if (dist < 126 && this.attackCadence <= 0) {
           inp.attackPressed = true;
-          this.attackCadence = 0.46;
+          this.attackCadence = 0.48;
         }
       } else if (this.intent === 'retreat') {
         inp.left = dir > 0;
@@ -7155,162 +7293,159 @@ class BotAI {
         inp.right = dir > 0 && dist > 98;
         if (dist < 134 && this.attackCadence <= 0) {
           inp.attackPressed = true;
-          this.attackCadence = 0.38;
+          this.attackCadence = 0.42;
         }
       }
       return;
     }
     if (this.intent === 'guardBreak') {
       this.chargeTimer += dt;
-      if (this.chargeTimer < 0.42 && dist < 195) {
+      if (this.chargeTimer < 0.48 && dist < 195) {
         inp.attackHeld = true;
         return;
       }
       this.chargeTimer = 0;
       inp.attackHeld = false;
-      this.intent = 'combo';
-      this.intentTimer = 0.48;
-      this.attackCadence = 0.16;
+      this.intent = 'approach';
+      this.intentTimer = 0.42;
+      this.attackCadence = 0.38;
       return;
     }
-    if (bot.counterReady > 0 && dist < 215) {
-      const riposteChance = d === 0 ? 0.22 : d === 1 ? 0.48 : d === 2 ? 0.74 : 0.90;
+    if (bot.counterReady > 0 && dist < 205) {
+      const riposteChance = d === 0 ? 0.16 : d === 1 ? 0.30 : d === 2 ? 0.42 : 0.56;
       this.blockHoldTime = 0;
-      this.blockCooldown = enraged ? 1.15 : (d >= 3 ? 0.78 : 0.92);
+      this.blockCooldown = enraged ? 1.35 : (d >= 3 ? 1.05 : 1.25);
       if (Math.random() < riposteChance) {
-        if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < 0.45) {
-          inp.ultPressed = true;
-        } else if (bot.cd.s2 <= 0 && d >= 3 && Math.random() < 0.35) {
+        if (bot.cd.s2 <= 0 && d >= 3 && Math.random() < 0.20) {
           inp.s2Pressed = true;
         } else {
-          inp.attackPressed = true; // 触发原生黄金格反！
+          inp.attackPressed = true;
         }
-        this.intent = 'combo';
-        this.intentTimer = 0.52;
-        this.attackCadence = 0.18;
-        this.thinkTimer = 0.24;
+        this.intent = 'approach';
+        this.intentTimer = 0.46;
+        this.attackCadence = d >= 3 ? 0.34 : 0.42;
+        this.thinkTimer = 0.36;
         return;
       }
-      this.intent = 'skillClose';
-      this.intentTimer = 0.32;
+      this.intent = 'approach';
+      this.intentTimer = 0.34;
     }
     if (this.intent === 'block') {
       this.blockHoldTime += dt;
-      const maxHold = enraged ? 0.26 : d >= 3 ? 0.40 : d === 2 ? 0.44 : 0.48;
+      const maxHold = enraged ? 0.24 : d >= 3 ? 0.34 : d === 2 ? 0.36 : 0.40;
       const shouldRelease =
         this.blockHoldTime >= maxHold ||
         this.intentTimer <= 0 ||
         dist > 205 ||
-        (!oppAttacking && this.blockHoldTime >= 0.15);
+        (!oppAttacking && this.blockHoldTime >= 0.14);
       if (!shouldRelease) {
         inp.block = true;
         return;
       }
       this.blockHoldTime = 0;
-      this.blockCooldown = enraged ? 1.20 : d >= 3 ? 0.78 : 0.95;
-      if (dist < 175) {
-        if (bot.rage >= bot.maxRage && Math.random() < (d >= 3 ? 0.85 : 0.55)) {
+      this.blockCooldown = enraged ? 1.35 : d >= 3 ? 1.05 : 1.20;
+      if (dist < 168) {
+        if (bot.rage >= bot.maxRage && Math.random() < (d >= 3 ? 0.45 : 0.25)) {
           inp.ultPressed = true;
-          this.intent = 'combo';
-          this.intentTimer = 0.45;
+          this.intent = 'approach';
+          this.intentTimer = 0.48;
+          this.attackCadence = 0.44;
           return;
         }
-        if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.62 : 0.38)) {
-          inp.s2Pressed = true;
-          this.intent = 'combo';
-          this.intentTimer = 0.45;
-          return;
-        }
-        if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.55 : 0.34)) {
+        if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.36 : 0.22)) {
           inp.s1Pressed = true;
-          this.intent = 'combo';
+          this.intent = 'approach';
           this.intentTimer = 0.45;
+          this.attackCadence = 0.40;
           return;
         }
         this.intent = 'combo';
-        this.intentTimer = 0.46 + Math.random() * 0.22;
+        this.intentTimer = 0.42;
         inp.attackPressed = true;
-        this.attackCadence = 0.16;
+        this.attackCadence = d >= 3 ? 0.32 : 0.38;
         return;
       }
       this.intent = 'approach';
-      this.intentTimer = 0.30;
+      this.intentTimer = 0.34;
     }
-    if (oppAttacking && dist < 210 && this.thinkTimer <= 0) {
+    if (oppAttacking && dist < 205 && this.thinkTimer <= 0) {
       const canBlockNow = this.blockCooldown <= 0;
       const blockChance = !canBlockNow
         ? 0
         : enraged
-          ? 0.22
-          : (d === 0 ? 0.16 : d === 1 ? 0.28 : d === 2 ? 0.38 : 0.44);
+          ? 0.16
+          : (d === 0 ? 0.12 : d === 1 ? 0.20 : d === 2 ? 0.26 : 0.32);
       const roll = Math.random();
       if (roll < blockChance) {
         this.intent = 'block';
         this.blockHoldTime = 0;
-        this.intentTimer = enraged ? 0.20 : (0.22 + Math.random() * 0.14);
-        this.thinkTimer = d >= 3 ? 0.22 : 0.28;
+        this.intentTimer = enraged ? 0.18 : (0.20 + Math.random() * 0.12);
+        this.thinkTimer = d >= 3 ? 0.34 : 0.42;
         inp.block = true;
         return;
       }
-      if (d >= 2) {
-        if (bot.rage >= bot.maxRage && dist < 340 && Math.random() < (enraged ? 0.72 : 0.48)) {
+      if (d >= 2 && bot.state !== 'hit') {
+        if (bot.rage >= bot.maxRage && dist < 300 && Math.random() < (enraged ? 0.34 : 0.20)) {
           inp.ultPressed = true;
-          this.intent = 'combo';
-          this.intentTimer = 0.50;
-          this.thinkTimer = 0.34;
+          this.intent = 'approach';
+          this.intentTimer = 0.54;
+          this.attackCadence = 0.46;
+          this.thinkTimer = 0.48;
           return;
         }
-        if (bot.cd.s2 <= 0 && dist < 190 && Math.random() < (enraged ? 0.58 : 0.38)) {
+        if (bot.cd.s2 <= 0 && dist < 175 && Math.random() < (enraged ? 0.28 : 0.18)) {
           inp.s2Pressed = true;
-          this.intent = 'combo';
+          this.intent = 'approach';
           this.intentTimer = 0.48;
-          this.thinkTimer = 0.28;
+          this.attackCadence = 0.42;
+          this.thinkTimer = 0.42;
           return;
         }
-        if (bot.cd.dash <= 0 && Math.random() < 0.32) {
+        if (bot.cd.dash <= 0 && Math.random() < 0.22) {
           inp.dashPressed = true;
           inp.left = dir > 0;
           inp.right = dir < 0;
-          this.intent = 'skillPoke';
-          this.intentTimer = 0.28;
-          this.thinkTimer = 0.24;
+          this.intent = 'approach';
+          this.intentTimer = 0.36;
+          this.thinkTimer = 0.38;
           return;
         }
       }
-      this.thinkTimer = d === 0 ? 0.34 : d === 1 ? 0.26 : 0.20;
+      this.thinkTimer = d === 0 ? 0.44 : d === 1 ? 0.36 : d === 2 ? 0.34 : 0.30;
     }
     if (oppBlocking && dist < 165 && d >= 2 && this.thinkTimer <= 0) {
-      if (bot.cd.s1 <= 0 && Math.random() < 0.45) {
+      if (bot.cd.s1 <= 0 && Math.random() < 0.32) {
         inp.s1Pressed = true;
-        this.intent = 'combo';
-        this.intentTimer = 0.42;
-      } else if (Math.random() < (d >= 3 ? 0.55 : 0.35)) {
+        this.intent = 'approach';
+        this.intentTimer = 0.48;
+        this.attackCadence = 0.38;
+      } else if (Math.random() < (d >= 3 ? 0.38 : 0.24)) {
         this.intent = 'guardBreak';
         this.chargeTimer = 0;
         inp.attackPressed = true;
         inp.attackHeld = true;
       }
-      this.thinkTimer = 0.36;
+      this.thinkTimer = 0.48;
       return;
     }
     if (this.intentTimer <= 0) {
       const r = Math.random();
       if (dist > 280) {
-        this.intent = r < (d >= 3 ? 0.44 : 0.65) ? 'approach' : 'dashIn';
-        this.intentTimer = d >= 3 ? 0.26 : 0.34 + Math.random() * 0.22;
+        this.intent = r < (d >= 3 ? 0.56 : 0.72) ? 'approach' : 'dashIn';
+        this.intentTimer = d >= 3 ? 0.34 : 0.40 + Math.random() * 0.22;
       } else if (dist > 148) {
-        if (r < (enraged ? 0.46 : 0.42)) this.intent = 'approach';
-        else if (r < (d >= 3 ? 0.86 : 0.76)) this.intent = 'skillPoke';
-        else if (r < 0.94) this.intent = 'strafe';
+        if (r < 0.48) this.intent = 'approach';
+        else if (r < (d >= 3 ? 0.78 : 0.68)) this.intent = 'skillPoke';
+        else if (r < 0.88) this.intent = 'strafe';
         else this.intent = 'retreat';
-        this.intentTimer = d >= 3 ? 0.24 + Math.random() * 0.14 : 0.30 + Math.random() * 0.22;
+        this.intentTimer = d >= 3 ? 0.32 + Math.random() * 0.16 : 0.38 + Math.random() * 0.22;
       } else {
-        if (r < (enraged ? 0.64 : d >= 3 ? 0.58 : 0.48)) this.intent = 'combo';
-        else if (r < (d >= 3 ? 0.90 : 0.76)) this.intent = 'skillClose';
-        else if (r < 0.96) this.intent = 'retreat';
+        if (r < (enraged ? 0.54 : d >= 3 ? 0.48 : 0.42)) this.intent = 'combo';
+        else if (r < (d >= 3 ? 0.74 : 0.64)) this.intent = 'skillClose';
+        else if (r < 0.90) this.intent = 'retreat';
         else if (this.blockCooldown <= 0) { this.intent = 'block'; this.blockHoldTime = 0; }
-        else this.intent = 'combo';
-        this.intentTimer = d >= 3 ? 0.32 + Math.random() * 0.18 : 0.30 + Math.random() * 0.22;
+        else this.intent = 'retreat';
+        this.intentTimer = d >= 3 ? 0.36 + Math.random() * 0.18 : 0.38 + Math.random() * 0.22;
       }
     }
     if (this.intent === 'approach') {
@@ -7318,37 +7453,38 @@ class BotAI {
       inp.right = dir > 0;
       if (dist < 142 && this.attackCadence <= 0) {
         inp.attackPressed = true;
-        this.attackCadence = d >= 3 ? 0.17 : d === 2 ? 0.22 : 0.32;
+        this.attackCadence = d >= 3 ? 0.32 : d === 2 ? 0.38 : 0.44;
       }
     } else if (this.intent === 'dashIn') {
       inp.left = dir < 0;
       inp.right = dir > 0;
       if (bot.cd.dash <= 0) inp.dashPressed = true;
       this.intent = dist < 180 ? 'combo' : 'approach';
-      this.intentTimer = 0.28;
+      this.intentTimer = 0.34;
     } else if (this.intent === 'retreat') {
       inp.left = dir > 0;
       inp.right = dir < 0;
-      if (dist > 155 && bot.cd.s1 <= 0 && d >= 2) {
+      if (dist > 170 && bot.cd.s1 <= 0 && d >= 3 && Math.random() < 0.35) {
         inp.s1Pressed = true;
         this.intent = 'approach';
+        this.attackCadence = 0.42;
       }
     } else if (this.intent === 'strafe') {
-      if (Math.random() < 0.05) inp.jump = true;
+      if (Math.random() < 0.04) inp.jump = true;
       inp.left = dir < 0;
       inp.right = dir > 0;
       if (dist < 138 && this.attackCadence <= 0) {
         inp.attackPressed = true;
-        this.attackCadence = 0.22;
+        this.attackCadence = 0.36;
       }
     } else if (this.intent === 'combo') {
-      inp.left = dir < 0 && dist > 92;
-      inp.right = dir > 0 && dist > 92;
-      const cad = enraged ? 0.20 : d >= 3 ? 0.24 : d === 2 ? 0.28 : d === 1 ? 0.30 : 0.40;
-      if (dist < 152 && this.attackCadence <= 0) {
-        if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < (enraged ? 0.52 : 0.32)) {
+      inp.left = dir < 0 && dist > 94;
+      inp.right = dir > 0 && dist > 94;
+      const cad = enraged ? 0.30 : d >= 3 ? 0.34 : d === 2 ? 0.40 : d === 1 ? 0.42 : 0.48;
+      if (dist < 150 && this.attackCadence <= 0) {
+        if (bot.rage >= bot.maxRage && d >= 2 && Math.random() < (enraged ? 0.36 : 0.22)) {
           inp.ultPressed = true;
-        } else if (bot.cd.s2 <= 0 && d >= 2 && Math.random() < 0.20) {
+        } else if (bot.cd.s2 <= 0 && d >= 2 && Math.random() < 0.16) {
           inp.s2Pressed = true;
         } else {
           inp.attackPressed = true;
@@ -7356,35 +7492,37 @@ class BotAI {
         this.attackCadence = cad;
       }
     } else if (this.intent === 'skillPoke') {
-      if (bot.rage >= bot.maxRage && dist < 480 && Math.random() < (d === 0 ? 0.25 : d >= 3 ? 0.90 : 0.60)) {
+      if (bot.rage >= bot.maxRage && dist < 440 && Math.random() < (d === 0 ? 0.18 : d >= 3 ? 0.62 : 0.38)) {
         inp.ultPressed = true;
-      } else if (bot.cd.s1 <= 0 && Math.random() < (d === 0 ? 0.25 : d >= 3 ? 0.82 : 0.55)) {
+      } else if (bot.cd.s1 <= 0 && Math.random() < (d === 0 ? 0.20 : d >= 3 ? 0.64 : 0.42)) {
         inp.s1Pressed = true;
-      } else if (bot.cd.s2 <= 0 && dist < 260 && Math.random() < (d >= 3 ? 0.72 : 0.42)) {
+      } else if (bot.cd.s2 <= 0 && dist < 240 && Math.random() < (d >= 3 ? 0.52 : 0.30)) {
         inp.s2Pressed = true;
       } else {
         inp.left = dir < 0;
         inp.right = dir > 0;
         if (dist < 142 && this.attackCadence <= 0) {
           inp.attackPressed = true;
-          this.attackCadence = 0.18;
+          this.attackCadence = 0.34;
         }
       }
-      this.intent = 'combo';
-      this.intentTimer = 0.34;
+      this.intent = 'approach';
+      this.intentTimer = 0.42;
+      this.attackCadence = Math.max(this.attackCadence, 0.36);
     } else if (this.intent === 'skillClose') {
-      if (bot.rage >= bot.maxRage && Math.random() < (d === 0 ? 0.25 : d >= 3 ? 0.92 : 0.68)) {
+      if (bot.rage >= bot.maxRage && Math.random() < (d === 0 ? 0.18 : d >= 3 ? 0.65 : 0.42)) {
         inp.ultPressed = true;
-      } else if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.80 : 0.54)) {
+      } else if (bot.cd.s2 <= 0 && Math.random() < (d >= 3 ? 0.60 : 0.38)) {
         inp.s2Pressed = true;
-      } else if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.74 : 0.48)) {
+      } else if (bot.cd.s1 <= 0 && Math.random() < (d >= 3 ? 0.55 : 0.34)) {
         inp.s1Pressed = true;
       } else {
         inp.attackPressed = true;
-        this.attackCadence = 0.16;
+        this.attackCadence = 0.34;
       }
-      this.intent = 'combo';
-      this.intentTimer = 0.42;
+      this.intent = 'approach';
+      this.intentTimer = 0.46;
+      this.attackCadence = Math.max(this.attackCadence, 0.36);
     }
   }
 }
@@ -8191,7 +8329,7 @@ class DuelGame {
     this.lastLoginClaimResult = null;
     this.viralLastWasFirstClear = true;
     this.viralMilestoneSkin = null;
-    this.tacticsUsed = { heal: false, rage: false, shield: false };
+    this.tacticsUsed = { godmode: false };
     this.viralToast = null; // { text, timer, maxTimer, color }
     this.viralLastGain = 0;
     this.viralLastExpGain = 0;
@@ -9297,49 +9435,72 @@ class DuelGame {
     this.startMatch();
     return true;
   }
-  _executeTacticNow(tacticId) {
+  _executeTacticNow(tacticId = 'godmode') {
     const p1 = this.fighters && this.fighters[0];
+    const p2 = this.fighters && this.fighters[1];
     if (!p1 || p1.hp <= 0) return false;
-    this.tacticsUsed[tacticId] = true;
+    this.tacticsUsed.godmode = true;
     if (this.sfx.tacticBell) this.sfx.tacticBell();
     else this.sfx.parry();
     vibrate('heavy');
-    if (tacticId === 'heal') {
-      const heal = Math.round(p1.maxHp * 0.26);
-      p1.hp = Math.min(p1.maxHp, p1.hp + heal);
-      this.spawnPetals(p1.x, p1.y - 80, '#58E89E', 18);
-      this.spawnShockwave(p1.x, p1.y - 70, '#58E89E', 145);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'HEAL +26% HP!' : '回春 +26%体力!', '#7CF0A8', 26);
-    } else if (tacticId === 'rage') {
-      p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.60));
-      this.spawnSparks(p1.x, p1.y - 80, '#FFE478', 24);
-      this.spawnShockwave(p1.x, p1.y - 70, '#FF9A3C', 165);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'RAGE +60%!' : '借东风 +60%怒!', '#FFE478', 26);
-    } else if (tacticId === 'shield') {
-      p1.shieldBuffTimer = 3.2;
-      p1.superArmor = true;
-      this.spawnShockwave(p1.x, p1.y - 70, '#64D4FF', 155);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'IRON ARMOR 3.2s!' : '金刚霸体 3.2秒!', '#7CE8FF', 26);
+    if (p1.state === 'hit' || p1.state === 'knockdown') {
+      p1.state = 'idle';
+      p1.stateTime = 0;
     }
+    p1.hitChainCount = 0;
+    p1.escapeBurstLock = 0.65;
+    p1.godModeTimer = 5.0;
+    p1.invuln = Math.max(p1.invuln || 0, 5.0);
+    p1.superArmor = true;
+    const heal = Math.round(p1.maxHp * 0.25);
+    p1.hp = Math.min(p1.maxHp, p1.hp + heal);
+    p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.50));
+    if (p2 && p2.hp > 0) {
+      const pushDir = p2.x >= p1.x ? 1 : -1;
+      const dist = Math.abs(p2.x - p1.x);
+      if (dist < 280) {
+        p2.vx = pushDir * 420;
+        p2.x = Math.max(WORLD.leftWall + 16, Math.min(WORLD.rightWall - 16, p2.x + pushDir * 42));
+        p2.comboCounter = 0;
+        if (['attack', 'heavy', 'charge', 'skill1', 'skill2'].includes(p2.state)) {
+          p2.state = 'hit';
+          p2.stateTime = 0;
+          p2.stateDur = 0.34;
+        }
+      }
+    }
+    this.shake(11, 0.24);
+    this.flashAlpha = 0.24;
+    this.spawnPetals(p1.x, p1.y - 80, '#FFE878', 22);
+    this.spawnSparks(p1.x, p1.y - 82, '#FFF6B0', 26);
+    this.spawnShockwave(p1.x, p1.y - 74, '#FFE066', 230);
+    this.spawnShockwave(p1.x, p1.y - 74, '#FFFDF0', 140);
+    this.spawnCallout(
+      p1.x,
+      p1.y - 212,
+      isEn() ? '✦ 5s INVINCIBLE!' : '✦ 5秒无敌金身!',
+      '#FFE878',
+      25
+    );
     return true;
   }
-  useTactic(tacticId) {
+  useTactic(tacticId = 'godmode') {
     if (this.screen !== 'battle' || this.phase !== 'fighting' || this.paused) return false;
     if (this.adOverlay && this.adOverlay.active) return false;
-    if (!this.tacticsUsed || this.tacticsUsed[tacticId]) return false;
+    if (!this.tacticsUsed || this.tacticsUsed.godmode) return false;
     const p1 = this.fighters && this.fighters[0];
     if (!p1 || p1.hp <= 0) return false;
-    const tac = VIRAL_TACTICS.find((x) => x.id === tacticId);
+    const tac = VIRAL_TACTICS[0];
     if (this.isTacticRequiresAd()) {
       this.sfx.click();
       this._watchViralRewardedAd(
-        isEn() ? `▶ Rewarded Ad · Unlock "${tac ? tac.en : 'Tactic'}"` : `▶ 激励广告 · 解锁锦囊「${tac ? tac.name : ''}」`,
-        isEn() ? `Trigger "${tac ? tac.descEn : 'Battle Boost'}" immediately after!` : `广告播放完毕立即触发「${tac ? tac.desc : '强力增益'}」逆转局势！`,
-        () => this._executeTacticNow(tacticId)
+        isEn() ? `▶ Rewarded Ad · Unlock "${tac ? tac.en : '5s Invincible'}"` : `▶ 激励广告 · 激活「${tac ? tac.name : '战神金身 · 5秒无敌'}」`,
+        isEn() ? (tac ? tac.descEn : 'Knockback + 5s Invincible & Guard Break!') : (tac ? `广告完毕即刻触发：${tac.desc}！` : '震退强敌 + 5秒无敌破防 + 回体力补怒！'),
+        () => this._executeTacticNow('godmode')
       );
       return true;
     }
-    return this._executeTacticNow(tacticId);
+    return this._executeTacticNow('godmode');
   }
   acceptViralRevive() {
     if (this.phase !== 'reviveOffer' || this.viralReviveUsed) return false;
@@ -9613,7 +9774,7 @@ class DuelGame {
       return;
     }
     this._ensureViralDayFresh();
-    this.tacticsUsed = { heal: false, rage: false, shield: false };
+    this.tacticsUsed = { godmode: false };
     this.viralLastGain = 0;
     this.viralLastExpGain = 0;
     this.viralRankUp = null;
@@ -9845,6 +10006,7 @@ class DuelGame {
     this.fighters.forEach((f) => {
       f.weatherAffinity = getWeatherAffinity(f.data, startWeather);
       f.shieldBuffTimer = 0;
+      f.godModeTimer = 0;
     });
     this._seedAmbient();
     const viralProfRound = this.mode === 'viral' ? this.getViralProfile(this.viralFloor) : null;
@@ -10086,14 +10248,33 @@ class DuelGame {
   }
   tryHit(attacker, defender, box, opts) {
     if (this.phase !== 'fighting') return false;
-    if (defender.state === 'knockdown') return false;
+    let isOtgHit = false;
+    if (defender.state === 'knockdown') {
+      const allowOtg = defender.slot === 1 && attacker.slot === 0 && defender.hp > 0 && defender.stateTime >= 0.14 && (defender.otgHitsTaken || 0) < 2;
+      if (!allowOtg) return false;
+      isOtgHit = true;
+    }
     const hurt = getHurtbox(defender);
+    if (isOtgHit) {
+      hurt.y = Math.min(hurt.y, WORLD.groundY - 102);
+      hurt.h = Math.max(hurt.h, 102);
+    }
     if (!rectOverlap(box, hurt)) return false;
+    if (defender.godModeTimer > 0) {
+      if (defender.evadeCooldown <= 0) {
+        defender.evadeCooldown = 0.35;
+        this.sfx.parry();
+        this.spawnSparks(defender.x, defender.y - 78, '#FFF4B0', 14);
+        this.spawnShockwave(defender.x, defender.y - 74, '#FFE066', 96);
+        this.spawnCallout(defender.x, defender.y - 155, isEn() ? 'INVINCIBLE!' : '金身免疫!', '#FFE878', 22);
+      }
+      return false;
+    }
     const isUltStrike = !!(opts.isUlt || attacker.state === 'ult');
     const ultSyn = isUltStrike ? attacker.ultSynergyType : null;
     const isSureHit = ultSyn === 'stunSureHit' || !!opts.sureHit;
     if (defender.invuln > 0 && !isSureHit) {
-      if ((defender.state === 'dash' || defender.state === 'skill1') && defender.evadeCooldown <= 0) {
+      if ((defender.state === 'dash' || defender.state === 'skill1' || defender.state === 'backstab') && defender.evadeCooldown <= 0) {
         defender.evadeCooldown = 0.45;
         defender.rage = Math.min(defender.maxRage, defender.rage + 10);
         this.sfx.evade();
@@ -10108,7 +10289,7 @@ class DuelGame {
     const dailyMod = (this.mode === 'viral' || this.mode === 'roguelike') ? this.getDailyModifierInfo() : null;
     const rogueMods = this.mode === 'roguelike' ? this.getRogueMods() : null;
     const isFlashStrike = !!(attacker.state === 'heavy' && attacker.chargePower >= 1.5);
-    const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit || (rogueMods && attacker.slot === 0 && isFlashStrike && rogueMods.flashBreak);
+    const effectiveBreakGuard = !!opts.breakGuard || attacker.godModeTimer > 0 || ultSyn === 'armorBreak' || isSureHit || (rogueMods && attacker.slot === 0 && isFlashStrike && rogueMods.flashBreak);
     const isBlocking = defender.state === 'block' && !effectiveBreakGuard;
     const defStat = this.matchStats && this.matchStats[defender.slot];
     const atkStat = this.matchStats && this.matchStats[attacker.slot];
@@ -10194,7 +10375,8 @@ class DuelGame {
       : ultSyn === 'rageSteal' ? 1.30
       : ultSyn === 'lifeDrain' ? 1.28
       : 1.0;
-    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod * dailyDmgMod * bossRageAtkMod * rogueDmgMod;
+    const otgMod = isOtgHit ? 0.78 : 1.0;
+    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod * dailyDmgMod * bossRageAtkMod * rogueDmgMod * otgMod;
     if (isBlocking) {
       if (defStat) defStat.blocks += 1;
       const reduced = Math.max(1, Math.round(opts.dmg * 0.20 * totalMod));
@@ -10218,7 +10400,12 @@ class DuelGame {
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.flashTimer = 0.14;
     attacker.comboCounter += 1;
-    attacker.comboDecay = this.controlScheme === 'onehand' ? 2.65 : 2.2;
+    attacker.comboDecay = isOtgHit ? 2.8 : (this.controlScheme === 'onehand' ? 2.65 : 2.2);
+    if (isOtgHit) {
+      this.spawnSparks(hitX, WORLD.groundY - 26, '#FFE878', 16);
+      this.spawnShockwave(hitX, WORLD.groundY - 18, '#FFBA48', 95);
+      this.spawnCallout(defender.x, defender.y - 122, isEn() ? 'FOLLOW-UP!' : '倒地追击!', '#FFE478', 23);
+    }
     if (atkStat) {
       atkStat.totalDamage += dmg;
       if (attacker.comboCounter > atkStat.maxCombo) atkStat.maxCombo = attacker.comboCounter;
@@ -10355,10 +10542,23 @@ class DuelGame {
         );
       }
     }
-    if (!defender.superArmor || defender.hp <= 0) {
+    if (defender.slot === 0 && defender.hp > 0) {
+      defender.hitChainCount = (defender.hitChainCount || 0) + 1;
+      defender.hitChainResetTimer = 1.65;
+    }
+    if (isOtgHit && defender.hp > 0) {
+      defender.otgHitsTaken = (defender.otgHitsTaken || 0) + 1;
+      defender.vx = pushDir * 125;
+      defender.vy = -125;
+      defender.y = Math.min(defender.y, WORLD.groundY - 2);
+      if (defender.otgHitsTaken >= 2) {
+        defender.stateTime = Math.max(defender.stateTime, defender.stateDur - 0.08);
+      }
+    } else if (!defender.superArmor || defender.hp <= 0) {
       const weightMod = 1 / Math.max(0.2, defender.data.stats.weight || 1.0);
       const comboCount = attacker.comboCounter || 1;
-      const forceKnockdown = !opts.isUlt && comboCount >= 6;
+      const kdThreshold = defender.slot === 0 ? 4 : 6;
+      const forceKnockdown = !opts.isUlt && comboCount >= kdThreshold;
       defender.vx = pushDir * ((forceKnockdown ? Math.max(260, opts.knockX) : opts.knockX) * weightMod);
       if (opts.knockY < 0 || forceKnockdown) {
         defender.vy = (forceKnockdown ? Math.min(-250, opts.knockY || 0) : opts.knockY) * weightMod;
@@ -10367,7 +10567,8 @@ class DuelGame {
       if (defender.hp <= 0 || opts.knockY < -240 || forceKnockdown) {
         defender.state = 'knockdown';
         defender.stateTime = 0;
-        defender.stateDur = defender.hp <= 0 ? 1.8 : 0.72;
+        defender.stateDur = defender.hp <= 0 ? 1.8 : (defender.slot === 1 ? 0.78 : 0.72);
+        defender.otgHitsTaken = 0;
         defender.superArmor = false;
         if (forceKnockdown && defender.hp > 0) {
           this.spawnCallout(defender.x, defender.y - 150, en ? 'KNOCKDOWN!' : '倒地保护!', '#D8EEFF', 20);
@@ -13457,7 +13658,59 @@ function drawFighter(ctx, f, time) {
     ctx.stroke();
     ctx.restore();
   }
-  if (f.superArmor) {
+  if (f.godModeTimer > 0) {
+    ctx.save();
+    const gp = 0.72 + Math.sin(time * 18) * 0.24;
+    const radX = 58 + Math.sin(time * 14) * 5;
+    const radY = 82 + Math.cos(time * 14) * 4;
+    const gGlow = ctx.createRadialGradient(f.x, f.y - 78, 12, f.x, f.y - 78, radY + 18);
+    gGlow.addColorStop(0, 'rgba(255, 244, 170, 0.28)');
+    gGlow.addColorStop(0.65, 'rgba(255, 200, 62, 0.20)');
+    gGlow.addColorStop(1, 'rgba(255, 168, 28, 0)');
+    ctx.fillStyle = gGlow;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX + 18, radY + 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFF2A0';
+    ctx.globalAlpha = gp;
+    ctx.lineWidth = 4.5;
+    ctx.shadowColor = '#FFD448';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX, radY, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#FFAE28';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([12, 8]);
+    ctx.lineDashOffset = -time * 75;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX + 8, radY + 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = '#FFE478';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 2, 62 + Math.sin(time * 12) * 4, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const bw = 92, bh = 8, bx = f.x - bw * 0.5, by = f.y - 178;
+    const ratio = Math.max(0, Math.min(1, f.godModeTimer / 5.0));
+    ctx.globalAlpha = 0.96;
+    ctx.fillStyle = 'rgba(20, 12, 4, 0.88)';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    const barG = ctx.createLinearGradient(bx, by, bx + bw, by);
+    barG.addColorStop(0, '#FFAE24');
+    barG.addColorStop(0.55, '#FFE878');
+    barG.addColorStop(1, '#FFFDF0');
+    ctx.fillStyle = barG;
+    ctx.fillRect(bx, by, bw * ratio, bh);
+    ctx.fillStyle = '#FFF5B8';
+    ctx.font = 'bold 15px "Songti SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(isEn() ? `✦ INVINCIBLE ${f.godModeTimer.toFixed(1)}s` : `✦ 金身无敌 ${f.godModeTimer.toFixed(1)}s`, f.x, by - 7);
+    ctx.restore();
+  } else if (f.superArmor) {
     ctx.save();
     ctx.strokeStyle = 'rgba(235, 92, 48, 0.72)';
     ctx.lineWidth = 5;
@@ -21120,76 +21373,124 @@ class GameRenderer {
           const p2 = game.fighters[1];
           const needAd = game.isTacticRequiresAd();
           const rowY = plaqueY + ph + 7;
-          const rowH = 26;
+          const rowH = 29;
           const modeW = en ? 74 : 68;
           const modeX = stageX + stageW - 10 - modeW;
-          const availW = Math.max(180, modeX - (stageX + 10) - 8);
-          const gap = 5;
-          const btnW = Math.floor((availW - gap * 2) / 3);
-          VIRAL_TACTICS.forEach((tac, idx) => {
-            const used = !!(game.tacticsUsed && game.tacticsUsed[tac.id]);
-            const tx = stageX + 10 + idx * (btnW + gap);
-            const tacName = en ? (tac.en || tac.name) : tac.name;
+          const btnX = stageX + 10;
+          const btnW = Math.max(188, modeX - btnX - 8);
+          const used = !!(game.tacticsUsed && game.tacticsUsed.godmode);
+          const activeSec = (p1 && p1.godModeTimer > 0) ? p1.godModeTimer : 0;
+          const isDanger = !used && p1 && p1.hp > 0 && (p1.hp <= p1.maxHp * 0.48 || (p1.hitChainCount || 0) >= 2);
+          const pulseT = 0.5 + 0.5 * Math.sin(game.globalTime * (isDanger ? 8.5 : 4.2));
+          ctx.save();
+          if (activeSec > 0) {
+            const prog = Math.max(0, Math.min(1, activeSec / 5.0));
+            ctx.fillStyle = 'rgba(28, 18, 6, 0.90)';
+            ctx.strokeStyle = '#FFF094';
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = '#FFD448';
+            ctx.shadowBlur = 12;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
+            ctx.fill();
             ctx.save();
-            const pulseT = 0.5 + 0.5 * Math.sin(game.globalTime * 4.2 + idx * 1.4);
-            ctx.fillStyle = used ? 'rgba(20, 18, 16, 0.58)' : 'rgba(26, 17, 11, 0.86)';
-            ctx.strokeStyle = used ? 'rgba(130, 124, 116, 0.36)' : tac.color;
-            ctx.lineWidth = used ? 1 : (1.5 + pulseT * 0.5);
-            if (!used) {
-              ctx.shadowColor = tac.color;
-              ctx.shadowBlur = 6;
+            this._drawRoundRect(ctx, btnX + 1, rowY + 1, btnW - 2, rowH - 2, 13.5);
+            ctx.clip();
+            const pg = ctx.createLinearGradient(btnX, rowY, btnX + btnW, rowY);
+            pg.addColorStop(0, '#D47B14');
+            pg.addColorStop(0.6, '#F4C438');
+            pg.addColorStop(1, '#FFF3A8');
+            ctx.fillStyle = pg;
+            ctx.fillRect(btnX, rowY, btnW * prog, rowH);
+            ctx.restore();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const activeLabel = en ? `✦ INVINCIBLE + GUARD BREAK · ${activeSec.toFixed(1)}s` : `✦ 战神金身 · 无敌破防中 ${activeSec.toFixed(1)}s`;
+            ctx.font = `900 ${en ? 11.5 : 12.5}px ${FONT_SANS}`;
+            ctx.strokeStyle = 'rgba(26, 12, 2, 0.92)';
+            ctx.lineWidth = 3.4;
+            ctx.lineJoin = 'round';
+            ctx.strokeText(activeLabel, btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+            ctx.fillStyle = '#FFFDF2';
+            ctx.fillText(activeLabel, btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+          } else if (used) {
+            ctx.fillStyle = 'rgba(20, 18, 16, 0.58)';
+            ctx.strokeStyle = 'rgba(130, 124, 116, 0.36)';
+            ctx.lineWidth = 1;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#8C8478';
+            ctx.font = `800 11.5px ${FONT_SANS}`;
+            ctx.fillText(en ? '✓ 5s Invincible Used' : '✓ 本局战神金身已释放', btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+          } else {
+            const bg = ctx.createLinearGradient(btnX, rowY, btnX + btnW, rowY);
+            if (isDanger) {
+              bg.addColorStop(0, '#C82214');
+              bg.addColorStop(0.5, '#EA6416');
+              bg.addColorStop(1, '#B81C12');
+            } else {
+              bg.addColorStop(0, 'rgba(72, 42, 12, 0.94)');
+              bg.addColorStop(0.5, 'rgba(116, 68, 18, 0.96)');
+              bg.addColorStop(1, 'rgba(66, 38, 10, 0.94)');
             }
-            this._drawRoundRect(ctx, tx, rowY, btnW, rowH, 13);
+            ctx.fillStyle = bg;
+            ctx.strokeStyle = isDanger ? '#FFF6A8' : '#FFE066';
+            ctx.lineWidth = isDanger ? (2.2 + pulseT * 0.9) : (1.6 + pulseT * 0.4);
+            ctx.shadowColor = isDanger ? 'rgba(255, 198, 64, 0.95)' : 'rgba(255, 210, 82, 0.55)';
+            ctx.shadowBlur = isDanger ? (12 + pulseT * 10) : 7;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
             ctx.fill();
             ctx.stroke();
             ctx.shadowBlur = 0;
-            ctx.textBaseline = 'middle';
-            if (used) {
-              ctx.textAlign = 'center';
-              ctx.fillStyle = '#7D776E';
-              ctx.font = `800 11px ${FONT_SANS}`;
-              ctx.fillText(`✓ ${tacName}`, tx + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 8);
+            const iconX = btnX + 16;
+            const iconY = rowY + rowH * 0.5;
+            if (needAd) {
+              ctx.fillStyle = '#FFE878';
+              ctx.beginPath();
+              ctx.arc(iconX, iconY, 8.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#2A1204';
+              ctx.beginPath();
+              ctx.moveTo(iconX - 2.4, iconY - 4.0);
+              ctx.lineTo(iconX + 4.2, iconY);
+              ctx.lineTo(iconX - 2.4, iconY + 4.0);
+              ctx.closePath();
+              ctx.fill();
             } else {
-              const iconX = tx + 13;
-              const iconY = rowY + rowH * 0.5;
-              if (needAd) {
-                ctx.fillStyle = '#FFE478';
-                ctx.beginPath();
-                ctx.arc(iconX, iconY, 7.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#241206';
-                ctx.beginPath();
-                ctx.moveTo(iconX - 2.2, iconY - 3.6);
-                ctx.lineTo(iconX + 3.8, iconY);
-                ctx.lineTo(iconX - 2.2, iconY + 3.6);
-                ctx.closePath();
-                ctx.fill();
-              } else {
-                ctx.fillStyle = tac.color;
-                ctx.beginPath();
-                ctx.arc(iconX, iconY, 4.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#FFFFFF';
-                ctx.beginPath();
-                ctx.arc(iconX - 1.2, iconY - 1.2, 1.4, 0, Math.PI * 2);
-                ctx.fill();
-              }
-              ctx.textAlign = 'center';
-              ctx.fillStyle = '#FFF7E4';
-              ctx.font = `800 11px ${FONT_SANS}`;
-              ctx.fillText(tacName, tx + 14 + (btnW - 16) * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 22);
+              ctx.fillStyle = '#FFE878';
+              ctx.beginPath();
+              ctx.arc(iconX, iconY, 6.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(iconX - 1.4, iconY - 1.4, 2.0, 0, Math.PI * 2);
+              ctx.fill();
             }
-            ctx.restore();
-            if (!used && hudScale > 0) {
-              this._addBtn(`tactic_${tac.id}`, (tx - stageX) / hudScale, (rowY - hudTop) / hudScale, btnW / hudScale, rowH / hudScale, () => game.useTactic(tac.id));
-            }
-          });
+            const btnText = en
+              ? (isDanger ? 'DANGER! 5s INVINCIBLE COUNTER!' : '✦ 5s INVINCIBLE · GUARD BREAK')
+              : needAd
+                ? (isDanger ? '危！看广告 · 5秒无敌翻盘！' : '看广告 · 战神金身 5秒无敌破防')
+                : (isDanger ? '危！点此 · 5秒无敌翻盘！' : '✦ 战神金身 · 5秒无敌破防');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFFDF2';
+            ctx.font = `900 ${en ? 11.2 : 12.2}px ${FONT_SANS}`;
+            ctx.fillText(btnText, btnX + 16 + (btnW - 18) * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 30);
+          }
+          ctx.restore();
+          if (!used && hudScale > 0) {
+            this._addBtn('tactic_godmode', (btnX - stageX) / hudScale, (rowY - hudTop) / hudScale, btnW / hudScale, rowH / hudScale, () => game.useTactic('godmode'));
+          }
           ctx.save();
           const isOne = game.controlScheme === 'onehand';
           ctx.fillStyle = isOne ? 'rgba(168, 48, 22, 0.86)' : 'rgba(28, 36, 48, 0.84)';
           ctx.strokeStyle = isOne ? '#FFE484' : '#8CC8FF';
           ctx.lineWidth = 1.3;
-          this._drawRoundRect(ctx, modeX, rowY, modeW, rowH, 13);
+          this._drawRoundRect(ctx, modeX, rowY, modeW, rowH, 14.5);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#FFF9E8';
@@ -27840,8 +28141,8 @@ class GameRenderer {
       hookBg1 = 'rgba(34, 18, 14, 0.94)';
       hookStroke = '#E8AE68';
       hookText = en
-        ? '◆ Tip: Use Parry on red flashes, hold ATK for Flash Strike, and pop Tactics!'
-        : '◆ 破关秘诀：对手斗志激昂时善用弹反、三大锦囊与绝境重振破局！';
+        ? '◆ Tip: Use Crouch+ATK Backstab, Guard Escape, or 5s Invincible to turn the tide!'
+        : '◆ 破关秘诀：连挨两刀可震气脱身，善用下蹲绕背与【5秒战神金身】破局！';
     } else {
       hookText = en
         ? `⚑ ${provName} Rank #${myProv.rank} · Streak ${Math.max(1, game.getEffectiveLoginStreak())}d`

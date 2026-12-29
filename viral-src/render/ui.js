@@ -679,79 +679,129 @@ export class GameRenderer {
         ctx.fillText(label, px + 26 + (pw - 32) * 0.5, py + 12.5, pw - 34);
         ctx.restore();
 
-        // 爆款专属①：3 大军师锦囊（CrazyGames 模式下纯免费无视频角标）+ 一指/经典操控秒切胶囊
+        // 爆款专属①：3合1 终极救命锦囊「✦ 战神金身 · 5秒无敌」（血量<48%或连挨2刀自动赤金脉动高光！）+ 一指/经典秒切
         if (game.phase === 'fighting') {
           const p1 = game.fighters[0];
           const p2 = game.fighters[1];
           const needAd = game.isTacticRequiresAd();
           const rowY = plaqueY + ph + 7;
-          const rowH = 26;
+          const rowH = 29;
           const modeW = en ? 74 : 68;
           const modeX = stageX + stageW - 10 - modeW;
-          const availW = Math.max(180, modeX - (stageX + 10) - 8);
-          const gap = 5;
-          const btnW = Math.floor((availW - gap * 2) / 3);
+          const btnX = stageX + 10;
+          const btnW = Math.max(188, modeX - btnX - 8);
+          const used = !!(game.tacticsUsed && game.tacticsUsed.godmode);
+          const activeSec = (p1 && p1.godModeTimer > 0) ? p1.godModeTimer : 0;
+          const isDanger = !used && p1 && p1.hp > 0 && (p1.hp <= p1.maxHp * 0.48 || (p1.hitChainCount || 0) >= 2);
+          const pulseT = 0.5 + 0.5 * Math.sin(game.globalTime * (isDanger ? 8.5 : 4.2));
 
-          VIRAL_TACTICS.forEach((tac, idx) => {
-            const used = !!(game.tacticsUsed && game.tacticsUsed[tac.id]);
-            const tx = stageX + 10 + idx * (btnW + gap);
-            const tacName = en ? (tac.en || tac.name) : tac.name;
+          ctx.save();
+          if (activeSec > 0) {
+            // 金身 5 秒生效中：鎏金能量进度条实时倒计时！
+            const prog = Math.max(0, Math.min(1, activeSec / 5.0));
+            ctx.fillStyle = 'rgba(28, 18, 6, 0.90)';
+            ctx.strokeStyle = '#FFF094';
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = '#FFD448';
+            ctx.shadowBlur = 12;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
+            ctx.fill();
             ctx.save();
-            const pulseT = 0.5 + 0.5 * Math.sin(game.globalTime * 4.2 + idx * 1.4);
-            ctx.fillStyle = used ? 'rgba(20, 18, 16, 0.58)' : 'rgba(26, 17, 11, 0.86)';
-            ctx.strokeStyle = used ? 'rgba(130, 124, 116, 0.36)' : tac.color;
-            ctx.lineWidth = used ? 1 : (1.5 + pulseT * 0.5);
-            if (!used) {
-              ctx.shadowColor = tac.color;
-              ctx.shadowBlur = 6;
+            this._drawRoundRect(ctx, btnX + 1, rowY + 1, btnW - 2, rowH - 2, 13.5);
+            ctx.clip();
+            const pg = ctx.createLinearGradient(btnX, rowY, btnX + btnW, rowY);
+            pg.addColorStop(0, '#D47B14');
+            pg.addColorStop(0.6, '#F4C438');
+            pg.addColorStop(1, '#FFF3A8');
+            ctx.fillStyle = pg;
+            ctx.fillRect(btnX, rowY, btnW * prog, rowH);
+            ctx.restore();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const activeLabel = en ? `✦ INVINCIBLE + GUARD BREAK · ${activeSec.toFixed(1)}s` : `✦ 战神金身 · 无敌破防中 ${activeSec.toFixed(1)}s`;
+            ctx.font = `900 ${en ? 11.5 : 12.5}px ${FONT_SANS}`;
+            ctx.strokeStyle = 'rgba(26, 12, 2, 0.92)';
+            ctx.lineWidth = 3.4;
+            ctx.lineJoin = 'round';
+            ctx.strokeText(activeLabel, btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+            ctx.fillStyle = '#FFFDF2';
+            ctx.fillText(activeLabel, btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+          } else if (used) {
+            ctx.fillStyle = 'rgba(20, 18, 16, 0.58)';
+            ctx.strokeStyle = 'rgba(130, 124, 116, 0.36)';
+            ctx.lineWidth = 1;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#8C8478';
+            ctx.font = `800 11.5px ${FONT_SANS}`;
+            ctx.fillText(en ? '✓ 5s Invincible Used' : '✓ 本局战神金身已释放', btnX + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 14);
+          } else {
+            // 可用状态：危急时刻赤金强脉动呼吸放大提醒，一眼触发反杀冲动！
+            const bg = ctx.createLinearGradient(btnX, rowY, btnX + btnW, rowY);
+            if (isDanger) {
+              bg.addColorStop(0, '#C82214');
+              bg.addColorStop(0.5, '#EA6416');
+              bg.addColorStop(1, '#B81C12');
+            } else {
+              bg.addColorStop(0, 'rgba(72, 42, 12, 0.94)');
+              bg.addColorStop(0.5, 'rgba(116, 68, 18, 0.96)');
+              bg.addColorStop(1, 'rgba(66, 38, 10, 0.94)');
             }
-            this._drawRoundRect(ctx, tx, rowY, btnW, rowH, 13);
+            ctx.fillStyle = bg;
+            ctx.strokeStyle = isDanger ? '#FFF6A8' : '#FFE066';
+            ctx.lineWidth = isDanger ? (2.2 + pulseT * 0.9) : (1.6 + pulseT * 0.4);
+            ctx.shadowColor = isDanger ? 'rgba(255, 198, 64, 0.95)' : 'rgba(255, 210, 82, 0.55)';
+            ctx.shadowBlur = isDanger ? (12 + pulseT * 10) : 7;
+            this._drawRoundRect(ctx, btnX, rowY, btnW, rowH, 14.5);
             ctx.fill();
             ctx.stroke();
             ctx.shadowBlur = 0;
 
-            ctx.textBaseline = 'middle';
-            if (used) {
-              ctx.textAlign = 'center';
-              ctx.fillStyle = '#7D776E';
-              ctx.font = `800 11px ${FONT_SANS}`;
-              ctx.fillText(`✓ ${tacName}`, tx + btnW * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 8);
+            const iconX = btnX + 16;
+            const iconY = rowY + rowH * 0.5;
+            if (needAd) {
+              ctx.fillStyle = '#FFE878';
+              ctx.beginPath();
+              ctx.arc(iconX, iconY, 8.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#2A1204';
+              ctx.beginPath();
+              ctx.moveTo(iconX - 2.4, iconY - 4.0);
+              ctx.lineTo(iconX + 4.2, iconY);
+              ctx.lineTo(iconX - 2.4, iconY + 4.0);
+              ctx.closePath();
+              ctx.fill();
             } else {
-              // 若需看广告解锁，左侧画精致鎏金▶视频播放徽标；免费关画发光矢量玉珠
-              const iconX = tx + 13;
-              const iconY = rowY + rowH * 0.5;
-              if (needAd) {
-                ctx.fillStyle = '#FFE478';
-                ctx.beginPath();
-                ctx.arc(iconX, iconY, 7.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#241206';
-                ctx.beginPath();
-                ctx.moveTo(iconX - 2.2, iconY - 3.6);
-                ctx.lineTo(iconX + 3.8, iconY);
-                ctx.lineTo(iconX - 2.2, iconY + 3.6);
-                ctx.closePath();
-                ctx.fill();
-              } else {
-                ctx.fillStyle = tac.color;
-                ctx.beginPath();
-                ctx.arc(iconX, iconY, 4.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#FFFFFF';
-                ctx.beginPath();
-                ctx.arc(iconX - 1.2, iconY - 1.2, 1.4, 0, Math.PI * 2);
-                ctx.fill();
-              }
-              ctx.textAlign = 'center';
-              ctx.fillStyle = '#FFF7E4';
-              ctx.font = `800 11px ${FONT_SANS}`;
-              ctx.fillText(tacName, tx + 14 + (btnW - 16) * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 22);
+              ctx.fillStyle = '#FFE878';
+              ctx.beginPath();
+              ctx.arc(iconX, iconY, 6.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(iconX - 1.4, iconY - 1.4, 2.0, 0, Math.PI * 2);
+              ctx.fill();
             }
-            ctx.restore();
-            if (!used && hudScale > 0) {
-              this._addBtn(`tactic_${tac.id}`, (tx - stageX) / hudScale, (rowY - hudTop) / hudScale, btnW / hudScale, rowH / hudScale, () => game.useTactic(tac.id));
-            }
-          });
+
+            const btnText = en
+              ? (isDanger ? 'DANGER! 5s INVINCIBLE COUNTER!' : '✦ 5s INVINCIBLE · GUARD BREAK')
+              : needAd
+                ? (isDanger ? '危！看广告 · 5秒无敌翻盘！' : '看广告 · 战神金身 5秒无敌破防')
+                : (isDanger ? '危！点此 · 5秒无敌翻盘！' : '✦ 战神金身 · 5秒无敌破防');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFFDF2';
+            ctx.font = `900 ${en ? 11.2 : 12.2}px ${FONT_SANS}`;
+            ctx.fillText(btnText, btnX + 16 + (btnW - 18) * 0.5, rowY + rowH * 0.5 + 0.5, btnW - 30);
+          }
+          ctx.restore();
+          if (!used && hudScale > 0) {
+            this._addBtn('tactic_godmode', (btnX - stageX) / hudScale, (rowY - hudTop) / hudScale, btnW / hudScale, rowH / hudScale, () => game.useTactic('godmode'));
+          }
 
           // 右侧一指/经典模式秒切小胶囊
           ctx.save();
@@ -759,7 +809,7 @@ export class GameRenderer {
           ctx.fillStyle = isOne ? 'rgba(168, 48, 22, 0.86)' : 'rgba(28, 36, 48, 0.84)';
           ctx.strokeStyle = isOne ? '#FFE484' : '#8CC8FF';
           ctx.lineWidth = 1.3;
-          this._drawRoundRect(ctx, modeX, rowY, modeW, rowH, 13);
+          this._drawRoundRect(ctx, modeX, rowY, modeW, rowH, 14.5);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#FFF9E8';
@@ -8269,8 +8319,8 @@ export class GameRenderer {
       hookBg1 = 'rgba(34, 18, 14, 0.94)';
       hookStroke = '#E8AE68';
       hookText = en
-        ? '◆ Tip: Use Parry on red flashes, hold ATK for Flash Strike, and pop Tactics!'
-        : '◆ 破关秘诀：对手斗志激昂时善用弹反、三大锦囊与绝境重振破局！';
+        ? '◆ Tip: Use Crouch+ATK Backstab, Guard Escape, or 5s Invincible to turn the tide!'
+        : '◆ 破关秘诀：连挨两刀可震气脱身，善用下蹲绕背与【5秒战神金身】破局！';
     } else {
       hookText = en
         ? `⚑ ${provName} Rank #${myProv.rank} · Streak ${Math.max(1, game.getEffectiveLoginStreak())}d`

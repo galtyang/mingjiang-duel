@@ -244,8 +244,68 @@ export function drawFighter(ctx, f, time) {
     ctx.restore();
   }
 
-  // Super armor crimson outline halo
-  if (f.superArmor) {
+  // 5秒战神金身护体神光 + 旋转鎏金光轮 + 头顶倒计时条（极具反杀爽感！）
+  if (f.godModeTimer > 0) {
+    ctx.save();
+    const gp = 0.72 + Math.sin(time * 18) * 0.24;
+    const radX = 58 + Math.sin(time * 14) * 5;
+    const radY = 82 + Math.cos(time * 14) * 4;
+    const gGlow = ctx.createRadialGradient(f.x, f.y - 78, 12, f.x, f.y - 78, radY + 18);
+    gGlow.addColorStop(0, 'rgba(255, 244, 170, 0.28)');
+    gGlow.addColorStop(0.65, 'rgba(255, 200, 62, 0.20)');
+    gGlow.addColorStop(1, 'rgba(255, 168, 28, 0)');
+    ctx.fillStyle = gGlow;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX + 18, radY + 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 双层脉冲鎏金光环
+    ctx.strokeStyle = '#FFF2A0';
+    ctx.globalAlpha = gp;
+    ctx.lineWidth = 4.5;
+    ctx.shadowColor = '#FFD448';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX, radY, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#FFAE28';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([12, 8]);
+    ctx.lineDashOffset = -time * 75;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 78, radX + 8, radY + 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+
+    // 脚底旋转护体金阵
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = '#FFE478';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - 2, 62 + Math.sin(time * 12) * 4, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 头顶清晰 5 秒无敌倒计时条
+    const bw = 92, bh = 8, bx = f.x - bw * 0.5, by = f.y - 178;
+    const ratio = Math.max(0, Math.min(1, f.godModeTimer / 5.0));
+    ctx.globalAlpha = 0.96;
+    ctx.fillStyle = 'rgba(20, 12, 4, 0.88)';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    const barG = ctx.createLinearGradient(bx, by, bx + bw, by);
+    barG.addColorStop(0, '#FFAE24');
+    barG.addColorStop(0.55, '#FFE878');
+    barG.addColorStop(1, '#FFFDF0');
+    ctx.fillStyle = barG;
+    ctx.fillRect(bx, by, bw * ratio, bh);
+    ctx.fillStyle = '#FFF5B8';
+    ctx.font = 'bold 15px "Songti SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(isEn() ? `✦ INVINCIBLE ${f.godModeTimer.toFixed(1)}s` : `✦ 金身无敌 ${f.godModeTimer.toFixed(1)}s`, f.x, by - 7);
+    ctx.restore();
+  } else if (f.superArmor) {
+    // Super armor crimson outline halo
     ctx.save();
     ctx.strokeStyle = 'rgba(235, 92, 48, 0.72)';
     ctx.lineWidth = 5;

@@ -40,6 +40,8 @@ function createFighter(general, slot, x, facing) {
     stateDur: 0,
     superArmor: false,
     invuln: 0,
+    shieldBuffTimer: 0,
+    godModeTimer: 0, // 5 秒战神金身无敌+破防倒计时
     parryWindow: 0,
     counterReady: 0, // > 0 after blocking/parrying: press attack to trigger golden riposte!
     evadeCooldown: 0,
@@ -47,9 +49,10 @@ function createFighter(general, slot, x, facing) {
     chargeMax: 0.45,
     chargePower: 1.0,
     isBackstep: false,
+    isSlide: false,
     flashTimer: 0,
 
-    // Combo system
+    // Combo & anti-stunlock / OTG system
     comboStep: 0,
     comboQueued: false,
     comboWindow: 0,
@@ -59,6 +62,12 @@ function createFighter(general, slot, x, facing) {
     hitCount: 0,
     comboCounter: 0,
     comboDecay: 0,
+    hitChainCount: 0,
+    hitChainResetTimer: 0,
+    escapeBurstCd: 0,
+    escapeBurstLock: 0,
+    backstabDir: facing,
+    otgHitsTaken: 0,
     armorBreakTimer: 0,
     stunMarkTimer: 0,
     bleedTimer: 0,
@@ -113,12 +122,15 @@ function resetFighterForRound(f, x, facing) {
   f.stateDur = 0;
   f.superArmor = false;
   f.invuln = 0;
+  f.shieldBuffTimer = 0;
+  f.godModeTimer = 0;
   f.parryWindow = 0;
   f.counterReady = 0;
   f.evadeCooldown = 0;
   f.chargeTime = 0;
   f.chargePower = 1.0;
   f.isBackstep = false;
+  f.isSlide = false;
   f.flashTimer = 0;
   f.comboStep = 0;
   f.comboQueued = false;
@@ -128,6 +140,12 @@ function resetFighterForRound(f, x, facing) {
   f.hitIndex = 0;
   f.comboCounter = 0;
   f.comboDecay = 0;
+  f.hitChainCount = 0;
+  f.hitChainResetTimer = 0;
+  f.escapeBurstCd = 0;
+  f.escapeBurstLock = 0;
+  f.backstabDir = facing;
+  f.otgHitsTaken = 0;
   f.armorBreakTimer = 0;
   f.stunMarkTimer = 0;
   f.ultLinkTimer = 0;
@@ -191,7 +209,7 @@ function startComboAttack(f, step, game) {
   f.comboQueued = false;
   f.currentMove = move;
   f.moveHitSet.clear();
-  f.superArmor = f.shieldBuffTimer > 0;
+  f.superArmor = f.shieldBuffTimer > 0 || f.godModeTimer > 0;
   const isLast = safeStep === combos.length - 1;
   // 一指破阵爆款模式：短按「斩」时若距离稍远自动轻功疾步贴身，彻底告别新手挥空空气！
   let lungeVx = isLast ? 185 : raw.arc === 'thrust' ? 145 : 95;
@@ -219,7 +237,7 @@ function startPlungeAttack(f, game) {
   f.comboWindow = 0;
   f.vy = Math.max(f.vy, 920);
   f.vx = f.facing * 145;
-  f.superArmor = f.shieldBuffTimer > 0;
+  f.superArmor = f.shieldBuffTimer > 0 || f.godModeTimer > 0;
   addSlashArc(f, {
     radius: 108,
     startAngle: -0.35,
@@ -615,9 +633,24 @@ function updateFighter(f, opp, dt, game) {
   // Decay timers & DoT bleed tick
   if (f.invuln > 0) f.invuln = Math.max(0, f.invuln - dt);
   if (f.parryWindow > 0) f.parryWindow = Math.max(0, f.parryWindow - dt);
+  if (f.godModeTimer > 0) {
+    f.godModeTimer = Math.max(0, f.godModeTimer - dt);
+    if (f.godModeTimer > 0) {
+      f.invuln = Math.max(f.invuln, 0.16);
+      f.superArmor = true;
+    } else if (f.shieldBuffTimer <= 0 && !['heavy', 'counter', 'ult'].includes(f.state)) {
+      f.superArmor = false;
+    }
+  }
   if (f.shieldBuffTimer > 0) {
     f.shieldBuffTimer = Math.max(0, f.shieldBuffTimer - dt);
     if (f.shieldBuffTimer > 0) f.superArmor = true;
+  }
+  if (f.escapeBurstCd > 0) f.escapeBurstCd = Math.max(0, f.escapeBurstCd - dt);
+  if (f.escapeBurstLock > 0) f.escapeBurstLock = Math.max(0, f.escapeBurstLock - dt);
+  if (f.hitChainResetTimer > 0) {
+    f.hitChainResetTimer = Math.max(0, f.hitChainResetTimer - dt);
+    if (f.hitChainResetTimer <= 0) f.hitChainCount = 0;
   }
   if (f.counterReady > 0) f.counterReady = Math.max(0, f.counterReady - dt);
   if (f.evadeCooldown > 0) f.evadeCooldown = Math.max(0, f.evadeCooldown - dt);
@@ -630,7 +663,7 @@ function updateFighter(f, opp, dt, game) {
   if (f.ultLinkTimer > 0) f.ultLinkTimer = Math.max(0, f.ultLinkTimer - dt);
   if (f.bleedTimer > 0) {
     f.bleedTimer = Math.max(0, f.bleedTimer - dt);
-    if (game.phase === 'fighting') {
+    if (game.phase === 'fighting' && f.godModeTimer <= 0) {
       f.hp = Math.max(1, f.hp - 26 * dt);
     }
   }
@@ -687,6 +720,25 @@ function updateFighter(f, opp, dt, game) {
   // Can accept new actions from neutral/walk/block/jump/crouch
   const canAct = ['idle', 'walk', 'block', 'jump', 'crouch'].includes(f.state);
 
+  const startFlankBackstab = () => {
+    f.state = 'backstab';
+    f.stateTime = 0;
+    f.stateDur = 0.38;
+    // 起手至出刀全程无敌，绝不被 AI 普攻/连招中途拦截！
+    f.invuln = Math.max(f.invuln, 0.44);
+    f.cd.backstab = 1.0;
+    f.moveHitSet.clear();
+    f.comboStep = 0;
+    f.comboWindow = 0;
+    const toOpp = opp.x >= f.x ? 1 : -1;
+    f.facing = toOpp;
+    f.backstabDir = toOpp; // 锁定起手方向，保证 100% 落位在敌人背后，绝不反拉回正面
+    f.vx = toOpp * 960;
+    game.sfx.dash();
+    game.spawnDust(f.x, WORLD.groundY, 7, -toOpp);
+    game.spawnCallout(f.x, f.y - 155, isEn() ? 'FLANK!' : '疾影绕背!', f.data.palette.glow || '#FFE484', 22);
+  };
+
   if (canAct && game.phase === 'fighting') {
     if (inp.ultPressed && f.rage >= f.maxRage) {
       startSkill(f, 'ult', opp, game);
@@ -697,44 +749,38 @@ function updateFighter(f, opp, dt, game) {
       startSkill(f, 's2', opp, game);
     } else if (inp.s1Pressed && f.cd.s1 <= 0) {
       startSkill(f, 's1', opp, game);
+    } else if (inp.attackPressed && (inp.crouch || f.state === 'crouch') && grounded && f.cd.backstab <= 0) {
+      // 下蹲 + 普攻（含下蹲+方向+普攻）：全程无敌疾影穿背破防斩！
+      startFlankBackstab();
     } else if ((inp.dashPressed || (inp.block && (inp.left || inp.right))) && f.cd.dash <= 0) {
       const moveDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       const dir = moveDir !== 0 ? moveDir : f.facing;
       const isBackstep = moveDir === -f.facing;
+      const closePassThrough = !isBackstep && f.slot === 0 && Math.abs(opp.x - f.x) < 175 && dir === (opp.x >= f.x ? 1 : -1);
       f.state = 'dash';
       f.stateTime = 0;
       f.isBackstep = isBackstep;
+      f.isSlide = closePassThrough;
       if (isBackstep) {
-        // 闪身退：精确 0.1s 无敌帧，动作利落且冷却更短
-        f.invuln = 0.1;
+        // 闪身退：动作利落、短冷却
+        f.invuln = Math.max(f.invuln, 0.16);
         f.stateDur = 0.20;
-        f.cd.dash = 0.85;
+        f.cd.dash = 0.72;
         f.vx = dir * (f.data.stats.speed * 2.55);
         game.sfx.evade();
         game.spawnDust(f.x, WORLD.groundY, 5, -dir);
       } else {
-        f.invuln = 0.22;
+        // 前闪 / 贴脸穿背闪避：手机单指玩家推前+闪避即可直接穿过敌身绕到背后！
+        f.invuln = Math.max(f.invuln, closePassThrough ? 0.30 : 0.24);
         f.stateDur = 0.24;
-        f.cd.dash = 1.05;
-        f.vx = dir * (f.data.stats.speed * 2.45);
+        f.cd.dash = 0.80;
+        f.vx = dir * (closePassThrough ? Math.max(760, f.data.stats.speed * 2.85) : (f.data.stats.speed * 2.50));
         game.sfx.dash();
-        game.spawnDust(f.x, WORLD.groundY, 6, -dir);
+        game.spawnDust(f.x, WORLD.groundY, 7, -dir);
+        if (closePassThrough) {
+          game.spawnCallout(f.x, f.y - 148, isEn() ? 'SLIP BEHIND!' : '闪身穿背!', '#98ECFF', 20);
+        }
       }
-    } else if (inp.attackPressed && (inp.crouch || f.state === 'crouch') && grounded && f.cd.backstab <= 0) {
-      // Crouch + Attack: Shadow-Step Behind Opponent & Backstab Strike!
-      f.state = 'backstab';
-      f.stateTime = 0;
-      f.stateDur = 0.42;
-      f.invuln = 0.24;
-      f.cd.backstab = 2.5;
-      f.moveHitSet.clear();
-      f.comboStep = 0;
-      f.comboWindow = 0;
-      f.facing = opp.x >= f.x ? 1 : -1;
-      f.vx = f.facing * 920;
-      game.sfx.dash();
-      game.spawnDust(f.x, WORLD.groundY, 6, -f.facing);
-      game.spawnCallout(f.x, f.y - 155, isEn() ? 'FLANK!' : '绕背!', f.data.palette.glow || '#FFE484', 22);
     } else if (inp.attackPressed && (!grounded || inp.jump)) {
       if (grounded && inp.jump) {
         f.vy = -f.data.stats.jumpVel * 0.65;
@@ -759,6 +805,21 @@ function updateFighter(f, opp, dt, game) {
       }
       f.state = 'block';
       f.vx *= Math.pow(0.005, dt);
+    } else if (inp.crouch && (inp.left || inp.right) && grounded && f.cd.dash <= 0) {
+      // 下蹲 + 移动：低身穿身滑步（0.30s 无敌穿人，丝滑钻过 Boss 脚下到背后，不再原地钉死！）
+      const slideDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      f.state = 'dash';
+      f.stateTime = 0;
+      f.stateDur = 0.24;
+      f.isBackstep = false;
+      f.isSlide = true;
+      f.invuln = Math.max(f.invuln, 0.30);
+      f.cd.dash = 0.72;
+      f.facing = slideDir;
+      f.vx = slideDir * Math.max(760, f.data.stats.speed * 2.85);
+      game.sfx.dash();
+      game.spawnDust(f.x, WORLD.groundY, 7, -slideDir);
+      game.spawnCallout(f.x, f.y - 142, isEn() ? 'SLIDE!' : '滑步穿身!', '#A8F0FF', 20);
     } else if (inp.crouch && grounded) {
       f.state = 'crouch';
       f.vx *= Math.pow(0.01, dt);
@@ -883,16 +944,45 @@ function updateFighter(f, opp, dt, game) {
       f.state = grounded ? 'idle' : 'jump';
     }
   } else if (f.state === 'dash') {
-    if (Math.random() < 0.7) {
+    if (Math.random() < 0.75) {
       f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.22, maxLife: 0.22, state: 'dash' });
     }
-    f.vx *= Math.pow(0.35, dt);
+    f.vx *= Math.pow(f.isSlide ? 0.55 : 0.35, dt);
     if (f.stateTime >= f.stateDur) {
+      f.isSlide = false;
       f.state = grounded ? 'idle' : 'jump';
     }
   } else if (f.state === 'hit') {
     f.vx *= Math.pow(0.04, dt);
-    if (f.stateTime >= f.stateDur && grounded) {
+    // 玩家专属反制保护：连续挨打 ≥ 2 刀时，按弹反/闪避/下蹲攻击立刻触发「震气脱身」震开贴脸 AI 并拿回主动权！
+    const wantsEscape = inp.block || inp.dashPressed || (inp.crouch && inp.attackPressed);
+    if (f.slot === 0 && f.hitChainCount >= 2 && f.escapeBurstCd <= 0 && wantsEscape && game.phase === 'fighting') {
+      const pushDir = opp.x >= f.x ? 1 : -1;
+      f.hitChainCount = 0;
+      f.escapeBurstCd = 1.8;
+      f.escapeBurstLock = 0.58;
+      f.invuln = Math.max(f.invuln, 0.44);
+      f.comboStep = 0;
+      opp.comboCounter = 0;
+      opp.vx = pushDir * 310;
+      opp.x = clampWall(opp.x + pushDir * 24);
+      if (Math.abs(opp.x - f.x) < 240 && ['attack', 'heavy', 'charge', 'skill1', 'skill2'].includes(opp.state)) {
+        opp.state = 'hit';
+        opp.stateTime = 0;
+        opp.stateDur = 0.26;
+      }
+      game.sfx.parry();
+      game.shake(6, 0.14);
+      game.spawnShockwave(f.x, f.y - 74, '#FFE478', 175);
+      game.spawnSparks(f.x, f.y - 78, '#FFF4B0', 14);
+      game.spawnCallout(f.x, f.y - 168, isEn() ? 'ESCAPE BURST!' : '震气脱身!', '#FFE678', 24);
+      if (inp.crouch && inp.attackPressed && grounded && f.cd.backstab <= 0) {
+        startFlankBackstab();
+      } else {
+        f.state = grounded ? 'idle' : 'jump';
+        f.stateTime = 0;
+      }
+    } else if (f.stateTime >= f.stateDur && grounded) {
       f.state = 'idle';
       f.comboStep = 0;
       opp.comboCounter = 0;
@@ -900,10 +990,37 @@ function updateFighter(f, opp, dt, game) {
   } else if (f.state === 'knockdown') {
     f.vx *= Math.pow(0.03, dt);
     if (f.stateTime >= f.stateDur) {
-      f.state = 'idle';
-      f.invuln = 0.65;
       f.comboStep = 0;
-      opp.comboCounter = 0;
+      if (f.slot === 0) {
+        // 玩家被击倒起身：保留完整 0.72s 安全无敌保护，绝不被 AI 压起身
+        f.state = 'idle';
+        f.invuln = Math.max(f.invuln, 0.72);
+        f.hitChainCount = 0;
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+      } else if (f.otgHitsTaken > 0) {
+        // 敌方吃下玩家倒地追击后：帅气「受身翻滚」后撤半步起身再战，连贯爽快又杜绝无限屈死
+        const awayDir = f.x >= opp.x ? 1 : -1;
+        f.state = 'dash';
+        f.stateTime = 0;
+        f.stateDur = 0.22;
+        f.isBackstep = true;
+        f.isSlide = false;
+        f.invuln = Math.max(f.invuln, 0.28);
+        f.vx = awayDir * 480;
+        f.facing = -awayDir;
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+        game.sfx.evade();
+        game.spawnDust(f.x, WORLD.groundY, 8, -awayDir);
+        game.spawnCallout(f.x, f.y - 145, isEn() ? 'TECH ROLL!' : '受身起身!', '#C8E8FF', 19);
+      } else {
+        // 敌方未被追击自然起身：大幅缩短空气墙无敌（0.65s -> 0.14s），压起身不再挥空！
+        f.state = 'idle';
+        f.invuln = Math.max(f.invuln, 0.14);
+        f.otgHitsTaken = 0;
+        opp.comboCounter = 0;
+      }
     }
   } else if (f.state === 'attack') {
     const move = f.currentMove;
@@ -1040,22 +1157,30 @@ function updateFighter(f, opp, dt, game) {
     }
   } else if (f.state === 'backstab') {
     const t = f.stateTime;
-    if (t < 0.17) {
-      if (Math.random() < 0.85) {
-        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.18, maxLife: 0.18 });
+    const bDir = f.backstabDir || 1;
+    if (t < 0.13) {
+      if (Math.random() < 0.88) {
+        f.afterimages.push({ x: f.x, y: f.y, facing: f.facing, life: 0.20, maxLife: 0.20 });
       }
-    } else if (prevStateTime < 0.17 && t >= 0.17) {
-      // Snap behind opponent & turn to strike their back!
-      const behindDir = opp.x >= f.x ? 1 : -1;
-      f.x = clampWall(opp.x + behindDir * 78);
+    } else if (prevStateTime < 0.13 && t >= 0.13) {
+      // 100% 锁定落位至起手时的敌人背后（若敌人贴墙角，则微推敌人让出背后身位，绝不拉回正面！）
+      let targetX = opp.x + bDir * 82;
+      if (targetX < WORLD.leftWall + 12) {
+        opp.x = clampWall(WORLD.leftWall + 96);
+        targetX = opp.x - 82;
+      } else if (targetX > WORLD.rightWall - 12) {
+        opp.x = clampWall(WORLD.rightWall - 96);
+        targetX = opp.x + 82;
+      }
+      f.x = clampWall(targetX);
       f.facing = opp.x >= f.x ? 1 : -1;
       f.vx = 0;
       addSlashArc(f, {
-        radius: 130,
+        radius: 142,
         startAngle: -1.45,
         endAngle: 1.05,
-        thickness: 24,
-        life: 0.24,
+        thickness: 26,
+        life: 0.26,
         color: f.data.palette.glow || '#FFE484',
         kind: 'cross',
       });
@@ -1063,21 +1188,22 @@ function updateFighter(f, opp, dt, game) {
     } else {
       f.vx *= Math.pow(0.02, dt);
     }
-    if (t >= 0.18 && t <= 0.32 && !f.moveHitSet.has(0)) {
+    if (t >= 0.14 && t <= 0.31 && !f.moveHitSet.has(0)) {
       const box = {
-        x: f.facing > 0 ? f.x - 10 : f.x - 150,
-        y: f.y - 135,
-        w: 160,
-        h: 120,
+        x: f.facing > 0 ? f.x - 14 : f.x - 166,
+        y: f.y - 140,
+        w: 180,
+        h: 130,
       };
       if (game.tryHit(f, opp, box, {
-        dmg: 54 * f.data.stats.power,
-        knockX: 250,
-        knockY: -120,
-        hitstun: 0.34,
-        hitstop: 0.065,
+        dmg: 62 * f.data.stats.power,
+        knockX: 255,
+        knockY: -125,
+        hitstun: 0.38,
+        hitstop: 0.075,
         heavy: true,
-        rageGain: 12,
+        breakGuard: true, // 绕背斩自带破防，直接撕开 Boss 防守架势！
+        rageGain: 15,
       })) {
         f.moveHitSet.add(0);
       }
@@ -1102,10 +1228,11 @@ function updateFighter(f, opp, dt, game) {
 
   applyPhysics(f, dt);
 
-  // Soft body push apart so fighters don't stack directly on top of each other
+  // Soft body push apart so fighters don't stack directly on top of each other (bypassed during dash / backstab pass-through)
   const minDist = f.id === 'xiangyu' || opp.id === 'xiangyu' ? 68 : 58;
   const dist = opp.x - f.x;
-  if (Math.abs(dist) < minDist && Math.abs(opp.y - f.y) < 105 && f.invuln <= 0 && opp.invuln <= 0 && f.state !== 'dash' && opp.state !== 'dash') {
+  const passState = f.state === 'dash' || opp.state === 'dash' || f.state === 'backstab' || opp.state === 'backstab';
+  if (Math.abs(dist) < minDist && Math.abs(opp.y - f.y) < 105 && f.invuln <= 0 && opp.invuln <= 0 && !passState) {
     const push = (minDist - Math.abs(dist)) * 0.5;
     const sign = dist >= 0 ? 1 : -1;
     f.x = clampWall(f.x - sign * push);

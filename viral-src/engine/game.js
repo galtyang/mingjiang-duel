@@ -84,7 +84,7 @@ export class DuelGame {
     this.lastLoginClaimResult = null;
     this.viralLastWasFirstClear = true;
     this.viralMilestoneSkin = null;
-    this.tacticsUsed = { heal: false, rage: false, shield: false };
+    this.tacticsUsed = { godmode: false };
     this.viralToast = null; // { text, timer, maxTimer, color }
     this.viralLastGain = 0;
     this.viralLastExpGain = 0;
@@ -1300,52 +1300,83 @@ export class DuelGame {
     return true;
   }
 
-  _executeTacticNow(tacticId) {
+  _executeTacticNow(tacticId = 'godmode') {
     const p1 = this.fighters && this.fighters[0];
+    const p2 = this.fighters && this.fighters[1];
     if (!p1 || p1.hp <= 0) return false;
-    this.tacticsUsed[tacticId] = true;
+    this.tacticsUsed.godmode = true;
     if (this.sfx.tacticBell) this.sfx.tacticBell();
     else this.sfx.parry();
     vibrate('heavy');
 
-    if (tacticId === 'heal') {
-      const heal = Math.round(p1.maxHp * 0.26);
-      p1.hp = Math.min(p1.maxHp, p1.hp + heal);
-      this.spawnPetals(p1.x, p1.y - 80, '#58E89E', 18);
-      this.spawnShockwave(p1.x, p1.y - 70, '#58E89E', 145);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'HEAL +26% HP!' : '回春 +26%体力!', '#7CF0A8', 26);
-    } else if (tacticId === 'rage') {
-      p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.60));
-      this.spawnSparks(p1.x, p1.y - 80, '#FFE478', 24);
-      this.spawnShockwave(p1.x, p1.y - 70, '#FF9A3C', 165);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'RAGE +60%!' : '借东风 +60%怒!', '#FFE478', 26);
-    } else if (tacticId === 'shield') {
-      p1.shieldBuffTimer = 3.2;
-      p1.superArmor = true;
-      this.spawnShockwave(p1.x, p1.y - 70, '#64D4FF', 155);
-      this.spawnCallout(p1.x, p1.y - 172, isEn() ? 'IRON ARMOR 3.2s!' : '金刚霸体 3.2秒!', '#7CE8FF', 26);
+    // 1. 解除自身挨打/倒地硬直（即使正在被 AI 连击也能瞬间打断反打！）
+    if (p1.state === 'hit' || p1.state === 'knockdown') {
+      p1.state = 'idle';
+      p1.stateTime = 0;
     }
+    p1.hitChainCount = 0;
+    p1.escapeBurstLock = 0.65;
+
+    // 2. 5.0 秒战神金身（完全无敌 + 霸体免疫硬直 + 全攻击自带破防）
+    p1.godModeTimer = 5.0;
+    p1.invuln = Math.max(p1.invuln || 0, 5.0);
+    p1.superArmor = true;
+
+    // 3. 瞬回 25% 体力 + 补 50% 怒气，保证 5 秒内可直接放大招反杀且结束不猝死
+    const heal = Math.round(p1.maxHp * 0.25);
+    p1.hp = Math.min(p1.maxHp, p1.hp + heal);
+    p1.rage = Math.min(p1.maxRage, p1.rage + Math.round(p1.maxRage * 0.50));
+
+    // 4. 霸气金光震退贴脸强敌，立刻抢回主动权
+    if (p2 && p2.hp > 0) {
+      const pushDir = p2.x >= p1.x ? 1 : -1;
+      const dist = Math.abs(p2.x - p1.x);
+      if (dist < 280) {
+        p2.vx = pushDir * 420;
+        p2.x = Math.max(WORLD.leftWall + 16, Math.min(WORLD.rightWall - 16, p2.x + pushDir * 42));
+        p2.comboCounter = 0;
+        if (['attack', 'heavy', 'charge', 'skill1', 'skill2'].includes(p2.state)) {
+          p2.state = 'hit';
+          p2.stateTime = 0;
+          p2.stateDur = 0.34;
+        }
+      }
+    }
+
+    this.shake(11, 0.24);
+    this.flashAlpha = 0.24;
+    this.spawnPetals(p1.x, p1.y - 80, '#FFE878', 22);
+    this.spawnSparks(p1.x, p1.y - 82, '#FFF6B0', 26);
+    this.spawnShockwave(p1.x, p1.y - 74, '#FFE066', 230);
+    this.spawnShockwave(p1.x, p1.y - 74, '#FFFDF0', 140);
+    this.spawnCallout(
+      p1.x,
+      p1.y - 212,
+      isEn() ? '✦ 5s INVINCIBLE!' : '✦ 5秒无敌金身!',
+      '#FFE878',
+      25
+    );
     return true;
   }
 
-  useTactic(tacticId) {
+  useTactic(tacticId = 'godmode') {
     if (this.screen !== 'battle' || this.phase !== 'fighting' || this.paused) return false;
     if (this.adOverlay && this.adOverlay.active) return false;
-    if (!this.tacticsUsed || this.tacticsUsed[tacticId]) return false;
+    if (!this.tacticsUsed || this.tacticsUsed.godmode) return false;
     const p1 = this.fighters && this.fighters[0];
     if (!p1 || p1.hp <= 0) return false;
 
-    const tac = VIRAL_TACTICS.find((x) => x.id === tacticId);
+    const tac = VIRAL_TACTICS[0];
     if (this.isTacticRequiresAd()) {
       this.sfx.click();
       this._watchViralRewardedAd(
-        isEn() ? `▶ Rewarded Ad · Unlock "${tac ? tac.en : 'Tactic'}"` : `▶ 激励广告 · 解锁锦囊「${tac ? tac.name : ''}」`,
-        isEn() ? `Trigger "${tac ? tac.descEn : 'Battle Boost'}" immediately after!` : `广告播放完毕立即触发「${tac ? tac.desc : '强力增益'}」逆转局势！`,
-        () => this._executeTacticNow(tacticId)
+        isEn() ? `▶ Rewarded Ad · Unlock "${tac ? tac.en : '5s Invincible'}"` : `▶ 激励广告 · 激活「${tac ? tac.name : '战神金身 · 5秒无敌'}」`,
+        isEn() ? (tac ? tac.descEn : 'Knockback + 5s Invincible & Guard Break!') : (tac ? `广告完毕即刻触发：${tac.desc}！` : '震退强敌 + 5秒无敌破防 + 回体力补怒！'),
+        () => this._executeTacticNow('godmode')
       );
       return true;
     }
-    return this._executeTacticNow(tacticId);
+    return this._executeTacticNow('godmode');
   }
 
   // 绝境重振：对手保持当前体力，我方看广告满体力重整旗鼓继续迎战！
@@ -1641,7 +1672,7 @@ export class DuelGame {
       return;
     }
     this._ensureViralDayFresh();
-    this.tacticsUsed = { heal: false, rage: false, shield: false };
+    this.tacticsUsed = { godmode: false };
     this.viralLastGain = 0;
     this.viralLastExpGain = 0;
     this.viralRankUp = null;
@@ -1893,6 +1924,7 @@ export class DuelGame {
     this.fighters.forEach((f) => {
       f.weatherAffinity = getWeatherAffinity(f.data, startWeather);
       f.shieldBuffTimer = 0;
+      f.godModeTimer = 0;
     });
     this._seedAmbient();
     const viralProfRound = this.mode === 'viral' ? this.getViralProfile(this.viralFloor) : null;
@@ -2147,10 +2179,34 @@ export class DuelGame {
 
   tryHit(attacker, defender, box, opts) {
     if (this.phase !== 'fighting') return false;
-    if (defender.state === 'knockdown') return false;
+
+    // 有限倒地追击（OTG）：玩家（slot===0）倒地时受100%安全保护；敌方（slot===1）倒地后半段/起身过程中允许玩家再追砍最多 2 刀！
+    let isOtgHit = false;
+    if (defender.state === 'knockdown') {
+      const allowOtg = defender.slot === 1 && attacker.slot === 0 && defender.hp > 0 && defender.stateTime >= 0.14 && (defender.otgHitsTaken || 0) < 2;
+      if (!allowOtg) return false;
+      isOtgHit = true;
+    }
 
     const hurt = getHurtbox(defender);
+    // 追击倒地敌将时向下延展受击盒至地面，保证普攻与技能稳稳砍实绝不挥空
+    if (isOtgHit) {
+      hurt.y = Math.min(hurt.y, WORLD.groundY - 102);
+      hurt.h = Math.max(hurt.h, 102);
+    }
     if (!rectOverlap(box, hurt)) return false;
+
+    // 5 秒战神金身：绝对无敌（连敌方大招必中也能完美金身免疫！）
+    if (defender.godModeTimer > 0) {
+      if (defender.evadeCooldown <= 0) {
+        defender.evadeCooldown = 0.35;
+        this.sfx.parry();
+        this.spawnSparks(defender.x, defender.y - 78, '#FFF4B0', 14);
+        this.spawnShockwave(defender.x, defender.y - 74, '#FFE066', 96);
+        this.spawnCallout(defender.x, defender.y - 155, isEn() ? 'INVINCIBLE!' : '金身免疫!', '#FFE878', 22);
+      }
+      return false;
+    }
 
     const isUltStrike = !!(opts.isUlt || attacker.state === 'ult');
     const ultSyn = isUltStrike ? attacker.ultSynergyType : null;
@@ -2158,7 +2214,7 @@ export class DuelGame {
 
     // Dash Evasion reward! (Skipped when Ult triggers Sure-Hit synergy, e.g. Xiang Yu stun -> Ult!)
     if (defender.invuln > 0 && !isSureHit) {
-      if ((defender.state === 'dash' || defender.state === 'skill1') && defender.evadeCooldown <= 0) {
+      if ((defender.state === 'dash' || defender.state === 'skill1' || defender.state === 'backstab') && defender.evadeCooldown <= 0) {
         defender.evadeCooldown = 0.45;
         defender.rage = Math.min(defender.maxRage, defender.rage + 10);
         this.sfx.evade();
@@ -2176,8 +2232,8 @@ export class DuelGame {
     const rogueMods = this.mode === 'roguelike' ? this.getRogueMods() : null;
     const isFlashStrike = !!(attacker.state === 'heavy' && attacker.chargePower >= 1.5);
 
-    // Check Guard / Perfect Parry -> bypassed if breakGuard or Ult Synergy or 雷霆一闪破防!
-    const effectiveBreakGuard = !!opts.breakGuard || ultSyn === 'armorBreak' || isSureHit || (rogueMods && attacker.slot === 0 && isFlashStrike && rogueMods.flashBreak);
+    // Check Guard / Perfect Parry -> bypassed if breakGuard, 5s Godmode, Ult Synergy, or 雷霆一闪破防!
+    const effectiveBreakGuard = !!opts.breakGuard || attacker.godModeTimer > 0 || ultSyn === 'armorBreak' || isSureHit || (rogueMods && attacker.slot === 0 && isFlashStrike && rogueMods.flashBreak);
     const isBlocking = defender.state === 'block' && !effectiveBreakGuard;
     const defStat = this.matchStats && this.matchStats[defender.slot];
     const atkStat = this.matchStats && this.matchStats[attacker.slot];
@@ -2271,7 +2327,8 @@ export class DuelGame {
       : ultSyn === 'rageSteal' ? 1.30
       : ultSyn === 'lifeDrain' ? 1.28
       : 1.0;
-    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod * dailyDmgMod * bossRageAtkMod * rogueDmgMod;
+    const otgMod = isOtgHit ? 0.78 : 1.0;
+    const totalMod = defMod * shieldMod * counter.mult * ultMod * atkWeatherMod * armorBreakBonus * synergyMod * viralComboMod * dailyDmgMod * bossRageAtkMod * rogueDmgMod * otgMod;
 
     if (isBlocking) {
       if (defStat) defStat.blocks += 1;
@@ -2292,13 +2349,18 @@ export class DuelGame {
       return true;
     }
 
-    // Clean hit (or Guard Break / Counter Hit)
+    // Clean hit (or Guard Break / Counter Hit / OTG Follow-up)
     const wasGuardBroken = defender.state === 'block' && effectiveBreakGuard;
     const dmg = Math.max(1, Math.round(opts.dmg * totalMod));
     defender.hp = Math.max(0, defender.hp - dmg);
     defender.flashTimer = 0.14;
     attacker.comboCounter += 1;
-    attacker.comboDecay = this.controlScheme === 'onehand' ? 2.65 : 2.2;
+    attacker.comboDecay = isOtgHit ? 2.8 : (this.controlScheme === 'onehand' ? 2.65 : 2.2);
+    if (isOtgHit) {
+      this.spawnSparks(hitX, WORLD.groundY - 26, '#FFE878', 16);
+      this.spawnShockwave(hitX, WORLD.groundY - 18, '#FFBA48', 95);
+      this.spawnCallout(defender.x, defender.y - 122, isEn() ? 'FOLLOW-UP!' : '倒地追击!', '#FFE478', 23);
+    }
     if (atkStat) {
       atkStat.totalDamage += dmg;
       if (attacker.comboCounter > atkStat.maxCombo) atkStat.maxCombo = attacker.comboCounter;
@@ -2451,11 +2513,27 @@ export class DuelGame {
       }
     }
 
+    // 记录玩家受击连段（满 2 刀可随时按弹反/闪避/绕背触发震气脱身，同时触发顶部金身危急高光提醒！）
+    if (defender.slot === 0 && defender.hp > 0) {
+      defender.hitChainCount = (defender.hitChainCount || 0) + 1;
+      defender.hitChainResetTimer = 1.65;
+    }
+
     // Apply knockback unless defender has super armor
-    if (!defender.superArmor || defender.hp <= 0) {
+    if (isOtgHit && defender.hp > 0) {
+      // 有限倒地追击（最多 2 刀）：微弹反馈但不无限重置倒地，吃满 2 刀后立即接帅气受身翻滚起身！
+      defender.otgHitsTaken = (defender.otgHitsTaken || 0) + 1;
+      defender.vx = pushDir * 125;
+      defender.vy = -125;
+      defender.y = Math.min(defender.y, WORLD.groundY - 2);
+      if (defender.otgHitsTaken >= 2) {
+        defender.stateTime = Math.max(defender.stateTime, defender.stateDur - 0.08);
+      }
+    } else if (!defender.superArmor || defender.hp <= 0) {
       const weightMod = 1 / Math.max(0.2, defender.data.stats.weight || 1.0);
       const comboCount = attacker.comboCounter || 1;
-      const forceKnockdown = !opts.isUlt && comboCount >= 6;
+      const kdThreshold = defender.slot === 0 ? 4 : 6;
+      const forceKnockdown = !opts.isUlt && comboCount >= kdThreshold;
       defender.vx = pushDir * ((forceKnockdown ? Math.max(260, opts.knockX) : opts.knockX) * weightMod);
       if (opts.knockY < 0 || forceKnockdown) {
         defender.vy = (forceKnockdown ? Math.min(-250, opts.knockY || 0) : opts.knockY) * weightMod;
@@ -2464,7 +2542,8 @@ export class DuelGame {
       if (defender.hp <= 0 || opts.knockY < -240 || forceKnockdown) {
         defender.state = 'knockdown';
         defender.stateTime = 0;
-        defender.stateDur = defender.hp <= 0 ? 1.8 : 0.72;
+        defender.stateDur = defender.hp <= 0 ? 1.8 : (defender.slot === 1 ? 0.78 : 0.72);
+        defender.otgHitsTaken = 0;
         defender.superArmor = false;
         if (forceKnockdown && defender.hp > 0) {
           this.spawnCallout(defender.x, defender.y - 150, en ? 'KNOCKDOWN!' : '倒地保护!', '#D8EEFF', 20);
