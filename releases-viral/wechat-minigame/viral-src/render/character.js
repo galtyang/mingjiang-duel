@@ -30,22 +30,28 @@ function _mixHex(hexA, hexB, t) {
   return `#${((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1)}`;
 }
 
+function _boostArcadeHex(hex, liftHex = '#FFF4D8', liftAmt = 0.14, minSteelyLift = true) {
+  const rgb = _parseHexRGB(hex);
+  if (!rgb) return hex;
+  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  // 玄铁深甲注入 CPS2 经典冷钢蓝紫阶梯反光，告别死黑成团；亮色战袍提亮高饱和街机色泽
+  if (minSteelyLift && lum < 0.18) {
+    return _mixHex(hex, '#384062', 0.28);
+  }
+  return _mixHex(hex, liftHex, liftAmt);
+}
+
 function _toDarkGoldPalette(pal) {
   if (!pal) return pal;
   if (pal._darkGoldStyled) return pal;
   const skinIdx = pal._skinIdx || 0;
-  // 高阶皮肤（珍品/绝世/终极）保留鲜明战甲主题色与暗金光泽，避免被过度压灰压暗导致与立绘脱节
-  const pMix = skinIdx >= 3 ? 0.12 : skinIdx >= 1 ? 0.18 : 0.42;
-  const sMix = skinIdx >= 3 ? 0.14 : skinIdx >= 1 ? 0.20 : 0.48;
-  const aMix = skinIdx >= 1 ? 0.14 : 0.36;
-  const tMix = skinIdx >= 1 ? 0.14 : 0.32;
-  const gMix = skinIdx >= 1 ? 0.10 : 0.28;
-  const primary = _mixHex(pal.primary || '#382B22', '#17110D', pMix);
-  const secondary = _mixHex(pal.secondary || '#2A1F18', '#120D0A', sMix);
-  const accent = _mixHex(pal.accent || '#D8AE58', '#C99B44', aMix);
-  const trim = _mixHex(pal.trim || accent, '#B88438', tMix);
-  const glow = _mixHex(pal.glow || '#E6BD68', '#F2CC74', gMix);
-  const ink = '#100B08';
+  // 32-bit CPS2 / NeoGeo 街机鲜亮高对比重彩调色盘 + 硬朗深色 1px 像素描边
+  const primary = _boostArcadeHex(pal.primary || '#2A3048', '#FFF6E0', skinIdx >= 1 ? 0.10 : 0.14, true);
+  const secondary = _boostArcadeHex(pal.secondary || '#8A2420', '#FFECC8', skinIdx >= 1 ? 0.08 : 0.12, true);
+  const accent = _mixHex(pal.accent || '#E8B844', '#FFD65A', 0.28);
+  const trim = _mixHex(pal.trim || accent, '#FF5A3C', 0.14);
+  const glow = _mixHex(pal.glow || '#FFD25A', '#FFF29C', 0.22);
+  const ink = '#090710';
   return {
     ...pal,
     primary,
@@ -58,7 +64,7 @@ function _toDarkGoldPalette(pal) {
   };
 }
 
-// 带面部肤色保护的离屏皮肤重彩渲染缓存：将新画风原画的铠甲/战袍按单皮肤真实主题做分区材质重塑，同时完整保留写实五官与笔触光影
+// 带面部肤色保护的离屏皮肤重彩渲染缓存：将街机像素原画的铠甲/战袍按单皮肤主题做 Palette-Swap，完整保留五官与像素锐度
 const _skinnedArtCache = new Map();
 function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
   const baseImg = getHeroArtImage(id);
@@ -78,6 +84,7 @@ function _getSkinnedHeroArt(id, pal, skinIdx = 0) {
   if (!oc) return baseImg;
   const octx = oc.getContext('2d');
   if (!octx) return baseImg;
+  octx.imageSmoothingEnabled = false;
   octx.drawImage(baseImg, 0, 0, iw, ih);
 
   const pRgb = _parseHexRGB(pal.primary || '#382B22') || [56, 43, 34];
@@ -7376,11 +7383,26 @@ function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode
     const sy = Math.max(0, Math.min(ih - cropSz, ih * focus.cy - cropSz * 0.5));
     ctx.save();
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    if (pixelMode === 'octagon') {
+      const cut = radius * 0.28;
+      ctx.moveTo(cx - radius + cut, cy - radius);
+      ctx.lineTo(cx + radius - cut, cy - radius);
+      ctx.lineTo(cx + radius, cy - radius + cut);
+      ctx.lineTo(cx + radius, cy + radius - cut);
+      ctx.lineTo(cx + radius - cut, cy + radius);
+      ctx.lineTo(cx - radius + cut, cy + radius);
+      ctx.lineTo(cx - radius, cy + radius - cut);
+      ctx.lineTo(cx - radius, cy - radius + cut);
+      ctx.closePath();
+    } else if (pixelMode === 'square') {
+      ctx.rect(cx - radius, cy - radius, radius * 2, radius * 2);
+    } else {
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    }
     ctx.clip();
     ctx.translate(cx, cy);
     if (facing < 0) ctx.scale(-1, 1);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(artImg, sx, sy, cropSz, cropSz, -radius, -radius, radius * 2, radius * 2);
     // 高阶已解锁皮肤叠加细腻金属边缘辉光与主题色光环
     if (skinIdx >= 1) {
@@ -7399,7 +7421,22 @@ function drawGeneralPortrait(ctx, general, cx, cy, radius, facing = 1, pixelMode
   const dp = _toDarkGoldPalette(pal);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  if (pixelMode === 'octagon') {
+    const cut = radius * 0.28;
+    ctx.moveTo(cx - radius + cut, cy - radius);
+    ctx.lineTo(cx + radius - cut, cy - radius);
+    ctx.lineTo(cx + radius, cy - radius + cut);
+    ctx.lineTo(cx + radius, cy + radius - cut);
+    ctx.lineTo(cx + radius - cut, cy + radius);
+    ctx.lineTo(cx - radius + cut, cy + radius);
+    ctx.lineTo(cx - radius, cy + radius - cut);
+    ctx.lineTo(cx - radius, cy - radius + cut);
+    ctx.closePath();
+  } else if (pixelMode === 'square') {
+    ctx.rect(cx - radius, cy - radius, radius * 2, radius * 2);
+  } else {
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  }
   ctx.clip();
 
   // 深玄墨 + 暗古铜暖烟云背景
@@ -7514,9 +7551,9 @@ function drawHeroShowcaseBust(ctx, general, cx, cy, scale, time, facing = 1, bac
       drawSkinBackOrnament(ctx, id, rawPal, safeT, scale * 1.28, 0, -10 * scale);
     }
 
-    // Layer 2: 国漫 Live2D 分层弹性呼吸微动（头肩轻抬、胸甲起伏、衣摆随风微荡，告别死板方图平移！）
+    // Layer 2: 32-bit 街机动态立绘分层弹性呼吸微动（关闭插值保持像素边缘锐利清脆！）
     ctx.save();
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
     const strips = 14;
     const srcStripH = ih / strips;
     const dstStripH = drawH / strips;
@@ -8223,7 +8260,7 @@ function drawHeroFaceCloseUp(ctx, general, cx, cy, scale, time, facing = 1) {
     const sy = Math.max(0, Math.min(ih - cropSz, ih * (focus.cy + 0.04) - cropSz * 0.5));
     ctx.save();
     if (facing < 0) ctx.scale(-1, 1);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(closeArt, sx, sy, cropSz, cropSz, -r, -r, r * 2, r * 2);
     ctx.restore();
     ctx.save();

@@ -353,7 +353,17 @@ class SoundEffects {
 
   click() {
     this.unlock();
-    this._tone(520, 380, 0.06, 0.08, 'triangle');
+    // 90s CPS2 / NeoGeo 清脆街机选单脉冲音
+    this._tone(784, 1174.7, 0.042, 0.065, 'square');
+    this._tone(523.3, 659.3, 0.055, 0.07, 'triangle', 0.012);
+  }
+
+  arcadeStart() {
+    this.unlock();
+    // 经典街机投币 + 1P START 双音叮声 (B5 -> E6)
+    this._tone(987.77, 987.77, 0.075, 0.11, 'square', 0);
+    this._tone(1318.51, 1318.51, 0.24, 0.12, 'square', 0.075);
+    this._tone(659.25, 1318.51, 0.22, 0.09, 'triangle', 0.075);
   }
 
   whoosh(heavy = false) {
@@ -431,8 +441,10 @@ class SoundEffects {
 
   drumStart() {
     this.unlock();
-    this._tone(108, 52, 0.34, 0.28, 'sine', 0);
-    this._tone(104, 50, 0.38, 0.26, 'sine', 0.22);
+    // 街机开局清脆合成先导音 + 战阵重鼓
+    this._tone(987.77, 1318.51, 0.11, 0.085, 'square', 0);
+    this._tone(108, 52, 0.34, 0.28, 'sine', 0.04);
+    this._tone(104, 50, 0.38, 0.26, 'sine', 0.24);
     this._tone(290, 276, 0.75, 0.12, 'triangle', 0.42);
     this._tone(435, 418, 0.65, 0.07, 'sine', 0.42);
     this._noise(0.35, 700, 0.6, 0.1, 0.42);

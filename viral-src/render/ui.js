@@ -13,8 +13,11 @@ import { isWeChat, isDouyin, isTouchDevice, getSafeAreaInsets, createOffscreenCa
 
 const FONT_SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "KaiTi", "SimSun", Georgia, serif';
 const FONT_SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
-const PIXEL_W = 640;
-const PIXEL_H = 360;
+const PIXEL_W = 384;
+const PIXEL_H = 216;
+const PIXEL_SCALE = PIXEL_W / WORLD.width; // 0.3 exact integer-ratio arcade grid
+const PIXEL_TALL_PAD_Y = 420; // World Y top extension in portrait full-screen
+const PIXEL_TALL_WORLD_H = 1580; // Covers [-420, 1160] seamlessly in portrait battle
 
 export class GameRenderer {
   constructor() {
@@ -26,9 +29,10 @@ export class GameRenderer {
     this.moveKnobY = 0;
     this.isPortrait = true;
     this.battleOrientation = 'portrait'; // 'portrait' (default) | 'landscape' (user-selectable in battle)
-    this.pixelMode = false;
+    this.pixelMode = true;
     this._pixelCanvas = null;
     this._pixelCtx = null;
+    this._pixelTall = false;
   }
 
   // 玄铁密匣封印（未获取战甲/神兵彻底不绘制任何原图或剪影，获取后方可解封见真容！）
@@ -301,10 +305,12 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  _ensurePixelBuffer() {
-    if (!this._pixelCanvas) {
-      this._pixelCanvas = createOffscreenCanvas(PIXEL_W, PIXEL_H);
-      this._pixelCtx = this._pixelCanvas.getContext('2d');
+  _ensurePixelBuffer(tall = false) {
+    const targetH = tall ? Math.round(PIXEL_TALL_WORLD_H * PIXEL_SCALE) : PIXEL_H;
+    if (!this._pixelCanvas || this._pixelTall !== tall) {
+      this._pixelCanvas = createOffscreenCanvas(PIXEL_W, targetH);
+      this._pixelCtx = this._pixelCanvas ? this._pixelCanvas.getContext('2d') : null;
+      this._pixelTall = tall;
       if (this._pixelCtx) {
         this._pixelCtx.imageSmoothingEnabled = false;
       }
@@ -312,13 +318,22 @@ export class GameRenderer {
     return this._pixelCtx;
   }
 
-  _drawPixelScanlines(ctx, w, h) {
+  _drawPixelScanlines(ctx, stageX, stageW, viewH) {
     ctx.save();
-    // Very gentle 64-bit HD-pixel feel — avoids eye fatigue from heavy CRT lines
-    ctx.fillStyle = 'rgba(14, 9, 6, 0.03)';
-    for (let y = 0; y < h; y += 4) {
-      ctx.fillRect(0, y, w, 1);
+    // 90s CPS2 / NeoGeo 柔和街机 CRT 横向扫描线（清脆显像管层次且护眼不眩晕）
+    ctx.fillStyle = 'rgba(6, 5, 14, 0.12)';
+    for (let y = 0; y < viewH; y += 3) {
+      ctx.fillRect(stageX, y, stageW, 1);
     }
+    // 街机显像管四角微暗晕边框
+    const vig = ctx.createRadialGradient(
+      stageX + stageW * 0.5, viewH * 0.5, Math.min(stageW, viewH) * 0.44,
+      stageX + stageW * 0.5, viewH * 0.5, Math.max(stageW, viewH) * 0.76
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(4, 3, 10, 0.24)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(stageX, 0, stageW, viewH);
     ctx.restore();
   }
 
@@ -393,9 +408,12 @@ export class GameRenderer {
       }
       ctx.restore();
 
+      if (this.pixelMode) {
+        this._drawPixelScanlines(ctx, stageX, stageW, viewH);
+      }
       if (this.isPortrait && isWide) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(224, 178, 86, 0.55)';
+        ctx.strokeStyle = 'rgba(244, 196, 86, 0.72)';
         ctx.lineWidth = 2;
         ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
         ctx.restore();
@@ -488,7 +506,8 @@ export class GameRenderer {
         ctx.restore();
         return;
       }
-      const pctx = this._ensurePixelBuffer();
+      const useTall = isPortraitFullBattle;
+      const pctx = this._ensurePixelBuffer(useTall);
       if (!pctx) {
         ctx.save();
         applyBattleCam(ctx, false);
@@ -496,17 +515,22 @@ export class GameRenderer {
         ctx.restore();
         return;
       }
+      const bufH = useTall ? Math.round(PIXEL_TALL_WORLD_H * PIXEL_SCALE) : PIXEL_H;
+      const padY = useTall ? PIXEL_TALL_PAD_Y : 0;
+      const worldDrawH = useTall ? PIXEL_TALL_WORLD_H : WORLD.height;
       pctx.save();
       pctx.setTransform(1, 0, 0, 1, 0, 0);
-      pctx.clearRect(0, 0, PIXEL_W, PIXEL_H);
-      pctx.scale(PIXEL_W / WORLD.width, PIXEL_H / WORLD.height);
+      pctx.imageSmoothingEnabled = false;
+      pctx.clearRect(0, 0, PIXEL_W, bufH);
+      pctx.scale(PIXEL_SCALE, PIXEL_SCALE);
+      if (padY) pctx.translate(0, padY);
       applyBattleCam(pctx, true);
       drawWorldFn(pctx);
       pctx.restore();
 
       ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this._pixelCanvas, 0, 0, WORLD.width, WORLD.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this._pixelCanvas, 0, -padY, WORLD.width, worldDrawH);
       ctx.restore();
     };
 
@@ -1409,10 +1433,13 @@ export class GameRenderer {
       this._renderPortraitTouchDeck(ctx, game, stageX, stageW, viewH);
     }
 
+    if (this.pixelMode) {
+      this._drawPixelScanlines(ctx, stageX, stageW, viewH);
+    }
     // Subtle gilt-bronze vertical phone frame border when viewed on a wide desktop screen
     if (this.isPortrait && isWide) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(224, 178, 86, 0.55)';
+      ctx.strokeStyle = 'rgba(244, 196, 86, 0.72)';
       ctx.lineWidth = 2;
       ctx.strokeRect(stageX + 1, 1, stageW - 2, viewH - 2);
       ctx.restore();
@@ -1546,6 +1573,21 @@ export class GameRenderer {
   }
 
   _drawRoundRect(ctx, x, y, w, h, r) {
+    if (this.pixelMode) {
+      const rawR = Array.isArray(r) ? r[0] : (r || 0);
+      const c = rawR <= 1 ? 0 : Math.max(2, Math.min(Math.round(rawR * 0.62), Math.floor(Math.min(Math.abs(w), Math.abs(h)) * 0.34), 10));
+      ctx.beginPath();
+      ctx.moveTo(x + c, y);
+      ctx.lineTo(x + w - c, y);
+      ctx.lineTo(x + w, y + c);
+      ctx.lineTo(x + w, y + h - c);
+      ctx.lineTo(x + w - c, y + h);
+      ctx.lineTo(x + c, y + h);
+      ctx.lineTo(x, y + h - c);
+      ctx.lineTo(x, y + c);
+      ctx.closePath();
+      return;
+    }
     if (typeof ctx.roundRect === 'function') {
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, r);
@@ -1927,30 +1969,30 @@ export class GameRenderer {
 
     const titleArt = getTitleArtImage();
     if (titleArt) {
-      const iw = titleArt.naturalWidth || titleArt.width || 576;
-      const ih = titleArt.naturalHeight || titleArt.height || 768;
-      const scaleW = Math.max((W * 1.05) / iw, (H * 0.70) / ih);
-      const dw = iw * scaleW;
-      const dh = ih * scaleW;
-      const dx = (W - dw) * 0.5;
+      const iw = titleArt.naturalWidth || titleArt.width || 540;
+      const ih = titleArt.naturalHeight || titleArt.height || 720;
+      const scaleW = Math.max((W * 1.04) / iw, (H * 0.70) / ih);
+      const dw = Math.round(iw * scaleW);
+      const dh = Math.round(ih * scaleW);
+      const dx = Math.round((W - dw) * 0.5);
       const dy = Math.round(H * 0.03);
       ctx.save();
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = false;
       ctx.drawImage(titleArt, dx, dy, dw, dh);
 
-      // 仅在顶部标题区与底部按钮区做轻柔呼吸暗角，把中间整片画幅完整留给关公战秦琼
-      const topFade = ctx.createLinearGradient(0, 0, 0, Math.round(H * 0.21));
-      topFade.addColorStop(0, 'rgba(10, 7, 5, 0.84)');
-      topFade.addColorStop(0.60, 'rgba(10, 7, 5, 0.30)');
-      topFade.addColorStop(1, 'rgba(10, 7, 5, 0)');
+      // 仅在顶部标题区与底部按钮区做街机深靛玄金暗角，把中间整片画幅完整留给关公战秦琼像素主图
+      const topFade = ctx.createLinearGradient(0, 0, 0, Math.round(H * 0.22));
+      topFade.addColorStop(0, 'rgba(8, 7, 16, 0.86)');
+      topFade.addColorStop(0.60, 'rgba(8, 7, 16, 0.32)');
+      topFade.addColorStop(1, 'rgba(8, 7, 16, 0)');
       ctx.fillStyle = topFade;
-      ctx.fillRect(0, 0, W, Math.round(H * 0.21));
+      ctx.fillRect(0, 0, W, Math.round(H * 0.22));
 
       const botFade = ctx.createLinearGradient(0, Math.round(H * 0.52), 0, H);
-      botFade.addColorStop(0, 'rgba(10, 7, 5, 0)');
-      botFade.addColorStop(0.36, 'rgba(11, 8, 6, 0.76)');
-      botFade.addColorStop(0.72, 'rgba(10, 7, 5, 0.95)');
-      botFade.addColorStop(1, 'rgba(8, 5, 4, 0.99)');
+      botFade.addColorStop(0, 'rgba(8, 7, 16, 0)');
+      botFade.addColorStop(0.36, 'rgba(10, 8, 18, 0.78)');
+      botFade.addColorStop(0.72, 'rgba(8, 6, 14, 0.95)');
+      botFade.addColorStop(1, 'rgba(6, 5, 11, 0.99)');
       ctx.fillStyle = botFade;
       ctx.fillRect(0, Math.round(H * 0.52), W, H - Math.round(H * 0.52));
       ctx.restore();
@@ -1967,32 +2009,31 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // 微光金星氛围粒子
+    // 街机像素飞溅火星方块粒子
     ctx.save();
     for (let i = 0; i < 14; i++) {
-      const px = ((i * 67 + game.globalTime * (13 + (i % 4) * 4)) % (W + 40)) - 20;
-      const py = ((i * 53 + Math.sin(game.globalTime * 1.4 + i) * 18 + game.globalTime * 8) % (H * 0.62));
-      ctx.globalAlpha = 0.28 + 0.30 * Math.sin(game.globalTime * 2.4 + i);
-      ctx.fillStyle = i % 3 === 0 ? '#FFE68A' : '#FFB964';
-      ctx.beginPath();
-      ctx.arc(px, py, 1.4 + (i % 3) * 0.7, 0, Math.PI * 2);
-      ctx.fill();
+      const px = Math.round(((i * 67 + game.globalTime * (13 + (i % 4) * 4)) % (W + 40)) - 20);
+      const py = Math.round((i * 53 + Math.sin(game.globalTime * 1.4 + i) * 18 + game.globalTime * 8) % (H * 0.62));
+      const sz = i % 3 === 0 ? 3 : 2;
+      ctx.globalAlpha = 0.34 + 0.34 * Math.sin(game.globalTime * 3.0 + i);
+      ctx.fillStyle = i % 3 === 0 ? '#FFF078' : '#FF7B2E';
+      ctx.fillRect(px, py, sz, sz);
     }
     ctx.restore();
 
-    // 2. 顶部极简双角标：左上仅留「⚑ 战区排名」轻量徽章，右上仅留「🎵 静音 + ⚙ 设置」两枚小圆钮
+    // 2. 顶部极简双角标：左上「⚑ 战区排名」街机切角铭牌，右上「🎵 静音 + ⚙ 设置」街机切角方钮
     const topY = 12;
     const provBadgeTxt = en ? `⚑ ${provLabel(myProv)} #${myProv.rank} ▸` : `⚑ ${myProv.name} · 第${myProv.rank}名 ▸`;
     ctx.save();
-    ctx.font = `700 11px ${FONT_SANS}`;
+    ctx.font = `800 11px ${FONT_SANS}`;
     const provW = Math.min(168, Math.max(108, Math.round(ctx.measureText(provBadgeTxt).width + 24)));
-    ctx.fillStyle = 'rgba(18, 13, 10, 0.66)';
-    ctx.strokeStyle = 'rgba(232, 194, 114, 0.45)';
-    ctx.lineWidth = 1.1;
-    this._drawRoundRect(ctx, 14, topY, provW, 28, 14);
+    ctx.fillStyle = 'rgba(14, 12, 24, 0.78)';
+    ctx.strokeStyle = '#F2C55C';
+    ctx.lineWidth = 1.4;
+    this._drawRoundRect(ctx, 14, topY, provW, 28, 10);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#FFECC0';
+    ctx.fillStyle = '#FFF0B8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(provBadgeTxt, 14 + provW * 0.5, topY + 14.5, provW - 14);
@@ -2005,10 +2046,10 @@ export class GameRenderer {
     if (game.douyinSidebarReady && !hideCnHeader) {
       const sbX = 14 + provW + 6, sbW = 78;
       ctx.save();
-      ctx.fillStyle = 'rgba(42, 18, 52, 0.78)';
+      ctx.fillStyle = 'rgba(42, 18, 52, 0.84)';
       ctx.strokeStyle = game.douyinSidebarClaimedToday ? 'rgba(164,178,194,0.5)' : '#48F2EE';
-      ctx.lineWidth = 1.1;
-      this._drawRoundRect(ctx, sbX, topY, sbW, 28, 14);
+      ctx.lineWidth = 1.3;
+      this._drawRoundRect(ctx, sbX, topY, sbW, 28, 10);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#FFF8FC';
@@ -2022,14 +2063,13 @@ export class GameRenderer {
 
     const drawTopCircleBtn = (id, cx, cy, icon, fn) => {
       ctx.save();
-      ctx.fillStyle = 'rgba(18, 13, 10, 0.66)';
-      ctx.strokeStyle = 'rgba(232, 194, 114, 0.45)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(14, 12, 24, 0.78)';
+      ctx.strokeStyle = '#F2C55C';
+      ctx.lineWidth = 1.4;
+      this._drawRoundRect(ctx, cx - 14, cy - 14, 28, 28, 10);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#FFF2D2';
+      ctx.fillStyle = '#FFF4D4';
       ctx.font = `800 13px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2052,54 +2092,67 @@ export class GameRenderer {
       game.sfx.click();
     });
 
-    // 3. 国风书法大标题《一指格斗》+ 一行无框极简金字副标（彻底拿掉厚重红底胶囊框）
-    const titleY = Math.max(72, Math.round(H * 0.092));
+    // 3. 90年代街机立柜铬金双层立体大标题《一指格斗》+ 32-BIT ARCADE 眉标
+    const titleY = Math.max(76, Math.round(H * 0.098));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = '#140B06';
-    ctx.lineWidth = 6.5;
-    ctx.font = `900 ${en ? 31 : 44}px ${FONT_SERIF}`;
-    const titleStr = t('titleMain');
-    ctx.strokeText(titleStr, W * 0.5, titleY, W - 48);
-    const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 24);
-    titleGrad.addColorStop(0, '#FFFDF2');
-    titleGrad.addColorStop(0.55, '#FFE292');
-    titleGrad.addColorStop(1, '#D49A3E');
-    ctx.fillStyle = titleGrad;
-    ctx.fillText(titleStr, W * 0.5, titleY, W - 48);
+    ctx.lineJoin = 'miter';
 
-    ctx.lineWidth = 3.2;
+    // 顶部复古街机厅台头微标
+    ctx.font = `900 9.5px ${FONT_SANS}`;
+    ctx.strokeStyle = '#07050E';
+    ctx.lineWidth = 3;
+    const arcadeHeader = en ? '★ 1P  vs  CPU  ·  32-BIT ARCADE ★' : '★ 32-BIT 经典街机格斗 · 1P START ★';
+    ctx.strokeText(arcadeHeader, W * 0.5, titleY - 30, W - 48);
+    ctx.fillStyle = '#6CF6FF';
+    ctx.fillText(arcadeHeader, W * 0.5, titleY - 30, W - 48);
+
+    const titleStr = t('titleMain');
+    ctx.font = `900 ${en ? 32 : 44}px ${FONT_SERIF}`;
+    // 街机硬黑立体块状下投影 + 重黑外轮廓
+    ctx.fillStyle = '#06040C';
+    ctx.fillText(titleStr, W * 0.5 + 4, titleY + 4, W - 44);
+    ctx.strokeStyle = '#090612';
+    ctx.lineWidth = 7;
+    ctx.strokeText(titleStr, W * 0.5, titleY, W - 44);
+
+    // CPS2 / KOF 标志性白金 -> 烈阳黄 -> 炽赤橙三段铬金属渐变
+    const titleGrad = ctx.createLinearGradient(0, titleY - 24, 0, titleY + 22);
+    titleGrad.addColorStop(0, '#FFFFFF');
+    titleGrad.addColorStop(0.38, '#FFE842');
+    titleGrad.addColorStop(0.75, '#FF9418');
+    titleGrad.addColorStop(1, '#D93814');
+    ctx.fillStyle = titleGrad;
+    ctx.fillText(titleStr, W * 0.5, titleY, W - 44);
+
+    ctx.lineWidth = 3.6;
     ctx.font = `800 ${en ? 10.5 : 11.5}px ${FONT_SANS}`;
     const subTag = en ? 'ONE-TAP COMBOS  ·  PARRY  ·  18 DYNASTY GENERALS' : '一指连招  ·  弹反破阵  ·  十八位历史名将';
-    ctx.strokeText(subTag, W * 0.5, titleY + 29, W - 36);
-    ctx.fillStyle = '#FFE8B0';
-    ctx.fillText(subTag, W * 0.5, titleY + 29, W - 36);
+    ctx.strokeText(subTag, W * 0.5, titleY + 30, W - 36);
+    ctx.fillStyle = '#FFF0A6';
+    ctx.fillText(subTag, W * 0.5, titleY + 30, W - 36);
     ctx.restore();
 
-    // 4. 右侧边缘轻量悬浮双挂件：🎁签到（未领亮红点） + ⚡天命（绝不遮挡画面中央名将交锋）
+    // 4. 右侧边缘轻量悬浮双挂件：🎁签到 + ⚡天命（街机切角金属徽章）
     const canSign = game.canClaimDailyLogin();
     const dMod = game.getDailyModifierInfo();
     const drawSideFloatBadge = (id, cx, cy, badgeChar, labelTxt, accentCol, hasDot, fn) => {
       ctx.save();
-      ctx.fillStyle = 'rgba(16, 11, 8, 0.72)';
+      ctx.fillStyle = 'rgba(14, 11, 22, 0.82)';
       ctx.strokeStyle = accentCol;
-      ctx.lineWidth = 1.4;
-      this._drawRoundRect(ctx, cx - 20, cy - 22, 40, 48, 12);
+      ctx.lineWidth = 1.6;
+      this._drawRoundRect(ctx, cx - 20, cy - 22, 40, 48, 10);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 236, 178, 0.12)';
-      ctx.beginPath();
-      ctx.arc(cx, cy - 6, 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 232, 132, 0.14)';
+      this._drawRoundRect(ctx, cx - 12, cy - 17, 24, 22, 6);
       ctx.fill();
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#FFF9EA';
+      ctx.fillStyle = '#FFFBEA';
       ctx.font = `900 ${en ? 10.5 : 13}px ${en ? FONT_SANS : FONT_SERIF}`;
       ctx.fillText(badgeChar, cx, cy - 5.5);
 
@@ -2108,13 +2161,11 @@ export class GameRenderer {
       ctx.fillText(labelTxt, cx, cy + 16);
 
       if (hasDot) {
-        ctx.fillStyle = '#FF3424';
+        ctx.fillStyle = '#FF3020';
         ctx.strokeStyle = '#FFF8D8';
         ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(cx + 15, cy - 17, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillRect(cx + 10, cy - 22, 9, 9);
+        ctx.strokeRect(cx + 10, cy - 22, 9, 9);
       }
       ctx.restore();
       this._addBtn(id, cx - 23, cy - 25, 46, 54, fn);
@@ -2128,7 +2179,7 @@ export class GameRenderer {
       floatY1,
       canSign ? (en ? '🎁' : '礼') : '✓',
       en ? 'Gift' : (canSign ? '签到' : '已签'),
-      canSign ? '#FFE478' : '#7EE8AD',
+      canSign ? '#FFE448' : '#7EE8AD',
       canSign,
       () => {
         game.dailyLoginModalOpen = true;
@@ -2149,7 +2200,7 @@ export class GameRenderer {
       }
     );
 
-    // 5. 黄金拇指区（方案 A 唯一绝对视觉焦点）：上主「立即开战·自由单挑」 + 下副「每日破阵·连续三关」
+    // 5. 黄金拇指区（方案 A 唯一绝对视觉焦点）：上主「立即开战·自由单挑 (1P START)」 + 下副「每日破阵·连续三关」
     const dockY = H - 88;
     const dockH = 52;
     const subBtnH = 52;
@@ -2159,41 +2210,48 @@ export class GameRenderer {
     const btnX = 22;
     const btnW = W - 44;
 
-    // 5A. 第一超大主按钮：⚔ 立即开战 · 自由单挑（3局2胜 · 默认双随机 · 随时爽战）
+    // 5A. 第一超大街机主控开战键：⚔ 立即开战 · 自由单挑
     const scalePulse = 1 + 0.014 * Math.sin(game.globalTime * 4.6);
+    const startBlink = Math.sin(game.globalTime * 7.5) > -0.2;
     ctx.save();
     ctx.translate(btnX + btnW * 0.5, mainBtnY + mainBtnH * 0.5);
     ctx.scale(scalePulse, scalePulse);
 
-    // 3D 底座厚度
-    ctx.fillStyle = '#5E0E08';
-    this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5 + 4, btnW, mainBtnH, 16);
+    // 街机按键硬黑+深赤 3D 机械底座厚度
+    ctx.fillStyle = '#07050C';
+    this._drawRoundRect(ctx, -btnW * 0.5 - 2, -mainBtnH * 0.5 + 4, btnW + 4, mainBtnH + 2, 14);
+    ctx.fill();
+    ctx.fillStyle = '#580B08';
+    this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5 + 4, btnW, mainBtnH, 14);
     ctx.fill();
 
-    const pGrad = ctx.createLinearGradient(-btnW * 0.5, -mainBtnH * 0.5, btnW * 0.5, mainBtnH * 0.5);
-    pGrad.addColorStop(0, '#FF6226');
-    pGrad.addColorStop(0.52, '#D82A1C');
-    pGrad.addColorStop(1, '#9C1610');
+    const pGrad = ctx.createLinearGradient(0, -mainBtnH * 0.5, 0, mainBtnH * 0.5);
+    pGrad.addColorStop(0, '#FF7A1E');
+    pGrad.addColorStop(0.45, '#E62B19');
+    pGrad.addColorStop(1, '#8E0E0A');
     ctx.fillStyle = pGrad;
-    ctx.strokeStyle = '#FFF2A6';
-    ctx.lineWidth = 2.4;
-    ctx.shadowColor = `rgba(255, 182, 58, ${(0.38 + pulse * 0.28).toFixed(2)})`;
-    ctx.shadowBlur = 18;
-    this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5, btnW, mainBtnH, 16);
+    ctx.strokeStyle = startBlink ? '#FFFFA8' : '#FFD448';
+    ctx.lineWidth = 2.8;
+    this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5, btnW, mainBtnH, 14);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
-    // 流光扫过
-    const sweep = ((game.globalTime * 0.62) % 1.5) - 0.25;
+    // 顶部像素高光切边条 + 内层街机细金框
+    ctx.strokeStyle = 'rgba(255, 250, 210, 0.42)';
+    ctx.lineWidth = 1.2;
+    this._drawRoundRect(ctx, -btnW * 0.5 + 4, -mainBtnH * 0.5 + 4, btnW - 8, mainBtnH - 8, 10);
+    ctx.stroke();
+
+    // 街机扫描流光
+    const sweep = ((game.globalTime * 0.65) % 1.5) - 0.25;
     if (sweep >= 0 && sweep <= 1) {
       ctx.save();
-      this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5, btnW, mainBtnH, 16);
+      this._drawRoundRect(ctx, -btnW * 0.5, -mainBtnH * 0.5, btnW, mainBtnH, 14);
       ctx.clip();
       const sx = -btnW * 0.5 + sweep * btnW;
       const sg = ctx.createLinearGradient(sx - 36, 0, sx + 36, 0);
       sg.addColorStop(0, 'rgba(255,255,255,0)');
-      sg.addColorStop(0.5, 'rgba(255,248,214,0.32)');
+      sg.addColorStop(0.5, 'rgba(255,252,200,0.34)');
       sg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = sg;
       ctx.fillRect(sx - 36, -mainBtnH * 0.5, 72, mainBtnH);
@@ -2202,19 +2260,25 @@ export class GameRenderer {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFFDF4';
+    ctx.fillStyle = '#08050E';
     ctx.font = `900 ${en ? 20 : 22}px ${FONT_SERIF}`;
+    ctx.fillText(en ? '⚔ PLAY NOW · FREE DUEL' : '⚔ 立即开战 · 自由单挑', 2, -7, btnW - 24);
+    ctx.fillStyle = '#FFFFF2';
     ctx.fillText(en ? '⚔ PLAY NOW · FREE DUEL' : '⚔ 立即开战 · 自由单挑', 0, -9, btnW - 24);
-    ctx.fillStyle = '#FFEAA8';
-    ctx.font = `700 ${en ? 10.8 : 11.2}px ${FONT_SANS}`;
+
+    ctx.fillStyle = startBlink ? '#FFF27A' : '#FFD884';
+    ctx.font = `800 ${en ? 10.6 : 11.2}px ${FONT_SANS}`;
     ctx.fillText(
-      en ? 'Best of 3 · Double Random · Customize Anytime' : '3局2胜 · 默认双随机 · 武将战场随时可改',
+      en ? '▶ 1P START · Best of 3 · Double Random' : '▶ 1P START · 3局2胜 · 默认双随机随时可改',
       0,
       15,
       btnW - 24
     );
     ctx.restore();
-    this._addBtn('mode_free_duel', btnX, mainBtnY, btnW, mainBtnH, () => game.openFreeDuel());
+    this._addBtn('mode_free_duel', btnX, mainBtnY, btnW, mainBtnH, () => {
+      if (game.sfx && typeof game.sfx.arcadeStart === 'function') game.sfx.arcadeStart();
+      game.openFreeDuel();
+    });
 
     // 5B. 第二核心按钮：🔥 每日破阵 · 连续三关（每日限通一次，点击弹出清爽准备卷轴）
     const allCleared = game.isViralAllClearedToday();
@@ -4115,12 +4179,13 @@ export class GameRenderer {
     });
     ctx.restore();
 
-    // 5. 18-Generals 6x3 Large Touch Grid (y = 298 .. 496)
+    // 5. 18-Generals 6x3 Arcade Select Matrix (y = 298 .. 496)
     const gridY = cardY + cardH + 8;
     const cols = 6, rows = 3;
     const gGapX = 6, gGapY = 6;
     const gw = (innerW - gGapX * (cols - 1)) / cols;
     const gh = 62;
+    const curBlink = Math.sin(game.globalTime * 11) > -0.25;
     GENERALS.forEach((g, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
@@ -4129,27 +4194,38 @@ export class GameRenderer {
       const isP1 = (!game.p1Random || isSinglePick) && game.p1Id === g.id;
       const isP2 = !isSinglePick && !game.p2Random && game.p2Id === g.id;
       ctx.save();
-      ctx.fillStyle = isP1 || isP2 ? 'rgba(66, 48, 32, 0.96)' : 'rgba(26, 20, 16, 0.90)';
-      ctx.strokeStyle = isP1 ? '#FFE484' : isP2 ? '#E05848' : 'rgba(212, 165, 68, 0.34)';
-      ctx.lineWidth = isP1 || isP2 ? 2.4 : 1.2;
-      this._drawRoundRect(ctx, gx, gy, gw, gh, 8);
+      ctx.fillStyle = isP1 ? 'rgba(64, 48, 16, 0.96)' : isP2 ? 'rgba(62, 20, 22, 0.96)' : 'rgba(16, 14, 24, 0.92)';
+      ctx.strokeStyle = isP1 ? (curBlink ? '#FFF59E' : '#F2B824') : isP2 ? (curBlink ? '#FF9A8A' : '#E63B2E') : 'rgba(196, 158, 76, 0.42)';
+      ctx.lineWidth = isP1 || isP2 ? 2.4 : 1.3;
+      this._drawRoundRect(ctx, gx, gy, gw, gh, 6);
       ctx.fill();
       ctx.stroke();
 
-      drawGeneralPortrait(ctx, g, gx + gw * 0.5, gy + 21, 17, 1, false);
+      drawGeneralPortrait(ctx, g, gx + gw * 0.5, gy + 21, 17, 1, this.pixelMode ? 'octagon' : false);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = isP1 || isP2 ? '#FFF7DC' : '#E2D4BA';
-      ctx.font = `700 ${en ? 9.5 : 11.5}px ${en ? FONT_SANS : FONT_SERIF}`;
+      ctx.fillStyle = isP1 || isP2 ? '#FFF9E4' : '#E6DAC2';
+      ctx.font = `800 ${en ? 9.5 : 11.5}px ${en ? FONT_SANS : FONT_SERIF}`;
       ctx.fillText(generalDisplayName(g), gx + gw * 0.5, gy + 49, gw - 6);
 
       if (isP1 || isP2) {
-        ctx.fillStyle = isP1 ? '#E5B842' : '#D94436';
-        this._drawRoundRect(ctx, gx + gw - 18, gy + 2, 16, 13, 3);
-        ctx.fill();
-        ctx.fillStyle = '#140E0A';
+        // KOF98 经典闪烁四角街机选人游标 (Arcade Corner Bracket Cursor)
+        const bCol = isP1 ? (curBlink ? '#FFFFB8' : '#FFD426') : (curBlink ? '#FFC2B8' : '#FF4436');
+        ctx.strokeStyle = bCol;
+        ctx.lineWidth = 2.4;
+        const cl = 7;
+        ctx.beginPath();
+        ctx.moveTo(gx - 1, gy + cl); ctx.lineTo(gx - 1, gy - 1); ctx.lineTo(gx + cl, gy - 1);
+        ctx.moveTo(gx + gw - cl, gy - 1); ctx.lineTo(gx + gw + 1, gy - 1); ctx.lineTo(gx + gw + 1, gy + cl);
+        ctx.moveTo(gx - 1, gy + gh - cl); ctx.lineTo(gx - 1, gy + gh + 1); ctx.lineTo(gx + cl, gy + gh + 1);
+        ctx.moveTo(gx + gw - cl, gy + gh + 1); ctx.lineTo(gx + gw + 1, gy + gh + 1); ctx.lineTo(gx + gw + 1, gy + gh - cl);
+        ctx.stroke();
+
+        ctx.fillStyle = isP1 ? '#FFD426' : '#FF3B2E';
+        ctx.fillRect(gx + gw - 21, gy + 1, 20, 13);
+        ctx.fillStyle = isP1 ? '#0C0810' : '#FFFFFF';
         ctx.font = `900 8.5px ${FONT_SANS}`;
-        ctx.fillText(isP1 ? (en ? 'P1' : '我') : (en ? 'P2' : '敌'), gx + gw - 10, gy + 8.5);
+        ctx.fillText(isP1 ? '1P' : ((game.mode === 'pvp' || game.mode === 'online') ? '2P' : 'CPU'), gx + gw - 11, gy + 8);
       }
       ctx.restore();
       this._addBtn(`gen_${g.id}`, gx, gy, gw, gh, () => {
@@ -7104,20 +7180,53 @@ export class GameRenderer {
   _renderBattleHUD(ctx, game) {
     const [p1, p2] = game.fighters;
 
-    // P1 & P2 portraits
-    drawGeneralPortrait(ctx, p1.data, 72, 62, 42, 1, this.pixelMode);
-    drawGeneralPortrait(ctx, p2.data, 1208, 62, 42, -1, this.pixelMode);
+    // P1 & P2 arcade octagonal portraits + 1P / CPU plates
+    const pShape = this.pixelMode ? 'octagon' : false;
+    drawGeneralPortrait(ctx, p1.data, 72, 62, 42, 1, pShape);
+    drawGeneralPortrait(ctx, p2.data, 1208, 62, 42, -1, pShape);
     ctx.save();
     if (this.pixelMode) {
-      ctx.strokeStyle = '#120C08';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(28, 18, 88, 88);
-      ctx.strokeRect(1164, 18, 88, 88);
-      ctx.strokeStyle = '#E0B556';
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(30, 20, 84, 84);
-      ctx.strokeStyle = '#D94A40';
-      ctx.strokeRect(1166, 20, 84, 84);
+      const oct = (cx, cy, r) => {
+        const c = r * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(cx - r + c, cy - r);
+        ctx.lineTo(cx + r - c, cy - r);
+        ctx.lineTo(cx + r, cy - r + c);
+        ctx.lineTo(cx + r, cy + r - c);
+        ctx.lineTo(cx + r - c, cy + r);
+        ctx.lineTo(cx - r + c, cy + r);
+        ctx.lineTo(cx - r, cy + r - c);
+        ctx.lineTo(cx - r, cy - r + c);
+        ctx.closePath();
+      };
+      ctx.strokeStyle = '#07050C';
+      ctx.lineWidth = 6.5;
+      oct(72, 62, 43); ctx.stroke();
+      oct(1208, 62, 43); ctx.stroke();
+      ctx.strokeStyle = '#FFE066';
+      ctx.lineWidth = 3.2;
+      oct(72, 62, 43); ctx.stroke();
+      ctx.strokeStyle = '#FF4E3A';
+      oct(1208, 62, 43); ctx.stroke();
+
+      // 1P / CPU 街机角标
+      ctx.font = `900 10px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#0A0712';
+      ctx.fillRect(48, 96, 48, 15);
+      ctx.strokeStyle = '#FFE066';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(48, 96, 48, 15);
+      ctx.fillStyle = '#FFE878';
+      ctx.fillText('1P', 72, 104);
+
+      ctx.fillStyle = '#0A0712';
+      ctx.fillRect(1184, 96, 48, 15);
+      ctx.strokeStyle = '#FF4E3A';
+      ctx.strokeRect(1184, 96, 48, 15);
+      ctx.fillStyle = '#FF8A7A';
+      ctx.fillText((game.mode === 'pvp' || game.mode === 'online') ? '2P' : 'CPU', 1208, 104);
     } else {
       ctx.strokeStyle = '#E0B556';
       ctx.lineWidth = 3.5;
@@ -7127,14 +7236,14 @@ export class GameRenderer {
     }
     ctx.restore();
 
-    // Health bars colored to match each general's authentic theme!
+    // Slanted KOF98 / Knights of Valour arcade health bars & POW/MAX rage gauges
     const barW = 440, barH = 26, barY = 38;
-    this._drawBar(ctx, 126, barY, barW, barH, p1.hp / p1.maxHp, p1.displayHp / p1.maxHp, p1.data.palette.glow, '#E3B04B', false);
-    this._drawBar(ctx, 714, barY, barW, barH, p2.hp / p2.maxHp, p2.displayHp / p2.maxHp, p2.data.palette.glow, '#E3B04B', true);
+    this._drawBar(ctx, 126, barY, barW, barH, p1.hp / p1.maxHp, p1.displayHp / p1.maxHp, p1.data.palette.glow, '#FFE066', false);
+    this._drawBar(ctx, 714, barY, barW, barH, p2.hp / p2.maxHp, p2.displayHp / p2.maxHp, p2.data.palette.glow, '#FFE066', true);
 
-    // Rage bars
-    this._drawRageBar(ctx, 126, barY + 34, 340, 12, p1.rage / p1.maxRage, false, game.globalTime);
-    this._drawRageBar(ctx, 814, barY + 34, 340, 12, p2.rage / p2.maxRage, true, game.globalTime);
+    // Rage bars (320px width leaves clean room for POW / MAX! badge)
+    this._drawRageBar(ctx, 126, barY + 34, 310, 13, p1.rage / p1.maxRage, false, game.globalTime);
+    this._drawRageBar(ctx, 844, barY + 34, 310, 13, p2.rage / p2.maxRage, true, game.globalTime);
 
     // Names, Archetype, Counter Status & Stage Affinity (地利↑ / 逆境↓)
     ctx.save();
@@ -7143,8 +7252,10 @@ export class GameRenderer {
     const p1Rel = getCounterRelation(p1.data, p2.data);
     const p1Aff = p1.stageAffinity || p1.data.stageAffinity;
     const p2Aff = p2.stageAffinity || p2.data.stageAffinity;
-    ctx.font = `bold 20px ${FONT_SERIF}`;
-    ctx.fillStyle = '#F7EBD2';
+    ctx.font = `900 20px ${FONT_SERIF}`;
+    ctx.strokeStyle = '#07050C';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#FFF6DF';
     ctx.textAlign = 'left';
     const en = isEn();
     const affShortEn = (aff) => {
@@ -7154,31 +7265,36 @@ export class GameRenderer {
     };
     const p1Tag = p1Arch ? ` [${archetypeDisplayName(p1Arch.id, p1Arch.name)}]` : '';
     const p1Disp = `${generalDisplayName(p1.data)}${p1Tag}`;
+    ctx.strokeText(p1Disp, 126, 28);
     ctx.fillText(p1Disp, 126, 28);
     let p1ExtraX = 134 + ctx.measureText(p1Disp).width;
     if (p1Rel.label) {
-      ctx.font = `700 13px ${FONT_SANS}`;
-      ctx.fillStyle = p1Rel.status === 'advantage' ? '#FFE178' : '#FF8C7A';
+      ctx.font = `800 13px ${FONT_SANS}`;
+      ctx.fillStyle = p1Rel.status === 'advantage' ? '#FFE854' : '#FF8C7A';
       const relTxt = p1Rel.status === 'advantage' ? t('advLabel') : t('disLabel');
+      ctx.strokeText(relTxt, p1ExtraX, 27);
       ctx.fillText(relTxt, p1ExtraX, 27);
       p1ExtraX += ctx.measureText(relTxt).width + 8;
     }
     if (p1Aff && p1Aff.short) {
       ctx.font = `800 13px ${FONT_SANS}`;
       ctx.fillStyle = p1Aff.color;
+      ctx.strokeText(affShortEn(p1Aff), p1ExtraX, 27);
       ctx.fillText(affShortEn(p1Aff), p1ExtraX, 27);
     }
 
-    ctx.font = `bold 20px ${FONT_SERIF}`;
-    ctx.fillStyle = '#F7EBD2';
+    ctx.font = `900 20px ${FONT_SERIF}`;
+    ctx.fillStyle = '#FFF6DF';
     ctx.textAlign = 'right';
     const p2Tag = p2Arch ? `[${archetypeDisplayName(p2Arch.id, p2Arch.name)}] ` : '';
     const p2Disp = `${p2Tag}${generalDisplayName(p2.data)}`;
+    ctx.strokeText(p2Disp, 1154, 28);
     ctx.fillText(p2Disp, 1154, 28);
     if (p2Aff && p2Aff.short) {
       const p2W = ctx.measureText(p2Disp).width;
       ctx.font = `800 13px ${FONT_SANS}`;
       ctx.fillStyle = p2Aff.color;
+      ctx.strokeText(affShortEn(p2Aff), 1146 - p2W, 27);
       ctx.fillText(affShortEn(p2Aff), 1146 - p2W, 27);
     }
 
@@ -7215,40 +7331,70 @@ export class GameRenderer {
     drawSideStatus(p1, assists[0], true, 126);
     drawSideStatus(p2, assists[1], false, 1154);
 
-    // BO3 win seals (1-round modes show 1 seal; BO3 modes show 2 seals!)
+    // BO3 arcade diamond win lamps
     const showSecondSeal =
       game.mode !== 'tower' &&
       game.mode !== 'viral' &&
       game.mode !== 'roguelike' &&
       (game.mode !== 'gauntlet' || game.gauntletFloor >= 5) &&
       (game.mode !== 'ai' || (game.freeDuelRoundsToWin || 2) >= 2);
-    for (let i = 0; i < 2; i++) {
-      ctx.fillStyle = p1.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
-      ctx.strokeStyle = '#E0B556';
+    const drawWinGem = (gx, gy, lit) => {
+      ctx.fillStyle = lit ? '#FF3824' : 'rgba(20, 16, 28, 0.78)';
+      ctx.strokeStyle = lit ? '#FFF28C' : '#C89E46';
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - 8);
+      ctx.lineTo(gx + 8, gy);
+      ctx.lineTo(gx, gy + 8);
+      ctx.lineTo(gx - 8, gy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    for (let i = 0; i < 2; i++) {
       if (i === 0 || showSecondSeal) {
-        ctx.beginPath();
-        ctx.arc(544 - i * 26, 86, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = p2.wins > i ? '#D93B2B' : 'rgba(255,255,255,0.18)';
-        ctx.beginPath();
-        ctx.arc(736 + i * 26, 86, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        drawWinGem(544 - i * 24, 84, p1.wins > i);
+        drawWinGem(736 + i * 24, 84, p2.wins > i);
       }
     }
 
-    // Center war-drum timer (square retro arcade clock in pixelMode)
+    // Center KOF98 / CPS2 3D metallic arcade timer plaque
+    const secs = Math.ceil(game.timer);
     if (this.pixelMode) {
-      ctx.fillStyle = '#120C08';
-      ctx.fillRect(594, 16, 92, 78);
-      ctx.fillStyle = '#241B14';
-      ctx.fillRect(598, 20, 84, 70);
-      ctx.strokeStyle = '#E0B556';
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(598, 20, 84, 70);
+      ctx.fillStyle = '#07050C';
+      this._drawRoundRect(ctx, 592, 14, 96, 80, 12);
+      ctx.fill();
+      const tg = ctx.createLinearGradient(0, 18, 0, 90);
+      tg.addColorStop(0, '#2A1E38');
+      tg.addColorStop(1, '#100A18');
+      ctx.fillStyle = tg;
+      ctx.strokeStyle = secs <= 10 ? '#FF5238' : '#FFE066';
+      ctx.lineWidth = 3.2;
+      this._drawRoundRect(ctx, 596, 18, 88, 72, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFE074';
+      ctx.font = `900 9.5px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TIME', 640, 28);
+
+      ctx.font = `900 38px ${FONT_SANS}`;
+      ctx.fillStyle = '#06040A';
+      ctx.fillText(String(secs), 643, 62);
+      const ng = ctx.createLinearGradient(0, 40, 0, 80);
+      if (secs <= 10) {
+        ng.addColorStop(0, '#FFF4B8');
+        ng.addColorStop(0.5, '#FF4228');
+        ng.addColorStop(1, '#B80E08');
+      } else {
+        ng.addColorStop(0, '#FFFFE0');
+        ng.addColorStop(0.48, '#FFE438');
+        ng.addColorStop(1, '#E67E12');
+      }
+      ctx.fillStyle = ng;
+      ctx.fillText(String(secs), 640, 59);
     } else {
       ctx.fillStyle = '#241B14';
       ctx.strokeStyle = '#E0B556';
@@ -7257,13 +7403,12 @@ export class GameRenderer {
       ctx.arc(640, 56, 42, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = secs <= 10 ? '#FF6A56' : '#FFF1CF';
+      ctx.font = `900 34px ${FONT_SERIF}`;
+      ctx.fillText(String(secs), 640, 57);
     }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const secs = Math.ceil(game.timer);
-    ctx.fillStyle = secs <= 10 ? '#FF6A56' : '#FFF1CF';
-    ctx.font = `900 34px ${FONT_SERIF}`;
-    ctx.fillText(String(secs), 640, 57);
     ctx.restore();
 
     // Combo counters
@@ -7401,42 +7546,76 @@ export class GameRenderer {
     const tr = Math.max(r, Math.min(1, trail));
     ctx.save();
     if (this.pixelMode) {
-      ctx.fillStyle = '#120C08';
-      ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-      ctx.fillStyle = '#241812';
-      ctx.fillRect(x, y, w, h);
+      const sk = alignRight ? 10 : -10;
+      const poly = (px, py, pw, ph) => {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + pw, py);
+        ctx.lineTo(px + pw + sk, py + ph);
+        ctx.lineTo(px + sk, py + ph);
+        ctx.closePath();
+      };
+      // 外层重黑立体阴影与双层铬金金属斜切框
+      ctx.fillStyle = '#07050C';
+      poly(x - 3, y - 3, w + 6, h + 6);
+      ctx.fill();
+      ctx.fillStyle = '#240B12';
+      poly(x, y, w, h);
+      ctx.fill();
 
+      ctx.save();
+      poly(x + 2, y + 2, w - 4, h - 4);
+      ctx.clip();
+
+      // 挨打延迟扣血亮红残影槽（KOF98 经典大段鲜红掉血反馈）
       const tw = Math.round((w * tr) / 4) * 4;
-      ctx.fillStyle = '#F5D68A';
-      ctx.fillRect(alignRight ? x + w - tw : x, y + 2, tw, h - 4);
+      if (tw > 0) {
+        ctx.fillStyle = '#FF281E';
+        ctx.fillRect(alignRight ? x + w - tw - 12 : x - 12, y, tw + 24, h);
+      }
 
+      // 街机亮柠黄 -> 炽金橙阶梯主血槽（<25% 残血红黄急促警报闪烁）
       const fw = Math.round((w * r) / 4) * 4;
-      ctx.fillStyle = r < 0.25 ? '#FF4E3A' : color;
-      ctx.fillRect(alignRight ? x + w - fw : x, y + 2, fw, h - 4);
-      ctx.fillStyle = 'rgba(255, 250, 230, 0.28)';
-      ctx.fillRect(alignRight ? x + w - fw : x, y + 2, fw, 4);
+      if (fw > 0) {
+        const lowFlash = r < 0.25 && (Math.floor(Date.now() / 90) % 2 === 0);
+        const hg = ctx.createLinearGradient(0, y + 2, 0, y + h - 2);
+        if (lowFlash) {
+          hg.addColorStop(0, '#FFF2A6');
+          hg.addColorStop(0.35, '#FF3B24');
+          hg.addColorStop(1, '#A80E08');
+        } else {
+          hg.addColorStop(0, '#FFFCA8');
+          hg.addColorStop(0.28, '#FFE426');
+          hg.addColorStop(0.76, '#F59B14');
+          hg.addColorStop(1, '#C45B08');
+        }
+        ctx.fillStyle = hg;
+        ctx.fillRect(alignRight ? x + w - fw - 12 : x - 12, y + 2, fw + 24, h - 4);
+        ctx.fillStyle = 'rgba(255, 255, 240, 0.42)';
+        ctx.fillRect(alignRight ? x + w - fw - 12 : x - 12, y + 2, fw + 24, 4);
+      }
 
-      ctx.fillStyle = 'rgba(18, 12, 8, 0.35)';
+      // 街机 10% 像素刻度暗线
+      ctx.fillStyle = 'rgba(10, 6, 14, 0.42)';
       for (let sx = 44; sx < w; sx += 44) {
         ctx.fillRect(x + sx, y + 2, 2, h - 4);
       }
+      ctx.restore();
 
-      ctx.strokeStyle = border;
+      poly(x, y, w, h);
+      ctx.strokeStyle = r < 0.25 ? '#FF6E4A' : '#FFE074';
       ctx.lineWidth = 3;
-      ctx.strokeRect(x, y, w, h);
+      ctx.stroke();
     } else {
       ctx.fillStyle = 'rgba(18, 12, 8, 0.78)';
       this._drawRoundRect(ctx, x, y, w, h, 5);
       ctx.fill();
-
-      ctx.fillStyle = '#F5D68A';
+      ctx.fillStyle = '#FF3828';
       const tw = w * tr;
       ctx.fillRect(alignRight ? x + w - tw : x, y + 2, tw, h - 4);
-
       const fw = w * r;
       ctx.fillStyle = r < 0.25 ? '#FF4E3A' : color;
       ctx.fillRect(alignRight ? x + w - fw : x, y + 2, fw, h - 4);
-
       ctx.strokeStyle = border;
       ctx.lineWidth = 2.5;
       this._drawRoundRect(ctx, x, y, w, h, 5);
@@ -7450,16 +7629,46 @@ export class GameRenderer {
     const full = r >= 0.999;
     ctx.save();
     if (this.pixelMode) {
-      ctx.fillStyle = '#120C08';
+      const flash = Math.sin(time * 16) > 0;
+      ctx.fillStyle = '#07050C';
       ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-      ctx.fillStyle = '#241812';
+      ctx.fillStyle = '#141022';
       ctx.fillRect(x, y, w, h);
-      const fw = Math.round((w * r) / 4) * 4;
-      ctx.fillStyle = full ? (Math.sin(time * 12) > 0 ? '#FFF0A0' : '#F2A92E') : '#C8922E';
-      ctx.fillRect(alignRight ? x + w - fw : x, y + 1, fw, h - 2);
-      ctx.strokeStyle = full ? '#FFF7CC' : 'rgba(212, 165, 68, 0.65)';
+      const fw = Math.round((w * r) / 6) * 6;
+      if (fw > 0) {
+        const rg = ctx.createLinearGradient(0, y, 0, y + h);
+        if (full) {
+          rg.addColorStop(0, '#FFFFFF');
+          rg.addColorStop(0.45, flash ? '#FFE838' : '#4CF5FF');
+          rg.addColorStop(1, flash ? '#FF5E14' : '#1E88E5');
+        } else {
+          rg.addColorStop(0, '#7CF5FF');
+          rg.addColorStop(0.5, '#26A8FF');
+          rg.addColorStop(1, '#164CC4');
+        }
+        ctx.fillStyle = rg;
+        ctx.fillRect(alignRight ? x + w - fw : x, y + 1, fw, h - 2);
+      }
+      ctx.fillStyle = 'rgba(8, 6, 16, 0.45)';
+      for (let sx = 34; sx < w; sx += 34) {
+        ctx.fillRect(x + sx, y + 1, 2, h - 2);
+      }
+      ctx.strokeStyle = full ? (flash ? '#FFF799' : '#7CF5FF') : '#D4A84E';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, w, h);
+
+      // 街机 POW / MAX 爆气徽标
+      const tagX = alignRight ? x - 44 : x + w + 6;
+      ctx.fillStyle = full ? (flash ? '#FF3B1E' : '#D9820B') : '#1E1830';
+      ctx.fillRect(tagX, y - 1, 38, h + 2);
+      ctx.strokeStyle = full ? '#FFF4A3' : '#9E8244';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(tagX, y - 1, 38, h + 2);
+      ctx.fillStyle = full ? '#FFFFFF' : '#FFE082';
+      ctx.font = `900 10px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(full ? 'MAX!' : 'POW', tagX + 19, y + h * 0.5 + 0.5);
     } else {
       ctx.fillStyle = 'rgba(18, 12, 8, 0.72)';
       this._drawRoundRect(ctx, x, y, w, h, 4);
@@ -7478,12 +7687,20 @@ export class GameRenderer {
   _drawCombo(ctx, x, y, count, color, align) {
     ctx.save();
     ctx.textAlign = align;
-    ctx.fillStyle = color;
-    ctx.font = `900 ${isEn() ? 38 : 44}px ${FONT_SERIF}`;
-    ctx.strokeStyle = 'rgba(18, 12, 8, 0.85)';
-    ctx.lineWidth = 5;
-    const txt = isEn() ? `${count} HIT!` : `${count} 连击`;
+    const en = isEn();
+    ctx.font = `900 ${en ? 40 : 44}px ${en ? FONT_SANS : FONT_SERIF}`;
+    const txt = en ? `${count} HIT!` : `${count} 连斩!`;
+    // 街机硬黑立体投影 + 粗黑外轮廓 + 火金烈橙阶梯渐变
+    ctx.fillStyle = '#07050C';
+    ctx.fillText(txt, x + 4, y + 4);
+    ctx.strokeStyle = '#090610';
+    ctx.lineWidth = 6;
     ctx.strokeText(txt, x, y);
+    const cg = ctx.createLinearGradient(0, y - 34, 0, y + 8);
+    cg.addColorStop(0, '#FFFDF0');
+    cg.addColorStop(0.45, '#FFE436');
+    cg.addColorStop(1, count >= 5 ? '#FF381E' : '#FF8814');
+    ctx.fillStyle = cg;
     ctx.fillText(txt, x, y);
     ctx.restore();
   }

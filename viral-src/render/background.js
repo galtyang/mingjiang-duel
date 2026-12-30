@@ -39,27 +39,27 @@ export function drawStageBackground(ctx, stage, time, ambient = [], sceneCtx = n
   const weather = (sceneCtx && sceneCtx.weather)
     || (stage.particleType === 'rain' ? 'rainstorm' : stage.particleType === 'snow' ? 'snowstorm' : 'sunny');
 
-  // 1. Dark-Gold Ink-Wash Sky (深玄墨苍穹揉入各战场主色调 + 地平线暗金残霞，彻底告别死灰单色天空)
+  // 1. 32-bit CPS2 / NeoGeo Arcade Sky (深靛蓝紫冷顶 + 各战场鲜明街机重彩天际线 + 炽亮烽霞层次)
   const sky = ctx.createLinearGradient(0, -340, 0, gY);
-  sky.addColorStop(0, '#09080A');
-  sky.addColorStop(0.32, '#141216');
-  sky.addColorStop(0.68, stage.skyMid);
+  sky.addColorStop(0, '#0C0F22');
+  sky.addColorStop(0.28, stage.skyTop || '#1A203A');
+  sky.addColorStop(0.66, stage.skyMid);
   sky.addColorStop(1, stage.skyBottom);
   ctx.fillStyle = sky;
   ctx.fillRect(0, -420, W, gY + 440);
 
-  // 统一电影级暗金玄墨压暗幕布（让19大战场都具备与首页一致的高级暗金水墨氛围）
-  const darkGoldVeil = ctx.createLinearGradient(0, -320, 0, gY);
-  darkGoldVeil.addColorStop(0, 'rgba(8, 7, 9, 0.72)');
-  darkGoldVeil.addColorStop(0.50, 'rgba(14, 11, 10, 0.46)');
-  darkGoldVeil.addColorStop(0.84, 'rgba(28, 20, 14, 0.28)');
-  darkGoldVeil.addColorStop(1, 'rgba(16, 12, 10, 0.52)');
-  ctx.fillStyle = darkGoldVeil;
+  // 轻薄街机景深对比衬幕（告别厚重黑灰水墨压暗，保留战场鲜亮色彩同时托出前景像素名将）
+  const arcadeDepthVeil = ctx.createLinearGradient(0, -320, 0, gY);
+  arcadeDepthVeil.addColorStop(0, 'rgba(8, 10, 24, 0.34)');
+  arcadeDepthVeil.addColorStop(0.50, 'rgba(12, 10, 20, 0.14)');
+  arcadeDepthVeil.addColorStop(0.84, 'rgba(28, 16, 12, 0.08)');
+  arcadeDepthVeil.addColorStop(1, 'rgba(14, 10, 16, 0.22)');
+  ctx.fillStyle = arcadeDepthVeil;
   ctx.fillRect(0, -420, W, gY + 440);
 
-  // 地平线暗金烽霞晕染
-  const horizonGlow = ctx.createRadialGradient(W * 0.5, gY - 20, 40, W * 0.5, gY - 20, W * 0.55);
-  horizonGlow.addColorStop(0, weather === 'snowstorm' ? 'rgba(176, 202, 224, 0.16)' : weather === 'rainstorm' ? 'rgba(102, 152, 174, 0.14)' : 'rgba(224, 168, 86, 0.24)');
+  // 地平线高饱和街机烽火暖霞 / 寒霜辉光
+  const horizonGlow = ctx.createRadialGradient(W * 0.5, gY - 20, 36, W * 0.5, gY - 20, W * 0.58);
+  horizonGlow.addColorStop(0, weather === 'snowstorm' ? 'rgba(170, 224, 255, 0.28)' : weather === 'rainstorm' ? 'rgba(92, 176, 220, 0.24)' : 'rgba(255, 176, 64, 0.34)');
   horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = horizonGlow;
   ctx.fillRect(0, -120, W, gY + 140);

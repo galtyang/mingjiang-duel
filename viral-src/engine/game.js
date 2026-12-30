@@ -1850,6 +1850,16 @@ export class DuelGame {
     const viralProf = this.mode === 'viral' ? this.getViralProfile(this.viralFloor) : null;
     const rogueProf = this.mode === 'roguelike' ? this.getRogueEnemyProfile(this.rogueFloor) : null;
     const gauntletProf = this.mode === 'gauntlet' ? this.getGauntletProfile(this.gauntletFloor) : null;
+    const aiDiffProf = this.mode === 'ai'
+      ? (this.difficulty === 0
+          ? { diff: 0, hpMult: 0.85, powerMult: 0.82, defMult: 1.08, skinIdx: 0 }
+          : this.difficulty === 2
+            ? { diff: 2, hpMult: 1.18, powerMult: 1.10, defMult: 0.94, skinIdx: Math.random() < 0.5 ? 2 : 3 }
+            : { diff: 1, hpMult: 1.00, powerMult: 1.00, defMult: 1.00, skinIdx: 1 })
+      : null;
+    const aiSkinIdx = this.mode === 'ai'
+      ? ((!this.p2Random && this.getSelectedSkin(p2Id) > 0) ? this.getSelectedSkin(p2Id) : (this.p2Random ? aiDiffProf.skinIdx : this.getSelectedSkin(p2Id)))
+      : 0;
     let g2 = this.mode === 'viral'
       ? (this.viralFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, viralProf.skinIdx))
       : this.mode === 'roguelike'
@@ -1858,7 +1868,9 @@ export class DuelGame {
           ? (this.towerFloor === 1 ? this.createSoldierForGeneral(bossBase) : applyGeneralSkin(bossBase, 1))
           : gauntletProf
             ? applyGeneralSkin(bossBase, gauntletProf.skinIdx)
-            : bossBase;
+            : this.mode === 'ai'
+              ? applyGeneralSkin(bossBase, aiSkinIdx)
+              : bossBase;
 
     const towerProf = this.mode === 'viral'
       ? viralProf
@@ -1866,7 +1878,7 @@ export class DuelGame {
         ? rogueProf
         : this.mode === 'tower'
           ? this.getTowerProfile(this.towerFloor)
-          : gauntletProf;
+          : gauntletProf || aiDiffProf;
     if (towerProf) {
       g2 = {
         ...g2,
