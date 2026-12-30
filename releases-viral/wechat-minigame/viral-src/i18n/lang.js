@@ -140,7 +140,7 @@ const STRINGS = {
   resume: { zh: '继续', en: 'Resume' },
   sound: { zh: '音效', en: 'SFX' },
   muted: { zh: '静音', en: 'Mute' },
-  pixel64: { zh: '街机', en: '32-Bit' },
+  pixel64: { zh: '微像素', en: 'Pixel' },
   inkStyle: { zh: '高清', en: 'HD' },
   landscape: { zh: '横屏', en: 'Wide' },
   portrait: { zh: '竖屏', en: 'Tall' },

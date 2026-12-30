@@ -13,12 +13,6 @@ const { isWeChat, isDouyin, isTouchDevice, getSafeAreaInsets, createOffscreenCan
 
 const FONT_SERIF = '"Songti SC", "STSong", "Noto Serif CJK SC", "KaiTi", "SimSun", Georgia, serif';
 const FONT_SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
-const PIXEL_W = 384;
-const PIXEL_H = 216;
-const PIXEL_SCALE = PIXEL_W / WORLD.width; // 0.3 exact integer-ratio arcade grid
-const PIXEL_TALL_PAD_Y = 420; // World Y top extension in portrait full-screen
-const PIXEL_TALL_WORLD_H = 1580; // Covers [-420, 1160] seamlessly in portrait battle
-
 class GameRenderer {
   constructor() {
     this.buttons = [];
@@ -29,10 +23,12 @@ class GameRenderer {
     this.moveKnobY = 0;
     this.isPortrait = true;
     this.battleOrientation = 'portrait'; // 'portrait' (default) | 'landscape' (user-selectable in battle)
-    this.pixelMode = true;
+    this.pixelMode = true; // 始终保持 32-bit 复古街机框体、KOF98 血条与像素原画美学
+    this.retroFilter = false; // 默认实战原生高清锐利护眼；顶栏可一键开启自适应高密微像素滤镜
     this._pixelCanvas = null;
     this._pixelCtx = null;
-    this._pixelTall = false;
+    this._pixelBufW = 0;
+    this._pixelBufH = 0;
   }
 
   // 玄铁密匣封印（未获取战甲/神兵彻底不绘制任何原图或剪影，获取后方可解封见真容！）
@@ -305,12 +301,12 @@ class GameRenderer {
     ctx.restore();
   }
 
-  _ensurePixelBuffer(tall = false) {
-    const targetH = tall ? Math.round(PIXEL_TALL_WORLD_H * PIXEL_SCALE) : PIXEL_H;
-    if (!this._pixelCanvas || this._pixelTall !== tall) {
-      this._pixelCanvas = createOffscreenCanvas(PIXEL_W, targetH);
+  _ensurePixelBuffer(bufW, bufH) {
+    if (!this._pixelCanvas || this._pixelBufW !== bufW || this._pixelBufH !== bufH) {
+      this._pixelCanvas = createOffscreenCanvas(bufW, bufH);
       this._pixelCtx = this._pixelCanvas ? this._pixelCanvas.getContext('2d') : null;
-      this._pixelTall = tall;
+      this._pixelBufW = bufW;
+      this._pixelBufH = bufH;
       if (this._pixelCtx) {
         this._pixelCtx.imageSmoothingEnabled = false;
       }
@@ -320,18 +316,20 @@ class GameRenderer {
 
   _drawPixelScanlines(ctx, stageX, stageW, viewH) {
     ctx.save();
-    // 90s CPS2 / NeoGeo 柔和街机 CRT 横向扫描线（清脆显像管层次且护眼不眩晕）
-    ctx.fillStyle = 'rgba(6, 5, 14, 0.12)';
-    for (let y = 0; y < viewH; y += 3) {
-      ctx.fillRect(stageX, y, stageW, 1);
+    // 仅在玩家主动开启「微像素」档时叠加极轻柔护眼扫描线；默认高清模式 0 条纹无频闪
+    if (this.retroFilter) {
+      ctx.fillStyle = 'rgba(6, 5, 14, 0.045)';
+      for (let y = 0; y < viewH; y += 4) {
+        ctx.fillRect(stageX, y, stageW, 1);
+      }
     }
-    // 街机显像管四角微暗晕边框
+    // 极轻柔街机显像管四角氛围暗晕（中心 60% 区域 100% 透亮不压暗）
     const vig = ctx.createRadialGradient(
-      stageX + stageW * 0.5, viewH * 0.5, Math.min(stageW, viewH) * 0.44,
-      stageX + stageW * 0.5, viewH * 0.5, Math.max(stageW, viewH) * 0.76
+      stageX + stageW * 0.5, viewH * 0.5, Math.min(stageW, viewH) * 0.56,
+      stageX + stageW * 0.5, viewH * 0.5, Math.max(stageW, viewH) * 0.84
     );
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(4, 3, 10, 0.24)');
+    vig.addColorStop(1, 'rgba(4, 3, 10, 0.14)');
     ctx.fillStyle = vig;
     ctx.fillRect(stageX, 0, stageW, viewH);
     ctx.restore();
@@ -499,15 +497,18 @@ class GameRenderer {
     };
 
     const renderWorldPixelated = (drawWorldFn) => {
-      if (!this.pixelMode) {
+      if (!this.retroFilter) {
         ctx.save();
         applyBattleCam(ctx, false);
         drawWorldFn(ctx);
         ctx.restore();
         return;
       }
-      const useTall = isPortraitFullBattle;
-      const pctx = this._ensurePixelBuffer(useTall);
+      // 可选「微像素」模式：严格按当前屏幕视口动态映射（横向始终 >= 360px~560px 细腻街机点阵，彻底杜绝竖屏大马赛克！）
+      const targetBufW = Math.max(360, Math.min(560, Math.round(stageW * 0.88)));
+      const bufScale = targetBufW / Math.max(1, stageW);
+      const targetBufH = Math.max(240, Math.round(viewH * bufScale));
+      const pctx = this._ensurePixelBuffer(targetBufW, targetBufH);
       if (!pctx) {
         ctx.save();
         applyBattleCam(ctx, false);
@@ -515,22 +516,24 @@ class GameRenderer {
         ctx.restore();
         return;
       }
-      const bufH = useTall ? Math.round(PIXEL_TALL_WORLD_H * PIXEL_SCALE) : PIXEL_H;
-      const padY = useTall ? PIXEL_TALL_PAD_Y : 0;
-      const worldDrawH = useTall ? PIXEL_TALL_WORLD_H : WORLD.height;
       pctx.save();
       pctx.setTransform(1, 0, 0, 1, 0, 0);
       pctx.imageSmoothingEnabled = false;
-      pctx.clearRect(0, 0, PIXEL_W, bufH);
-      pctx.scale(PIXEL_SCALE, PIXEL_SCALE);
-      if (padY) pctx.translate(0, padY);
+      pctx.clearRect(0, 0, targetBufW, targetBufH);
+      pctx.scale(bufScale, bufScale);
+      pctx.translate(ox - stageX, oy);
+      pctx.scale(scale, scale);
       applyBattleCam(pctx, true);
       drawWorldFn(pctx);
       pctx.restore();
 
+      const visX = (stageX - ox) / scale;
+      const visY = -oy / scale;
+      const visW = stageW / scale;
+      const visH = viewH / scale;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this._pixelCanvas, 0, -padY, WORLD.width, worldDrawH);
+      ctx.drawImage(this._pixelCanvas, visX, visY, visW, visH);
       ctx.restore();
     };
 
@@ -7423,13 +7426,13 @@ class GameRenderer {
     const topBtns = game.isPortraitMode
       ? [
           { id: 'battle_mute_toggle', x: 468, w: 108, label: game.sfx.muted ? t('muted') : t('sound'), color: '#F5E7C8', bg: 'rgba(26, 19, 14, 0.86)', border: 'rgba(212, 165, 68, 0.68)', fn: () => { game.sfx.toggleMute(); } },
-          { id: 'pixel_mode_toggle', x: 586, w: 108, label: this.pixelMode ? t('pixel64') : t('inkStyle'), color: this.pixelMode ? '#FFE184' : '#F5E7C8', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.68)', fn: () => { this.pixelMode = !this.pixelMode; game.sfx.click(); } },
+          { id: 'pixel_mode_toggle', x: 586, w: 108, label: this.retroFilter ? t('pixel64') : t('inkStyle'), color: this.retroFilter ? '#FFE184' : '#A8FFDC', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.68)', fn: () => { this.retroFilter = !this.retroFilter; game.sfx.click(); } },
           { id: 'orient_toggle', x: 704, w: 108, label: this.battleOrientation === 'portrait' ? t('landscape') : t('portrait'), color: '#AEE8FF', bg: 'rgba(26, 42, 58, 0.90)', border: 'rgba(130, 198, 240, 0.68)', fn: () => { this.battleOrientation = this.battleOrientation === 'portrait' ? 'landscape' : 'portrait'; game.sfx.click(); } },
         ]
       : [
           { id: 'pause_toggle', x: 454, w: 94, label: en ? (game.paused ? '▶ Play' : '⏸ Pause') : (game.paused ? '▶ 继续' : '◀ 暂停'), color: '#FFF8E4', bg: '#8A3B16', border: '#FFE88E', fn: () => { game.setPaused(!game.paused); game.sfx.click(); } },
           { id: 'battle_mute_toggle', x: 556, w: 80, label: game.sfx.muted ? t('muted') : t('sound'), color: '#F5E7C8', bg: 'rgba(26, 19, 14, 0.84)', border: 'rgba(212, 165, 68, 0.65)', fn: () => { game.sfx.toggleMute(); } },
-          { id: 'pixel_mode_toggle', x: 644, w: 84, label: this.pixelMode ? t('pixel64') : t('inkStyle'), color: this.pixelMode ? '#FFE184' : '#F5E7C8', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.65)', fn: () => { this.pixelMode = !this.pixelMode; game.sfx.click(); } },
+          { id: 'pixel_mode_toggle', x: 644, w: 84, label: this.retroFilter ? t('pixel64') : t('inkStyle'), color: this.retroFilter ? '#FFE184' : '#A8FFDC', bg: 'rgba(54, 34, 18, 0.90)', border: 'rgba(212, 165, 68, 0.65)', fn: () => { this.retroFilter = !this.retroFilter; game.sfx.click(); } },
           { id: 'orient_toggle', x: 736, w: 90, label: this.battleOrientation === 'portrait' ? t('landscape') : t('portrait'), color: '#AEE8FF', bg: 'rgba(26, 42, 58, 0.90)', border: 'rgba(130, 198, 240, 0.65)', fn: () => { this.battleOrientation = this.battleOrientation === 'portrait' ? 'landscape' : 'portrait'; game.sfx.click(); } },
         ];
     ctx.save();
