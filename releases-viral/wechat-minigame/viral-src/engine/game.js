@@ -82,6 +82,10 @@ class DuelGame {
     this.provinceModalOpen = false;
     this.dailyLoginModalOpen = false;
     this.dailyModModalOpen = false;
+    this.dailyRushModalOpen = false;
+    this.settingsModalOpen = false;
+    this.friendModalOpen = false;
+    this._returnToDailyRushModal = false;
     this.lastLoginClaimResult = null;
     this.viralLastWasFirstClear = true;
     this.viralMilestoneSkin = null;
@@ -423,6 +427,10 @@ class DuelGame {
   returnToTitle() {
     this.paused = false;
     this.screen = 'title';
+    if (this._returnToDailyRushModal) {
+      this._returnToDailyRushModal = false;
+      this.dailyRushModalOpen = true;
+    }
     notifyPlatformGameplay('stop');
     this.sfx.click();
   }
@@ -968,6 +976,10 @@ class DuelGame {
     this.loginCycleDay = 0;
     this.dailyLoginModalOpen = false;
     this.dailyModModalOpen = false;
+    this.dailyRushModalOpen = false;
+    this.settingsModalOpen = false;
+    this.friendModalOpen = false;
+    this._returnToDailyRushModal = false;
     this.lastLoginClaimResult = null;
     this.viralMilestoneSkin = null;
     this.viralBestCombo = 0;
@@ -1293,15 +1305,91 @@ class DuelGame {
     );
   }
 
-  startViralRush(floorOverride = null) {
+  isViralStageClearedToday(floor = this.viralFloor) {
     this._ensureViralDayFresh();
-    this.mode = 'viral';
-    if (floorOverride != null) {
-      this.viralFloor = Math.max(1, Math.min(3, floorOverride));
+    const idx = Math.max(0, Math.min(2, (floor || 1) - 1));
+    return !!(this.viralFirstClearedToday && this.viralFirstClearedToday[idx]);
+  }
+
+  isViralAllClearedToday() {
+    this._ensureViralDayFresh();
+    return !!(
+      Array.isArray(this.viralFirstClearedToday)
+      && this.viralFirstClearedToday.length === 3
+      && this.viralFirstClearedToday[0]
+      && this.viralFirstClearedToday[1]
+      && this.viralFirstClearedToday[2]
+    );
+  }
+
+  getNextUnclearViralFloor() {
+    this._ensureViralDayFresh();
+    for (let f = 1; f <= 3; f++) {
+      if (!this.isViralStageClearedToday(f)) return f;
     }
+    return null;
+  }
+
+  openDailyRushModal() {
+    this._ensureViralDayFresh();
+    const nextFl = this.getNextUnclearViralFloor();
+    if (nextFl != null) {
+      this.viralFloor = nextFl;
+    }
+    this.dailyRushModalOpen = true;
     this.provinceModalOpen = false;
     this.dailyLoginModalOpen = false;
     this.dailyModModalOpen = false;
+    this.settingsModalOpen = false;
+    this.friendModalOpen = false;
+    this.sfx.click();
+  }
+
+  startViralRush(floorOverride = null) {
+    this._ensureViralDayFresh();
+    if (this.isViralAllClearedToday()) {
+      this.dailyRushModalOpen = false;
+      this.sfx.click();
+      this.showToast(
+        isEn()
+          ? "✓ Today's 3-Stage Gauntlet is complete! Resets at midnight — enjoy Free Duel!"
+          : '✓ 今日三关已圆满破阵！明日 0 点刷新，快去【自由单挑】畅战吧！',
+        '#88FFA8',
+        2.8
+      );
+      return false;
+    }
+
+    let targetFloor;
+    if (floorOverride != null) {
+      const reqFloor = Math.max(1, Math.min(3, floorOverride));
+      if (this.isViralStageClearedToday(reqFloor)) {
+        const nextFl = this.getNextUnclearViralFloor() || 3;
+        this.viralFloor = nextFl;
+        this.sfx.click();
+        this.showToast(
+          isEn()
+            ? `✓ Stage ${reqFloor} already cleared today (once daily). Advance to Stage ${nextFl}!`
+            : `✓ 第 ${reqFloor} 关今日已破阵（每日限通一次），请挑战第 ${nextFl} 关！`,
+          '#FFE88E',
+          2.6
+        );
+        return false;
+      }
+      targetFloor = reqFloor;
+    } else {
+      targetFloor = this.getNextUnclearViralFloor() || 1;
+    }
+
+    this.mode = 'viral';
+    this.viralFloor = targetFloor;
+    this.provinceModalOpen = false;
+    this.dailyLoginModalOpen = false;
+    this.dailyModModalOpen = false;
+    this.dailyRushModalOpen = false;
+    this.settingsModalOpen = false;
+    this.friendModalOpen = false;
+    this._returnToDailyRushModal = false;
     this.viralLastGain = 0;
     this.startMatch();
     return true;
@@ -1309,14 +1397,11 @@ class DuelGame {
 
   nextViralFloor() {
     this._ensureViralDayFresh();
-    this.mode = 'viral';
-    this.viralFloor = Math.min(3, (this.viralFloor || 1) + 1);
-    this.dailyLoginModalOpen = false;
-    this.dailyModModalOpen = false;
-    this._saveViralState();
-    this.viralLastGain = 0;
-    this.startMatch();
-    return true;
+    if (this.isViralAllClearedToday()) {
+      return this.startViralRush();
+    }
+    const nextFl = this.getNextUnclearViralFloor() || Math.min(3, (this.viralFloor || 1) + 1);
+    return this.startViralRush(nextFl);
   }
 
   _executeTacticNow(tacticId = 'godmode') {
