@@ -86,6 +86,11 @@ export function createFighter(general, slot, x, facing) {
     swayVel: 0,
     animPhase: slot * 1.7,
     _poseCache: { ready: false },
+    _clothPhys: null,
+    _dustPuffs: [],
+    _lastVisualPhys: null,
+    _oppX: NaN,
+    _oppY: NaN,
     afterimages: [],
     slashArcs: [],
     wins: 0,
@@ -157,6 +162,9 @@ export function resetFighterForRound(f, x, facing) {
   f.cd.backstab = 0;
   f.afterimages = [];
   f.slashArcs = [];
+  f._clothPhys = null;
+  f._dustPuffs = [];
+  f._lastVisualPhys = null;
   if (f._poseCache) f._poseCache.ready = false;
   else f._poseCache = { ready: false };
 }
@@ -631,6 +639,10 @@ export function startSkill(f, slot, opponent, game) {
 
 export function updateFighter(f, opp, dt, game) {
   const inp = f.input;
+  if (opp) {
+    f._oppX = opp.x;
+    f._oppY = opp.y;
+  }
   f.animPhase += dt * (f.state === 'walk' ? 11 : f.state === 'idle' ? 3.2 : 7);
 
   // Decay timers & DoT bleed tick

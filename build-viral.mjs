@@ -14,6 +14,7 @@ const files = [
   'viral-src/net/wechatRoom.js',
   'viral-src/engine/game.js',
   'viral-src/render/background.js',
+  'viral-src/render/characterDetail.js',
   'viral-src/render/character.js',
   'viral-src/render/ui.js',
   'viral-src/main.js',
