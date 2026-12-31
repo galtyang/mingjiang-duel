@@ -85,6 +85,7 @@ function createFighter(general, slot, x, facing) {
     sway: 0,
     swayVel: 0,
     animPhase: slot * 1.7,
+    _poseCache: { ready: false },
     afterimages: [],
     slashArcs: [],
     wins: 0,
@@ -156,6 +157,8 @@ function resetFighterForRound(f, x, facing) {
   f.cd.backstab = 0;
   f.afterimages = [];
   f.slashArcs = [];
+  if (f._poseCache) f._poseCache.ready = false;
+  else f._poseCache = { ready: false };
 }
 
 function getHurtbox(f) {

@@ -4501,6 +4501,7 @@ function createFighter(general, slot, x, facing) {
     sway: 0,
     swayVel: 0,
     animPhase: slot * 1.7,
+    _poseCache: { ready: false },
     afterimages: [],
     slashArcs: [],
     wins: 0,
@@ -4568,6 +4569,8 @@ function resetFighterForRound(f, x, facing) {
   f.cd.backstab = 0;
   f.afterimages = [];
   f.slashArcs = [];
+  if (f._poseCache) f._poseCache.ready = false;
+  else f._poseCache = { ready: false };
 }
 function getHurtbox(f) {
   const halfW = f.id === 'xiangyu' ? 40 : f.id === 'mulan' ? 30 : 34;
@@ -15138,19 +15141,52 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   const isScholar = id === 'hanxin' || id === 'xinqiji' || id === 'zhaokuangyin' || id === 'guanyu';
   const isAgile = id === 'mulan' || id === 'muguiying' || id === 'huoqubing' || id === 'liguang' || id === 'baiqi';
   const scale = id === 'xiangyu' ? 1.12 : id === 'licunxiao' ? 1.04 : isHeavy ? 1.07 : isAgile ? 0.96 : 1.02;
+  const uniScale = scale * 1.04;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(facing * scale * 0.92, scale * 1.16);
+  ctx.scale(facing * uniScale, uniScale);
   if (isUltimate && !isGhost) {
-    drawUltimateAura(ctx, pal, time, 1.08, -2, -54);
+    drawUltimateAura(ctx, pal, time, 1.08, -2, -56);
   }
   if (!isGhost && pal && pal._skinIdx >= 1) {
-    drawSkinBackOrnament(ctx, id, pal, time, 1.0, -2, -52);
+    drawSkinBackOrnament(ctx, id, pal, time, 1.0, -2, -54);
   }
+  const combatBeats = (p, windEnd = 0.24, hitAt = 0.52, followEnd = 0.70) => {
+    const cp = Math.max(0, Math.min(1, p));
+    const wind = cp < windEnd ? Math.sin((cp / Math.max(0.04, windEnd)) * Math.PI * 0.5) : 1;
+    let strike = 0;
+    if (cp >= windEnd && cp <= hitAt) {
+      const u = (cp - windEnd) / Math.max(0.04, hitAt - windEnd);
+      strike = Math.pow(u, 2.05); // Ease-In 加速猛砸入接触帧，绝不提前减速变绵软
+    } else if (cp > hitAt && cp <= followEnd) {
+      const u = (cp - hitAt) / Math.max(0.04, followEnd - hitAt);
+      strike = 1 + 0.085 * Math.sin(u * Math.PI); // 命中惯性微过冲
+    } else if (cp > followEnd) {
+      strike = 1;
+    }
+    const lp = Math.max(0, Math.min(1, cp - 0.065));
+    let whip = 0;
+    if (lp >= windEnd && lp <= hitAt) {
+      const u = (lp - windEnd) / Math.max(0.04, hitAt - windEnd);
+      whip = Math.pow(u, 1.85);
+    } else if (lp > hitAt) {
+      whip = strike;
+    }
+    const rec = cp <= followEnd ? 0 : 1 - Math.pow(1 - (cp - followEnd) / Math.max(0.04, 1 - followEnd), 2.2);
+    const smStart = windEnd + (hitAt - windEnd) * 0.28;
+    const smEnd = hitAt + 0.07;
+    const smear = (cp >= smStart && cp <= smEnd)
+      ? Math.sin(((cp - smStart) / Math.max(0.03, smEnd - smStart)) * Math.PI)
+      : 0;
+    return { wind, strike, whip, rec, smear };
+  };
   const t = f.stateTime;
-  const breath = Math.sin(f.animPhase) * 2.5;
-  let torsoLean = 0;
+  const breath = Math.sin(f.animPhase) * 2.0;
+  let torsoLean = 0.03; // 自然微倾战斗预备姿，告别笔直站桩木偶
   let torsoTwistX = 1;
+  let pelvisShiftX = 0;
+  let frontShShiftX = 0;
+  let frontShShiftY = 0;
   let bobY = breath;
   let legSwing = 0;
   let frontLegSwing = null;
@@ -15159,6 +15195,19 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let backLegKnee = 0;
   let frontLegInFront = false;
   let kickGlowColor = null;
+  let smearType = null;   // null | 'punch' | 'uppercut' | 'kickArc' | 'pushKick' | 'slashArc' | 'thrust'
+  let smearPower = 0;
+  let useGroundIK = true; // 默认启用双脚地面锁定 2-Bone IK（告别悬空滑步与双脚并拢纸娃娃）
+  let frontFootIK = true;
+  let backFootIK = true;
+  const baseStride = isHeavy ? 17.5 : isAgile ? 15.5 : 14.5;
+  let frontFootX = baseStride;
+  let backFootX = -baseStride * 0.96;
+  let frontFootLiftY = 0;
+  let backFootLiftY = 0;
+  let heelLiftFront = 0;
+  let heelLiftBack = 0;
+  let kickBootPitch = 0;
   let weaponMode = 'hand'; // 'hand' | 'back' | 'thrown' | 'bow' | 'cannon'
   let holdProp = null;     // null | 'gourd' | 'flag'
   let punchHand = null;    // null | 'left' | 'right' | 'both' | 'uppercut'
@@ -15173,957 +15222,1438 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   let offArmShiftX = 0;
   let offArmShiftY = 0;
   if (f.state === 'walk') {
-    legSwing = Math.sin(f.animPhase * 1.1) * 0.42;
-    bobY = Math.abs(Math.cos(f.animPhase * 1.1)) * -4;
-    torsoLean = 0.11;
-    headTilt = -0.04;
-    weaponAngle = -0.25 + Math.sin(f.animPhase) * 0.08;
-    offArmAngle = 2.35 - Math.sin(f.animPhase * 1.1) * 0.38;
-  } else if (f.state === 'jump') {
-    frontLegSwing = 0.45;
-    backLegSwing = -0.22;
+    const cyc = f.animPhase * 1.08;
+    const s = Math.sin(cyc);
+    const c = Math.cos(cyc);
+    const stride = isHeavy ? 21 : 19;
+    frontFootX = 2 + s * stride;
+    backFootX = -2 - s * stride;
+    frontFootLiftY = c > 0 ? -c * 10.5 : 0;
+    backFootLiftY = c < 0 ? c * 10.5 : 0;
+    heelLiftFront = (s < -0.25 && frontFootLiftY === 0) ? Math.min(0.34, (-s - 0.25) * 0.45) : 0;
+    heelLiftBack = (s > 0.25 && backFootLiftY === 0) ? Math.min(0.34, (s - 0.25) * 0.45) : 0;
+    bobY = -Math.abs(c) * 3.2 + 1.2;
     torsoLean = 0.12;
+    torsoTwistX = 0.96 + Math.sin(cyc) * 0.04;
+    headTilt = -0.05;
+    weaponAngle = -0.26 + Math.sin(cyc - 0.35) * 0.10;
+    offArmAngle = 2.25 - Math.sin(cyc - 0.25) * 0.38;
+  } else if (f.state === 'jump') {
+    useGroundIK = false;
+    frontLegSwing = -0.68;
+    frontLegKnee = 0.86;
+    backLegSwing = 0.26;
+    backLegKnee = 0.72;
+    torsoLean = 0.14;
     headTilt = -0.08;
-    weaponAngle = -0.7;
-    offArmAngle = 1.85;
+    weaponAngle = -0.72;
+    offArmAngle = 1.75;
   } else if (f.state === 'dash') {
-    torsoLean = 0.42;
-    crouch = 12;
-    frontLegSwing = 0.65;
-    backLegSwing = -0.55;
-    headTilt = -0.15;
-    weaponAngle = 0.6;
-    offArmAngle = 2.95;
+    if (f.isBackstep) {
+      useGroundIK = false;
+      torsoLean = -0.22;
+      crouch = 8;
+      frontLegSwing = -0.35;
+      frontLegKnee = 0.65;
+      backLegSwing = -0.58;
+      backLegKnee = 0.82;
+      weaponAngle = -0.85;
+      offArmAngle = 0.65;
+    } else {
+      torsoLean = 0.40;
+      crouch = 11;
+      pelvisShiftX = 7;
+      frontFootX = baseStride + 13;
+      backFootX = -baseStride - 12;
+      heelLiftBack = 0.46;
+      headTilt = -0.16;
+      weaponAngle = 0.58;
+      offArmAngle = 2.82;
+    }
   } else if (f.state === 'block') {
-    crouch = 10;
-    torsoLean = -0.1;
+    crouch = 9;
+    pelvisShiftX = -3;
+    frontFootX = baseStride + 5;
+    backFootX = -baseStride - 4;
+    torsoLean = -0.09;
     torsoTwistX = 0.92;
     headTilt = 0.06;
-    weaponAngle = -1.25;
-    offArmAngle = -0.75;
-    offArmShiftX = 10;
+    weaponAngle = -1.22;
+    offArmAngle = -0.72;
+    offArmShiftX = 9;
   } else if (f.state === 'crouch') {
-    crouch = 24;
+    crouch = 21;
+    frontFootX = baseStride + 7;
+    backFootX = -baseStride - 6;
+    heelLiftBack = 0.26;
     torsoLean = 0.24;
-    legSwing = 0.28;
     weaponAngle = 0.45;
-    offArmAngle = 2.1;
+    offArmAngle = 2.05;
   } else if (f.state === 'backstab') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
-    crouch = 14;
-    torsoLean = 0.45;
-    torsoTwistX = p < 0.4 ? 0.85 : 1.02;
-    frontLegSwing = 0.58;
-    backLegSwing = -0.52;
+    const b = combatBeats(p, 0.34, 0.62, 0.80);
+    crouch = 13;
+    pelvisShiftX = 8 * b.strike;
+    frontFootX = baseStride + 14 * b.strike;
+    backFootX = -baseStride - 10 * b.strike;
+    heelLiftBack = 0.42 * b.strike;
+    torsoLean = 0.42;
+    torsoTwistX = p < 0.36 ? 0.86 : 1.02;
     headTilt = -0.18;
-    weaponAngle = p < 0.4 ? 0.85 : -1.5 + (p - 0.4) * 3.8;
-    weaponExtend = p >= 0.4 ? 38 : 10;
-    offArmAngle = p < 0.4 ? 1.4 : 3.05;
+    weaponAngle = -0.95 * b.wind + (-0.55 + b.strike * 2.15);
+    weaponExtend = 38 * b.strike * (1 - 0.35 * b.rec);
+    offArmAngle = 1.35 + 1.55 * b.strike;
+    smearType = 'slashArc';
+    smearPower = b.smear;
   } else if (f.state === 'plunge') {
-    crouch = f.plungeLanded ? 22 : 4;
-    torsoLean = f.plungeLanded ? 0.35 : 0.28;
-    frontLegSwing = f.plungeLanded ? 0.45 : 0.25;
-    backLegSwing = f.plungeLanded ? -0.45 : -0.15;
-    weaponAngle = f.plungeLanded ? 0.65 : -2.1;
-    offArmAngle = f.plungeLanded ? 3.1 : -1.9;
+    if (!f.plungeLanded) {
+      useGroundIK = false;
+      torsoLean = 0.26;
+      frontLegSwing = -0.58;
+      frontLegKnee = 0.88;
+      backLegSwing = 0.28;
+      backLegKnee = 0.66;
+      weaponAngle = -2.08;
+      offArmAngle = -1.72;
+    } else {
+      crouch = 20;
+      pelvisShiftX = 7;
+      frontFootX = baseStride + 13;
+      backFootX = -baseStride - 10;
+      heelLiftBack = 0.36;
+      torsoLean = 0.36;
+      weaponAngle = 0.68;
+      offArmAngle = 2.85;
+    }
   } else if (f.state === 'hit') {
+    crouch = 5;
+    pelvisShiftX = -6;
+    frontFootX = baseStride + 2;
+    backFootX = -baseStride - 6;
+    heelLiftFront = 0.22;
     torsoLean = -0.28;
     headTilt = -0.22;
-    weaponAngle = -1.0;
-    offArmAngle = 1.6;
+    weaponAngle = -0.98;
+    offArmAngle = 1.45;
   } else if (f.state === 'knockdown') {
+    useGroundIK = false;
+    frontLegSwing = -0.18;
+    frontLegKnee = 0.32;
+    backLegSwing = 0.12;
+    backLegKnee = 0.24;
     ctx.translate(0, -18);
     ctx.rotate(-1.38);
   } else if (f.state === 'charge') {
     const pct = Math.min(1, f.chargeTime / f.chargeMax);
-    crouch = 12 + pct * 8;
-    torsoLean = -0.22 - pct * 0.14;
+    crouch = 11 + pct * 8;
+    pelvisShiftX = -5 - pct * 4;
+    frontShShiftX = -5 * pct;
+    frontFootX = baseStride + 6;
+    backFootX = -baseStride - 6;
+    torsoLean = -0.20 - pct * 0.14;
     torsoTwistX = 0.90;
-    headTilt = -0.12;
-    weaponAngle = -1.95 - pct * 0.25;
-    offArmAngle = 1.35 - pct * 0.45;
+    headTilt = -0.10;
+    weaponAngle = -1.42 - pct * 0.16;
+    offArmAngle = 1.28 - pct * 0.42;
   } else if (f.state === 'heavy' || f.state === 'counter') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
-    const swingE = Math.min(1, p * 1.45);
-    crouch = 4 + swingE * 12;
-    torsoLean = -0.15 + swingE * 0.54;
-    torsoTwistX = 0.86 + Math.sin(p * Math.PI) * 0.18;
-    headTilt = -0.10 + swingE * 0.22;
-    frontLegSwing = 0.52 * swingE;
-    backLegSwing = -0.48 * swingE;
-    weaponAngle = -2.05 + swingE * 3.05;
-    weaponExtend = Math.sin(Math.min(1, p * 1.3) * Math.PI) * 52;
-    offArmAngle = 1.2 + swingE * 2.05;
-    offArmShiftX = -4 * swingE;
+    const b = combatBeats(p, 0.26, 0.54, 0.74);
+    crouch = -2 * b.wind * (1 - b.strike) + 14 * b.strike - 5 * b.rec;
+    pelvisShiftX = -5 * b.wind * (1 - b.strike) + 11 * b.strike - 4 * b.rec;
+    frontShShiftX = -4 * b.wind * (1 - b.strike) + 10 * b.strike;
+    frontFootX = baseStride + 15 * b.strike - 5 * b.rec;
+    backFootX = -baseStride - 9 * b.strike;
+    heelLiftBack = 0.44 * b.strike * (1 - 0.5 * b.rec);
+    torsoLean = -0.16 * b.wind * (1 - b.strike) + 0.40 * b.strike - 0.12 * b.rec;
+    torsoTwistX = 0.88 + 0.14 * b.strike;
+    headTilt = -0.08 * b.wind * (1 - b.strike) + 0.16 * b.strike - 0.06 * b.rec;
+    weaponAngle = -1.24 * b.wind + 1.66 * b.whip - 0.20 * b.rec;
+    weaponExtend = 38 * b.whip * (1 - 0.42 * b.rec);
+    offArmAngle = 0.85 + 1.75 * b.strike;
+    offArmShiftX = -6 * b.strike;
+    smearType = 'slashArc';
+    smearPower = b.smear * 1.10;
   } else if (f.state === 'attack') {
     const m = f.currentMove;
     const totalDur = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : 0.28;
     const p = Math.min(1, t / totalDur);
-    const wind = p < 0.28 ? p / 0.28 : 1;
-    const strikeRaw = p < 0.28 ? 0 : Math.min(1, (p - 0.28) / 0.40);
-    const strike = 1 - Math.pow(1 - strikeRaw, 3);
-    const rec = p > 0.68 ? (p - 0.68) / 0.32 : 0;
+    const b = combatBeats(p, 0.24, 0.52, 0.70);
+    const wind = b.wind;
+    const strike = b.strike;
+    const whip = b.whip;
+    const rec = b.rec;
     const step = (f.comboStep || 0) % 6;
     const arc = (m && m.arc) || 'mid';
     if (arc === 'kick') {
-      crouch = 4 * wind - 2 * strike;
-      torsoLean = 0.08 * wind - 0.42 * strike + 0.14 * rec;
-      torsoTwistX = 0.86 + 0.14 * Math.sin(p * Math.PI);
-      headTilt = 0.20 * strike;
-      frontLegSwing = 0.25 * wind - 1.92 * strike + 0.45 * rec;
-      frontLegKnee = 1.05 * wind * (1 - strike) + 0.08 * strike;
-      backLegSwing = 0.24 * strike;
+      const kSnap = p < 0.25 ? 0 : (p <= 0.50 ? Math.pow((p - 0.25) / 0.25, 1.45) : 1);
+      frontFootIK = false;
+      backFootIK = true;
+      backFootX = -4;
+      heelLiftBack = 0.22 * strike;
+      crouch = 5 * wind * (1 - strike) + 2 * strike;
+      pelvisShiftX = 8 * strike - 3 * rec;
+      torsoLean = 0.06 * wind * (1 - strike) - 0.42 * strike + 0.16 * rec;
+      torsoTwistX = 0.88 + 0.12 * strike;
+      headTilt = 0.22 * strike - 0.08 * rec;
+      frontLegSwing = -1.28 * wind * (1 - strike) - 2.38 * strike + 0.72 * rec;
+      frontLegKnee = 1.54 * wind * (1 - kSnap) + 0.04 * kSnap + 0.55 * rec;
+      kickBootPitch = -0.28 * kSnap * (1 - 0.5 * rec); // 绷脚背凌厉鞭击
       frontLegInFront = true;
       kickGlowColor = pal.glow || '#FFE484';
-      weaponAngle = -2.25 - 0.25 * strike;
-      weaponExtend = -18;
-      offArmAngle = 1.95 + 0.65 * strike;
-      offArmShiftX = -10 * strike;
+      weaponAngle = 2.38 + 0.22 * strike;
+      weaponExtend = -8;
+      offArmAngle = -1.82;
+      offArmShiftX = -4 * strike;
+      smearType = 'kickArc';
+      smearPower = b.smear;
     } else if (arc === 'frontKick') {
-      crouch = 8 * wind - 4 * strike;
-      torsoLean = 0.08 * wind - 0.34 * strike + 0.12 * rec;
-      torsoTwistX = 0.92;
-      headTilt = 0.14 * strike;
-      frontLegSwing = -0.95 * wind - 0.68 * strike + 0.38 * rec;
-      frontLegKnee = 1.35 * wind * (1 - strike) + 0.05 * strike;
-      backLegSwing = 0.28 * strike;
+      const kSnap = p < 0.25 ? 0 : (p <= 0.50 ? Math.pow((p - 0.25) / 0.25, 1.45) : 1);
+      frontFootIK = false;
+      backFootIK = true;
+      backFootX = -6;
+      heelLiftBack = 0.18 * strike;
+      crouch = 7 * wind * (1 - strike) + 2 * strike;
+      pelvisShiftX = -3 * wind * (1 - strike) + 10 * strike - 4 * rec;
+      torsoLean = 0.06 * wind * (1 - strike) - 0.34 * strike + 0.15 * rec;
+      torsoTwistX = 0.93;
+      headTilt = 0.16 * strike;
+      frontLegSwing = -1.38 * wind * (1 - strike) - 1.84 * strike + 0.60 * rec;
+      frontLegKnee = 1.58 * wind * (1 - kSnap) + 0.04 * kSnap + 0.58 * rec;
+      kickBootPitch = 0.54 * kSnap * (1 - 0.4 * rec); // 勾脚尖立起战靴厚底正踹胸膛
       frontLegInFront = true;
       kickGlowColor = pal.glow || '#FFE484';
-      weaponAngle = -2.35;
-      weaponExtend = -18;
-      offArmAngle = 1.3 + 1.35 * strike;
+      weaponAngle = 2.34 + 0.18 * strike;
+      weaponExtend = -8;
+      offArmAngle = 0.68;
+      smearType = 'pushKick';
+      smearPower = b.smear;
     } else if (arc === 'spinKick') {
-      bobY = -Math.sin(p * Math.PI) * 32;
+      const kSnap = p < 0.24 ? 0 : (p <= 0.50 ? Math.pow((p - 0.24) / 0.26, 1.45) : 1);
+      useGroundIK = false;
+      bobY = -Math.sin(p * Math.PI) * 30;
       crouch = 0;
-      torsoLean = -0.38 * strike + 0.12 * rec;
-      torsoTwistX = 0.62 + 0.38 * Math.cos(p * Math.PI * 2);
+      pelvisShiftX = 6 * strike;
+      torsoLean = -0.38 * strike + 0.14 * rec;
+      torsoTwistX = 0.76 + 0.24 * Math.cos(p * Math.PI * 2);
       headTilt = 0.18 * strike;
-      frontLegSwing = -1.85 * strike + 0.4 * rec;
-      frontLegKnee = 0.65 * (1 - strike);
-      backLegSwing = 0.58 * strike;
-      backLegKnee = 0.85 * strike;
+      frontLegSwing = -1.15 * wind * (1 - strike) - 2.26 * strike + 0.55 * rec;
+      frontLegKnee = 1.32 * (1 - kSnap) + 0.05 * kSnap;
+      backLegSwing = 0.48 * strike;
+      backLegKnee = 1.05 * strike + 0.35 * (1 - strike);
+      kickBootPitch = -0.24 * kSnap;
       frontLegInFront = true;
       kickGlowColor = pal.glow || '#FFE484';
       weaponMode = (id === 'zhaokuangyin' || id === 'mulan') ? 'back' : 'hand';
-      weaponAngle = -2.40;
-      weaponExtend = -16;
-      offArmAngle = 2.65 - 1.2 * strike;
+      weaponAngle = 2.38;
+      weaponExtend = -10;
+      offArmAngle = -1.75;
+      smearType = 'kickArc';
+      smearPower = b.smear;
     } else if (arc === 'knee') {
-      bobY = -Math.sin(p * Math.PI) * 24;
-      crouch = 10 * wind - 10 * strike;
-      torsoLean = -0.10 * wind + 0.30 * strike;
-      torsoTwistX = 0.90;
+      useGroundIK = false;
+      bobY = -Math.sin(p * Math.PI) * 23;
+      crouch = 10 * wind * (1 - strike);
+      pelvisShiftX = 8 * strike;
+      torsoLean = -0.10 * wind + 0.26 * strike - 0.08 * rec;
+      torsoTwistX = 0.92;
       headTilt = -0.10 * strike;
-      frontLegSwing = -1.52 * strike + 0.32 * rec;
-      frontLegKnee = 1.52 * strike;
-      backLegSwing = 0.62 * strike;
-      backLegKnee = 0.72 * strike;
+      frontLegSwing = -0.65 * wind * (1 - strike) - 1.68 * strike + 0.40 * rec;
+      frontLegKnee = 0.95 * wind * (1 - strike) + 1.68 * strike;
+      backLegSwing = 0.56 * strike;
+      backLegKnee = 0.86 * strike;
       frontLegInFront = true;
       kickGlowColor = pal.glow || '#FFE484';
-      weaponAngle = -2.35;
-      weaponExtend = -16;
-      offArmAngle = 0.45 + 2.15 * strike;
-      offArmShiftX = 8 * (1 - strike) - 6 * strike;
+      weaponAngle = 2.36;
+      weaponExtend = -10;
+      offArmAngle = 0.55 + 1.65 * strike;
+      offArmShiftX = 5 * (1 - strike) - 5 * strike;
+      smearType = 'pushKick';
+      smearPower = b.smear * 0.85;
     } else if (arc === 'fist') {
-      crouch = 10 * wind - 2 * strike;
-      torsoLean = -0.18 * wind + 0.46 * strike - 0.10 * rec;
-      torsoTwistX = 0.82 + 0.22 * strike;
-      headTilt = 0.08 * strike;
-      frontLegSwing = 0.60 * strike;
-      backLegSwing = -0.54 * strike;
+      crouch = 9 * wind * (1 - 0.4 * strike) + 2 * rec;
+      pelvisShiftX = -4 * wind * (1 - strike) + 10 * strike - 4 * rec;
+      frontShShiftX = -6 * wind * (1 - strike) + 13 * whip - 5 * rec;
+      frontShShiftY = 2 * wind * (1 - strike) - 2.0 * strike;
+      frontFootX = baseStride + 14 * strike - 4 * rec;
+      backFootX = -baseStride - 9 * strike;
+      heelLiftBack = 0.45 * strike * (1 - 0.4 * rec);
+      torsoLean = -0.14 * wind * (1 - strike) + 0.28 * strike - 0.10 * rec;
+      torsoTwistX = 0.84 + 0.18 * strike;
+      headTilt = -0.06 * strike;
       weaponMode = 'back';
       punchHand = 'right';
-      punchExtend = strike;
-      weaponAngle = -0.04;
-      weaponExtend = 28 * strike;
-      offArmAngle = 2.15 * (1 - strike) + 1.55 * strike;
-      offArmShiftX = -10 * strike;
+      punchExtend = whip * (1 - 0.35 * rec);
+      weaponAngle = 0.24 * wind * (1 - whip) - 0.26 * whip;
+      weaponExtend = 28 * whip;
+      offArmAngle = 0.85 * (1 - strike) + 0.65 * strike;
+      offArmShiftX = -4 * strike;
+      smearType = 'punch';
+      smearPower = b.smear;
     } else if (arc === 'uppercut') {
-      bobY = -Math.sin(strike * Math.PI) * 18;
-      crouch = 18 * wind - 18 * strike;
-      torsoLean = 0.24 * wind - 0.32 * strike + 0.10 * rec;
-      torsoTwistX = 0.84 + 0.16 * strike;
-      headTilt = -0.26 * strike;
-      frontLegSwing = 0.45 * strike;
-      backLegSwing = -0.38 * strike;
+      bobY = -Math.sin(Math.min(1, strike) * Math.PI) * 14;
+      crouch = 17 * wind * (1 - strike) + 3 * rec;
+      pelvisShiftX = -3 * wind * (1 - strike) + 8 * strike - 3 * rec;
+      frontShShiftX = -4 * wind * (1 - strike) + 9 * whip;
+      frontShShiftY = 4 * wind * (1 - strike) - 6 * whip;
+      frontFootX = baseStride + 10 * strike;
+      backFootX = -baseStride - 7 * strike;
+      heelLiftBack = 0.42 * strike;
+      heelLiftFront = 0.18 * strike * (1 - rec);
+      torsoLean = 0.20 * wind * (1 - strike) - 0.22 * strike + 0.10 * rec;
+      torsoTwistX = 0.86 + 0.16 * strike;
+      headTilt = -0.18 * strike + 0.06 * rec;
       weaponMode = 'back';
       punchHand = 'uppercut';
-      punchExtend = strike;
-      weaponAngle = 0.65 * (1 - strike) - 1.25 * strike;
-      weaponExtend = 24 * strike;
-      offArmAngle = 1.95 * (1 - strike) + 1.55 * strike;
-      offArmShiftX = -8 * strike;
-      offArmShiftY = 4 * wind;
+      punchExtend = whip * (1 - 0.3 * rec);
+      weaponAngle = 0.68 * (1 - whip) - 1.18 * whip;
+      weaponExtend = 24 * whip;
+      offArmAngle = 0.78; // 副手护胸颌
+      offArmShiftX = -5 * strike;
+      smearType = 'uppercut';
+      smearPower = b.smear;
     } else if (arc === 'thrust') {
-      crouch = 12 * wind - 4 * strike + 4 * rec;
-      torsoLean = -0.12 * wind + 0.48 * strike - 0.12 * rec;
-      torsoTwistX = 0.90 - 0.08 * strike;
-      headTilt = -0.06 * wind + 0.14 * strike;
-      frontLegSwing = -0.10 * wind + 0.64 * strike - 0.14 * rec;
-      backLegSwing = -0.18 * wind - 0.54 * strike + 0.10 * rec;
-      weaponAngle = -0.18 * wind + 0.20 * strike;
-      weaponExtend = -12 * wind + 64 * strike - 24 * rec;
-      offArmAngle = 1.45 * wind + 1.65 * strike;
-      offArmShiftX = 4 * wind - 10 * strike;
+      crouch = 11 * wind * (1 - 0.25 * strike) + 4 * rec;
+      pelvisShiftX = -5 * wind * (1 - strike) + 12 * strike - 5 * rec;
+      frontShShiftX = -5 * wind * (1 - strike) + 11 * whip - 4 * rec;
+      frontFootX = baseStride + 17 * strike - 6 * rec;
+      backFootX = -baseStride - 10 * strike;
+      heelLiftBack = 0.46 * strike * (1 - 0.4 * rec);
+      torsoLean = -0.10 * wind * (1 - strike) + 0.36 * strike - 0.12 * rec;
+      torsoTwistX = 0.90 - 0.06 * strike;
+      headTilt = -0.04 * wind + 0.08 * strike;
+      weaponAngle = 0.06 * wind * (1 - whip) - 0.10 * whip;
+      weaponExtend = -12 * wind * (1 - whip) + 56 * whip - 20 * rec;
+      offArmAngle = 1.35 * wind + 1.45 * strike;
+      offArmShiftX = 4 * wind - 9 * strike;
+      smearType = 'thrust';
+      smearPower = b.smear;
     } else if (arc === 'low') {
-      crouch = 10 - 6 * strike;
-      torsoLean = 0.26 * wind - 0.40 * strike + 0.12 * rec;
-      torsoTwistX = 0.84 + 0.14 * Math.sin(p * Math.PI);
-      headTilt = 0.12 * wind - 0.24 * strike;
-      frontLegSwing = 0.34 - 0.52 * strike + 0.18 * rec;
-      backLegSwing = -0.32 - 0.18 * strike;
-      weaponAngle = 1.05 - 2.55 * strike + 0.35 * rec;
-      weaponExtend = 28 * Math.sin(strike * Math.PI);
-      offArmAngle = 1.95 + 1.45 * strike;
-      offArmShiftY = -5 * strike;
+      crouch = 12 * wind * (1 - 0.55 * strike) + 3 * rec;
+      pelvisShiftX = 6 * strike - 2 * rec;
+      frontShShiftX = 7 * whip;
+      frontFootX = baseStride + 10 * strike;
+      backFootX = -baseStride - 6 * strike;
+      heelLiftBack = 0.28 * strike;
+      torsoLean = 0.20 * wind * (1 - strike) - 0.26 * strike + 0.12 * rec;
+      torsoTwistX = 0.86 + 0.14 * strike;
+      headTilt = 0.08 * wind - 0.16 * strike + 0.06 * rec;
+      weaponAngle = 0.88 * wind * (1 - whip) - 1.32 * whip + 0.24 * rec;
+      weaponExtend = 28 * whip * (1 - 0.4 * rec);
+      offArmAngle = 1.65 + 1.05 * strike;
+      smearType = 'slashArc';
+      smearPower = b.smear;
     } else if (arc === 'sweep') {
-      crouch = 10 + 4 * strike;
-      torsoLean = -0.10 * wind + 0.36 * strike - 0.10 * rec;
-      torsoTwistX = 0.80 + 0.24 * strike;
-      headTilt = -0.10 * wind + 0.18 * strike;
-      frontLegSwing = 0.54 * strike;
-      backLegSwing = -0.50 * strike;
-      weaponAngle = -2.05 + 3.05 * strike;
-      weaponExtend = 38 * Math.sin(strike * Math.PI);
-      offArmAngle = 0.75 + 2.45 * strike;
-      offArmShiftX = 8 * (1 - strike) - 6 * strike;
+      crouch = 10 + 4 * strike - 3 * rec;
+      pelvisShiftX = 8 * strike - 3 * rec;
+      frontShShiftX = -4 * wind * (1 - strike) + 9 * whip;
+      frontFootX = baseStride + 13 * strike;
+      backFootX = -baseStride - 9 * strike;
+      heelLiftBack = 0.32 * strike;
+      torsoLean = -0.10 * wind * (1 - strike) + 0.30 * strike - 0.10 * rec;
+      torsoTwistX = 0.82 + 0.20 * strike;
+      headTilt = -0.06 * wind + 0.12 * strike;
+      weaponAngle = -1.42 * wind + 1.86 * whip - 0.20 * rec;
+      weaponExtend = 34 * whip * (1 - 0.35 * rec);
+      offArmAngle = 0.80 + 1.75 * strike;
+      smearType = 'slashArc';
+      smearPower = b.smear;
     } else if (arc === 'cross') {
-      bobY = -Math.sin(p * Math.PI) * 16;
-      crouch = 4 * (1 - strike);
-      torsoLean = -0.14 * wind + 0.42 * strike;
-      torsoTwistX = 0.88 + 0.14 * Math.sin(p * Math.PI);
-      headTilt = -0.14 * wind + 0.20 * strike;
-      frontLegSwing = 0.48 * strike;
-      backLegSwing = 0.16 * strike - 0.25 * rec;
-      weaponAngle = -2.25 + 2.95 * strike;
-      weaponExtend = 36 * Math.sin(strike * Math.PI);
-      offArmAngle = -1.75 + 4.45 * strike;
-      offArmShiftY = -6 * Math.sin(strike * Math.PI);
+      useGroundIK = false;
+      bobY = -Math.sin(p * Math.PI) * 15;
+      torsoLean = -0.12 * wind * (1 - strike) + 0.32 * strike - 0.10 * rec;
+      torsoTwistX = 0.88 + 0.12 * strike;
+      headTilt = -0.08 * wind + 0.14 * strike;
+      frontLegSwing = -0.52 * strike;
+      frontLegKnee = 0.68;
+      backLegSwing = 0.34 * strike;
+      backLegKnee = 0.58;
+      weaponAngle = -1.46 * wind + 1.90 * whip;
+      weaponExtend = 32 * whip * (1 - 0.35 * rec);
+      offArmAngle = -1.05 * (1 - strike) + 2.15 * strike;
+      smearType = 'slashArc';
+      smearPower = b.smear;
     } else if (arc === 'slam' || step === 5) {
-      crouch = -4 * wind + 20 * strike;
-      torsoLean = -0.26 * wind + 0.66 * strike - 0.14 * rec;
+      crouch = -2 * wind * (1 - strike) + 17 * strike - 5 * rec;
+      pelvisShiftX = -4 * wind * (1 - strike) + 11 * strike - 4 * rec;
+      frontShShiftX = -4 * wind * (1 - strike) + 11 * whip;
+      frontFootX = baseStride + 16 * strike - 4 * rec;
+      backFootX = -baseStride - 10 * strike;
+      heelLiftBack = 0.45 * strike;
+      torsoLean = -0.16 * wind * (1 - strike) + 0.42 * strike - 0.14 * rec;
       torsoTwistX = 0.94 + 0.08 * strike;
-      headTilt = -0.22 * wind + 0.34 * strike;
-      frontLegSwing = -0.15 * wind + 0.68 * strike;
-      backLegSwing = -0.54 * strike;
-      weaponAngle = -2.42 + 3.32 * strike;
-      weaponExtend = 46 * Math.sin(strike * Math.PI);
-      offArmAngle = -1.55 + 4.75 * strike;
-      offArmShiftX = -6 * strike;
+      headTilt = -0.10 * wind * (1 - strike) + 0.18 * strike - 0.08 * rec;
+      weaponAngle = -1.28 * wind + 1.72 * whip - 0.20 * rec;
+      weaponExtend = 38 * whip * (1 - 0.35 * rec);
+      offArmAngle = -1.05 * (1 - strike) + 2.25 * strike;
+      smearType = 'slashArc';
+      smearPower = b.smear * 1.10;
     } else {
-      crouch = 6 * strike;
-      torsoLean = -0.08 * wind + 0.34 * strike - 0.08 * rec;
+      crouch = 3 * wind * (1 - strike) + 7 * strike - 2 * rec;
+      pelvisShiftX = 6 * strike - 2 * rec;
+      frontShShiftX = -3 * wind * (1 - strike) + 8 * whip - 3 * rec;
+      frontFootX = baseStride + 9 * strike - 3 * rec;
+      backFootX = -baseStride - 5 * strike;
+      heelLiftBack = 0.26 * strike * (1 - 0.5 * rec);
+      torsoLean = -0.08 * wind * (1 - strike) + 0.26 * strike - 0.08 * rec;
       torsoTwistX = 0.92 + 0.08 * strike;
-      headTilt = 0.10 * strike;
-      frontLegSwing = 0.46 * strike;
-      backLegSwing = -0.34 * strike;
-      weaponAngle = -1.78 + 2.48 * strike;
-      weaponExtend = 30 * Math.sin(strike * Math.PI);
-      offArmAngle = 1.25 + 1.25 * strike;
-      offArmShiftX = 4 * (1 - strike);
+      headTilt = 0.08 * strike;
+      weaponAngle = -1.30 * wind + 1.68 * whip - 0.18 * rec;
+      weaponExtend = 26 * whip * (1 - 0.4 * rec);
+      offArmAngle = 1.15 + 1.05 * strike;
+      smearType = 'slashArc';
+      smearPower = b.smear * 0.9;
     }
   } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
     const p = Math.min(1, t / Math.max(0.2, f.stateDur));
     if (id === 'xiangyu' && f.state === 'ult') {
       const lift = p < 0.42 ? Math.min(1, p / 0.32) : 1;
-      const slam = p < 0.42 ? 0 : Math.min(1, (p - 0.42) / 0.22);
-      crouch = 12 * (1 - lift) + 22 * slam;
-      torsoLean = -0.24 * lift + 0.62 * slam;
-      headTilt = -0.25 * lift + 0.32 * slam;
-      frontLegSwing = 0.42 + 0.22 * slam;
-      backLegSwing = -0.46 - 0.12 * slam;
-      weaponAngle = -1.65 * lift + 2.45 * slam;
-      offArmAngle = -1.55 * lift + 2.40 * slam;
-      bobY = p < 0.42 ? -lift * 10 : 0;
+      const slam = p < 0.42 ? 0 : Math.pow(Math.min(1, (p - 0.42) / 0.22), 2.0);
+      crouch = 10 * (1 - lift) + 20 * slam;
+      frontFootX = baseStride + 10 + 6 * slam;
+      backFootX = -baseStride - 10;
+      heelLiftBack = 0.34 * slam;
+      torsoLean = -0.22 * lift * (1 - slam) + 0.58 * slam;
+      headTilt = -0.24 * lift * (1 - slam) + 0.30 * slam;
+      weaponAngle = -1.62 * lift + 2.42 * slam;
+      offArmAngle = -1.52 * lift + 2.38 * slam;
+      bobY = p < 0.42 ? -lift * 8 : 0;
     } else if (id === 'xiangyu' && f.state === 'skill2') {
       if (p < 0.28) {
-        const fp = Math.min(1, p / 0.20);
+        const b = combatBeats(p / 0.28, 0.25, 0.58, 0.80);
         weaponMode = 'back';
         punchHand = 'right';
-        punchExtend = Math.sin(fp * Math.PI);
-        crouch = 14;
-        torsoLean = 0.42 * fp;
-        frontLegSwing = 0.54;
-        backLegSwing = -0.48;
+        punchExtend = b.whip;
+        crouch = 12;
+        pelvisShiftX = 10 * b.strike;
+        frontShShiftX = 13 * b.whip;
+        frontFootX = baseStride + 14 * b.strike;
+        heelLiftBack = 0.42 * b.strike;
+        torsoLean = 0.40 * b.strike;
         weaponAngle = -0.05;
-        weaponExtend = 30 * fp;
-        offArmAngle = 1.95;
+        weaponExtend = 30 * b.whip;
+        offArmAngle = 0.78;
+        smearType = 'punch';
+        smearPower = b.smear;
       } else {
         const sp = (p - 0.28) / 0.72;
-        torsoLean = sp < 0.4 ? -0.22 : 0.56;
-        weaponAngle = sp < 0.4 ? -2.25 : 0.92;
-        weaponExtend = 24;
-        frontLegSwing = 0.52;
-        backLegSwing = -0.46;
+        const b = combatBeats(sp, 0.34, 0.62, 0.82);
+        crouch = 15 * b.strike;
+        pelvisShiftX = 10 * b.strike;
+        frontFootX = baseStride + 14 * b.strike;
+        heelLiftBack = 0.40 * b.strike;
+        torsoLean = -0.22 * b.wind * (1 - b.strike) + 0.56 * b.strike;
+        weaponAngle = -2.22 * b.wind + 3.12 * b.whip;
+        weaponExtend = 28 * b.whip;
+        smearType = 'slashArc';
+        smearPower = b.smear;
       }
     } else if (id === 'zhaokuangyin' && f.state === 'skill1') {
       if (p < 0.54) {
         const sp = p / 0.54;
-        torsoLean = 0.30;
-        torsoTwistX = 0.80 + Math.sin(sp * Math.PI * 2) * 0.22;
+        crouch = 9;
+        frontFootX = baseStride + 10;
+        torsoLean = 0.28;
+        torsoTwistX = 0.82 + Math.sin(sp * Math.PI * 2) * 0.18;
         weaponAngle = -2.1 + sp * 3.4;
         weaponExtend = 34;
-        frontLegSwing = 0.48;
-        backLegSwing = -0.44;
       } else {
-        const kp = Math.min(1, (p - 0.54) / 0.28);
-        const kickS = 1 - Math.pow(1 - kp, 3);
-        torsoLean = -0.34 * kickS;
-        headTilt = 0.14 * kickS;
-        frontLegSwing = -1.65 * kickS;
-        frontLegKnee = 1.1 * (1 - kickS);
-        backLegSwing = 0.26 * kickS;
+        const kp = Math.min(1, (p - 0.54) / 0.46);
+        const b = combatBeats(kp, 0.22, 0.54, 0.76);
+        frontFootIK = false;
+        backFootX = -6;
+        pelvisShiftX = 9 * b.strike;
+        torsoLean = -0.34 * b.strike;
+        headTilt = 0.14 * b.strike;
+        frontLegSwing = -1.20 * b.wind * (1 - b.strike) - 1.62 * b.strike + 0.45 * b.rec;
+        frontLegKnee = 1.48 * b.wind * (1 - b.whip) + 0.05 * b.whip;
+        kickBootPitch = 0.36 * b.whip;
         frontLegInFront = true;
         kickGlowColor = '#FFE26A';
-        weaponAngle = -2.35;
-        weaponExtend = -18;
-        offArmAngle = 1.85;
+        weaponAngle = -2.30;
+        weaponExtend = -16;
+        offArmAngle = 1.45;
+        smearType = 'pushKick';
+        smearPower = b.smear;
       }
     } else if (id === 'zhaokuangyin' && f.state === 'skill2') {
       weaponMode = 'back';
       if (p < 0.34) {
-        const fp = Math.min(1, p / 0.22);
-        const s = Math.sin(fp * Math.PI);
+        const b = combatBeats(p / 0.34, 0.24, 0.56, 0.78);
         punchHand = 'left';
-        punchExtend = s;
-        crouch = 12;
-        torsoLean = 0.44 * s;
-        torsoTwistX = 0.84 + 0.20 * s;
-        frontLegSwing = 0.58;
-        backLegSwing = -0.52;
+        punchExtend = b.whip;
+        crouch = 11;
+        pelvisShiftX = 9 * b.strike;
+        frontFootX = baseStride + 13 * b.strike;
+        heelLiftBack = 0.42 * b.strike;
+        torsoLean = 0.38 * b.strike;
+        torsoTwistX = 0.84 + 0.18 * b.strike;
         offArmAngle = -0.06;
-        offArmShiftX = 24 * s;
-        weaponAngle = 1.65;
+        offArmShiftX = 18 * b.whip;
+        weaponAngle = 1.35;
+        smearType = 'punch';
+        smearPower = b.smear;
       } else if (p < 0.60) {
-        const up = Math.min(1, (p - 0.34) / 0.22);
-        const s = 1 - Math.pow(1 - up, 3);
+        const b = combatBeats((p - 0.34) / 0.26, 0.22, 0.56, 0.78);
         punchHand = 'uppercut';
-        punchExtend = s;
-        bobY = -Math.sin(up * Math.PI) * 16;
-        crouch = 18 * (1 - s);
-        torsoLean = 0.22 * (1 - s) - 0.32 * s;
-        headTilt = -0.24 * s;
-        frontLegSwing = 0.46;
-        backLegSwing = -0.40;
-        weaponAngle = 0.65 * (1 - s) - 1.28 * s;
-        weaponExtend = 26 * s;
-        offArmAngle = 1.85;
+        punchExtend = b.whip;
+        bobY = -Math.sin(Math.min(1, b.strike) * Math.PI) * 14;
+        crouch = 16 * (1 - b.strike);
+        frontShShiftX = 9 * b.whip;
+        frontShShiftY = -6 * b.whip;
+        heelLiftBack = 0.44 * b.strike;
+        torsoLean = 0.20 * (1 - b.strike) - 0.28 * b.strike;
+        headTilt = -0.22 * b.strike;
+        weaponAngle = 0.68 * (1 - b.whip) - 1.26 * b.whip;
+        weaponExtend = 24 * b.whip;
+        offArmAngle = 0.82;
+        smearType = 'uppercut';
+        smearPower = b.smear;
       } else {
-        const kp = Math.min(1, (p - 0.60) / 0.26);
-        const s = 1 - Math.pow(1 - kp, 3);
-        bobY = -Math.sin(Math.min(1, (p - 0.60) / 0.36) * Math.PI) * 34;
-        torsoLean = -0.40 * s;
-        headTilt = 0.16 * s;
-        frontLegSwing = -1.92 * s;
-        frontLegKnee = 0.75 * (1 - s);
-        backLegSwing = 0.62 * s;
-        backLegKnee = 0.92 * s;
+        const b = combatBeats((p - 0.60) / 0.40, 0.20, 0.54, 0.78);
+        useGroundIK = false;
+        bobY = -Math.sin(((p - 0.60) / 0.40) * Math.PI) * 32;
+        torsoLean = -0.40 * b.strike;
+        headTilt = 0.16 * b.strike;
+        frontLegSwing = -0.75 * (1 - b.strike) - 1.92 * b.strike;
+        frontLegKnee = 1.30 * (1 - b.whip) + 0.05 * b.whip;
+        backLegSwing = 0.48 * b.strike;
+        backLegKnee = 1.02 * b.strike;
+        kickBootPitch = -0.24 * b.whip;
         frontLegInFront = true;
         kickGlowColor = '#FFE87A';
-        weaponAngle = 1.45;
-        offArmAngle = 2.45;
+        weaponAngle = 1.35;
+        offArmAngle = 2.15;
+        smearType = 'kickArc';
+        smearPower = b.smear;
       }
     } else if (id === 'zhaokuangyin' && f.state === 'ult') {
       if (p < 0.58) {
         weaponMode = 'back';
         const beat = Math.sin(p * Math.PI * 6);
+        const mag = Math.pow(Math.abs(beat), 0.75);
         punchHand = beat >= 0 ? 'right' : 'left';
-        punchExtend = Math.abs(beat);
+        punchExtend = mag;
         crouch = 10;
-        torsoLean = 0.34 + beat * 0.14;
-        torsoTwistX = 0.82 + Math.abs(beat) * 0.20;
-        frontLegSwing = 0.54;
-        backLegSwing = -0.48;
-        weaponAngle = beat >= 0 ? -0.10 : 1.55;
-        weaponExtend = beat >= 0 ? 28 * Math.abs(beat) : 0;
-        offArmAngle = beat < 0 ? -0.10 : 1.75;
-        offArmShiftX = beat < 0 ? 24 * Math.abs(beat) : -6;
+        pelvisShiftX = 8 * mag;
+        frontShShiftX = beat >= 0 ? 11 * mag : -4;
+        frontFootX = baseStride + 12;
+        heelLiftBack = 0.38;
+        torsoLean = 0.32 + beat * 0.12;
+        torsoTwistX = 0.84 + mag * 0.18;
+        weaponAngle = beat >= 0 ? -0.08 : 1.25;
+        weaponExtend = beat >= 0 ? 26 * mag : 0;
+        offArmAngle = beat < 0 ? -0.08 : 0.82;
+        offArmShiftX = beat < 0 ? 18 * mag : -4;
+        smearType = 'punch';
+        smearPower = mag > 0.72 ? (mag - 0.72) * 3.2 : 0;
       } else {
         const sp = (p - 0.58) / 0.42;
-        bobY = -Math.sin(sp * Math.PI) * 26;
-        torsoLean = sp < 0.38 ? -0.26 : 0.60;
-        weaponAngle = sp < 0.38 ? -2.35 : 0.96;
-        weaponExtend = 34;
-        frontLegSwing = 0.58;
-        backLegSwing = -0.50;
+        const b = combatBeats(sp, 0.34, 0.64, 0.82);
+        bobY = -Math.sin(sp * Math.PI) * 22;
+        crouch = 14 * b.strike;
+        frontFootX = baseStride + 14 * b.strike;
+        heelLiftBack = 0.42 * b.strike;
+        torsoLean = -0.24 * b.wind * (1 - b.strike) + 0.56 * b.strike;
+        weaponAngle = -2.30 * b.wind + 3.22 * b.whip;
+        weaponExtend = 34 * b.whip;
+        smearType = 'slashArc';
+        smearPower = b.smear;
       }
     } else if (id === 'xinqiji' && f.state === 'skill1') {
       if (p < 0.36) {
         const dp = Math.min(1, p / 0.24);
         holdProp = 'gourd';
         crouch = 4 * dp;
-        torsoLean = -0.20 * dp;
-        headTilt = -0.36 * dp;
-        frontLegSwing = 0.22;
-        backLegSwing = -0.26;
-        weaponAngle = 0.95; // 右手垂剑蓄势
+        torsoLean = -0.18 * dp;
+        headTilt = -0.34 * dp;
+        weaponAngle = 0.92;
         weaponExtend = -4;
-        offArmAngle = -0.95 * dp; // 左手高举酒葫芦至嘴边仰饮
-        offArmShiftX = 14 * dp;
-        offArmShiftY = -8 * dp;
+        offArmAngle = -0.92 * dp;
+        offArmShiftX = 12 * dp;
+        offArmShiftY = -7 * dp;
       } else {
-        const sp = Math.min(1, (p - 0.36) / 0.36);
-        const s = 1 - Math.pow(1 - sp, 3);
-        crouch = 8 * (1 - s);
-        torsoLean = -0.12 + 0.48 * s;
-        headTilt = 0.08 * s;
-        frontLegSwing = 0.56 * s;
-        backLegSwing = -0.48 * s;
-        weaponAngle = 0.95 - 2.25 * s; // 由下至上潇洒斜挑刺出剑芒!
-        weaponExtend = 48 * Math.sin(Math.min(1, sp) * Math.PI);
-        offArmAngle = 2.35; // 左手甩袖平衡
-        offArmShiftX = -10 * s;
+        const b = combatBeats((p - 0.36) / 0.64, 0.18, 0.50, 0.74);
+        crouch = 8 * (1 - 0.5 * b.strike);
+        pelvisShiftX = 10 * b.strike;
+        frontShShiftX = 10 * b.whip;
+        frontFootX = baseStride + 15 * b.strike;
+        heelLiftBack = 0.40 * b.strike;
+        torsoLean = -0.12 + 0.46 * b.strike;
+        headTilt = 0.08 * b.strike;
+        weaponAngle = 0.92 * (1 - b.whip) - 1.28 * b.whip;
+        weaponExtend = 46 * b.whip * (1 - 0.35 * b.rec);
+        offArmAngle = 2.20;
+        offArmShiftX = -8 * b.strike;
+        smearType = 'slashArc';
+        smearPower = b.smear;
       }
     } else if (id === 'guanyu' && f.state === 'skill1') {
       if (p < 0.34) {
         const rp = Math.min(1, p / 0.25);
         crouch = 8 * rp;
+        pelvisShiftX = -6 * rp;
+        frontFootX = baseStride - 4 * rp;
+        backFootX = -baseStride - 8 * rp;
         torsoLean = -0.16 * rp;
         headTilt = 0.10 * rp;
-        frontLegSwing = -0.24 * rp;
-        backLegSwing = 0.32 * rp;
-        weaponAngle = 2.35; // 刀身低垂拖于身后!
+        weaponAngle = 2.32;
         weaponExtend = -12;
-        offArmAngle = -0.35; // 左手轻扬戒备
+        offArmAngle = -0.35;
       } else {
-        const sp = Math.min(1, (p - 0.34) / 0.36);
-        const s = 1 - Math.pow(1 - sp, 3);
-        crouch = 12 * s;
-        torsoLean = -0.16 + 0.64 * s;
-        frontLegSwing = 0.62 * s;
-        backLegSwing = -0.52 * s;
-        weaponAngle = -2.25 + 3.15 * s;
-        weaponExtend = 44 * Math.sin(sp * Math.PI);
+        const b = combatBeats((p - 0.34) / 0.66, 0.20, 0.52, 0.74);
+        crouch = 13 * b.strike;
+        pelvisShiftX = 11 * b.strike;
+        frontShShiftX = 10 * b.whip;
+        frontFootX = baseStride + 16 * b.strike;
+        heelLiftBack = 0.44 * b.strike;
+        torsoLean = -0.16 * (1 - b.strike) + 0.48 * b.strike;
+        weaponAngle = -2.22 + 3.12 * b.whip;
+        weaponExtend = 44 * b.whip * (1 - 0.35 * b.rec);
+        smearType = 'slashArc';
+        smearPower = b.smear * 1.15;
       }
     } else if (id === 'hanxin' && f.state === 'skill1') {
       holdProp = 'flag';
       const fp = Math.min(1, p / 0.38);
-      const wave = fp < 0.55 ? -1.45 : (-1.45 + ((fp - 0.55) / 0.45) * 1.15);
-      torsoLean = fp < 0.55 ? -0.10 : 0.14;
+      const wave = fp < 0.55 ? -1.35 : (-1.35 + ((fp - 0.55) / 0.45) * 1.05);
+      torsoLean = fp < 0.55 ? -0.08 : 0.14;
       headTilt = -0.08;
-      frontLegSwing = 0.28;
-      backLegSwing = -0.24;
-      weaponAngle = 0.82; // 右手从容按剑于腰侧
+      frontFootX = baseStride + 5;
+      weaponAngle = 0.80;
       weaponExtend = -6;
       offArmAngle = wave;
-      offArmShiftX = 12;
-      offArmShiftY = -6;
+      offArmShiftX = 11;
+      offArmShiftY = -5;
     } else if (id === 'liguang' || (id === 'xuerengui' && (f.state === 'skill1' || f.state === 'ult'))) {
       weaponMode = 'bow';
       const drawPulse = Math.sin(p * Math.PI * (f.state === 'ult' ? 3 : 2));
       const isBackflip = id === 'liguang' && f.state === 'skill2';
-      bobY = isBackflip ? -Math.sin(p * Math.PI) * 28 : 0;
-      torsoLean = isBackflip ? -0.22 : -0.06;
+      if (isBackflip) {
+        useGroundIK = false;
+        bobY = -Math.sin(p * Math.PI) * 26;
+        frontLegSwing = -0.52;
+        frontLegKnee = 0.72;
+        backLegSwing = 0.38;
+        backLegKnee = 0.62;
+      } else {
+        crouch = 7;
+        frontFootX = baseStride + 8;
+        backFootX = -baseStride - 8;
+      }
+      torsoLean = isBackflip ? -0.20 : -0.06;
+      torsoTwistX = 0.88;
       headTilt = 0.04;
-      frontLegSwing = isBackflip ? 0.58 : 0.42;
-      backLegSwing = isBackflip ? -0.55 : -0.38;
       weaponAngle = -0.08;
       weaponExtend = 12 + Math.max(0, drawPulse) * 10;
       offArmAngle = -0.05;
     } else if (id === 'qijiguang' && f.state === 'skill1') {
       weaponMode = 'cannon';
       crouch = 10;
-      torsoLean = -0.12;
-      frontLegSwing = 0.48;
-      backLegSwing = -0.44;
-      weaponAngle = 0.86;
+      frontFootX = baseStride + 9;
+      backFootX = -baseStride - 8;
+      torsoLean = -0.10;
+      weaponAngle = 0.84;
       weaponExtend = -6;
       offArmAngle = -0.08;
       offArmShiftX = 10;
     } else if (id === 'qijiguang' && f.state === 'skill2') {
       if (p < 0.28) {
-        const fp = Math.min(1, p / 0.20);
+        const b = combatBeats(p / 0.28, 0.24, 0.56, 0.80);
         weaponMode = 'back';
         punchHand = 'right';
-        punchExtend = Math.sin(fp * Math.PI);
-        crouch = 12;
-        torsoLean = 0.40 * fp;
-        frontLegSwing = 0.52;
-        backLegSwing = -0.46;
+        punchExtend = b.whip;
+        crouch = 11;
+        pelvisShiftX = 9 * b.strike;
+        frontShShiftX = 12 * b.whip;
+        frontFootX = baseStride + 13 * b.strike;
+        heelLiftBack = 0.40 * b.strike;
+        torsoLean = 0.38 * b.strike;
         weaponAngle = -0.05;
-        weaponExtend = 26 * fp;
+        weaponExtend = 26 * b.whip;
+        offArmAngle = 0.78;
+        smearType = 'punch';
+        smearPower = b.smear;
       } else if (p < 0.54) {
-        const kp = Math.min(1, (p - 0.28) / 0.22);
-        const s = 1 - Math.pow(1 - kp, 3);
+        const b = combatBeats((p - 0.28) / 0.26, 0.22, 0.54, 0.78);
         weaponMode = 'back';
-        torsoLean = -0.32 * s;
-        frontLegSwing = -1.62 * s;
-        frontLegKnee = 1.05 * (1 - s);
-        backLegSwing = 0.25 * s;
+        frontFootIK = false;
+        backFootX = -6;
+        pelvisShiftX = 8 * b.strike;
+        torsoLean = -0.32 * b.strike;
+        frontLegSwing = -1.22 * b.wind * (1 - b.strike) - 1.60 * b.strike;
+        frontLegKnee = 1.48 * b.wind * (1 - b.whip) + 0.05 * b.whip;
+        kickBootPitch = 0.36 * b.whip;
         frontLegInFront = true;
         kickGlowColor = '#4A89C4';
-        weaponAngle = 1.5;
-        offArmAngle = 1.85;
+        weaponAngle = 1.35;
+        offArmAngle = 1.45;
+        smearType = 'pushKick';
+        smearPower = b.smear;
       } else {
-        const sp = (p - 0.54) / 0.46;
-        torsoLean = 0.42;
-        weaponAngle = -1.95 + sp * 3.1;
-        weaponExtend = 38 * Math.sin(sp * Math.PI);
-        frontLegSwing = 0.56;
-        backLegSwing = -0.48;
+        const b = combatBeats((p - 0.54) / 0.46, 0.22, 0.54, 0.78);
+        crouch = 10 * b.strike;
+        pelvisShiftX = 10 * b.strike;
+        frontShShiftX = 10 * b.whip;
+        frontFootX = baseStride + 15 * b.strike;
+        heelLiftBack = 0.42 * b.strike;
+        torsoLean = 0.40 * b.strike;
+        weaponAngle = -1.92 * b.wind + 3.05 * b.whip;
+        weaponExtend = 38 * b.whip * (1 - 0.35 * b.rec);
+        smearType = 'slashArc';
+        smearPower = b.smear;
       }
     } else if (id === 'mulan' && f.state === 'skill1') {
       if (p < 0.52) {
-        crouch = 14;
-        torsoLean = 0.52;
-        frontLegSwing = 0.62;
-        backLegSwing = -0.58;
-        weaponAngle = 2.45;
-        offArmAngle = 2.55;
+        crouch = 13;
+        pelvisShiftX = 9;
+        frontFootX = baseStride + 14;
+        backFootX = -baseStride - 11;
+        heelLiftBack = 0.44;
+        torsoLean = 0.48;
+        weaponAngle = 2.40;
+        offArmAngle = 2.45;
       } else {
-        const kp = Math.min(1, (p - 0.52) / 0.30);
-        const s = 1 - Math.pow(1 - kp, 3);
+        const b = combatBeats((p - 0.52) / 0.48, 0.22, 0.54, 0.78);
         weaponMode = 'back';
-        torsoLean = -0.44 * s;
-        headTilt = 0.18 * s;
-        frontLegSwing = -1.96 * s;
-        frontLegKnee = 0.85 * (1 - s);
-        backLegSwing = 0.26 * s;
+        frontFootIK = false;
+        backFootX = -4;
+        pelvisShiftX = 7 * b.strike;
+        torsoLean = -0.44 * b.strike;
+        headTilt = 0.18 * b.strike;
+        frontLegSwing = -0.65 * b.wind * (1 - b.strike) - 1.94 * b.strike;
+        frontLegKnee = 1.38 * b.wind * (1 - b.whip) + 0.05 * b.whip;
+        kickBootPitch = -0.24 * b.whip;
         frontLegInFront = true;
         kickGlowColor = '#E34E45';
-        weaponAngle = 1.5;
-        offArmAngle = 2.25;
+        weaponAngle = 1.35;
+        offArmAngle = 2.05;
+        smearType = 'kickArc';
+        smearPower = b.smear;
       }
     } else if (id === 'mulan' && f.state === 'skill2') {
       if (p < 0.52) {
         weaponMode = 'back';
-        const kp = (p / 0.52);
+        useGroundIK = false;
+        const kp = p / 0.52;
+        bobY = -Math.sin(kp * Math.PI) * 24;
         torsoLean = -0.36;
-        torsoTwistX = 0.62 + 0.38 * Math.cos(kp * Math.PI * 4);
+        torsoTwistX = 0.74 + 0.26 * Math.cos(kp * Math.PI * 4);
         frontLegSwing = -1.86;
-        frontLegKnee = 0.25 + 0.35 * Math.sin(kp * Math.PI * 4);
-        backLegSwing = 0.65;
-        backLegKnee = 0.88;
+        frontLegKnee = 0.18 + 0.36 * Math.abs(Math.sin(kp * Math.PI * 4));
+        backLegSwing = 0.52;
+        backLegKnee = 0.96;
         frontLegInFront = true;
         kickGlowColor = '#E34E45';
-        weaponAngle = 1.5;
-        offArmAngle = 2.4;
+        weaponAngle = 1.35;
+        offArmAngle = 2.15;
       } else {
-        const dp = (p - 0.52) / 0.48;
-        torsoLean = 0.54;
-        weaponAngle = -1.6 + dp * 2.8;
-        weaponExtend = 34;
-        frontLegSwing = 0.45;
-        backLegSwing = -0.45;
+        const b = combatBeats((p - 0.52) / 0.48, 0.20, 0.54, 0.78);
+        crouch = 14 * b.strike;
+        frontFootX = baseStride + 14 * b.strike;
+        heelLiftBack = 0.38 * b.strike;
+        torsoLean = 0.48 * b.strike;
+        weaponAngle = -1.62 + 2.75 * b.whip;
+        weaponExtend = 34 * b.whip;
+        smearType = 'slashArc';
+        smearPower = b.smear;
       }
     } else if (id === 'yuefei' && f.state === 'skill1') {
       if (p < 0.36) {
         crouch = 12;
-        torsoLean = 0.46;
-        frontLegSwing = 0.56;
-        backLegSwing = -0.56;
-        weaponAngle = 2.65;
+        pelvisShiftX = -5;
+        frontFootX = baseStride + 8;
+        backFootX = -baseStride - 10;
+        torsoLean = 0.42;
+        weaponAngle = 2.62;
         weaponExtend = -10;
       } else {
-        const sp = Math.min(1, (p - 0.36) / 0.32);
-        const s = Math.sin(sp * Math.PI);
-        torsoLean = 0.42 * s;
+        const b = combatBeats((p - 0.36) / 0.64, 0.18, 0.50, 0.74);
+        crouch = 9;
+        pelvisShiftX = 12 * b.strike;
+        frontShShiftX = 11 * b.whip;
+        frontFootX = baseStride + 18 * b.strike;
+        heelLiftBack = 0.46 * b.strike;
+        torsoLean = 0.42 * b.strike;
         weaponAngle = -0.02;
-        weaponExtend = 64 * s;
-        frontLegSwing = 0.62;
-        backLegSwing = -0.52;
+        weaponExtend = 62 * b.whip * (1 - 0.35 * b.rec);
+        smearType = 'thrust';
+        smearPower = b.smear;
       }
     } else if (id === 'yuefei' && f.state === 'skill2') {
       if (p < 0.24) {
-        const fp = Math.min(1, p / 0.18);
+        const b = combatBeats(p / 0.24, 0.24, 0.56, 0.80);
         weaponMode = 'back';
         punchHand = 'right';
-        punchExtend = Math.sin(fp * Math.PI);
-        crouch = 12;
-        torsoLean = 0.42 * fp;
-        frontLegSwing = 0.54;
-        backLegSwing = -0.48;
+        punchExtend = b.whip;
+        crouch = 11;
+        pelvisShiftX = 9 * b.strike;
+        frontShShiftX = 12 * b.whip;
+        frontFootX = baseStride + 13 * b.strike;
+        heelLiftBack = 0.40 * b.strike;
+        torsoLean = 0.40 * b.strike;
         weaponAngle = -0.04;
-        weaponExtend = 26 * fp;
+        weaponExtend = 26 * b.whip;
+        offArmAngle = 0.78;
+        smearType = 'punch';
+        smearPower = b.smear;
       } else if (p < 0.44) {
-        const kp = Math.min(1, (p - 0.24) / 0.18);
-        const s = 1 - Math.pow(1 - kp, 3);
+        const b = combatBeats((p - 0.24) / 0.20, 0.20, 0.56, 0.82);
         weaponMode = 'back';
-        bobY = -Math.sin(kp * Math.PI) * 24;
-        torsoLean = 0.28 * s;
-        frontLegSwing = -1.52 * s;
-        frontLegKnee = 1.54 * s;
-        backLegSwing = 0.60 * s;
-        backLegKnee = 0.72 * s;
+        useGroundIK = false;
+        bobY = -Math.sin(((p - 0.24) / 0.20) * Math.PI) * 22;
+        torsoLean = 0.26 * b.strike;
+        frontLegSwing = -1.56 * b.strike;
+        frontLegKnee = 1.64 * b.strike;
+        backLegSwing = 0.54 * b.strike;
+        backLegKnee = 0.86 * b.strike;
         frontLegInFront = true;
         kickGlowColor = '#D93B33';
-        weaponAngle = 1.5;
+        weaponAngle = 1.35;
       } else {
         const sp = (p - 0.44) / 0.56;
+        crouch = 9;
+        pelvisShiftX = 10;
+        frontFootX = baseStride + 15;
+        heelLiftBack = 0.42;
         torsoLean = 0.36;
-        weaponAngle = -0.10 + Math.sin(sp * Math.PI * 6) * 0.22;
-        weaponExtend = 30 + Math.abs(Math.sin(sp * Math.PI * 6)) * 34;
-        frontLegSwing = 0.54;
-        backLegSwing = -0.48;
+        weaponAngle = -0.08 + Math.sin(sp * Math.PI * 6) * 0.20;
+        weaponExtend = 28 + Math.abs(Math.sin(sp * Math.PI * 6)) * 34;
+        smearType = 'thrust';
+        smearPower = Math.abs(Math.cos(sp * Math.PI * 6)) * 0.75;
       }
     } else if (id === 'qinqiong' && f.state === 'skill1') {
       if (p < 0.24) {
         const wp = p / 0.24;
+        crouch = 6 * wp;
+        pelvisShiftX = -4 * wp;
         torsoLean = -0.22 * wp;
-        weaponAngle = -2.25;
+        weaponAngle = -2.22;
         weaponExtend = -8;
       } else {
         if (p < 0.86) weaponMode = 'thrown';
-        torsoLean = 0.38;
-        weaponAngle = -0.08;
+        crouch = 9;
+        pelvisShiftX = 10;
+        frontShShiftX = 10;
+        frontFootX = baseStride + 14;
+        heelLiftBack = 0.38;
+        torsoLean = 0.36;
+        weaponAngle = -0.06;
         weaponExtend = 24;
-        frontLegSwing = 0.54;
-        backLegSwing = -0.48;
       }
     } else if (id === 'baiqi' && f.state === 'skill2') {
-      const slam = p < 0.30 ? 0 : Math.min(1, (p - 0.30) / 0.16);
-      crouch = 22 * slam;
-      torsoLean = -0.22 * (1 - slam) + 0.54 * slam;
+      const slam = p < 0.30 ? 0 : Math.pow(Math.min(1, (p - 0.30) / 0.16), 2.0);
+      crouch = 20 * slam;
+      frontFootX = baseStride + 12 * slam;
+      heelLiftBack = 0.36 * slam;
+      torsoLean = -0.22 * (1 - slam) + 0.52 * slam;
       weaponAngle = -1.57 * (1 - slam) + 1.57 * slam;
       weaponExtend = 10;
-      frontLegSwing = 0.52;
-      backLegSwing = -0.46;
     } else if ((id === 'lvbu' || id === 'changyuchun' || id === 'muguiying') && f.state === 'skill2' && p >= 0.34 && p < 0.58) {
-      const kp = Math.min(1, (p - 0.34) / 0.18);
-      const s = 1 - Math.pow(1 - kp, 3);
-      torsoLean = -0.38 * s;
-      frontLegSwing = (id === 'changyuchun' ? -1.62 : -1.88) * s;
-      frontLegKnee = 0.85 * (1 - s);
-      backLegSwing = 0.28 * s;
+      const b = combatBeats((p - 0.34) / 0.24, 0.20, 0.54, 0.80);
+      frontFootIK = false;
+      backFootX = -5;
+      pelvisShiftX = 8 * b.strike;
+      torsoLean = -0.38 * b.strike;
+      frontLegSwing = (id === 'changyuchun' ? -1.60 : -1.88) * b.strike;
+      frontLegKnee = 1.38 * (1 - b.whip) + 0.05 * b.whip;
+      kickBootPitch = id === 'changyuchun' ? 0.34 * b.whip : -0.22 * b.whip;
       frontLegInFront = true;
       kickGlowColor = pal.glow || '#FFE484';
-      weaponAngle = -2.35;
+      weaponAngle = -2.32;
       weaponExtend = -16;
-      offArmAngle = 1.9;
+      offArmAngle = 1.65;
+      smearType = id === 'changyuchun' ? 'pushKick' : 'kickArc';
+      smearPower = b.smear;
     } else if (id === 'licunxiao' && f.state === 'skill2' && p < 0.40) {
-      const kp = Math.min(1, p / 0.24);
-      const s = 1 - Math.pow(1 - kp, 3);
-      bobY = -Math.sin(Math.min(1, p / 0.40) * Math.PI) * 24;
-      torsoLean = 0.30 * s;
-      frontLegSwing = -1.52 * s;
-      frontLegKnee = 1.54 * s;
-      backLegSwing = 0.60 * s;
-      backLegKnee = 0.72 * s;
+      const b = combatBeats(p / 0.40, 0.20, 0.56, 0.82);
+      useGroundIK = false;
+      bobY = -Math.sin((p / 0.40) * Math.PI) * 22;
+      torsoLean = 0.28 * b.strike;
+      frontLegSwing = -1.54 * b.strike;
+      frontLegKnee = 1.64 * b.strike;
+      backLegSwing = 0.54 * b.strike;
+      backLegKnee = 0.84 * b.strike;
       frontLegInFront = true;
       kickGlowColor = '#7CE8FF';
-      weaponAngle = -2.30;
+      weaponAngle = -2.28;
       weaponExtend = -14;
     } else if (id === 'yangzaixing' && f.state === 'skill2' && p >= 0.22 && p < 0.44) {
-      const kp = Math.min(1, (p - 0.22) / 0.18);
-      const s = 1 - Math.pow(1 - kp, 3);
-      bobY = -Math.sin(kp * Math.PI) * 22;
-      torsoLean = 0.28 * s;
-      frontLegSwing = -1.50 * s;
-      frontLegKnee = 1.52 * s;
-      backLegSwing = 0.56 * s;
+      const b = combatBeats((p - 0.22) / 0.22, 0.20, 0.56, 0.82);
+      useGroundIK = false;
+      bobY = -Math.sin(((p - 0.22) / 0.22) * Math.PI) * 21;
+      torsoLean = 0.28 * b.strike;
+      frontLegSwing = -1.52 * b.strike;
+      frontLegKnee = 1.62 * b.strike;
+      backLegSwing = 0.52 * b.strike;
+      backLegKnee = 0.82 * b.strike;
       frontLegInFront = true;
       kickGlowColor = '#FF5238';
-      weaponAngle = -2.30;
+      weaponAngle = -2.28;
       weaponExtend = -14;
     } else if ((id === 'huoqubing' || id === 'lvbu' || id === 'yangzaixing') && f.state === 'skill1') {
-      crouch = 12;
-      torsoLean = 0.46;
-      frontLegSwing = 0.60;
-      backLegSwing = -0.54;
+      crouch = 11;
+      pelvisShiftX = 10;
+      frontShShiftX = 9;
+      frontFootX = baseStride + 16;
+      backFootX = -baseStride - 11;
+      heelLiftBack = 0.45;
+      torsoLean = 0.44;
       weaponAngle = -0.04;
       weaponExtend = 42 + Math.sin(p * Math.PI * 3) * 18;
-      offArmAngle = 1.95;
+      offArmAngle = 1.85;
+      smearType = 'thrust';
+      smearPower = 0.72;
     } else {
-      torsoLean = 0.32;
+      crouch = 9;
+      pelvisShiftX = 7;
+      frontFootX = baseStride + 12;
+      backFootX = -baseStride - 8;
+      heelLiftBack = 0.34;
+      torsoLean = 0.30;
       torsoTwistX = 0.88 + Math.sin(p * Math.PI * 3) * 0.14;
       headTilt = -0.10 + Math.sin(p * Math.PI * 2) * 0.12;
-      frontLegSwing = 0.50;
-      backLegSwing = -0.44;
-      weaponAngle = -1.9 + Math.sin(p * Math.PI * 3.5) * 1.6;
-      weaponExtend = f.id === 'yuefei' ? 54 : 36;
-      offArmAngle = 2.4 + Math.cos(p * Math.PI * 3.5) * 1.1;
+      weaponAngle = -1.85 + Math.sin(p * Math.PI * 3.5) * 1.55;
+      weaponExtend = f.id === 'yuefei' ? 52 : 34;
+      offArmAngle = 2.15 + Math.cos(p * Math.PI * 3.5) * 0.95;
       if (f.state === 'ult') bobY = -Math.sin(p * Math.PI) * 8;
     }
   } else if (f.state === 'entrancePose') {
     const ep = Math.min(1, (f.stateTime || 0) / 0.85);
     const snap = 1 - Math.pow(1 - ep, 3);
+    frontFootX = baseStride + 4 * snap;
+    backFootX = -baseStride - 3 * snap;
     if (id === 'xinqiji') {
       if (ep < 0.56) {
         const dp = ep / 0.56;
         holdProp = 'gourd';
         torsoLean = -0.14 * Math.sin(dp * Math.PI);
         headTilt = -0.26 * Math.sin(dp * Math.PI);
-        offArmAngle = -1.78 - 0.16 * Math.sin(dp * Math.PI);
+        offArmAngle = -1.45 - 0.16 * Math.sin(dp * Math.PI);
         weaponAngle = 0.58;
         weaponExtend = 6;
       } else {
         const sp = (ep - 0.56) / 0.44;
         torsoLean = 0.08 * sp;
-        weaponAngle = 0.58 - 1.56 * sp;
+        weaponAngle = 0.58 - 1.52 * sp;
         weaponExtend = 22 * sp;
-        offArmAngle = -1.2 + 2.4 * sp;
+        offArmAngle = -1.0 + 2.2 * sp;
       }
     } else if (id === 'zhaokuangyin') {
       weaponMode = 'back';
-      crouch = 10 * snap;
+      crouch = 9 * snap;
       torsoLean = 0.08 * snap;
       punchHand = 'right';
       weaponExtend = 20 * snap;
-      offArmAngle = -0.45 - 0.35 * snap;
-      frontLegSwing = 0.32 * snap;
-      backLegSwing = -0.24 * snap;
+      offArmAngle = -0.42 - 0.32 * snap;
+      frontFootX = baseStride + 8 * snap;
     } else if (id === 'guanyu') {
-      torsoLean = -0.05 * snap;
-      weaponAngle = 0.45 - 1.48 * snap;
+      torsoLean = -0.04 * snap;
+      weaponAngle = 0.45 - 1.44 * snap;
       weaponExtend = 18 * snap;
-      offArmAngle = -1.48 + 0.12 * Math.sin(time * 3);
+      offArmAngle = 0.82 + 0.08 * Math.sin(time * 3);
     } else if (id === 'qinqiong') {
-      crouch = 8 * Math.sin(ep * Math.PI);
-      torsoLean = 0.10 * snap;
-      weaponAngle = -1.35 + 0.95 * snap;
-      offArmAngle = 1.65 - 1.20 * snap;
-      weaponExtend = 22 * snap;
+      crouch = 7 * Math.sin(ep * Math.PI);
+      torsoLean = 0.08 * snap;
+      weaponAngle = -1.32 + 0.90 * snap;
+      offArmAngle = 1.45 - 0.95 * snap;
+      weaponExtend = 20 * snap;
     } else if (id === 'liguang' || id === 'xuerengui') {
       weaponMode = 'bow';
-      torsoLean = -0.08 * snap;
+      torsoLean = -0.06 * snap;
       torsoTwistX = 0.88;
-      weaponAngle = -0.14;
-      weaponExtend = 24 * snap;
-      offArmAngle = -0.12;
-      frontLegSwing = 0.36 * snap;
-      backLegSwing = -0.30 * snap;
+      weaponAngle = -0.12;
+      weaponExtend = 22 * snap;
+      offArmAngle = -0.10;
+      frontFootX = baseStride + 9 * snap;
     } else if (id === 'hanxin') {
       holdProp = 'flag';
-      torsoLean = -0.06 * snap;
-      offArmAngle = -1.48 + 0.18 * snap;
-      weaponAngle = -0.82 * snap;
+      torsoLean = -0.05 * snap;
+      offArmAngle = -1.28 + 0.16 * snap;
+      weaponAngle = -0.78 * snap;
       weaponExtend = 16 * snap;
     } else if (id === 'mulan' || id === 'muguiying') {
-      torsoLean = 0.10 * snap;
-      crouch = 12 * Math.sin(ep * Math.PI);
-      weaponAngle = -1.8 + 1.2 * snap;
+      torsoLean = 0.08 * snap;
+      crouch = 10 * Math.sin(ep * Math.PI);
+      weaponAngle = -1.75 + 1.18 * snap;
       weaponSpin = (1 - snap) * Math.PI * 2;
       weaponExtend = 18 * snap;
-      offArmAngle = 2.1 - 0.8 * snap;
-      frontLegSwing = 0.28 * snap;
+      offArmAngle = 1.95 - 0.75 * snap;
     } else if (id === 'xiangyu' || id === 'lvbu' || id === 'licunxiao') {
-      crouch = 12 * Math.sin(ep * Math.PI);
-      torsoLean = -0.10 * snap;
-      weaponAngle = -1.72 + 0.55 * snap;
+      crouch = 10 * Math.sin(ep * Math.PI);
+      torsoLean = -0.08 * snap;
+      weaponAngle = -1.68 + 0.52 * snap;
       weaponExtend = 22 * snap;
-      offArmAngle = 2.4 - 0.6 * snap;
+      offArmAngle = 2.15 - 0.45 * snap;
     } else if (id === 'baiqi' || id === 'qijiguang') {
-      crouch = 14 * snap;
-      torsoLean = 0.16 * snap;
-      weaponAngle = 0.78 - 0.22 * snap;
+      crouch = 12 * snap;
+      torsoLean = 0.14 * snap;
+      weaponAngle = 0.76 - 0.22 * snap;
       weaponExtend = 10 * snap;
-      offArmAngle = 0.95;
+      offArmAngle = 0.92;
     } else {
-      crouch = 10 * snap;
-      torsoLean = 0.12 * snap;
-      weaponAngle = -1.15 + 0.85 * snap;
-      weaponExtend = 28 * snap;
-      offArmAngle = 1.45 - 0.5 * snap;
-      frontLegSwing = 0.34 * snap;
-      backLegSwing = -0.26 * snap;
+      crouch = 9 * snap;
+      torsoLean = 0.10 * snap;
+      weaponAngle = -1.12 + 0.82 * snap;
+      weaponExtend = 26 * snap;
+      offArmAngle = 1.35 - 0.45 * snap;
+      frontFootX = baseStride + 8 * snap;
     }
   } else if (f.state === 'victory') {
+    const vRise = Math.min(1, (f.stateTime || 0) / 0.55);
+    const vEase = 1 - Math.pow(1 - vRise, 2.6);
+    frontFootX = baseStride + 4;
+    backFootX = -baseStride - 3;
     if (id === 'xiangyu' || id === 'lvbu') {
-      torsoLean = -0.14;
-      bobY = -4 + Math.sin(time * 3.5) * 3;
-      weaponAngle = -1.68 + Math.sin(time * 4) * 0.06;
+      torsoLean = -0.08 * vEase;
+      crouch = 3;
+      bobY = Math.sin(time * 3.2) * 2.2;
+      weaponAngle = -1.26 + Math.sin(time * 3.6) * 0.05;
       weaponExtend = 18;
-    } else if (id === 'guanyu' || id === 'xinqiji' || id === 'hanxin') {
-      torsoLean = -0.04;
-      bobY = Math.sin(time * 2.4) * 2;
-      weaponAngle = -1.18 + Math.sin(time * 2) * 0.03;
-      weaponExtend = 6;
+      offArmAngle = 2.08 + (2.06 + Math.sin(time * 3.5) * 0.05) * vEase;
+    } else if (id === 'guanyu') {
+      torsoLean = -0.03 * vEase;
+      bobY = Math.sin(time * 2.4) * 1.8;
+      weaponAngle = -1.08 + Math.sin(time * 2.2) * 0.03;
+      weaponExtend = 8;
+      offArmAngle = 0.84 + Math.sin(time * 2.2) * 0.05;
+    } else if (id === 'xinqiji' || id === 'hanxin') {
+      torsoLean = -0.04 * vEase;
+      bobY = Math.sin(time * 2.4) * 1.8;
+      weaponAngle = -1.10 + Math.sin(time * 2.2) * 0.03;
+      weaponExtend = 10;
+      offArmAngle = 2.12 + (2.02 + Math.sin(time * 2.5) * 0.05) * vEase;
     } else if (id === 'mulan' || id === 'muguiying') {
-      torsoLean = 0.06;
-      bobY = -6 + Math.sin(time * 5.2) * 4;
-      legSwing = 0.22;
-      weaponAngle = -0.75 + Math.sin(time * 6) * 0.14;
+      torsoLean = 0.04 * vEase;
+      crouch = 4;
+      frontFootX = baseStride + 7;
+      heelLiftBack = 0.18;
+      bobY = Math.sin(time * 4.4) * 2.4;
+      weaponAngle = -0.82 + Math.sin(time * 4.8) * 0.08;
       weaponExtend = 14;
+      offArmAngle = 2.08 + (2.04 + Math.sin(time * 4.4) * 0.06) * vEase;
     } else if (id === 'baiqi' || id === 'qijiguang') {
       torsoLean = 0.02;
+      crouch = 3;
       weaponAngle = 0.72;
       weaponExtend = 4;
+      offArmAngle = 0.92; // 冷峻按腰/抱拳收势
     } else {
-      torsoLean = -0.08;
-      bobY = -3 + Math.sin(time * 4) * 3;
-      weaponAngle = -1.48 + Math.sin(time * 3.5) * 0.05;
+      torsoLean = -0.06 * vEase;
+      crouch = 3;
+      bobY = Math.sin(time * 3.6) * 2.2;
+      weaponAngle = -1.20 + Math.sin(time * 3.4) * 0.05;
       weaponExtend = 16;
+      offArmAngle = 2.08 + (2.06 + Math.sin(time * 3.4) * 0.05) * vEase;
     }
   } else if (f.state === 'defeat') {
     if (id === 'xiangyu' || id === 'guanyu' || id === 'yuefei' || id === 'qinqiong') {
-      crouch = 28;
-      torsoLean = 0.22;
-      legSwing = 0.45;
+      crouch = 24;
+      frontFootX = baseStride + 8;
+      backFootX = -baseStride - 7;
+      heelLiftBack = 0.36;
+      torsoLean = 0.24;
       weaponAngle = 1.15;
     } else if (id === 'mulan' || id === 'muguiying' || id === 'huoqubing' || id === 'xinqiji') {
-      crouch = 18;
-      torsoLean = 0.30;
+      crouch = 16;
+      frontFootX = baseStride + 5;
+      torsoLean = 0.28;
       weaponAngle = 0.78;
     } else {
-      crouch = 32;
-      torsoLean = 0.42;
-      weaponAngle = 1.32;
+      crouch = 26;
+      frontFootX = baseStride + 7;
+      backFootX = -baseStride - 6;
+      heelLiftBack = 0.32;
+      torsoLean = 0.38;
+      weaponAngle = 1.28;
+    }
+  }
+  if (!isGhost && f && typeof time === 'number' && Number.isFinite(time)) {
+    const pc = f._poseCache || (f._poseCache = { ready: false });
+    const dtRender = pc.ready ? (time - pc.lastTime) : 0;
+    const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    if (!pc.ready || pc.heroId !== id || dtRender <= 0 || dtRender > 0.14 || f.state === 'knockdown' || pc.lastState === 'knockdown') {
+      pc.ready = true;
+      pc.heroId = id;
+      pc.lastTime = time;
+      pc.lastState = f.state;
+      pc.blendTimer = 0;
+      pc.crouch = crouch;
+      pc.bobY = bobY;
+      pc.torsoLean = torsoLean;
+      pc.pelvisShiftX = pelvisShiftX;
+      pc.headTilt = headTilt;
+      pc.weaponAngle = weaponAngle;
+      pc.frontFootX = frontFootX;
+      pc.backFootX = backFootX;
+    } else {
+      if (pc.lastState !== f.state) {
+        pc.blendTimer = 0.085;
+        pc.lastState = f.state;
+      }
+      if (pc.blendTimer > 0) {
+        pc.blendTimer = Math.max(0, pc.blendTimer - dtRender);
+        const isFastCombat = f.state === 'attack' || f.state === 'heavy' || f.state === 'counter' || f.state === 'dash';
+        const rate = isFastCombat ? 44 : 22;
+        const k = Math.min(1, 1 - Math.exp(-dtRender * rate));
+        crouch = pc.crouch + (crouch - pc.crouch) * k;
+        bobY = pc.bobY + (bobY - pc.bobY) * k;
+        torsoLean = lerpA(pc.torsoLean, torsoLean, k);
+        pelvisShiftX = pc.pelvisShiftX + (pelvisShiftX - pc.pelvisShiftX) * k;
+        headTilt = lerpA(pc.headTilt, headTilt, k);
+        weaponAngle = lerpA(pc.weaponAngle, weaponAngle, k);
+        frontFootX = pc.frontFootX + (frontFootX - pc.frontFootX) * k;
+        backFootX = pc.backFootX + (backFootX - pc.backFootX) * k;
+      }
+      pc.lastTime = time;
+      pc.crouch = crouch;
+      pc.bobY = bobY;
+      pc.torsoLean = torsoLean;
+      pc.pelvisShiftX = pelvisShiftX;
+      pc.headTilt = headTilt;
+      pc.weaponAngle = weaponAngle;
+      pc.frontFootX = frontFootX;
+      pc.backFootX = backFootX;
     }
   }
   const ink = isGhost ? pal.glow : pal.ink;
   const rawSway = Number.isFinite(f.sway) ? f.sway : (Number.isFinite(f.capeSway) ? f.capeSway : 0);
   const sway = rawSway * 18;
+  const hipX = pelvisShiftX;
+  const hipY = -53 + crouch + bobY * 0.35;
+  const L_THIGH = 27.5;
+  const L_SHIN = 25.5;
+  const BOOT_SOLE_H = 5.2;
+  const solveLegGroundIK = (hx, hy, footX, footLiftY) => {
+    const targetAnkleY = -BOOT_SOLE_H + footLiftY;
+    const dx = footX - hx;
+    const dy = targetAnkleY - hy;
+    const dist = Math.max(8, Math.min(L_THIGH + L_SHIN - 0.25, Math.hypot(dx, dy)));
+    const baseA = Math.atan2(dy, dx);
+    const cosA = Math.max(-1, Math.min(1, (L_THIGH * L_THIGH + dist * dist - L_SHIN * L_SHIN) / (2 * L_THIGH * dist)));
+    const cosC = Math.max(-1, Math.min(1, (L_THIGH * L_THIGH + L_SHIN * L_SHIN - dist * dist) / (2 * L_THIGH * L_SHIN)));
+    const thighPolar = baseA - Math.acos(cosA);
+    const swing = thighPolar - Math.PI * 0.5;
+    const knee = Math.PI - Math.acos(cosC);
+    return { swing, knee };
+  };
+  let bLeg = backLegSwing !== null ? backLegSwing : -legSwing;
+  let bKnee = backLegKnee;
+  let bBootRot = null;
+  if (useGroundIK && backFootIK) {
+    const ikB = solveLegGroundIK(hipX - 6, hipY, backFootX, backFootLiftY);
+    bLeg = ikB.swing;
+    bKnee = ikB.knee;
+    bBootRot = -(bLeg + bKnee) + heelLiftBack;
+  }
+  let fLeg = frontLegSwing !== null ? frontLegSwing : legSwing;
+  let fKnee = frontLegKnee;
+  let fBootRot = kickBootPitch || null;
+  if (useGroundIK && frontFootIK) {
+    const ikF = solveLegGroundIK(hipX + 6, hipY, frontFootX, frontFootLiftY);
+    fLeg = ikF.swing;
+    fKnee = ikF.knee;
+    fBootRot = -(fLeg + fKnee) + heelLiftFront;
+  }
   if (!isGhost) {
     drawBackCape(ctx, id, pal, crouch, bobY, sway, time);
     if (weaponMode === 'back' || (id === 'xuerengui' && weaponMode === 'bow')) {
       ctx.save();
-      ctx.translate(-4, -84 + crouch + bobY * 0.4);
-      ctx.rotate(-2.28 + torsoLean * 0.6);
-      ctx.translate(-34, 0);
+      ctx.translate(hipX - 2, hipY - 26);
+      ctx.rotate(-2.18 + torsoLean * 0.55);
+      ctx.scale(0.64, 0.64);
+      ctx.translate(-32, 0);
       drawWeapon(ctx, id, pal, 0, time, sway * 0.3, f.data.weaponSkin);
       ctx.restore();
     }
-    if (id === 'mulan' && weaponMode === 'hand') {
-      drawMulanOffhandBlade(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
-    } else if (id === 'qinqiong') {
-      drawQinqiongOffhandMace(ctx, pal, crouch, bobY, weaponAngle, weaponExtend, sway, time);
-    }
   }
-  const hipY = -48 + crouch + bobY * 0.3;
-  const bLeg = backLegSwing !== null ? backLegSwing : -legSwing;
-  const fLeg = frontLegSwing !== null ? frontLegSwing : legSwing;
-  drawLeg(ctx, -10, hipY, bLeg, pal.secondary, ink, isHeavy ? 15 : 12, backLegKnee, null);
+  const legW = isHeavy ? 14.2 : 11.6;
+  drawLeg(ctx, hipX - 6, hipY, bLeg, pal.secondary, ink, legW, bKnee, null, bBootRot, 0, null);
   if (!frontLegInFront) {
-    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, null);
+    drawLeg(ctx, hipX + 6, hipY, fLeg, pal.primary, ink, legW, fKnee, null, fBootRot, 0, null);
   }
   ctx.save();
-  ctx.translate(0, hipY);
+  ctx.translate(hipX, hipY);
   ctx.rotate(torsoLean);
   if (torsoTwistX !== 1) ctx.scale(torsoTwistX, 1);
   const skinBase = pal.skin || '#DDA982';
-  const skinOutline = 'rgba(72, 42, 26, 0.78)';
-  const drawRealisticHand = (hx, hy, ang, pose, withThrowKnife = false) => {
+  const skinShade = _mixHex(skinBase, '#5A301C', 0.36);
+  const skinLight = _mixHex(skinBase, '#FFF2E2', 0.38);
+  const skinOutline = 'rgba(68, 38, 22, 0.80)';
+  const handProof = !!globalThis.__HAND_PROOF__;
+  const getAnatomicalThumbSide = (ang) => {
+    const a = Math.atan2(Math.sin(ang), Math.cos(ang));
+    return (a < -1.58 || a > 2.86) ? 1 : -1;
+  };
+  const makeSkinGrad = (x0 = 3, y0 = -2, r1 = 13) => {
+    if (isGhost) return skinBase;
+    const hg = ctx.createRadialGradient(x0, y0, 1, x0 + 1, y0 + 2, r1);
+    hg.addColorStop(0, skinLight);
+    hg.addColorStop(0.58, skinBase);
+    hg.addColorStop(1, skinShade);
+    return hg;
+  };
+  const drawAnatomicalHand = (hx, hy, wristAng, pose, opts = {}) => {
+    const armRole = opts.armRole || 'near';
+    const thumbSide = opts.thumbSide || getAnatomicalThumbSide(wristAng);
+    const view = opts.view || (armRole === 'far' ? 'palm' : 'back');
+    const withThrowKnife = !!opts.withThrowKnife;
     ctx.save();
     ctx.translate(hx, hy);
-    ctx.rotate(ang);
-    const hg = ctx.createRadialGradient(4, -2, 1, 5, 1, 13);
-    hg.addColorStop(0, '#F6D8BC');
-    hg.addColorStop(0.55, skinBase);
-    hg.addColorStop(1, 'rgba(138, 86, 58, 0.96)');
-    ctx.fillStyle = isGhost ? skinBase : hg;
+    ctx.rotate(wristAng);
+    if (thumbSide === 1) ctx.scale(1, -1);
+    ctx.fillStyle = makeSkinGrad(4, -1.8, 14);
     ctx.strokeStyle = isGhost ? ink : skinOutline;
     ctx.lineWidth = 1.05;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     if (pose === 'fist') {
       ctx.beginPath();
-      ctx.moveTo(-1.5, -3.8);
-      ctx.quadraticCurveTo(4.8, -5.6, 8.8, -3.4);
-      ctx.quadraticCurveTo(10.6, -0.4, 9.2, 3.6);
-      ctx.quadraticCurveTo(5.2, 5.4, -1.5, 3.8);
+      ctx.moveTo(-4.2, -2.3);
+      ctx.quadraticCurveTo(-1.0, -3.4, 2.4, -4.5);
+      ctx.lineTo(7.8, -4.2);
+      ctx.quadraticCurveTo(10.2, -3.2, 10.0, -0.8);
+      ctx.quadraticCurveTo(9.8, 1.8, 8.6, 3.8);
+      ctx.quadraticCurveTo(5.2, 4.7, 1.2, 4.0);
+      ctx.quadraticCurveTo(-1.6, 3.0, -4.2, 2.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(84, 48, 30, 0.55)';
+      if (!isGhost) {
+        ctx.fillStyle = 'rgba(255, 245, 230, 0.30)';
+        ctx.beginPath();
+        ctx.ellipse(4.2, -1.6, 3.2, 1.5, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(76, 42, 24, 0.52)';
+      ctx.lineWidth = 0.88;
+      ctx.beginPath();
+      if (view === 'palm') {
+        ctx.moveTo(4.2, -3.5); ctx.lineTo(8.8, -3.2);
+        ctx.moveTo(4.4, -1.2); ctx.lineTo(9.4, -0.9);
+        ctx.moveTo(4.2, 1.2);  ctx.lineTo(9.0, 1.4);
+      } else {
+        ctx.moveTo(6.4, -2.2); ctx.lineTo(9.2, -1.9);
+        ctx.moveTo(6.2, 0.2);  ctx.lineTo(9.0, 0.5);
+        ctx.moveTo(5.8, 2.3);  ctx.lineTo(8.2, 2.5);
+      }
+      ctx.stroke();
+      ctx.fillStyle = makeSkinGrad(3, -3, 9);
+      ctx.beginPath();
+      ctx.moveTo(-1.0, -2.8);
+      ctx.quadraticCurveTo(2.4, -5.6, 6.4, -4.4);
+      ctx.quadraticCurveTo(7.8, -3.2, 6.6, -1.6);
+      ctx.quadraticCurveTo(4.0, -1.2, 1.4, -1.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isGhost ? ink : skinOutline;
       ctx.lineWidth = 0.95;
       ctx.beginPath();
-      ctx.moveTo(2.4, -3.4); ctx.quadraticCurveTo(5.6, -1.0, 4.0, 2.8);
-      ctx.moveTo(5.8, -2.8); ctx.quadraticCurveTo(7.4, 0.2, 6.2, 3.0);
+      ctx.moveTo(0.2, -3.4);
+      ctx.quadraticCurveTo(2.8, -5.5, 6.4, -4.4);
+      ctx.quadraticCurveTo(7.8, -3.2, 6.4, -1.6);
+      ctx.quadraticCurveTo(4.2, -1.3, 1.8, -1.8);
       ctx.stroke();
+      if (handProof) {
+        ctx.fillStyle = '#FF1E38';
+        ctx.beginPath(); ctx.arc(4.8, -3.4, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1E78FF';
+        ctx.beginPath(); ctx.arc(8.6, -2.8, 1.7, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (pose === 'blade') {
       ctx.beginPath();
-      ctx.moveTo(-1.5, -3.6);
-      ctx.quadraticCurveTo(3.5, -5.0, 7.2, -3.4);
-      ctx.quadraticCurveTo(11.5, -3.2, 14.8, -2.0);
-      ctx.quadraticCurveTo(15.2, -0.4, 14.2, 0.5);
-      ctx.lineTo(7.6, 1.2);
-      ctx.quadraticCurveTo(8.0, 4.2, 4.0, 4.6);
-      ctx.quadraticCurveTo(1.0, 4.4, -1.5, 3.5);
+      ctx.moveTo(-4.2, -2.3);
+      ctx.quadraticCurveTo(-0.8, -3.4, 2.8, -4.0);
+      ctx.lineTo(13.8, -3.1);
+      ctx.quadraticCurveTo(15.4, -2.2, 14.8, -0.7);
+      ctx.lineTo(14.2, 0.7);
+      ctx.lineTo(7.8, 1.2);
+      ctx.quadraticCurveTo(8.4, 3.8, 5.2, 4.3);
+      ctx.quadraticCurveTo(1.6, 4.3, -1.4, 3.0);
+      ctx.lineTo(-4.2, 2.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(84, 48, 30, 0.50)';
+      ctx.strokeStyle = 'rgba(76, 42, 24, 0.48)';
+      ctx.lineWidth = 0.82;
+      ctx.beginPath();
+      ctx.moveTo(6.2, -1.1); ctx.lineTo(13.8, -1.0);
+      ctx.moveTo(4.0, 2.2);  ctx.quadraticCurveTo(6.2, 2.6, 7.4, 1.8);
+      ctx.stroke();
+      ctx.fillStyle = makeSkinGrad(3, -1, 8);
+      ctx.beginPath();
+      ctx.moveTo(-0.6, -2.2);
+      ctx.quadraticCurveTo(2.8, -3.4, 6.2, -1.2);
+      ctx.quadraticCurveTo(6.8, 0.4, 5.0, 1.0);
+      ctx.quadraticCurveTo(2.4, 0.6, 0.2, -0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isGhost ? ink : skinOutline;
       ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(2.5, 0.4); ctx.quadraticCurveTo(5.4, 2.2, 7.0, 1.2);
-      ctx.moveTo(8.0, -1.4); ctx.lineTo(13.6, -1.0);
+      ctx.moveTo(0.4, -2.5);
+      ctx.quadraticCurveTo(3.2, -3.2, 6.2, -1.2);
+      ctx.quadraticCurveTo(6.8, 0.4, 4.8, 0.9);
       ctx.stroke();
       if (withThrowKnife) {
         ctx.fillStyle = '#E8F6FF';
         ctx.strokeStyle = ink;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(9, -1.5);
-        ctx.lineTo(25, -4.5);
-        ctx.lineTo(14, 1.5);
+        ctx.moveTo(9.5, -1.6);
+        ctx.lineTo(25.5, -4.2);
+        ctx.lineTo(14.5, 1.4);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
-    } else if (pose === 'grip') {
+      if (handProof) {
+        ctx.fillStyle = '#FF1E38';
+        ctx.beginPath(); ctx.arc(4.6, -0.4, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1E78FF';
+        ctx.beginPath(); ctx.arc(12.2, -2.2, 1.7, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      const curl = pose === 'relaxed' ? 1.15 : 0;
       ctx.beginPath();
-      ctx.moveTo(-4.0, -2.8);
-      ctx.quadraticCurveTo(1.8, -5.2, 6.0, -3.6);
-      ctx.quadraticCurveTo(8.0, -1.5, 7.4, 1.8);
-      ctx.quadraticCurveTo(6.0, 4.6, 1.6, 4.6);
-      ctx.quadraticCurveTo(-2.0, 4.0, -4.0, 2.4);
+      ctx.moveTo(-4.4, -2.3);
+      ctx.quadraticCurveTo(-1.2, -3.2, 2.2, -3.8);
+      ctx.lineTo(7.4, -3.9);
+      ctx.quadraticCurveTo(10.8, -4.1 + curl * 0.3, 12.8 - curl * 0.6, -3.1 + curl * 0.7);
+      ctx.quadraticCurveTo(13.4 - curl * 0.6, -2.2 + curl * 0.7, 11.4 - curl * 0.4, -1.7 + curl * 0.5);
+      ctx.lineTo(13.6 - curl * 0.7, -1.2 + curl * 0.8);
+      ctx.quadraticCurveTo(14.5 - curl * 0.7, -0.2 + curl * 0.8, 13.4 - curl * 0.6, 0.5 + curl * 0.7);
+      ctx.lineTo(11.4 - curl * 0.4, 0.7 + curl * 0.5);
+      ctx.lineTo(12.6 - curl * 0.6, 1.3 + curl * 0.8);
+      ctx.quadraticCurveTo(13.3 - curl * 0.6, 2.2 + curl * 0.8, 12.0 - curl * 0.5, 2.8 + curl * 0.7);
+      ctx.lineTo(10.2 - curl * 0.3, 2.8 + curl * 0.5);
+      ctx.lineTo(10.8 - curl * 0.5, 3.4 + curl * 0.8);
+      ctx.quadraticCurveTo(11.2 - curl * 0.5, 4.3 + curl * 0.7, 9.6 - curl * 0.4, 4.6 + curl * 0.5);
+      ctx.quadraticCurveTo(5.6, 4.8, 1.4, 4.1);
+      ctx.quadraticCurveTo(-1.6, 3.1, -4.4, 2.2);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = makeSkinGrad(3.5, -4.2, 9);
+      ctx.beginPath();
+      ctx.moveTo(-0.4, -2.5);
+      ctx.quadraticCurveTo(1.8, -5.6, 5.4, -7.2);
+      ctx.quadraticCurveTo(7.2, -7.4, 7.2, -5.8);
+      ctx.quadraticCurveTo(6.4, -4.2, 4.4, -3.3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isGhost ? ink : skinOutline;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(0.2, -3.3);
+      ctx.quadraticCurveTo(2.2, -5.8, 5.4, -7.2);
+      ctx.quadraticCurveTo(7.2, -7.4, 7.2, -5.8);
+      ctx.quadraticCurveTo(6.4, -4.2, 4.6, -3.5);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(76, 42, 24, 0.48)';
+      ctx.lineWidth = 0.82;
+      ctx.beginPath();
+      ctx.moveTo(11.2 - curl * 0.4, -1.7 + curl * 0.5); ctx.lineTo(7.2, -1.6 + curl * 0.2);
+      ctx.moveTo(11.2 - curl * 0.4, 0.7 + curl * 0.5);  ctx.lineTo(7.1, 0.5 + curl * 0.2);
+      ctx.moveTo(10.0 - curl * 0.3, 2.8 + curl * 0.5);  ctx.lineTo(6.7, 2.4 + curl * 0.2);
       ctx.stroke();
       if (!isGhost) {
-        ctx.fillStyle = 'rgba(255, 242, 224, 0.34)';
-        ctx.beginPath();
-        ctx.ellipse(1.6, -1.2, 3.0, 1.5, -0.15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = hg;
+        if (view === 'palm') {
+          ctx.strokeStyle = 'rgba(92, 50, 28, 0.34)';
+          ctx.lineWidth = 0.78;
+          ctx.beginPath();
+          ctx.moveTo(4.2, -3.0);
+          ctx.quadraticCurveTo(2.4, -0.8, 1.2, 1.6);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255, 244, 228, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(3.6, -0.6, 3.2, 1.8, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      ctx.strokeStyle = 'rgba(84, 48, 30, 0.40)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(2.4, -1.5); ctx.quadraticCurveTo(5.4, -1.1, 7.0, -0.4);
-      ctx.moveTo(2.0,  1.2); ctx.quadraticCurveTo(4.8,  1.6, 6.2,  2.1);
-      ctx.stroke();
-      ctx.strokeStyle = isGhost ? ink : skinOutline;
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(-2.6, -2.0);
-      ctx.quadraticCurveTo(1.0, -5.8, 5.2, -3.8);
-      ctx.quadraticCurveTo(5.8, -2.4, 3.6, -1.6);
-      ctx.quadraticCurveTo(0.6, -2.0, -2.2, -0.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(-3.6, -2.8);
-      ctx.quadraticCurveTo(2.2, -4.6, 5.2, -3.5);
-      ctx.quadraticCurveTo(7.8, -3.0, 8.4, 0.4);
-      ctx.quadraticCurveTo(7.2, 4.2, 3.2, 4.4);
-      ctx.quadraticCurveTo(0.2, 4.0, -3.6, 2.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0.6, -3.0);
-      ctx.quadraticCurveTo(4.0, -6.8, 7.0, -4.9);
-      ctx.quadraticCurveTo(7.4, -3.6, 5.0, -3.0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      const fDefs = [
-        { y: -2.3, len: 6.2, ang: -0.10 },
-        { y: -0.7, len: 7.2, ang: -0.02 },
-        { y:  1.0, len: 6.6, ang:  0.06 },
-        { y:  2.6, len: 5.2, ang:  0.14 },
-      ];
-      for (const fd of fDefs) {
-        ctx.save();
-        ctx.translate(6.6, fd.y);
-        ctx.rotate(fd.ang);
-        ctx.beginPath();
-        ctx.moveTo(0, -1.05);
-        ctx.quadraticCurveTo(fd.len * 0.6, -1.15, fd.len, -0.38);
-        ctx.quadraticCurveTo(fd.len + 0.75, 0.2, fd.len, 0.85);
-        ctx.quadraticCurveTo(fd.len * 0.6, 1.15, 0, 1.05);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+      if (handProof) {
+        ctx.fillStyle = '#FF1E38';
+        ctx.beginPath(); ctx.arc(5.8, -6.0, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1E78FF';
+        ctx.beginPath(); ctx.arc(11.6 - curl * 0.5, -2.9 + curl * 0.6, 1.7, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
   };
-  const drawContinuousArm = (sx, sy, upperAng, elbowBend, upperLen, foreLen, baseW, sleeveCol, cuffCol, handPose, withBiyanClaw = false, withThrowKnife = false, isFarSide = false) => {
+  const drawWeaponGripBehind = (wx, wy, foreAng) => {
+    if (isGhost) return;
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(foreAng);
+    ctx.fillStyle = makeSkinGrad(1, 0, 10);
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(-4.6, -2.4);
+    ctx.quadraticCurveTo(0.5, -3.8, 4.4, -3.0);
+    ctx.quadraticCurveTo(6.2, 0, 4.4, 3.0);
+    ctx.quadraticCurveTo(0.5, 3.8, -4.6, 2.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+  const drawWeaponGripFront = (wx, wy, foreAng, weaponAng, armRole = 'near', reverseGrip = false) => {
+    if (isGhost) return;
+    const cross = Math.cos(foreAng) * Math.sin(weaponAng) - Math.sin(foreAng) * Math.cos(weaponAng);
+    const wrapY = cross >= 0 ? 1 : -1;
+    const dirX = reverseGrip ? -1 : 1;
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(weaponAng);
+    if (dirX === -1) ctx.scale(-1, 1);
+    if (wrapY === -1) ctx.scale(1, -1);
+    ctx.fillStyle = makeSkinGrad(0, 0, 11);
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 1.0;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(4.4, -3.8);
+    ctx.quadraticCurveTo(5.0, 0.2, 4.0, 4.2);
+    ctx.quadraticCurveTo(2.0, 4.8, -1.6, 4.5);
+    ctx.quadraticCurveTo(-4.8, 4.1, -5.6, 3.2);
+    ctx.quadraticCurveTo(-6.2, -0.2, -5.2, -3.6);
+    ctx.quadraticCurveTo(-0.5, -4.4, 4.4, -3.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 244, 228, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(-0.4, -1.0, 3.6, 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(76, 42, 24, 0.50)';
+    ctx.lineWidth = 0.82;
+    ctx.beginPath();
+    ctx.moveTo(1.8, -2.6);  ctx.lineTo(1.5, 3.8);
+    ctx.moveTo(-0.8, -2.6); ctx.lineTo(-1.1, 3.7);
+    ctx.moveTo(-3.3, -2.4); ctx.lineTo(-3.5, 3.4);
+    ctx.stroke();
+    ctx.fillStyle = makeSkinGrad(3.2, -1.5, 7);
+    ctx.strokeStyle = skinOutline;
+    ctx.lineWidth = 0.92;
+    ctx.beginPath();
+    ctx.moveTo(1.4, -3.8);
+    ctx.quadraticCurveTo(5.6, -4.2, 6.2, -1.2);
+    ctx.quadraticCurveTo(5.8, 1.2, 3.2, 1.4);
+    ctx.quadraticCurveTo(1.6, 0.6, 1.8, -1.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (handProof) {
+      ctx.fillStyle = '#FF1E38';
+      ctx.beginPath(); ctx.arc(4.6, -1.0, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1E78FF';
+      ctx.beginPath(); ctx.arc(3.0, 2.2, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  };
+  const drawContinuousArm = (sx, sy, upperAng, elbowBend, upperLen, foreLen, baseW, sleeveCol, cuffCol, handPose, handOpts = {}, isFarSide = false) => {
     const ex = sx + Math.cos(upperAng) * upperLen;
     const ey = sy + Math.sin(upperAng) * upperLen;
     const foreAng = upperAng + elbowBend;
@@ -16135,66 +16665,91 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const nmx = -Math.sin(midAng), nmy = Math.cos(midAng);
     const rSh = baseW * 0.52;
     const rEl = baseW * 0.42;
-    const rWr = baseW * 0.31;
+    const rWr = baseW * 0.30;
+    const slEndX = ex + Math.cos(foreAng) * (foreLen - 1.6);
+    const slEndY = ey + Math.sin(foreAng) * (foreLen - 1.6);
     ctx.save();
     if (handPose !== 'none') {
-      drawRealisticHand(wx, wy, foreAng, handPose, withThrowKnife);
+      drawAnatomicalHand(wx, wy, foreAng, handPose, {
+        armRole: isFarSide ? 'far' : 'near',
+        ...handOpts,
+      });
     }
-    const armGrad = ctx.createLinearGradient(sx, sy, wx, wy);
+    const armGrad = ctx.createLinearGradient(sx, sy, slEndX, slEndY);
     armGrad.addColorStop(0, sleeveCol);
-    armGrad.addColorStop(0.7, sleeveCol);
-    armGrad.addColorStop(1, isFarSide ? 'rgba(18, 12, 10, 0.55)' : 'rgba(28, 20, 16, 0.25)');
-    ctx.fillStyle = sleeveCol;
-    ctx.strokeStyle = isFarSide ? 'rgba(20, 14, 12, 0.72)' : ink;
-    ctx.lineWidth = isFarSide ? 1.45 : 1.75;
+    armGrad.addColorStop(0.68, sleeveCol);
+    armGrad.addColorStop(1, isFarSide ? 'rgba(18, 12, 10, 0.56)' : _mixHex(sleeveCol, '#140E0A', 0.32));
+    ctx.fillStyle = isGhost ? sleeveCol : armGrad;
+    ctx.strokeStyle = isFarSide ? 'rgba(20, 14, 12, 0.74)' : ink;
+    ctx.lineWidth = isFarSide ? 1.4 : 1.65;
     ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(sx + nx1 * rSh, sy + ny1 * rSh);
-    ctx.quadraticCurveTo(ex + nmx * rEl * 1.12, ey + nmy * rEl * 1.12, wx + nx2 * rWr, wy + ny2 * rWr);
-    ctx.quadraticCurveTo(wx + Math.cos(foreAng) * 1.8, wy + Math.sin(foreAng) * 1.8, wx - nx2 * rWr, wy - ny2 * rWr);
+    ctx.quadraticCurveTo(ex + nmx * rEl * 1.10, ey + nmy * rEl * 1.10, slEndX + nx2 * rWr, slEndY + ny2 * rWr);
+    ctx.quadraticCurveTo(slEndX + Math.cos(foreAng) * 1.6, slEndY + Math.sin(foreAng) * 1.6, slEndX - nx2 * rWr, slEndY - ny2 * rWr);
     ctx.quadraticCurveTo(ex - nmx * rEl * 0.92, ey - nmy * rEl * 0.92, sx - nx1 * rSh, sy - ny1 * rSh);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     if (!isGhost) {
-      ctx.fillStyle = armGrad;
-      ctx.fill();
+      ctx.strokeStyle = 'rgba(18, 12, 8, 0.28)';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(ex - nmx * (rEl * 0.56), ey - nmy * (rEl * 0.56));
+      ctx.quadraticCurveTo(ex, ey, ex + nmx * (rEl * 0.20), ey + nmy * (rEl * 0.20));
+      ctx.stroke();
     }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(20, 14, 10, 0.26)';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath();
-    ctx.moveTo(ex - nmx * (rEl * 0.55), ey - nmy * (rEl * 0.55));
-    ctx.quadraticCurveTo(ex, ey, ex + nmx * (rEl * 0.22), ey + nmy * (rEl * 0.22));
-    ctx.stroke();
-    const cx = ex + Math.cos(foreAng) * (foreLen * 0.84);
-    const cy = ey + Math.sin(foreAng) * (foreLen * 0.84);
+    const cx = ex + Math.cos(foreAng) * (foreLen * 0.80);
+    const cy = ey + Math.sin(foreAng) * (foreLen * 0.80);
     ctx.strokeStyle = cuffCol;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + nx2 * (rWr * 0.96), cy + ny2 * (rWr * 0.96));
-    ctx.quadraticCurveTo(cx + Math.cos(foreAng) * 1.6, cy + Math.sin(foreAng) * 1.6, cx - nx2 * (rWr * 0.96), cy - ny2 * (rWr * 0.96));
+    ctx.moveTo(cx + nx2 * (rWr * 0.98), cy + ny2 * (rWr * 0.98));
+    ctx.quadraticCurveTo(cx + Math.cos(foreAng) * 1.5, cy + Math.sin(foreAng) * 1.5, cx - nx2 * (rWr * 0.98), cy - ny2 * (rWr * 0.98));
     ctx.stroke();
-    if (withBiyanClaw) {
-      ctx.save();
-      ctx.translate(wx, wy);
-      ctx.rotate(foreAng - 0.22);
-      ctx.fillStyle = '#344658';
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(-10, -2.0, 32, 4.0);
-      ctx.strokeRect(-10, -2.0, 32, 4.0);
-      ctx.fillStyle = '#D8F2FF';
+    ctx.restore();
+  };
+  const drawShoulderPauldron = (sx, sy, upperAng) => {
+    if (isGhost) return;
+    ctx.save();
+    ctx.translate(sx, sy);
+    const pRot = Math.max(-0.75, Math.min(0.65, (upperAng - 0.5) * 0.42));
+    ctx.rotate(pRot);
+    const pCol = isHeavy ? (pal.secondary || pal.primary) : pal.primary;
+    const pg = ctx.createLinearGradient(-8, -7, 8, 8);
+    pg.addColorStop(0, _mixHex(pCol, '#FFF0C8', 0.16));
+    pg.addColorStop(0.55, pCol);
+    pg.addColorStop(1, _mixHex(pCol, '#0B0806', 0.48));
+    ctx.fillStyle = pg;
+    ctx.strokeStyle = 'rgba(14, 10, 8, 0.85)';
+    ctx.lineWidth = 1.4;
+    if (isScholar && id !== 'guanyu') {
       ctx.beginPath();
-      ctx.moveTo(20, -2.8);
-      ctx.quadraticCurveTo(34, -11, 40, -2.5);
-      ctx.lineTo(31, -0.8);
-      ctx.lineTo(36, 6.5);
-      ctx.quadraticCurveTo(26, 8.5, 20, 2.8);
+      ctx.moveTo(-7.5, -5.2);
+      ctx.quadraticCurveTo(1.5, -8.2, 8.2, -2.5);
+      ctx.quadraticCurveTo(6.8, 5.2, -2.2, 6.4);
+      ctx.quadraticCurveTo(-8.2, 3.2, -7.5, -5.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.restore();
+    } else {
+      const rw = isHeavy ? 9.6 : 8.2;
+      const rh = isHeavy ? 7.4 : 6.4;
+      ctx.beginPath();
+      ctx.moveTo(-rw, -2.4);
+      ctx.quadraticCurveTo(0, -rh - 2.2, rw, -1.8);
+      ctx.quadraticCurveTo(rw * 0.82, rh * 0.85, 0, rh);
+      ctx.quadraticCurveTo(-rw * 0.85, rh * 0.78, -rw, -2.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = pal.accent || '#E5BE6E';
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(-rw * 0.82, rh * 0.45);
+      ctx.quadraticCurveTo(0, rh * 0.88, rw * 0.80, rh * 0.42);
+      ctx.stroke();
     }
     ctx.restore();
   };
@@ -16209,255 +16764,322 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     const elbowB = bendSign * (Math.acos(cosC) - Math.PI);
     return { upperA, elbowB };
   };
-  const idleArmSway = f.state === "idle" ? Math.sin(time * 2.8) * 0.07 : 0;
+  const idleArmSway = f.state === 'idle' ? Math.sin(time * 2.8) * 0.06 : 0;
   const frontAng = weaponAngle + idleArmSway;
-  const shortSwordHeroes = ["hanxin", "baiqi", "xinqiji", "mulan", "qijiguang"];
-  const polearmHeroes = ["xiangyu", "guanyu", "lvbu", "yuefei", "qinqiong", "changyuchun", "yangzaixing", "zhaokuangyin", "xuerengui", "muguiying", "liguang"];
-  const throwSkillHeroes = ["mulan", "muguiying", "liguang", "baiqi", "hanxin", "xinqiji", "xuerengui", "qijiguang"];
+  const shortSwordHeroes = ['hanxin', 'baiqi', 'xinqiji', 'mulan', 'qijiguang'];
+  const throwSkillHeroes = ['mulan', 'muguiying', 'liguang', 'baiqi', 'hanxin', 'xinqiji', 'xuerengui', 'qijiguang'];
+  const dualWieldHeroes = ['mulan', 'qinqiong', 'licunxiao'];
   const isShortSword = shortSwordHeroes.includes(id);
-  const isPolearm = polearmHeroes.includes(id);
+  const isDualWieldHero = dualWieldHeroes.includes(id);
   const stepIdx = (f.comboStep || 0) % 6;
-  const curArc = (f.currentMove && f.currentMove.arc) || "mid";
-  const isFistMove = !!punchHand || (f.state === "attack" && (curArc === "fist" || curArc === "uppercut"));
-  const isKickMove = frontLegInFront || (f.state === "attack" && (curArc === "kick" || curArc === "frontKick" || curArc === "spinKick" || curArc === "knee"));
-  const isDingLift = id === "xiangyu" && f.state === "ult";
-  const isThrowPose = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && (
-    (f.state === "skill1" || f.state === "skill2") && throwSkillHeroes.includes(id)
-    && id !== "xinqiji" && id !== "hanxin" && id !== "liguang" && id !== "xuerengui" && id !== "qijiguang" && id !== "mulan" && id !== "baiqi"
+  const curArc = (f.currentMove && f.currentMove.arc) || 'mid';
+  const isFistMove = !!punchHand || (f.state === 'attack' && (curArc === 'fist' || curArc === 'uppercut'));
+  const isKickMove = frontLegInFront || (f.state === 'attack' && (curArc === 'kick' || curArc === 'frontKick' || curArc === 'spinKick' || curArc === 'knee'));
+  const isDingLift = id === 'xiangyu' && f.state === 'ult';
+  const isThrowPose = !isGhost && !f.backView && weaponMode === 'hand' && !holdProp && !isFistMove && !isKickMove && (
+    (f.state === 'skill1' || f.state === 'skill2') && throwSkillHeroes.includes(id)
+    && id !== 'xinqiji' && id !== 'hanxin' && id !== 'liguang' && id !== 'xuerengui' && id !== 'qijiguang' && id !== 'mulan' && id !== 'baiqi'
   );
-  const idleWristWave = f.state === "idle" ? Math.sin(time * 2.8 - 0.7) * 0.14 : 0;
-  const swordNaturalTilt = isShortSword ? -0.44 : 0;
-  let frontUpperAng = frontAng - (isShortSword ? 0.18 : 0.34);
-  let frontElbow = isShortSword ? 0.62 : 0.44;
+  const idleWristWave = f.state === 'idle' ? Math.sin(time * 2.8 - 0.7) * 0.10 : 0;
+  const swordNaturalTilt = isShortSword ? -0.58 : -0.26;
+  let frontUpperAng = frontAng - (isShortSword ? 0.14 : 0.28);
+  let frontElbow = isShortSword ? 0.68 : 0.48;
   let wristTwist = idleWristWave + swordNaturalTilt;
-  if (f.state === "idle" || f.state === "walk") {
-    const walkWave = f.state === "walk" ? Math.sin(f.animPhase * 1.1) * 0.10 : 0;
-    if (id === "xiangyu" || id === "lvbu" || id === "changyuchun") {
-      frontUpperAng = -0.18 + walkWave;
-      frontElbow = -0.78;
-      wristTwist = -0.42 + idleWristWave * 0.55;
-    } else if (id === "guanyu") {
+  if (f.state === 'idle' || f.state === 'walk') {
+    const walkWave = f.state === 'walk' ? Math.sin(f.animPhase * 1.08) * 0.10 : 0;
+    if (id === 'xiangyu' || id === 'lvbu' || id === 'changyuchun') {
+      frontUpperAng = -0.16 + walkWave;
+      frontElbow = -0.74;
+      wristTwist = -0.44 + idleWristWave * 0.5;
+    } else if (id === 'guanyu') {
       frontUpperAng = 0.42 + walkWave;
-      frontElbow = -0.68;
-      wristTwist = -0.44 + idleWristWave * 0.45;
-    } else if (id === "zhaokuangyin") {
+      frontElbow = -0.66;
+      wristTwist = -0.46 + idleWristWave * 0.45;
+    } else if (id === 'zhaokuangyin') {
       frontUpperAng = 0.44 + walkWave;
-      frontElbow = 0.24;
-      wristTwist = 0.26 + idleWristWave * 0.55;
-    } else if (f.state === "walk") {
-      frontUpperAng = frontAng - 0.32 + walkWave;
-      frontElbow = (isShortSword ? 0.68 : 0.56) - walkWave * 1.2;
-      wristTwist = Math.sin(f.animPhase * 1.1 - 0.6) * 0.18 + swordNaturalTilt;
+      frontElbow = 0.26;
+      wristTwist = 0.24 + idleWristWave * 0.5;
+    } else if (f.state === 'walk') {
+      frontUpperAng = frontAng - 0.26 + walkWave;
+      frontElbow = (isShortSword ? 0.70 : 0.56) - walkWave * 1.05;
+      wristTwist = Math.sin(f.animPhase * 1.08 - 0.6) * 0.15 + swordNaturalTilt;
     }
-  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
     const m = f.currentMove;
     const durA = m ? Math.max(0.18, m.startup + m.active + (m.recovery || 0.08)) : Math.max(0.22, f.stateDur || 0.32);
     const pa = Math.min(1, t / durA);
-    const arcA = (m && m.arc) || "mid";
-    if (arcA === "sweep") {
-      frontUpperAng = frontAng - 0.25;
-      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.22;
+    const arcA = (m && m.arc) || 'mid';
+    if (arcA === 'sweep') {
+      frontUpperAng = frontAng - 0.22;
+      frontElbow = 0.28 + Math.sin(pa * Math.PI) * -0.20;
       weaponSpin = pa * Math.PI * 2.0;
-      wristTwist = Math.sin(pa * Math.PI) * 0.42 + swordNaturalTilt * 0.4;
-    } else if (arcA === "thrust") {
+      wristTwist = Math.sin(pa * Math.PI) * 0.38 + swordNaturalTilt * 0.45;
+    } else if (arcA === 'thrust') {
       const ext = Math.sin(pa * Math.PI);
-      frontUpperAng = frontAng - 0.45 * (1 - ext);
-      frontElbow = 0.75 * (1 - ext) + 0.06;
-      gripSlide = ext * 16;
-      wristTwist = (pa < 0.28 ? -0.22 : 0.12 * ext) + swordNaturalTilt * (1 - ext);
-    } else if (arcA === "low" || arcA === "cross") {
-      frontUpperAng = frontAng - 0.28;
-      frontElbow = 0.36 - Math.sin(pa * Math.PI) * 0.24;
-      wristTwist = (pa < 0.26 ? -0.58 : (-0.58 + Math.min(1, (pa - 0.26) / 0.45) * 1.38)) + swordNaturalTilt * 0.5;
-      if (arcA === "cross" && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
-    } else if (arcA === "fist" || arcA === "uppercut") {
-      frontUpperAng = frontAng;
-      frontElbow = arcA === "uppercut" ? -0.24 : 0.06;
+      frontUpperAng = frontAng + 0.34 * (1 - ext);
+      frontElbow = -0.58 * (1 - ext) + 0.04 * ext;
+      gripSlide = ext * 14;
+      wristTwist = (pa < 0.24 ? -0.10 : 0.06 * ext) + swordNaturalTilt * 0.35 * (1 - ext);
+    } else if (arcA === 'low' || arcA === 'cross') {
+      frontUpperAng = frontAng - 0.22;
+      frontElbow = 0.34 - Math.sin(pa * Math.PI) * 0.20;
+      wristTwist = (pa < 0.24 ? -0.38 : (-0.38 + Math.min(1, (pa - 0.24) / 0.42) * 0.92)) + swordNaturalTilt * 0.40;
+      if (arcA === 'cross' && pa > 0.25 && pa < 0.78) weaponSpin = ((pa - 0.25) / 0.53) * Math.PI * 1.15;
+    } else if (arcA === 'fist' || arcA === 'uppercut') {
+      frontUpperAng = frontAng - (arcA === 'uppercut' ? 0.18 * (1 - punchExtend) : 0.32 * (1 - punchExtend));
+      frontElbow = arcA === 'uppercut' ? (-0.75 * (1 - punchExtend) - 0.28 * punchExtend) : (1.15 * (1 - punchExtend) + 0.05 * punchExtend);
       wristTwist = 0;
-    } else if (arcA === "kick" || arcA === "frontKick" || arcA === "spinKick" || arcA === "knee") {
-      frontUpperAng = frontAng - 0.15;
-      frontElbow = 0.65;
-      wristTwist = -0.25 + swordNaturalTilt;
+    } else if (arcA === 'kick' || arcA === 'frontKick' || arcA === 'spinKick' || arcA === 'knee') {
+      frontUpperAng = frontAng;
+      frontElbow = 0.24;
+      wristTwist = 0.16;
     } else {
-      const snap = pa < 0.28 ? -0.48 * (pa / 0.28) : (pa < 0.68 ? -0.48 + ((pa - 0.28) / 0.40) * 1.18 : 0.70 - ((pa - 0.68) / 0.32) * 0.52);
-      frontUpperAng = frontAng - 0.36 + (pa > 0.28 ? 0.26 * Math.sin(Math.min(1, (pa - 0.28) / 0.45) * Math.PI) : 0);
-      frontElbow = pa < 0.28 ? 0.68 : (0.14 + Math.max(0, (pa - 0.68) / 0.32) * 0.38);
-      wristTwist = snap + swordNaturalTilt * 0.4;
+      const snap = pa < 0.24 ? -0.34 * (pa / 0.24) : (pa < 0.56 ? -0.34 + Math.pow((pa - 0.24) / 0.32, 1.8) * 0.62 : 0.28 - ((pa - 0.56) / 0.44) * 0.24);
+      frontUpperAng = frontAng - 0.24 + (pa > 0.24 ? 0.16 * Math.sin(Math.min(1, (pa - 0.24) / 0.45) * Math.PI) : 0);
+      frontElbow = pa < 0.24 ? 0.52 : (0.16 + Math.max(0, (pa - 0.60) / 0.40) * 0.34);
+      wristTwist = snap + swordNaturalTilt * 0.35;
     }
-  } else if (f.state === "skill1" || f.state === "skill2" || f.state === "ult") {
+  } else if (f.state === 'skill1' || f.state === 'skill2' || f.state === 'ult') {
     const ps = Math.min(1, t / Math.max(0.2, f.stateDur));
-    if (weaponMode === "bow") {
+    if (weaponMode === 'bow') {
       frontUpperAng = -0.26;
       frontElbow = 2.15;
       wristTwist = 0;
-    } else if (punchHand === "right" || punchHand === "uppercut") {
-      frontUpperAng = frontAng;
-      frontElbow = punchHand === "uppercut" ? -0.22 : 0.06;
+    } else if (punchHand === 'right' || punchHand === 'uppercut') {
+      frontUpperAng = frontAng - 0.28 * (1 - punchExtend);
+      frontElbow = punchHand === 'uppercut' ? -0.26 : (1.05 * (1 - punchExtend) + 0.05 * punchExtend);
       wristTwist = 0;
-    } else if (punchHand === "left") {
-      frontUpperAng = 1.48;
-      frontElbow = -1.32;
+    } else if (punchHand === 'left') {
+      frontUpperAng = 0.92;
+      frontElbow = -1.68;
       wristTwist = 0;
-    } else if (id === "xiangyu" && f.state === "ult") {
+    } else if (id === 'xiangyu' && f.state === 'ult') {
       frontUpperAng = frontAng - 0.18;
       frontElbow = 0.22;
       wristTwist = 0.15;
-    } else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "cannon") {
+    } else if (holdProp === 'gourd' || holdProp === 'flag' || weaponMode === 'cannon') {
       frontUpperAng = frontAng;
-      frontElbow = 0.28;
-      wristTwist = swordNaturalTilt * 0.6;
-    } else if (frontLegInFront || weaponMode === "back" || weaponMode === "thrown") {
+      frontElbow = 0.30;
+      wristTwist = swordNaturalTilt * 0.65;
+    } else if (frontLegInFront || weaponMode === 'back' || weaponMode === 'thrown') {
       frontUpperAng = frontAng;
-      frontElbow = weaponMode === "thrown" ? 0.10 : 0.58;
+      frontElbow = weaponMode === 'thrown' ? 0.10 : 0.58;
       wristTwist = 0;
     } else {
       frontUpperAng = frontAng - 0.22;
       frontElbow = 0.24 + Math.cos(ps * Math.PI * 3) * 0.14;
-      wristTwist = Math.sin(ps * Math.PI * 3) * 0.32 + swordNaturalTilt * 0.4;
+      wristTwist = Math.sin(ps * Math.PI * 3) * 0.30 + swordNaturalTilt * 0.45;
       const isWhirlSkill = (
-        (id === "guanyu" && f.state === "skill2") ||
-        (id === "lvbu" && f.state === "skill2") ||
-        (id === "muguiying" && f.state === "skill2") ||
-        (id === "huoqubing" && f.state === "skill2") ||
-        (id === "zhaokuangyin" && f.state === "skill1" && ps < 0.54)
+        (id === 'guanyu' && f.state === 'skill2') ||
+        (id === 'lvbu' && f.state === 'skill2') ||
+        (id === 'muguiying' && f.state === 'skill2') ||
+        (id === 'huoqubing' && f.state === 'skill2') ||
+        (id === 'zhaokuangyin' && f.state === 'skill1' && ps < 0.54)
       );
       if (isWhirlSkill) {
         weaponSpin = ps * Math.PI * 3.5;
       }
     }
-  } else if (f.state === "charge") {
+  } else if (f.state === 'charge') {
+    frontUpperAng = frontAng - 0.36;
+    frontElbow = 0.66;
+    wristTwist = -0.32 + swordNaturalTilt * 0.45;
+  } else if (f.state === 'block') {
     frontUpperAng = frontAng - 0.48;
-    frontElbow = 0.82;
-    wristTwist = -0.42 + swordNaturalTilt * 0.5;
-  } else if (f.state === "block") {
-    frontUpperAng = frontAng - 0.52;
-    frontElbow = 0.88;
-    wristTwist = 0.28 + swordNaturalTilt * 0.5;
-  } else if (f.state === "victory") {
-    frontUpperAng = frontAng - 0.22;
+    frontElbow = 0.86;
+    wristTwist = 0.26 + swordNaturalTilt * 0.5;
+  } else if (f.state === 'victory') {
+    frontUpperAng = frontAng - 0.16;
     frontElbow = 0.28;
-    wristTwist = Math.sin(time * 3.2) * 0.16 + swordNaturalTilt;
+    wristTwist = Math.sin(time * 3.0) * 0.08 + swordNaturalTilt * 0.75;
   }
-  const fShX = 8 + (punchHand === "right" || punchHand === "uppercut" ? punchExtend * 14 : weaponExtend * 0.14);
-  const fShY = -39;
-  const fUpperLen = punchHand === "right" || punchHand === "uppercut" ? 23 : 21;
-  const fForeLen = punchHand === "right" || punchHand === "uppercut" ? 24 : 21;
+  const highRaise = frontUpperAng < -0.70 ? Math.min(1, (-0.70 - frontUpperAng) / 1.1) : 0;
+  const fShX = 7.5 + frontShShiftX + highRaise * 4.5 + (punchHand === 'right' || punchHand === 'uppercut' ? punchExtend * 6 : weaponExtend * 0.10);
+  const fShY = -41 + frontShShiftY - highRaise * 3.2;
+  const fUpperLen = punchHand === 'right' || punchHand === 'uppercut' ? 22.5 : 21;
+  const fForeLen = punchHand === 'right' || punchHand === 'uppercut' ? 23.5 : 21;
   const fElX = fShX + Math.cos(frontUpperAng) * fUpperLen;
   const fElY = fShY + Math.sin(frontUpperAng) * fUpperLen;
   const fForeAng = frontUpperAng + frontElbow;
   const fWrX = fElX + Math.cos(fForeAng) * fForeLen;
   const fWrY = fElY + Math.sin(fForeAng) * fForeLen;
   const weaponFinalAng = fForeAng + wristTwist + weaponSpin;
-  const spearTwoHandHeroes = ["yuefei", "yangzaixing", "xuerengui", "muguiying"];
-  const oneHandPowerHeroes = ["xiangyu", "lvbu", "changyuchun"];
+  const spearTwoHandHeroes = ['yuefei', 'yangzaixing', 'xuerengui', 'muguiying'];
+  const oneHandPowerHeroes = ['xiangyu', 'lvbu', 'changyuchun'];
   const isSpearTwoHand = spearTwoHandHeroes.includes(id);
   const isOneHandPower = oneHandPowerHeroes.includes(id);
-  const isGuanYuCalm = id === "guanyu" && (f.state === "idle" || f.state === "walk");
-  const isZhaoFistStance = id === "zhaokuangyin" && (f.state === "idle" || f.state === "walk");
-  const canTwoHand = !isGhost && !f.backView && weaponMode === "hand" && !holdProp && !isFistMove && !isKickMove && !isDingLift && !isThrowPose;
+  const isGuanYuCalm = id === 'guanyu' && (f.state === 'idle' || f.state === 'walk' || f.state === 'victory');
+  const isZhaoFistStance = id === 'zhaokuangyin' && (f.state === 'idle' || f.state === 'walk');
+  const canTwoHand = !isGhost && !f.backView && weaponMode === 'hand' && !holdProp && !isFistMove && !isKickMove && !isDingLift && !isThrowPose;
   const isTwoHandPolearm = canTwoHand && isSpearTwoHand && Math.abs(weaponSpin) < 0.15 && (
-    f.state === "idle" || f.state === "walk" || f.state === "charge" || f.state === "heavy" || f.state === "attack" || f.state === "block"
+    f.state === 'idle' || f.state === 'walk' || f.state === 'charge' || f.state === 'heavy' || f.state === 'attack' || f.state === 'block'
   );
-  const isTwoHandGrip = isTwoHandPolearm || (canTwoHand && !isShortSword && id !== "licunxiao" && id !== "qinqiong" && (
-    f.state === "charge" || f.state === "heavy" || (f.state === "attack" && (stepIdx === 5 || curArc === "slam"))
-    || (id === "baiqi" && f.state === "skill2")
+  const isTwoHandGrip = isTwoHandPolearm || (canTwoHand && !isShortSword && !isDualWieldHero && (
+    f.state === 'charge' || f.state === 'heavy' || (f.state === 'attack' && (stepIdx === 5 || curArc === 'slam'))
+    || (id === 'baiqi' && f.state === 'skill2')
   ));
-  let offHandPose = "open";
-  if (isFistMove || isDingLift || isZhaoFistStance || weaponMode === "back") offHandPose = "fist";
-  else if (isTwoHandGrip) offHandPose = "none"; // 双持握柄的顶层五指画在兵器杆身之上！
-  else if (holdProp === "gourd" || holdProp === "flag" || weaponMode === "bow" || weaponMode === "cannon") offHandPose = "grip";
-  else if (isThrowPose) offHandPose = "blade";
-  else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) offHandPose = "fist";
-  else if (f.state === "charge" || f.state === "heavy" || f.state === "counter" || (f.state === "attack" && (stepIdx === 2 || stepIdx === 3))) offHandPose = "fist";
-  else if (f.state === "attack" && stepIdx === 4) offHandPose = "blade";
-  else if (isShortSword && (f.state === "idle" || f.state === "walk")) offHandPose = "blade"; // 剑客副手潇洒剑指护身
-  let offSx = -12 + offArmShiftX;
-  let offSy = -39 + offArmShiftY;
-  let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.09);
-  let offElbow = -0.84;
-  let rearGripX = fWrX - Math.cos(weaponFinalAng) * 26;
-  let rearGripY = fWrY - Math.sin(weaponFinalAng) * 26;
+  const hasOffhandWeapon = !isGhost && !f.backView && isDualWieldHero && !isTwoHandGrip && !holdProp && !isFistMove && (
+    weaponMode === 'hand' || (id === 'qinqiong' && weaponMode === 'thrown')
+  );
+  let offHandPose = 'relaxed';
+  if (hasOffhandWeapon || isTwoHandGrip) offHandPose = 'none'; // 均采用三明治双层真握柄渲染！
+  else if (isFistMove || isDingLift || isZhaoFistStance || weaponMode === 'back') offHandPose = 'fist';
+  else if (holdProp === 'gourd' || holdProp === 'flag' || weaponMode === 'bow' || weaponMode === 'cannon') offHandPose = 'fist';
+  else if (isThrowPose) offHandPose = 'blade';
+  else if (f.state === 'victory') {
+    if (id === 'xiangyu' || id === 'lvbu' || id === 'yuefei' || id === 'huoqubing' || id === 'changyuchun' || id === 'yangzaixing' || id === 'zhaokuangyin') {
+      offHandPose = 'fist';
+    } else if (id === 'guanyu') {
+      offHandPose = 'relaxed';
+    } else {
+      offHandPose = 'open';
+    }
+  } else if (isOneHandPower && (f.state === 'idle' || f.state === 'walk')) offHandPose = 'fist';
+  else if (f.state === 'charge' || f.state === 'heavy' || f.state === 'counter' || (f.state === 'attack' && (stepIdx === 2 || stepIdx === 3))) offHandPose = 'fist';
+  else if (f.state === 'attack' && stepIdx === 4) offHandPose = 'blade';
+  else if (isShortSword && (f.state === 'idle' || f.state === 'walk')) offHandPose = 'blade';
+  let offSx = -10.5 + offArmShiftX;
+  let offSy = -41 + offArmShiftY;
+  let offUpperAng = offArmAngle !== null ? offArmAngle : (2.02 + Math.sin(time * 2.6 + 1.1) * 0.08);
+  let offElbow = -0.78;
+  const rearGripDist = 20;
+  const rearGripX = fWrX - Math.cos(weaponFinalAng) * rearGripDist;
+  const rearGripY = fWrY - Math.sin(weaponFinalAng) * rearGripDist;
   if (isTwoHandGrip) {
-    const ik = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
-    offUpperAng = ik.upperA;
-    offElbow = ik.elbowB;
-  } else if (weaponMode === "bow") {
+    const ikPos = solveArmIK(offSx, offSy, rearGripX, rearGripY, 21, 20, 1);
+    const ikNeg = solveArmIK(offSx, offSy, rearGripX, rearGripY, -1 ? 21 : 21, 20, -1);
+    const elYPos = offSy + Math.sin(ikPos.upperA) * 21;
+    const elYNeg = offSy + Math.sin(ikNeg.upperA) * 21;
+    const chosen = elYPos >= elYNeg ? ikPos : ikNeg;
+    offUpperAng = chosen.upperA;
+    offElbow = chosen.elbowB;
+  } else if (weaponMode === 'bow') {
     offSx = -4;
-    offSy = -40;
+    offSy = -41;
     offUpperAng = -0.06;
     offElbow = 0.04;
-  } else if (weaponMode === "cannon") {
+  } else if (weaponMode === 'cannon') {
     offSx = -4;
-    offSy = -38;
+    offSy = -39;
     offUpperAng = -0.05;
     offElbow = 0.08;
-  } else if (holdProp === "gourd") {
+  } else if (holdProp === 'gourd') {
     offSx = -6;
-    offSy = -40;
+    offSy = -41;
     offUpperAng = -0.78;
-    offElbow = -0.52;
-  } else if (holdProp === "flag") {
+    offElbow = -0.56;
+  } else if (holdProp === 'flag') {
     offSx = -6;
-    offSy = -40;
-    offUpperAng = offArmAngle !== null ? offArmAngle : -1.15;
-    offElbow = -0.22;
-  } else if (punchHand === "left") {
-    offSx = -4 + punchExtend * 14;
-    offSy = -39;
-    offUpperAng = -0.06;
-    offElbow = 0.05;
+    offSy = -41;
+    offUpperAng = offArmAngle !== null ? offArmAngle : -1.12;
+    offElbow = -0.32;
+  } else if (punchHand === 'left') {
+    offSx = -2 + punchExtend * 12;
+    offSy = -41;
+    offUpperAng = 0.35 * (1 - punchExtend) - 0.05 * punchExtend;
+    offElbow = -1.20 * (1 - punchExtend) + 0.04 * punchExtend;
+  } else if (isFistMove && (punchHand === 'right' || punchHand === 'uppercut')) {
+    offSx = -8;
+    offSy = -41;
+    offUpperAng = 0.76;
+    offElbow = -1.72;
+  } else if (hasOffhandWeapon && (f.state === 'idle' || f.state === 'walk' || f.state === 'victory' || isKickMove)) {
+    const wSway = f.state === 'walk' ? Math.sin(f.animPhase * 1.08) * 0.14 : Math.sin(time * 2.5) * 0.06;
+    if (isKickMove) {
+      offSx = -10;
+      offUpperAng = 2.26;
+      offElbow = -0.32;
+    } else if (id === 'qinqiong') {
+      offSx = -9;
+      offUpperAng = (f.state === 'victory' ? -2.02 : 0.48) + wSway;
+      offElbow = f.state === 'victory' ? 0.36 : -1.26;
+    } else if (id === 'mulan') {
+      offUpperAng = (f.state === 'victory' ? -2.04 : 1.98) - wSway;
+      offElbow = f.state === 'victory' ? 0.36 : -0.64;
+    } else {
+      offUpperAng = (f.state === 'victory' ? -2.02 : 0.62) + wSway;
+      offElbow = f.state === 'victory' ? 0.36 : -1.12;
+    }
   } else if (isGuanYuCalm) {
-    offUpperAng = 0.88 + Math.sin(time * 2.2) * 0.05;
-    offElbow = -1.78 + Math.sin(time * 2.2) * 0.06;
-    offSx = -10;
+    offUpperAng = 0.86 + Math.sin(time * 2.2) * 0.05;
+    offElbow = -1.76 + Math.sin(time * 2.2) * 0.06;
+    offSx = -9.5;
   } else if (isZhaoFistStance) {
-    offUpperAng = 0.55 + Math.sin(time * 2.8) * 0.06;
-    offElbow = -1.25;
-    offSx = -10;
-  } else if (isOneHandPower && (f.state === "idle" || f.state === "walk")) {
-    offUpperAng = 2.15 + Math.sin(time * 2.4) * 0.08;
-    offElbow = -0.52;
-  } else if (isShortSword && (f.state === "idle" || f.state === "walk")) {
-    offUpperAng = 2.28 + Math.sin(time * 2.6) * 0.07;
-    offElbow = -0.76;
+    offUpperAng = 0.56 + Math.sin(time * 2.8) * 0.06;
+    offElbow = -1.28;
+    offSx = -9.5;
+  } else if (isOneHandPower && (f.state === 'idle' || f.state === 'walk')) {
+    offUpperAng = 2.12 + Math.sin(time * 2.4) * 0.07;
+    offElbow = -0.54;
+  } else if (isShortSword && (f.state === 'idle' || f.state === 'walk')) {
+    offUpperAng = 2.22 + Math.sin(time * 2.6) * 0.07;
+    offElbow = -0.78;
   } else if (isThrowPose) {
     const pThrow = Math.min(1, t / Math.max(0.2, f.stateDur));
-    offUpperAng = pThrow < 0.35 ? -2.2 : (-0.35 + (pThrow - 0.35) * 0.9);
-    offElbow = pThrow < 0.35 ? -1.15 : -0.22;
-  } else if (f.state === "block") {
-    offElbow = -1.18;
-    if (offArmAngle === null) { offUpperAng = -0.35; offSx = -8; }
-  } else if (f.state === "attack" || f.state === "heavy" || f.state === "counter") {
-    offElbow = -0.58 + Math.sin(f.stateTime * 18) * 0.25;
-  } else if (f.state === "walk") {
-    offElbow = -0.68 - Math.sin(f.animPhase * 1.1) * 0.20;
-  } else if (f.state === "victory") {
-    offElbow = -0.36;
-    if (offArmAngle === null) { offUpperAng = -2.2 + Math.sin(time * 2.6) * 0.06; }
-  } else if (f.state === "jump" || f.state === "dash") {
-    offElbow = -0.46;
+    offUpperAng = pThrow < 0.35 ? -1.45 : (-0.30 + (pThrow - 0.35) * 0.85);
+    offElbow = pThrow < 0.35 ? -0.65 : -0.20;
+  } else if (f.state === 'block') {
+    offElbow = -1.22;
+    if (offArmAngle === null) { offUpperAng = -0.32; offSx = -8; }
+  } else if (f.state === 'attack' || f.state === 'heavy' || f.state === 'counter') {
+    if (hasOffhandWeapon && (curArc === 'sweep' || curArc === 'cross' || curArc === 'slam')) {
+      offUpperAng = frontUpperAng + 0.36;
+      offElbow = 0.28;
+    } else {
+      offElbow = -0.68 + Math.sin(f.stateTime * 16) * 0.20;
+    }
+  } else if (f.state === 'walk') {
+    offElbow = -0.68 - Math.sin(f.animPhase * 1.08) * 0.18;
+  } else if (f.state === 'victory') {
+    const vRiseEl = Math.min(1, (f.stateTime || 0) / 0.55);
+    const vEaseEl = 1 - Math.pow(1 - vRiseEl, 2.6);
+    offElbow = (id === 'baiqi' || id === 'qijiguang') ? -1.25 : (-0.54 * (1 - vEaseEl) + 0.34 * vEaseEl);
+    if (offArmAngle === null) { offUpperAng = -2.12 + Math.sin(time * 2.6) * 0.05; }
+  } else if (f.state === 'jump' || f.state === 'dash') {
+    offElbow = -0.52;
   }
-  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === "block"
-    || !!holdProp || weaponMode === "bow" || weaponMode === "cannon" || weaponMode === "back";
-  const offUpperLen = punchHand === "left" ? 23 : 21;
-  const offForeLen = punchHand === "left" ? 24 : 20;
+  const offArmInFront = isTwoHandGrip || isFistMove || isThrowPose || isGuanYuCalm || isZhaoFistStance || f.state === 'block'
+    || !!holdProp || weaponMode === 'bow' || weaponMode === 'cannon' || weaponMode === 'back'
+    || (hasOffhandWeapon && !isKickMove && ((id === 'qinqiong' && f.state !== 'victory') || curArc === 'cross' || curArc === 'slam'));
+  const offUpperLen = punchHand === 'left' ? 22.5 : 21;
+  const offForeLen = punchHand === 'left' ? 23.5 : 20;
   const offElX = offSx + Math.cos(offUpperAng) * offUpperLen;
   const offElY = offSy + Math.sin(offUpperAng) * offUpperLen;
   const offForeAng = offUpperAng + offElbow;
   const offWrX = offElX + Math.cos(offForeAng) * offForeLen;
   const offWrY = offElY + Math.sin(offForeAng) * offForeLen;
+  const renderOffhandDualWeapon = () => {
+    if (!hasOffhandWeapon) return;
+    const isMulanReverse = id === 'mulan' && !(
+      (f.state === 'attack' || f.state === 'heavy') && (curArc === 'sweep' || curArc === 'cross' || curArc === 'slam')
+    );
+    const offWepAng = isMulanReverse
+      ? (offForeAng + Math.PI - 0.22)
+      : (offForeAng - (id === 'qinqiong' ? 0.46 : 0.34));
+    drawWeaponGripBehind(offWrX, offWrY, offForeAng);
+    ctx.save();
+    ctx.translate(offWrX, offWrY);
+    ctx.rotate(offWepAng);
+    drawOffhandWeaponAtWrist(ctx, id, pal, weaponExtend, sway, time, f.data.weaponSkin);
+    ctx.restore();
+    drawWeaponGripFront(offWrX, offWrY, offForeAng, offWepAng, 'far', isMulanReverse);
+  };
   if (!offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      offUpperLen, offForeLen, isHeavy ? 13 : 11,
-      pal.secondary || pal.primary, pal.accent || "#E5BE6E",
+      offUpperLen, offForeLen, isHeavy ? 12.6 : 10.8,
+      pal.secondary || pal.primary, pal.accent || '#E5BE6E',
       offHandPose,
-      id === "licunxiao" && !isGhost,
-      false, true
+      {
+        view: 'palm',
+        thumbSide: f.state === 'victory' ? 1 : getAnatomicalThumbSide(offForeAng),
+      },
+      true
     );
+    renderOffhandDualWeapon();
   }
-  const skirtW = isScholar ? 24 : isHeavy ? 25 : 20;
-  const skirtH = isScholar ? 36 : 28;
+  const skirtW = isScholar ? 22 : isHeavy ? 23 : 18.5;
+  const skirtH = isScholar ? 35 : 27;
   const skirtBase = id === 'guanyu' ? pal.primary : pal.secondary;
   const skirtG = ctx.createLinearGradient(-skirtW, -4, skirtW, skirtH);
   skirtG.addColorStop(0, _mixHex(skirtBase, '#090706', 0.48));
@@ -16469,9 +17091,9 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.beginPath();
   ctx.moveTo(-skirtW * 0.85, -5);
   ctx.quadraticCurveTo(0, -1, skirtW * 0.85, -5);
-  ctx.quadraticCurveTo(skirtW + 7, 13, skirtW + 8 + sway * 0.22, skirtH - 2);
+  ctx.quadraticCurveTo(skirtW + 6, 13, skirtW + 7 + sway * 0.22, skirtH - 2);
   ctx.quadraticCurveTo(skirtW * 0.3, skirtH - 6, 0 + sway * 0.18, skirtH + 1);
-  ctx.quadraticCurveTo(-skirtW * 0.35, skirtH - 5, -skirtW - 8 + sway * 0.28, skirtH);
+  ctx.quadraticCurveTo(-skirtW * 0.35, skirtH - 5, -skirtW - 7 + sway * 0.28, skirtH);
   ctx.quadraticCurveTo(-skirtW - 5, 13, -skirtW * 0.85, -5);
   ctx.closePath();
   ctx.fill();
@@ -16486,13 +17108,13 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-skirtW - 3 + sway * 0.16, skirtH - 7);
-    ctx.quadraticCurveTo(0, skirtH - 10, skirtW + 3 + sway * 0.16, skirtH - 7);
+    ctx.moveTo(-skirtW - 2 + sway * 0.16, skirtH - 7);
+    ctx.quadraticCurveTo(0, skirtH - 10, skirtW + 2 + sway * 0.16, skirtH - 7);
     ctx.stroke();
   }
-  const chestW = isHeavy ? 27 : isAgile ? 19 : isScholar ? 21 : 22;
-  const waistW = isHeavy ? 19 : isAgile ? 13.5 : 15.5;
-  const torsoG = ctx.createLinearGradient(-chestW, -48, chestW, 2);
+  const chestW = isHeavy ? 24.8 : isAgile ? 17.6 : isScholar ? 19.4 : 20.4;
+  const waistW = isHeavy ? 17.4 : isAgile ? 12.6 : 14.4;
+  const torsoG = ctx.createLinearGradient(-chestW, -50, chestW, 2);
   torsoG.addColorStop(0, _mixHex(pal.primary, '#0A0807', 0.52));
   torsoG.addColorStop(0.45, pal.primary);
   torsoG.addColorStop(0.82, _mixHex(pal.primary, pal.accent || '#D8AE58', 0.22));
@@ -16501,12 +17123,12 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   ctx.strokeStyle = isGhost ? ink : 'rgba(14, 10, 8, 0.88)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-9, -53);
-  ctx.quadraticCurveTo(-chestW * 0.65, -52, -chestW, -44);
-  ctx.quadraticCurveTo(-chestW + 1, -22, -waistW, -2);
+  ctx.moveTo(-8.5, -55);
+  ctx.quadraticCurveTo(-chestW * 0.65, -54, -chestW, -45);
+  ctx.quadraticCurveTo(-chestW + 1, -23, -waistW, -2);
   ctx.quadraticCurveTo(0, 2, waistW, -2);
-  ctx.quadraticCurveTo(chestW - 1, -22, chestW, -44);
-  ctx.quadraticCurveTo(chestW * 0.65, -52, 9, -53);
+  ctx.quadraticCurveTo(chestW - 1, -23, chestW, -45);
+  ctx.quadraticCurveTo(chestW * 0.65, -54, 8.5, -55);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -16515,7 +17137,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.clip();
     ctx.strokeStyle = 'rgba(232, 194, 114, 0.16)';
     ctx.lineWidth = 1.05;
-    for (let ay = -42; ay <= -10; ay += 7) {
+    for (let ay = -43; ay <= -10; ay += 7) {
       ctx.beginPath();
       ctx.moveTo(-chestW, ay);
       ctx.quadraticCurveTo(0, ay + 4, chestW, ay);
@@ -16523,34 +17145,34 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     }
     ctx.strokeStyle = 'rgba(8, 5, 4, 0.30)';
     ctx.lineWidth = 1.0;
-    for (let ax = -18; ax <= 18; ax += 9) {
+    for (let ax = -16; ax <= 16; ax += 8) {
       ctx.beginPath();
-      ctx.moveTo(ax, -44);
+      ctx.moveTo(ax, -45);
       ctx.lineTo(ax * 0.78, -6);
       ctx.stroke();
     }
-    const rimChest = ctx.createLinearGradient(0, -48, chestW, -22);
+    const rimChest = ctx.createLinearGradient(0, -50, chestW, -22);
     rimChest.addColorStop(0, 'rgba(255, 224, 148, 0)');
     rimChest.addColorStop(1, 'rgba(255, 218, 128, 0.24)');
     ctx.fillStyle = rimChest;
-    ctx.fillRect(-chestW, -54, chestW * 2, 56);
+    ctx.fillRect(-chestW, -56, chestW * 2, 58);
     ctx.restore();
     ctx.strokeStyle = 'rgba(248, 220, 152, 0.44)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-chestW + 5, -45);
-    ctx.quadraticCurveTo(0, -51, chestW - 4, -44);
-    ctx.quadraticCurveTo(chestW - 2, -24, waistW - 1, -4);
+    ctx.moveTo(-chestW + 5, -46);
+    ctx.quadraticCurveTo(0, -53, chestW - 4, -45);
+    ctx.quadraticCurveTo(chestW - 2, -25, waistW - 1, -4);
     ctx.stroke();
   }
   if (id === 'yuefei') {
-    const mG = ctx.createRadialGradient(2, -29, 1, 4, -27, 9);
+    const mG = ctx.createRadialGradient(2, -30, 1, 4, -28, 8.5);
     mG.addColorStop(0, '#FFF5D0');
     mG.addColorStop(0.55, pal.accent);
     mG.addColorStop(1, '#6E5220');
     ctx.fillStyle = mG;
     ctx.beginPath();
-    ctx.arc(4, -27, 8.5, 0, Math.PI * 2);
+    ctx.arc(4, -28, 8.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 236, 178, 0.75)';
     ctx.lineWidth = 1.2;
@@ -16561,19 +17183,19 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.fill();
   } else if (id === 'xiangyu') {
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = 3.0;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(-22, -44); ctx.lineTo(18, -8);
-    ctx.moveTo(22, -44); ctx.lineTo(-18, -8);
+    ctx.moveTo(-20, -45); ctx.lineTo(16, -8);
+    ctx.moveTo(20, -45); ctx.lineTo(-16, -8);
     ctx.stroke();
-    const shP = ctx.createLinearGradient(-26, -54, 26, -34);
+    const shP = ctx.createLinearGradient(-24, -55, 24, -35);
     shP.addColorStop(0, '#2A1812');
     shP.addColorStop(0.5, pal.secondary);
     shP.addColorStop(1, '#583A20');
     ctx.fillStyle = shP;
     ctx.beginPath();
-    ctx.ellipse(-22, -45, 15, 10, -0.32, 0, Math.PI * 2);
-    ctx.ellipse(22, -45, 15, 10, 0.32, 0, Math.PI * 2);
+    ctx.ellipse(-20, -46, 14, 9.5, -0.32, 0, Math.PI * 2);
+    ctx.ellipse(20, -46, 14, 9.5, 0.32, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 1.6;
@@ -16583,19 +17205,19 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.ellipse(-18, -46, 13, 9, -0.25, 0, Math.PI * 2);
-    ctx.ellipse(18, -46, 13, 9, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(-17, -47, 12, 8.5, -0.25, 0, Math.PI * 2);
+    ctx.ellipse(17, -47, 12, 8.5, 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = '#1E2836';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-22, -49); ctx.lineTo(-16, -43);
-    ctx.moveTo(22, -49); ctx.lineTo(16, -43);
+    ctx.moveTo(-20, -50); ctx.lineTo(-15, -44);
+    ctx.moveTo(20, -50); ctx.lineTo(15, -44);
     ctx.stroke();
     ctx.fillStyle = pal.accent;
     ctx.beginPath();
-    ctx.arc(2, -28, 7.2, 0, Math.PI * 2);
+    ctx.arc(2, -29, 7.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#DDEBF4';
     ctx.lineWidth = 1.3;
@@ -16604,8 +17226,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-11, -48);
-    ctx.quadraticCurveTo(0, -28, 12, -8);
+    ctx.moveTo(-10, -49);
+    ctx.quadraticCurveTo(0, -29, 11, -8);
     ctx.stroke();
     ctx.fillStyle = pal.trim || pal.accent;
     ctx.beginPath();
@@ -16619,7 +17241,7 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = pal.accent;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, -31, 6.2, 0, Math.PI * 2);
+    ctx.arc(0, -32, 6.0, 0, Math.PI * 2);
     ctx.stroke();
   }
   const beltG = ctx.createLinearGradient(-waistW, -12, waistW, -2);
@@ -16636,32 +17258,37 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   buckG.addColorStop(1, '#6C4B1B');
   ctx.fillStyle = buckG;
   ctx.beginPath();
-  ctx.roundRect(-7.5, -11.5, 15, 10, 3);
+  ctx.roundRect(-7, -11.5, 14, 10, 3);
   ctx.fill();
   ctx.strokeStyle = 'rgba(20, 12, 6, 0.75)';
   ctx.lineWidth = 1.1;
   ctx.stroke();
-  ctx.save();
-  ctx.translate(0, -49);
-  if (headTilt !== 0) {
-    ctx.rotate(headTilt);
-  }
-  ctx.scale(0.74, 0.70);
-  ctx.translate(0, 49);
-  drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
-  ctx.restore();
   if (offArmInFront) {
     drawContinuousArm(
       offSx, offSy, offUpperAng, offElbow,
-      offUpperLen, offForeLen, isHeavy ? 13 : 11,
-      pal.secondary || pal.primary, pal.accent || "#E5BE6E",
+      offUpperLen, offForeLen, isHeavy ? 12.6 : 10.8,
+      pal.secondary || pal.primary, pal.accent || '#E5BE6E',
       offHandPose,
-      id === "licunxiao" && !isGhost && !isTwoHandGrip && weaponMode === "hand",
-      isThrowPose && t < 0.38, false
+      {
+        view: 'back',
+        thumbSide: -1,
+        withThrowKnife: isThrowPose && t < 0.38,
+      },
+      true
     );
+    renderOffhandDualWeapon();
   }
+  ctx.save();
+  ctx.translate(0, -52);
+  if (headTilt !== 0) {
+    ctx.rotate(headTilt);
+  }
+  ctx.scale(0.74, 0.74);
+  ctx.translate(0, 49);
+  drawHead(ctx, id, pal, ink, sway, time, isGhost, !!f.backView);
+  ctx.restore();
   if (!isGhost && !f.backView) {
-    if (holdProp === "gourd") {
+    if (holdProp === 'gourd') {
       ctx.save();
       ctx.translate(offWrX + 3, offWrY - 3);
       ctx.rotate(-2.15);
@@ -16699,10 +17326,11 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.arc(-2, -19, 1.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    } else if (holdProp === "flag") {
+    } else if (holdProp === 'flag') {
+      const flagAng = offForeAng - 0.22;
       ctx.save();
       ctx.translate(offWrX, offWrY);
-      ctx.rotate(offForeAng + 1.35);
+      ctx.rotate(flagAng + 1.57);
       ctx.strokeStyle = '#E8C268';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
@@ -16725,7 +17353,8 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.textBaseline = 'middle';
       ctx.fillText(isEn() ? 'HAN' : '汉', 13, -39 + waveF * 0.4);
       ctx.restore();
-    } else if (weaponMode === "cannon") {
+      drawWeaponGripFront(offWrX, offWrY, offForeAng, flagAng, 'far', false);
+    } else if (weaponMode === 'cannon') {
       ctx.save();
       ctx.translate(offWrX + 6, offWrY);
       ctx.rotate(-0.04);
@@ -16749,9 +17378,9 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-    } else if (weaponMode === "bow") {
-      const isIce = id === "xuerengui";
-      const bowX = offWrX + 6;
+    } else if (weaponMode === 'bow') {
+      const isIce = id === 'xuerengui';
+      const bowX = offWrX + 4;
       const bowY = offWrY;
       ctx.save();
       ctx.strokeStyle = isIce ? '#D8F2FF' : '#E8B84E';
@@ -16785,99 +17414,191 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+      drawWeaponGripFront(offWrX + 2, offWrY, offForeAng, -Math.PI * 0.5, 'far', false);
     }
   }
-  if (!isGhost && !f.backView && punchHand === "left") {
+  if (!isGhost && !f.backView && punchHand === 'left') {
     ctx.save();
-    ctx.translate(offWrX + 4, offWrY);
+    ctx.translate(offWrX + 2, offWrY);
     ctx.rotate(offForeAng);
-    const pg = ctx.createRadialGradient(8, 0, 2, 10, 0, 24);
-    pg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
-    pg.addColorStop(0.5, pal.glow ? `${pal.glow}BB` : 'rgba(255, 224, 102, 0.72)');
-    pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.ellipse(10, 0, 24, 15, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.scale(1.36, 1.36);
-    drawRealisticHand(0, 0, 0, "fist", false);
+    if (smearPower > 0.10) {
+      ctx.globalAlpha = smearPower * 0.72;
+      const sg = ctx.createLinearGradient(-32, 0, 16, 0);
+      sg.addColorStop(0, 'rgba(255, 224, 120, 0)');
+      sg.addColorStop(0.65, pal.glow || '#FFE484');
+      sg.addColorStop(1, '#FFFFFF');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(-32, -2.5); ctx.lineTo(10, -7.2); ctx.lineTo(18, 0); ctx.lineTo(10, 7.2); ctx.lineTo(-32, 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.save();
+    ctx.scale(1.16, 1.16);
+    drawAnatomicalHand(0, 0, 0, 'fist', { armRole: 'far', view: 'back', thumbSide: -1 });
+    ctx.restore();
+    if (punchExtend > 0.42) {
+      const impA = Math.min(1, (punchExtend - 0.42) / 0.45);
+      ctx.globalAlpha = impA * 0.88;
+      ctx.fillStyle = '#FFFDF0';
+      ctx.beginPath();
+      ctx.moveTo(10, -9.5);
+      ctx.quadraticCurveTo(18.5, 0, 10, 9.5);
+      ctx.quadraticCurveTo(14.5, 0, 10, -9.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
   drawContinuousArm(
     fShX, fShY, frontUpperAng, frontElbow,
-    fUpperLen, fForeLen, isHeavy ? 13.5 : 11.5,
-    pal.primary, pal.accent || "#E5BE6E",
-    "none", false, false, false
+    fUpperLen, fForeLen, isHeavy ? 13.0 : 11.2,
+    pal.primary, pal.accent || '#E5BE6E',
+    'none', {}, false
   );
-  if (weaponMode === "hand") {
-    if (!isGhost) {
-      ctx.save();
-      ctx.translate(fWrX, fWrY);
-      ctx.rotate(weaponFinalAng);
-      ctx.fillStyle = skinBase;
-      ctx.strokeStyle = skinOutline;
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.ellipse(1.2, 0.8, 5.4, 4.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+  drawShoulderPauldron(fShX, fShY, frontUpperAng);
+  if (weaponMode === 'hand') {
+    drawWeaponGripBehind(fWrX, fWrY, fForeAng);
+    if (isTwoHandGrip) {
+      drawWeaponGripBehind(rearGripX, rearGripY, offForeAng);
     }
     ctx.save();
     ctx.translate(fWrX, fWrY);
-    if (Math.abs(weaponSpin) > 0.2 && !isGhost) {
+    if (!isGhost && (Math.abs(weaponSpin) > 0.2 || (smearPower > 0.16 && (smearType === 'slashArc' || smearType === 'thrust')))) {
       ctx.save();
-      ctx.strokeStyle = pal.glow || pal.accent || "#FFE484";
-      ctx.globalAlpha = 0.34;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(0, 0, 56, weaponFinalAng - 1.6, weaponFinalAng + 0.2);
-      ctx.stroke();
+      const smCol = _mixHex(pal.glow || pal.accent || '#FFE484', '#FFF6D6', 0.35);
+      if (smearType === 'thrust' && smearPower > 0.16) {
+        ctx.rotate(weaponFinalAng);
+        ctx.globalAlpha = smearPower * 0.62;
+        const tg = ctx.createLinearGradient(-16, 0, 118, 0);
+        tg.addColorStop(0, 'rgba(255,255,255,0)');
+        tg.addColorStop(0.62, smCol);
+        tg.addColorStop(1, '#FFFFFF');
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.moveTo(-16, -2.5); ctx.lineTo(94, -8.5); ctx.lineTo(124, 0); ctx.lineTo(94, 8.5); ctx.lineTo(-16, 2.5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const arcR = isShortSword ? 66 : 86;
+        const span = Math.abs(weaponSpin) > 0.2 ? 1.55 : (0.78 + smearPower * 0.55);
+        const aEnd = weaponFinalAng + 0.04;
+        const aStart = aEnd - span;
+        const aMid = (aStart + aEnd) * 0.5;
+        const x0 = Math.cos(aStart) * (arcR * 0.86), y0 = Math.sin(aStart) * (arcR * 0.86);
+        const x1 = Math.cos(aEnd) * arcR, y1 = Math.sin(aEnd) * arcR;
+        const ag = ctx.createLinearGradient(x0, y0, x1, y1);
+        ag.addColorStop(0, 'rgba(255, 248, 220, 0)');
+        ag.addColorStop(0.58, `${smCol}88`);
+        ag.addColorStop(1, 'rgba(255, 255, 255, 0.92)');
+        ctx.globalAlpha = Math.abs(weaponSpin) > 0.2 ? 0.55 : Math.min(0.82, smearPower * 0.78);
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, aStart, aEnd);
+        ctx.lineTo(Math.cos(aEnd) * (arcR * 0.68), Math.sin(aEnd) * (arcR * 0.68));
+        ctx.quadraticCurveTo(
+          Math.cos(aMid) * (arcR * 0.76),
+          Math.sin(aMid) * (arcR * 0.76),
+          Math.cos(aStart) * (arcR * 0.98),
+          Math.sin(aStart) * (arcR * 0.98)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, aStart + span * 0.25, aEnd);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.rotate(weaponFinalAng);
     if (!isGhost) {
-      const gripOffset = isShortSword ? -22 : -26;
+      const gripOffset = isShortSword ? -23 : -26;
       ctx.translate(gripOffset + gripSlide, 0);
       drawWeapon(ctx, id, pal, weaponExtend, time, sway, f.data.weaponSkin);
     }
     ctx.restore();
-    if (!isGhost) {
-      drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
-      if (isTwoHandGrip) {
-        drawRealisticHand(rearGripX, rearGripY, weaponFinalAng, "grip", false);
-      }
+    drawWeaponGripFront(fWrX, fWrY, fForeAng, weaponFinalAng, 'near', false);
+    if (isTwoHandGrip) {
+      drawWeaponGripFront(rearGripX, rearGripY, offForeAng, weaponFinalAng, 'far', false);
     }
-  } else if (weaponMode === "cannon") {
+  } else if (weaponMode === 'cannon') {
+    drawWeaponGripBehind(fWrX, fWrY, fForeAng);
     ctx.save();
     ctx.translate(fWrX, fWrY);
     ctx.rotate(weaponFinalAng);
     if (!isGhost) {
-      ctx.translate(-22, 0);
+      ctx.translate(-23, 0);
       drawWeapon(ctx, id, pal, 0, time, sway, f.data.weaponSkin);
     }
     ctx.restore();
-    if (!isGhost) drawRealisticHand(fWrX, fWrY, weaponFinalAng, "grip", false);
+    drawWeaponGripFront(fWrX, fWrY, fForeAng, weaponFinalAng, 'near', false);
   } else if (!isGhost) {
-    const isRightPowerPunch = punchHand === "right" || punchHand === "uppercut";
+    const isRightPowerPunch = punchHand === 'right' || punchHand === 'uppercut';
     if (isRightPowerPunch) {
+      const isUpper = punchHand === 'uppercut';
       ctx.save();
-      ctx.translate(fWrX + 3, fWrY);
+      ctx.translate(fWrX + 2, fWrY);
       ctx.rotate(fForeAng);
-      const pg = ctx.createRadialGradient(9, 0, 2, 11, 0, 26);
-      pg.addColorStop(0, 'rgba(255, 253, 232, 0.96)');
-      pg.addColorStop(0.52, pal.glow ? `${pal.glow}CC` : 'rgba(255, 224, 102, 0.78)');
-      pg.addColorStop(1, 'rgba(255, 210, 74, 0)');
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.ellipse(11, 0, 26, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.scale(1.40, 1.40);
-      drawRealisticHand(0, 0, 0, "fist", false);
+      if (smearPower > 0.12) {
+        ctx.save();
+        ctx.globalAlpha = smearPower * 0.74;
+        const smCol = pal.glow || '#FFE484';
+        if (isUpper) {
+          ctx.rotate(-fForeAng);
+          const ug = ctx.createLinearGradient(-16, 26, 4, -14);
+          ug.addColorStop(0, 'rgba(255, 224, 120, 0)');
+          ug.addColorStop(0.58, smCol);
+          ug.addColorStop(1, '#FFFFFF');
+          ctx.fillStyle = ug;
+          ctx.beginPath();
+          ctx.arc(-12, 12, 30, -1.45, 0.45);
+          ctx.quadraticCurveTo(8, 2, -12 + Math.cos(-1.45) * 21, 12 + Math.sin(-1.45) * 21);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const sg = ctx.createLinearGradient(-34, 0, 16, 0);
+          sg.addColorStop(0, 'rgba(255, 224, 120, 0)');
+          sg.addColorStop(0.62, smCol);
+          sg.addColorStop(1, '#FFFFFF');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.moveTo(-34, -2.5); ctx.lineTo(10, -7.5); ctx.lineTo(18, 0); ctx.lineTo(10, 7.5); ctx.lineTo(-34, 2.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.scale(1.18, 1.18);
+      drawAnatomicalHand(0, 0, 0, 'fist', {
+        armRole: 'near',
+        view: isUpper ? 'palm' : 'back',
+        thumbSide: isUpper ? 1 : getAnatomicalThumbSide(fForeAng),
+      });
+      ctx.restore();
+      if (punchExtend > 0.42) {
+        const impA = Math.min(1, (punchExtend - 0.42) / 0.45);
+        ctx.globalAlpha = impA * 0.90;
+        ctx.fillStyle = '#FFFDF0';
+        ctx.beginPath();
+        ctx.moveTo(10.5, -10.5);
+        ctx.quadraticCurveTo(19.5, 0, 10.5, 10.5);
+        ctx.quadraticCurveTo(15.0, 0, 10.5, -10.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = pal.glow || '#FFD85A';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     } else {
-      const freePose = weaponMode === "thrown" ? "open" : weaponMode === "bow" ? "grip" : "fist";
-      drawRealisticHand(fWrX, fWrY, fForeAng, freePose, false);
+      const freePose = weaponMode === 'thrown' ? 'open' : 'fist';
+      drawAnatomicalHand(fWrX, fWrY, fForeAng, freePose, { armRole: 'near', view: 'back' });
     }
   }
   if (f.backView && !isGhost) {
@@ -16890,11 +17611,11 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
     ctx.strokeStyle = pal.accent || '#E5BE6E';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-22, -48);
-    ctx.lineTo(22, -48);
-    ctx.quadraticCurveTo(32 + waveB * 0.5, -14, 30 + waveB, 22);
-    ctx.quadraticCurveTo(0, 15, -30 + waveB, 22);
-    ctx.quadraticCurveTo(-32 + waveB * 0.5, -14, -22, -48);
+    ctx.moveTo(-21, -48);
+    ctx.lineTo(21, -48);
+    ctx.quadraticCurveTo(30 + waveB * 0.5, -14, 28 + waveB, 22);
+    ctx.quadraticCurveTo(0, 15, -28 + waveB, 22);
+    ctx.quadraticCurveTo(-30 + waveB * 0.5, -14, -21, -48);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -16912,22 +17633,57 @@ function _drawBody(ctx, f, x, y, facing, time, isGhost) {
   }
   ctx.restore(); // torso
   if (frontLegInFront) {
-    drawLeg(ctx, 10, hipY, fLeg, pal.primary, ink, isHeavy ? 15 : 12, frontLegKnee, kickGlowColor);
+    drawLeg(ctx, hipX + 6, hipY, fLeg, pal.primary, ink, legW, fKnee, kickGlowColor, fBootRot, smearPower, smearType);
   }
   if (!isGhost && pal && pal._skinIdx >= 1) {
-    drawSkinForegroundFx(ctx, id, pal, time, 0.96, 0, -50);
+    drawSkinForegroundFx(ctx, id, pal, time, 0.96, 0, -52);
   }
   ctx.restore(); // fighter root
 }
-function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = null) {
+function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = null, bootRot = null, smearPower = 0, smearType = null) {
+  if (kickGlow && smearPower > 0.14 && smearType === 'kickArc' && kneeBend < 0.85) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    const tipAng = Math.PI * 0.5 + swing + kneeBend * 0.65;
+    const span = 0.88 + smearPower * 0.35;
+    const aStart = tipAng;
+    const aEnd = tipAng + span;
+    const aMid = (aStart + aEnd) * 0.5;
+    const smCol = _mixHex(kickGlow, '#FFF6D8', 0.38);
+    const kg = ctx.createLinearGradient(
+      Math.cos(aEnd) * 52, Math.sin(aEnd) * 52,
+      Math.cos(aStart) * 56, Math.sin(aStart) * 56
+    );
+    kg.addColorStop(0, 'rgba(255, 248, 220, 0)');
+    kg.addColorStop(0.55, `${smCol}88`);
+    kg.addColorStop(1, 'rgba(255, 255, 255, 0.90)');
+    ctx.globalAlpha = Math.min(0.82, smearPower * 0.80);
+    ctx.fillStyle = kg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, aStart, aEnd);
+    ctx.quadraticCurveTo(
+      Math.cos(aMid) * 40,
+      Math.sin(aMid) * 40,
+      Math.cos(aStart) * 38,
+      Math.sin(aStart) * 38
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, aStart, aStart + span * 0.7);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(swing);
-  const stretch = kickGlow && kneeBend < 0.8 ? 1.18 : 1.0;
-  if (stretch !== 1.0) ctx.scale(1, stretch);
+  const thighLen = 27.5;
+  const shinLen = 25.5;
   const thighW = w * 0.58;
-  const calfW = w * 0.40;
-  const thG = ctx.createLinearGradient(-thighW, 0, thighW, 24);
+  const calfW = w * 0.41;
+  const thG = ctx.createLinearGradient(-thighW, 0, thighW, thighLen);
   thG.addColorStop(0, _mixHex(color, '#080605', 0.55));
   thG.addColorStop(0.55, color);
   thG.addColorStop(1, _mixHex(color, '#D8AE58', 0.16));
@@ -16936,17 +17692,17 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = nul
   ctx.lineWidth = 1.3;
   ctx.beginPath();
   ctx.moveTo(-thighW, 0);
-  ctx.quadraticCurveTo(thighW * 1.1, 2, thighW, 18);
-  ctx.lineTo(calfW, 24);
-  ctx.lineTo(-calfW, 24);
-  ctx.quadraticCurveTo(-thighW * 1.05, 10, -thighW, 0);
+  ctx.quadraticCurveTo(thighW * 1.08, 3, thighW, thighLen - 6);
+  ctx.lineTo(calfW, thighLen + 1);
+  ctx.lineTo(-calfW, thighLen + 1);
+  ctx.quadraticCurveTo(-thighW * 1.04, 11, -thighW, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.save();
-  ctx.translate(0, 22);
+  ctx.translate(0, thighLen);
   if (kneeBend) ctx.rotate(kneeBend);
-  const shG = ctx.createLinearGradient(-calfW, 0, calfW, 20);
+  const shG = ctx.createLinearGradient(-calfW, 0, calfW, shinLen);
   shG.addColorStop(0, '#161210');
   shG.addColorStop(0.65, '#2E2620');
   shG.addColorStop(1, '#4A3B28');
@@ -16956,64 +17712,98 @@ function drawLeg(ctx, ox, oy, swing, color, ink, w, kneeBend = 0, kickGlow = nul
   ctx.beginPath();
   ctx.moveTo(-calfW, 0);
   ctx.lineTo(calfW, 0);
-  ctx.lineTo(calfW * 0.84, 20);
-  ctx.lineTo(-calfW * 0.84, 20);
+  ctx.lineTo(calfW * 0.82, shinLen);
+  ctx.lineTo(-calfW * 0.82, shinLen);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = 'rgba(218, 178, 96, 0.34)';
   ctx.lineWidth = 1.0;
   ctx.beginPath();
-  ctx.moveTo(-calfW * 0.85, 7); ctx.lineTo(calfW * 0.85, 10);
-  ctx.moveTo(-calfW * 0.85, 13); ctx.lineTo(calfW * 0.85, 16);
+  ctx.moveTo(-calfW * 0.85, 8);  ctx.lineTo(calfW * 0.85, 11);
+  ctx.moveTo(-calfW * 0.85, 15); ctx.lineTo(calfW * 0.85, 18);
   ctx.stroke();
-  const btG = ctx.createLinearGradient(-calfW, 18, calfW + 12, 28);
+  ctx.save();
+  ctx.translate(0, shinLen);
+  if (bootRot !== null) {
+    const worldBootPitch = swing + kneeBend + bootRot;
+    if (!kickGlow && worldBootPitch > 0.04) {
+      ctx.rotate(bootRot - worldBootPitch);
+      ctx.translate(9, 5.2);
+      ctx.rotate(worldBootPitch);
+      ctx.translate(-9, -5.2);
+    } else {
+      ctx.rotate(bootRot);
+    }
+  }
+  if (kickGlow && smearPower > 0.14 && smearType === 'pushKick' && kneeBend < 0.85) {
+    ctx.save();
+    ctx.globalAlpha = smearPower * 0.65;
+    const pg = ctx.createLinearGradient(0, -18, 0, 14);
+    pg.addColorStop(0, 'rgba(255, 224, 120, 0)');
+    pg.addColorStop(0.6, kickGlow);
+    pg.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(-5, -24); ctx.lineTo(13, -24); ctx.lineTo(15, 7); ctx.lineTo(-6, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  const btG = ctx.createLinearGradient(-calfW, -3, calfW + 12, 6);
   btG.addColorStop(0, '#100D0B');
   btG.addColorStop(0.65, '#241E1A');
   btG.addColorStop(1, '#4A3A28');
   ctx.fillStyle = btG;
-  ctx.strokeStyle = kickGlow || 'rgba(12, 8, 6, 0.85)';
-  ctx.lineWidth = kickGlow ? 1.8 : 1.3;
+  ctx.strokeStyle = (kickGlow && smearPower > 0.15) ? kickGlow : 'rgba(12, 8, 6, 0.85)';
+  ctx.lineWidth = (kickGlow && smearPower > 0.15) ? 1.8 : 1.3;
   ctx.beginPath();
-  ctx.moveTo(-calfW * 0.95, 18);
-  ctx.lineTo(calfW * 0.95, 18);
-  ctx.quadraticCurveTo(calfW + 10, 19, calfW + 13, 25);
-  ctx.quadraticCurveTo(calfW + 9, 29, -calfW * 0.95, 28);
+  ctx.moveTo(-calfW * 0.96, -2.5);
+  ctx.lineTo(calfW * 0.92, -2.5);
+  ctx.quadraticCurveTo(calfW + 9.5, -1.2, calfW + 12.5, 3.0);
+  ctx.quadraticCurveTo(calfW + 9.0, 5.4, -calfW * 0.96, 5.2);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  if (kickGlow && kneeBend < 0.95) {
+  if (kickGlow && smearPower > 0.16 && kneeBend < 0.70) {
     ctx.save();
-    const kg = ctx.createRadialGradient(calfW + 6, 24, 1, calfW + 4, 24, 20);
-    kg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
-    kg.addColorStop(0.5, `${kickGlow}BB`);
-    kg.addColorStop(1, 'rgba(255, 224, 102, 0)');
-    ctx.fillStyle = kg;
+    ctx.globalAlpha = Math.min(0.92, smearPower * 0.95);
+    ctx.fillStyle = '#FFFDF0';
     ctx.beginPath();
-    ctx.ellipse(calfW + 6, 24, 18, 11, 0, 0, Math.PI * 2);
+    if (smearType === 'pushKick') {
+      ctx.moveTo(-4, 7.2);
+      ctx.quadraticCurveTo(6, 13.5, 16, 6.2);
+      ctx.quadraticCurveTo(6, 9.8, -4, 7.2);
+    } else {
+      ctx.moveTo(calfW + 8, -4.5);
+      ctx.quadraticCurveTo(calfW + 18, 2.0, calfW + 9, 7.5);
+      ctx.quadraticCurveTo(calfW + 14, 1.8, calfW + 8, -4.5);
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
-  ctx.restore(); // shin + boot
-  const knG = ctx.createRadialGradient(3, 21, 1, 2, 22, calfW * 1.35);
+  ctx.restore(); // ankle + boot
+  ctx.restore(); // shin
+  const knG = ctx.createRadialGradient(2.5, thighLen - 1, 1, 2, thighLen, calfW * 1.32);
   knG.addColorStop(0, '#FFEAB0');
   knG.addColorStop(0.55, '#B8924A');
   knG.addColorStop(1, '#4C3614');
   ctx.fillStyle = knG;
   ctx.beginPath();
-  ctx.ellipse(2, 22, calfW * 1.22, 4.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, thighLen, calfW * 1.20, 4.6, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = kickGlow && kneeBend >= 0.95 ? '#FFFDF0' : 'rgba(18, 12, 6, 0.8)';
-  ctx.lineWidth = kickGlow && kneeBend >= 0.95 ? 2.0 : 1.1;
+  const isFlyingKneeHit = kickGlow && smearType === 'pushKick' && kneeBend >= 1.25 && smearPower > 0.16;
+  ctx.strokeStyle = isFlyingKneeHit ? '#FFFDF0' : 'rgba(18, 12, 6, 0.8)';
+  ctx.lineWidth = isFlyingKneeHit ? 2.0 : 1.1;
   ctx.stroke();
-  if (kickGlow && kneeBend >= 0.95) {
-    const kng = ctx.createRadialGradient(4, 24, 2, 4, 24, 20);
-    kng.addColorStop(0, 'rgba(255, 253, 232, 0.92)');
-    kng.addColorStop(0.5, `${kickGlow}AA`);
-    kng.addColorStop(1, 'rgba(255, 224, 102, 0)');
-    ctx.fillStyle = kng;
+  if (isFlyingKneeHit) {
+    ctx.fillStyle = '#FFFDF0';
     ctx.beginPath();
-    ctx.arc(4, 24, 20, 0, Math.PI * 2);
+    ctx.moveTo(-3, thighLen + 5.5);
+    ctx.quadraticCurveTo(5, thighLen + 12.5, 11, thighLen + 3.5);
+    ctx.quadraticCurveTo(4, thighLen + 8.5, -3, thighLen + 5.5);
+    ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
@@ -17997,74 +18787,115 @@ function drawHead(ctx, id, pal, ink, sway, time, isGhost, isBack = false) {
   }
   ctx.restore();
 }
-function drawMulanOffhandBlade(ctx, pal, crouch, bobY, mainAngle, extend, sway, time) {
+function drawOffhandWeaponAtWrist(ctx, id, pal, extend, sway, time, weaponSkin = null) {
+  const hasWSkin = !!(weaponSkin && weaponSkin.idx > 0);
+  const accent = (hasWSkin && weaponSkin.blade) ? weaponSkin.blade : (pal.accent || '#E5BE6E');
   ctx.save();
-  ctx.translate(-12, -74 + crouch + bobY * 0.4);
-  ctx.rotate(Math.PI + 0.55 - mainAngle * 0.45);
-  ctx.fillStyle = pal.primary;
-  ctx.strokeStyle = pal.ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-6, -6, 20, 12, 5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.translate(14 + extend * 0.25, 0);
-  ctx.fillStyle = pal.accent;
-  ctx.fillRect(-5, -9, 8, 18);
-  const bg = ctx.createLinearGradient(0, -10, 88, 6);
-  bg.addColorStop(0, '#D8CFC4');
-  bg.addColorStop(0.55, '#F5F2EC');
-  bg.addColorStop(1, '#FFD4CF');
-  ctx.fillStyle = bg;
-  ctx.strokeStyle = '#241416';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(2, -5);
-  ctx.quadraticCurveTo(46, -18, 86, -2);
-  ctx.quadraticCurveTo(56, 8, 2, 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = pal.trim;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-6, 0);
-  ctx.quadraticCurveTo(-20, -Math.sin(time * 9) * 10, -32 + sway * 0.4, -10);
-  ctx.stroke();
-  ctx.restore();
-}
-function drawQinqiongOffhandMace(ctx, pal, crouch, bobY, mainAngle, extend, sway, time) {
-  ctx.save();
-  ctx.translate(-14, -72 + crouch + bobY * 0.4);
-  ctx.rotate(Math.PI + 0.45 - mainAngle * 0.4);
-  ctx.fillStyle = pal.primary;
-  ctx.strokeStyle = pal.ink;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-6, -6, 20, 12, 5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.translate(16 + extend * 0.25, 0);
-  ctx.fillStyle = '#B83428';
-  ctx.fillRect(-4, -9, 10, 18);
-  ctx.strokeRect(-4, -9, 10, 18);
-  const mg = ctx.createLinearGradient(6, -8, 86, 8);
-  mg.addColorStop(0, '#B58428');
-  mg.addColorStop(0.5, '#FFE07A');
-  mg.addColorStop(1, '#FFF6D0');
-  ctx.fillStyle = mg;
-  ctx.strokeStyle = '#1E150A';
-  ctx.lineWidth = 2.1;
-  ctx.beginPath();
-  ctx.roundRect(6, -6.5, 76, 13, 3);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = '#8A5E18';
-  ctx.lineWidth = 1.6;
-  for (let rx = 20; rx <= 68; rx += 16) {
+  if (hasWSkin) {
+    ctx.shadowColor = weaponSkin.edge || weaponSkin.aura || '#FFE28A';
+    ctx.shadowBlur = weaponSkin.idx >= 2 ? 12 : 8;
+  }
+  if (id === 'mulan') {
+    ctx.fillStyle = '#3B2828';
+    ctx.strokeStyle = '#181010';
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(-11, -3.2, 13, 6.4);
+    ctx.strokeRect(-11, -3.2, 13, 6.4);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(rx, -6.5);
-    ctx.lineTo(rx, 6.5);
+    ctx.arc(-13.5, 0, 4.2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = pal.trim || '#D93B33';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-17, 0);
+    ctx.quadraticCurveTo(-28, Math.sin(time * 9) * 8, -38 + sway * 0.35, 9);
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(1, -9.5, 6.5, 19, 2.5);
+    ctx.fill();
+    ctx.strokeStyle = '#1E120C';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    const len = 78 + extend * 0.18;
+    const bg = ctx.createLinearGradient(6, -14, len, 6);
+    bg.addColorStop(0, '#CFC8C0');
+    bg.addColorStop(0.55, '#FAF7F2');
+    bg.addColorStop(1, hasWSkin && weaponSkin.edge ? weaponSkin.edge : '#FFD8D2');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = '#241416';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(6, -4.5);
+    ctx.quadraticCurveTo(len * 0.56, -19, len, -3.5);
+    ctx.quadraticCurveTo(len * 0.70, 7.5, 6, 5.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (id === 'qinqiong') {
+    ctx.fillStyle = '#2C1D14';
+    ctx.strokeStyle = '#140D08';
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(-12, -3.6, 13, 7.2);
+    ctx.strokeRect(-12, -3.6, 13, 7.2);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(-12, -4.8);
+    ctx.lineTo(-18, 0);
+    ctx.lineTo(-12, 4.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#B83428';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(0.5, -8.8, 8.5, 17.6, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    const mLen = 74 + extend * 0.18;
+    const mg = ctx.createLinearGradient(8, -7, 8 + mLen, 7);
+    mg.addColorStop(0, '#B58428');
+    mg.addColorStop(0.5, '#FFE07A');
+    mg.addColorStop(1, '#FFF6D0');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#1E150A';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(8.5, -5.8);
+    ctx.lineTo(8 + mLen - 5, -4.2);
+    ctx.lineTo(8 + mLen, 0);
+    ctx.lineTo(8 + mLen - 5, 4.2);
+    ctx.lineTo(8.5, 5.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#8A5E18';
+    ctx.lineWidth = 1.4;
+    for (let rx = 22; rx <= mLen - 6; rx += 15) {
+      ctx.beginPath();
+      ctx.moveTo(rx, -5.2);
+      ctx.lineTo(rx, 5.2);
+      ctx.stroke();
+    }
+  } else if (id === 'licunxiao') {
+    ctx.fillStyle = '#344658';
+    ctx.strokeStyle = '#121820';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-13, -2.4, 34, 4.8);
+    ctx.strokeRect(-13, -2.4, 34, 4.8);
+    ctx.fillStyle = '#D8F2FF';
+    ctx.beginPath();
+    ctx.moveTo(20, -3.0);
+    ctx.quadraticCurveTo(35, -11.5, 42, -2.6);
+    ctx.lineTo(32, -0.8);
+    ctx.lineTo(37, 6.8);
+    ctx.quadraticCurveTo(26, 8.8, 20, 3.0);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
   }
   ctx.restore();
