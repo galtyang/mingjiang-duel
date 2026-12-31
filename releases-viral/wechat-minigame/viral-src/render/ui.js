@@ -1922,35 +1922,75 @@ class GameRenderer {
     // Mute button top right
     this._drawMuteButton(ctx, game, 1188, 36);
 
-    // Bottom info strip + CADPA 12+ 适龄与《健康游戏忠告》入口
+    // Bottom info strip + 标准亮蓝 CADPA 12+ 适龄标记与完整 48 字《健康游戏忠告》
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(232, 220, 196, 0.8)';
-    ctx.font = `500 16px ${FONT_SANS}`;
+    ctx.font = `500 15px ${FONT_SANS}`;
     const rec = game.stats.matches > 0
       ? (isEn() ? `Record: ${game.stats.wins}W / ${game.stats.matches}M   ·   ` : `累计战绩：${game.stats.wins} 胜 / ${game.stats.matches} 战   ·   `)
       : '';
-    ctx.fillText(`${rec}${t('footerTag')}`, 640, 662);
+    ctx.fillText(`${rec}${t('footerTag')}`, 640, 650);
 
-    ctx.fillStyle = '#146EC4';
-    ctx.strokeStyle = '#9AD8FF';
-    ctx.lineWidth = 1.4;
-    this._drawRoundRect(ctx, 210, 680, 44, 24, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 13px ${FONT_SANS}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(COMPLIANCE_INFO.ageTag, 232, 692.5);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(220, 206, 178, 0.86)';
-    ctx.font = `600 13px ${FONT_SANS}`;
-    ctx.fillText('抵制不良游戏，拒绝盗版游戏。适度游戏益脑，沉迷游戏伤身。（点此查看适龄、防沉迷、备案与客服）', 264, 692.5);
+    if (!isEn()) {
+      this._drawCadpaBadge(ctx, 220, 666, 40, 44);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#F2EAD8';
+      ctx.font = `600 13px ${FONT_SANS}`;
+      ctx.fillText('抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。', 270, 678);
+      ctx.fillText('适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。', 270, 698);
+    }
     ctx.restore();
-    this._addBtn('open_compliance_modal_land', 200, 676, 880, 34, () => {
+    this._addBtn('open_compliance_modal_land', 210, 662, 860, 52, () => {
       game.complianceModalOpen = true;
       game.sfx.click();
     });
+  }
+
+  // 严格符合中国音数协（CADPA）团体标准的高对比亮蓝 12+ 适龄提示方标
+  _drawCadpaBadge(ctx, x, y, w, h) {
+    const r = Math.max(4, Math.min(8, Math.round(w * 0.16)));
+    ctx.save();
+    const rrPath = (px, py, pw, ph, rad) => {
+      ctx.beginPath();
+      ctx.moveTo(px + rad, py);
+      ctx.arcTo(px + pw, py, px + pw, py + ph, rad);
+      ctx.arcTo(px + pw, py + ph, px, py + ph, rad);
+      ctx.arcTo(px, py + ph, px, py, rad);
+      ctx.arcTo(px, py, px + pw, py, rad);
+      ctx.closePath();
+    };
+    // 亮蓝国标实心底（#0084D4）+ 醒目纯白外描边
+    ctx.fillStyle = '#0084D4';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.6;
+    rrPath(x, y, w, h, r);
+    ctx.fill();
+    ctx.stroke();
+
+    // 底部纯白 CADPA 标识条
+    const footH = Math.max(8, Math.round(h * 0.24));
+    ctx.save();
+    rrPath(x + 1, y + 1, w - 2, h - 2, Math.max(2, r - 1));
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y + h - footH, w, footH);
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 ${Math.max(6.8, Number((w * 0.19).toFixed(1)))}px ${FONT_SANS}`;
+    ctx.fillText('适龄提示', x + w * 0.5, y + h * 0.18, w - 4);
+
+    ctx.font = `900 ${Math.max(12, Math.round(w * 0.40))}px ${FONT_SANS}`;
+    ctx.fillText(COMPLIANCE_INFO.ageTag, x + w * 0.5, y + h * 0.51, w - 4);
+
+    ctx.fillStyle = '#0072BC';
+    ctx.font = `900 ${Math.max(6.5, Number((w * 0.19).toFixed(1)))}px ${FONT_SANS}`;
+    ctx.fillText('CADPA', x + w * 0.5, y + h - footH * 0.5 + 0.5, w - 4);
+    ctx.restore();
   }
 
   _renderTitlePortrait(ctx, game, W = 420, H = 824) {
@@ -2204,12 +2244,12 @@ class GameRenderer {
     );
 
     // 5. 黄金拇指区（方案 A 唯一绝对视觉焦点）：上主「立即开战·自由单挑 (1P START)」 + 下副「每日破阵·连续三关」
-    const dockY = H - 88;
+    const dockY = (game.isCrazyGames || en) ? (H - 88) : (H - 101);
     const dockH = 52;
     const subBtnH = 52;
-    const subBtnY = dockY - 12 - subBtnH;
-    const mainBtnH = 68;
-    const mainBtnY = subBtnY - 11 - mainBtnH;
+    const subBtnY = dockY - 10 - subBtnH;
+    const mainBtnH = 66;
+    const mainBtnY = subBtnY - 10 - mainBtnH;
     const btnX = 22;
     const btnW = W - 44;
 
@@ -2448,9 +2488,9 @@ class GameRenderer {
     });
     ctx.restore();
 
-    // 7. 最底栏：海外版极简键位提示；国内版保留合规必需的 12+ 适龄与健康游戏忠告单行小字
-    const compY = H - 27;
+    // 7. 最底栏：海外版极简键位提示；国内版严格展示 CADPA 12+ 亮蓝方标 + 法定完整 48 字《健康游戏忠告》
     if (game.isCrazyGames || en) {
+      const compY = H - 27;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2459,32 +2499,30 @@ class GameRenderer {
       ctx.fillText('A/D Move · W Jump · S Parry/Dodge · J/Space Slash · K/L Skills · O Ult · P Pause', W * 0.5, compY + 10, W - 32);
       ctx.restore();
     } else {
+      const compY = H - 43;
       ctx.save();
-      const ageX = 16, ageY = compY, ageW = 34, ageH = 18;
-      ctx.fillStyle = 'rgba(20, 110, 196, 0.88)';
-      ctx.strokeStyle = 'rgba(156, 224, 255, 0.75)';
-      ctx.lineWidth = 1;
-      this._drawRoundRect(ctx, ageX, ageY, ageW, ageH, 4.5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = `900 10px ${FONT_SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(COMPLIANCE_INFO.ageTag, ageX + ageW * 0.5, ageY + ageH * 0.5 + 0.5);
+      // 轻透深底衬条，保证 12+ 亮蓝方标与 48 字忠告清晰锐利、不被背景图干扰
+      ctx.fillStyle = 'rgba(8, 7, 14, 0.88)';
+      ctx.fillRect(0, compY - 3, W, 46);
+      const ageX = 14, ageY = compY + 1, ageW = 34, ageH = 36;
+      this._drawCadpaBadge(ctx, ageX, ageY, ageW, ageH);
 
+      const tx = ageX + ageW + 8;
+      const maxTw = W - tx - 12;
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(208, 192, 164, 0.74)';
-      ctx.font = `600 9.2px ${FONT_SANS}`;
-      ctx.fillText('抵制不良游戏 · 适度游戏益脑 · 合理安排时间（点此查看适龄与隐私）', ageX + ageW + 7, ageY + ageH * 0.5 + 0.5, W - ageX - ageW - 22);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#F2EAD6';
+      ctx.font = `600 10.2px ${FONT_SANS}`;
+      ctx.fillText('抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。', tx, compY + 11.5, maxTw);
+      ctx.fillText('适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。', tx, compY + 27.5, maxTw);
       ctx.restore();
-      this._addBtn('open_compliance_modal', 10, compY - 4, W - 20, 26, () => {
+      this._addBtn('open_compliance_modal', 8, compY - 3, W - 16, 44, () => {
         game.complianceModalOpen = true;
         game.sfx.click();
       });
     }
 
-    // 8. 全国 34 战区演武榜选择弹窗（点击左上徽章按需展开）
+    // 8. 全国 31 战区演武榜选择弹窗（点击左上徽章按需展开）
     if (game.provinceModalOpen) {
       this.buttons = [];
       ctx.save();
@@ -2506,7 +2544,7 @@ class GameRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#FFE89E';
       ctx.font = `900 ${en ? 19 : 22}px ${FONT_SERIF}`;
-      ctx.fillText(en ? '⚑ Choose Your Region · 34 Factions' : '⚑ 选择家乡战区 · 全国34省区', W * 0.5, my + 30);
+      ctx.fillText(en ? '⚑ Choose Your Region · 31 Regions' : '⚑ 选择家乡战区 · 全国31省区', W * 0.5, my + 30);
       ctx.fillStyle = '#D8C29C';
       ctx.font = `600 11px ${FONT_SANS}`;
       ctx.fillText(
@@ -3557,22 +3595,13 @@ class GameRenderer {
     }
 
     // 情况 B：首次启动强弹《用户服务协议与隐私保护指引》
-    ctx.fillStyle = '#146EC4';
-    ctx.strokeStyle = '#A8E4FF';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, mx + 18, my + 18, 46, 26, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 14.5px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 41, my + 31.5);
+    this._drawCadpaBadge(ctx, mx + 16, my + 12, 36, 38);
 
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFE89E';
     ctx.font = `900 ${isWideCanvas ? 22 : 18.5}px ${FONT_SERIF}`;
-    ctx.fillText('用户服务协议与隐私保护指引', mx + 74, my + 31);
+    ctx.fillText('用户服务协议与隐私保护指引', mx + 62, my + 31);
 
     let cy = my + 58;
     // 标准 48 字《健康游戏忠告》专框
@@ -3682,23 +3711,14 @@ class GameRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // 顶部 12+ 蓝标与标题
-    ctx.fillStyle = '#146EC4';
-    ctx.strokeStyle = '#A8E4FF';
-    ctx.lineWidth = 1.6;
-    this._drawRoundRect(ctx, mx + 16, my + 14, 46, 26, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 15px ${FONT_SANS}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(COMPLIANCE_INFO.ageTag, mx + 39, my + 27.5);
+    // 顶部标准亮蓝 CADPA 12+ 方标与标题
+    this._drawCadpaBadge(ctx, mx + 16, my + 10, 36, 38);
 
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FFE89E';
     ctx.font = `900 ${isWideCanvas ? 21 : 18}px ${FONT_SERIF}`;
-    ctx.fillText('适龄提示 · 防沉迷与合规帮助', mx + 70, my + 27);
+    ctx.fillText('适龄提示 · 防沉迷与合规帮助', mx + 62, my + 29);
 
     // 1. 48 字《健康游戏忠告》
     let cy = my + 50;

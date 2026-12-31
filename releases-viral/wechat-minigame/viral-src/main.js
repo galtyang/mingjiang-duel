@@ -40,6 +40,8 @@ function bootGame() {
     viewW = vp.width;
     viewH = vp.height;
     viewDpr = vp.dpr || 1;
+    canvas._logicalW = viewW;
+    canvas._logicalH = viewH;
     canvas.width = Math.max(1, Math.round(viewW * viewDpr));
     canvas.height = Math.max(1, Math.round(viewH * viewDpr));
     if (canvas.style) {
@@ -339,6 +341,17 @@ function bootGame() {
     try {
       ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
       renderer.render(ctx, game, viewW, viewH, new Set(activeTouches.values()));
+      if (!loop._loaderDismissed) {
+        loop._loaderDismissed = true;
+        if (typeof document !== 'undefined') {
+          const loader = document.getElementById('mjLoader');
+          if (loader) {
+            loader.style.opacity = '0';
+            loader.style.pointerEvents = 'none';
+            setTimeout(() => { try { loader.remove(); } catch (_) {} }, 260);
+          }
+        }
+      }
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[renderer.render]', err);
       try {

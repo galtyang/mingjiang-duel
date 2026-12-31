@@ -1,4 +1,4 @@
-// 全民破阵 · 爆款实验版核心配置：全国34省市战区荣誉榜 + 每日3关宗师冲榜 + 3大军师锦囊 + 微信群战书生成
+// 全民破阵 · 爆款实验版核心配置：全国31省市战区荣誉榜 + 每日3关宗师冲榜 + 战神金身 + 微信群战书生成
 
 export const VIRAL_PROVINCES = [
   { id: 'GD', name: '广东', en: 'Guangdong', base: 14820 },
@@ -32,9 +32,6 @@ export const VIRAL_PROVINCES = [
   { id: 'NX', name: '宁夏', en: 'Ningxia', base: 3960 },
   { id: 'QH', name: '青海', en: 'Qinghai', base: 3710 },
   { id: 'XZ', name: '西藏', en: 'Tibet', base: 3480 },
-  { id: 'HK', name: '香港', en: 'Hong Kong', base: 5210 },
-  { id: 'MO', name: '澳门', en: 'Macao', base: 4120 },
-  { id: 'TW', name: '台湾', en: 'Taiwan', base: 6080 },
 ];
 
 export const VIRAL_STAGES_PROFILE = [
@@ -353,7 +350,7 @@ export const COMPLIANCE_INFO = {
   ],
   ageDetails: [
     '1. 本游戏为古代历史名将冷兵器武艺切磋对战作品，适用于年满 12 周岁及以上的用户，建议未成年人在家长监护下使用。',
-    '2. 游戏画面为国风武侠漫画演武风格，无真实暴力血腥内容，无陌生人自由文本聊天功能。',
+    '2. 游戏画面为复古街机国风演武风格，绿色健康、以冷兵器武艺切磋为核心，无陌生人自由文本聊天功能。',
     '3. 未成年人防沉迷：接入小游戏平台实名认证与防沉迷体系，未满 18 周岁用户仅可在周五、周六、周日及法定节假日每日 20:00–21:00 体验 1 小时。',
     '4. 消费提示：当前为纯体验/激励广告模式（IAA），不含任何充值付费与现金抽奖功能。',
   ],

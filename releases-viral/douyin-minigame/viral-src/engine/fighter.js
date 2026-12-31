@@ -714,6 +714,11 @@ function updateFighter(f, opp, dt, game) {
     return;
   }
 
+  if (f.state === 'entrancePose' && game && game.phase !== 'entrance') {
+    f.state = 'idle';
+    f.stateTime = 0;
+  }
+
   const prevStateTime = f.stateTime;
   f.stateTime += dt;
 

@@ -54,7 +54,7 @@ class DuelGame {
     const todayStr = this._getTodayKey();
     const isSameDay = viralSave.todayDate === todayStr;
     this.viralLoadedDate = todayStr;
-    this.viralProvinceId = viralSave.provinceId || 'GD';
+    this.viralProvinceId = VIRAL_PROVINCES.some((p) => p.id === viralSave.provinceId) ? viralSave.provinceId : 'GD';
     this.viralMyScore = viralSave.myScore || 0;
     this.viralFloor = isSameDay ? (viralSave.todayFloor || 1) : 1;
     this.viralTodayClears = isSameDay ? (viralSave.todayClears || 0) : 0;
@@ -2097,11 +2097,11 @@ class DuelGame {
       } else {
         const en = isEn();
         this.introElapsed = 0;
-        this.entranceAct = 'establishing';
-        this.phaseTimer = en ? 2.2 : 5.85;
+        this.entranceAct = en ? 'stride' : 'establishing';
+        this.phaseTimer = en ? 1.65 : 5.85;
         this.introDialogue = en ? null : getIntroDialogue(this.fighters[0].id, this.fighters[1].id);
-        this.fighters[0].state = 'idle';
-        this.fighters[1].state = 'idle';
+        this.fighters[0].state = en ? 'walk' : 'idle';
+        this.fighters[1].state = en ? 'walk' : 'idle';
         this.bannerText = '';
         if (this.mode === 'tower') {
           const boss = this.getDailyGeneral(this.p1Id);
@@ -3202,8 +3202,8 @@ class DuelGame {
       const p1Far = this.isPortraitMode ? 475 : 260;
       const p2Far = this.isPortraitMode ? 805 : 1020;
 
-      if (this.mode === 'viral' || this.mode === 'roguelike') {
-        // 爆款/肉鸽极速 1.62s 拔刃开阵：0~0.55s 踏步亮相，0.55~1.15s 齐亮神兵拔刃寒芒，1.15~1.62s 眼神对峙即刻开打！
+      if (this.mode === 'viral' || this.mode === 'roguelike' || isEn()) {
+        // 爆款/肉鸽/英文版极速 1.62~1.65s 拔刃开阵：0~0.55s 踏步亮相，0.55~1.15s 齐亮神兵拔刃寒芒，1.15~1.65s 眼神对峙即刻开打！
         if (el < 0.55) {
           this.entranceAct = 'stride';
           const easeW = 1 - Math.pow(1 - Math.min(1, el / 0.55), 3);
@@ -3314,6 +3314,14 @@ class DuelGame {
         this.entranceAct = 'done';
         this.cineCam = null;
         this.phase = 'intro';
+        p1.x = p1Spot;
+        p2.x = p2Spot;
+        p1.facing = 1;
+        p2.facing = -1;
+        p1.state = 'idle';
+        p2.state = 'idle';
+        p1.stateTime = 0;
+        p2.stateTime = 0;
         const en = isEn();
         const p1Name = generalDisplayName(p1.data);
         const p2Name = generalDisplayName(p2.data);
@@ -3409,6 +3417,8 @@ class DuelGame {
       if (this.phaseTimer <= 0) {
         this.phase = 'fighting';
         this.bannerText = '';
+        if (p1.state === 'entrancePose') { p1.state = 'idle'; p1.stateTime = 0; }
+        if (p2.state === 'entrancePose') { p2.state = 'idle'; p2.stateTime = 0; }
       }
     } else if (this.phase === 'fighting') {
       this.timer = Math.max(0, this.timer - dt);

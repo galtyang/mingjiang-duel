@@ -363,63 +363,324 @@ if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(DY_DIR, 'icon.j
 
 // =========================================================================
 // 4. 海外三套 HTML5 成品包 (itch.io / CrazyGames / Poki)
+//    极速加载架构：~4KB 即时进度条壳 index.html + 外置零 Base64 精简 game.js（gzip ~300KB，首屏减重 ~78%）
+//    + 独立外置 assets/*.jpg（首屏仅优先加载 ~55KB title.jpg，18 位名将按需懒加载 + 错峰静默预热）
 // =========================================================================
-const baseHtml = fs.readFileSync(path.join(ROOT, 'dist/mingjiang-viral.html'), 'utf8');
+const OVERSEAS_BUNDLE_FILES = [
+  'viral-src/platform/adapter.js',
+  'viral-src/i18n/lang.js',
+  'viral-src/data/viralConfig.js',
+  'viral-src/data/generals.js',
+  'viral-src/data/stages.js',
+  'viral-src/data/artAssets.js',
+  'viral-src/audio/sfx.js',
+  'viral-src/engine/fighter.js',
+  'viral-src/ai/bot.js',
+  'viral-src/net/wechatRoom.js',
+  'viral-src/engine/game.js',
+  'viral-src/render/background.js',
+  'viral-src/render/character.js',
+  'viral-src/render/ui.js',
+  'viral-src/main.js',
+];
 
-function buildOverseasHtml(sdkHeadSnippet = '', sdkBootSnippet = '', replaceBoot = false) {
-  let out = baseHtml
-    .replace('<html lang="zh-CN">', '<html lang="en">')
-    .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*"\s*\/>/, '<meta name="apple-mobile-web-app-title" content="One-Tap Fighter" />')
-    .replace(/%E6%AD%A6/g, '%E2%9A%94')
-    .replace(/<title>[^<]*<\/title>/, '<title>One-Tap Fighter — 1v1 Martial Arts Fighter</title>')
-    .replace(
-      /<meta name="description" content="[^"]*"\s*\/>/,
-      '<meta name="description" content="One-Tap Fighter — Fast-paced one-finger 1v1 ancient martial arts fighting game with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelite Tower, and 2P Local duels." />'
-    );
-  if (sdkHeadSnippet) {
-    out = out.replace('</head>', `  ${sdkHeadSnippet}\n</head>`);
+function buildOverseasPackage(targetDir, opts = {}) {
+  const {
+    headSnippet = '',
+    afterLoadHook = 'api.bootGame();',
+    copyStoreMedia = false,
+  } = opts;
+
+  // 1) 解码并外置 19 张独立 JPEG，彻底把 1.5MB Base64 移出首屏 JS 阻塞路径
+  const assetsDir = path.join(targetDir, 'assets');
+  fs.mkdirSync(assetsDir, { recursive: true });
+  const titleRel = 'assets/title.jpg';
+  decodeDataUriToFile(TITLE_CLASH_DATA_URI, path.join(targetDir, titleRel));
+  const heroRelMap = {};
+  for (const [id, uri] of Object.entries(HERO_ART_DATA_URIS)) {
+    const rel = `assets/hero_${id}.jpg`;
+    decodeDataUriToFile(uri, path.join(targetDir, rel));
+    heroRelMap[id] = rel;
   }
-  if (sdkBootSnippet) {
-    out = out.replace('bootGame();', replaceBoot ? sdkBootSnippet : `${sdkBootSnippet}\nbootGame();`);
+
+  // 2) 生成超轻量 (~2KB) 异步懒加载图片模块（先拉 title.jpg，武将图按需 + 1.6s 后错峰预热）
+  const liteWebArtAssets = `const TITLE_CLASH_DATA_URI = ${JSON.stringify(titleRel)};
+const HERO_ART_DATA_URIS = ${JSON.stringify(heroRelMap)};
+const HERO_FACE_FOCUS = ${JSON.stringify(HERO_FACE_FOCUS)};
+const _imgCache = {};
+function _createNativeImage() {
+  if (typeof Image !== 'undefined') return new Image();
+  return null;
+}
+function _loadImage(key, relPath) {
+  if (!relPath) return null;
+  const cached = _imgCache[key];
+  if (cached) return cached._ready ? cached : null;
+  const img = _createNativeImage();
+  if (!img) return null;
+  img._ready = false;
+  img.decoding = 'async';
+  img.onload = function () { img._ready = true; };
+  img.onerror = function () { img._ready = false; };
+  img.src = relPath;
+  if (img.complete && (img.naturalWidth > 0 || img.width > 0)) img._ready = true;
+  _imgCache[key] = img;
+  return img._ready ? img : null;
+}
+function getTitleArtImage() { return _loadImage('__title__', TITLE_CLASH_DATA_URI); }
+function getHeroArtImage(id) {
+  const p = HERO_ART_DATA_URIS[id];
+  return p ? _loadImage('hero_' + id, p) : null;
+}
+function hasHeroArt(id) { return !!HERO_ART_DATA_URIS[id]; }
+if (typeof Image !== 'undefined') {
+  getTitleArtImage();
+  const _heroKeys = Object.keys(HERO_ART_DATA_URIS);
+  setTimeout(function () {
+    let idx = 0;
+    function pump() {
+      for (let k = 0; k < 3 && idx < _heroKeys.length; k++, idx++) {
+        getHeroArtImage(_heroKeys[idx]);
+      }
+      if (idx < _heroKeys.length) setTimeout(pump, 360);
+    }
+    pump();
+  }, 1600);
+}`;
+
+  // 3) 拼合外置 game.js（去掉注释行、空行与行首缩进空白降低原始传输体积，并通过 vm.Script 语法强校验）
+  let jsBody = '';
+  for (const f of OVERSEAS_BUNDLE_FILES) {
+    let code;
+    if (f === 'viral-src/data/artAssets.js') {
+      code = liteWebArtAssets;
+    } else {
+      code = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      code = code.replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
+      code = code.replace(/^export\s+(?=(const|let|var|function|class)\b)/gm, '');
+      code = code.replace(/^\s*\/\/.*$/gm, '');
+      code = code.replace(/\n{2,}/g, '\n');
+    }
+    jsBody += `\n/* ${f} */\n` + code.trim() + '\n';
   }
-  return out;
+
+  const polyfill = `if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+const rr = Math.min(Array.isArray(r) ? r[0] : r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+this.moveTo(x + rr, y);
+this.arcTo(x + w, y, x + w, y + h, rr);
+this.arcTo(x + w, y + h, x, y + h, rr);
+this.arcTo(x, y + h, x, y, rr);
+this.arcTo(x, y, x + w, y, rr);
+this.closePath();
+return this;
+};
+}`;
+
+  const gameJs = `(() => {\n${polyfill}\n${jsBody}\nconst __api = { bootGame, initCrazyGamesSdk };\nif (typeof window !== 'undefined' && typeof window.__MJ_AFTER_LOAD__ === 'function') {\n  window.__MJ_AFTER_LOAD__(__api);\n} else {\n  bootGame();\n}\n})();\n`;
+  new vm.Script(gameJs, { filename: `${path.basename(targetDir)}/game.js` });
+  fs.writeFileSync(path.join(targetDir, 'game.js'), gameJs, 'utf8');
+
+  // 4) 写入 ~4KB 极轻瞬时 Loading 引导壳 index.html（打开 0.1s 立刻亮屏 + 字节级进度条 + 自动容错重试）
+  const expectedBytes = Buffer.byteLength(gameJs, 'utf8');
+  const indexHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="One-Tap Fighter — Fast-paced one-finger 1v1 ancient martial arts fighting game with 18 legendary generals, perfect parry & flash-slash combos, Endless Roguelite Tower, and 2P Local duels." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="One-Tap Fighter" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#181310" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%23C4261E' stroke='%23FFE484' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23FFF5DF'%3E%E2%9A%94%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="./assets/title.jpg" />
+  <title>One-Tap Fighter — 1v1 Martial Arts Fighter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    html, body { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #140D0A; touch-action: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #mjLoader { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 42%, #2D1810 0%, #120B08 74%); color: #FFE8A6; transition: opacity 0.24s ease; padding: 24px; text-align: center; }
+    #mjLoader .badge { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #FFCC66; border: 1.5px solid rgba(255, 204, 102, 0.55); padding: 4px 10px; background: rgba(196, 38, 30, 0.28); }
+    #mjLoader .title { font-size: clamp(24px, 6vw, 34px); font-weight: 900; letter-spacing: 2px; color: #FFF2C2; text-shadow: 0 3px 0 #090608, 0 0 18px rgba(255, 168, 56, 0.35); }
+    #mjLoader .sub { font-size: 12px; color: #D4BFA0; letter-spacing: 0.6px; }
+    #mjLoader .bar { width: min(280px, 78vw); height: 14px; border: 2px solid #E5B95C; background: #0E0806; padding: 2px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
+    #mjLoader .fill { width: 8%; height: 100%; background: linear-gradient(90deg, #D63A24, #FFB838, #FFF19C); transition: width 0.14s linear; }
+    #mjLoader .stat { font-size: 12px; font-weight: 700; color: #FFE099; min-height: 18px; }
+    #mjLoader .retry { display: none; margin-top: 4px; padding: 9px 22px; font-size: 13px; font-weight: 800; color: #FFF8E6; background: #C4261E; border: 2px solid #FFE484; cursor: pointer; }
+  </style>
+  ${headSnippet}
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="mjLoader">
+    <div class="badge">18 GENERALS · 1V1 ARCADE FIGHTER</div>
+    <div class="title">ONE-TAP FIGHTER</div>
+    <div class="sub">Instant Parry · Flash-Slash · Endless Roguelite</div>
+    <div class="bar"><div class="fill" id="mjLoadFill"></div></div>
+    <div class="stat" id="mjLoadStat">Loading game engine…</div>
+    <button class="retry" id="mjLoadRetry" type="button" onclick="location.reload()">↻ Reload Game</button>
+  </div>
+  <script>
+(function () {
+  var fillEl = document.getElementById('mjLoadFill');
+  var statEl = document.getElementById('mjLoadStat');
+  var retryEl = document.getElementById('mjLoadRetry');
+  var started = false;
+  var expected = ${expectedBytes};
+
+  function setProgress(pct, msg) {
+    if (fillEl) fillEl.style.width = Math.max(6, Math.min(100, Math.round(pct))) + '%';
+    if (statEl && msg) statEl.textContent = msg;
+  }
+
+  // 并行提前拉取首页封面图，引擎就绪时首帧直出不等待
+  try { var pre = new Image(); pre.src = './assets/title.jpg'; } catch (_) {}
+
+  window.__MJ_AFTER_LOAD__ = function (api) {
+    if (started) return;
+    started = true;
+    setProgress(100, 'Entering battlefield…');
+    ${afterLoadHook}
+  };
+
+  function fallbackScript() {
+    setProgress(35, 'Loading game engine…');
+    var timer = setInterval(function () {
+      if (started) { clearInterval(timer); return; }
+      var cur = parseFloat((fillEl && fillEl.style.width) || '35') || 35;
+      if (cur < 92) setProgress(cur + 4);
+    }, 320);
+    var s = document.createElement('script');
+    s.src = './game.js';
+    s.onerror = function () {
+      clearInterval(timer);
+      setProgress(100, 'Network timeout while loading game.js.');
+      if (retryEl) retryEl.style.display = 'inline-block';
+    };
+    document.body.appendChild(s);
+  }
+
+  // HTTP/HTTPS 下用 ReadableStream 展示真实字节下载进度，单次下载不重复拉取；file:// 自动走原生 script 兜底
+  var canStream = typeof fetch === 'function' && /^https?:$/.test(location.protocol);
+  if (!canStream) {
+    fallbackScript();
+    return;
+  }
+
+  fetch('./game.js', { cache: 'default' }).then(function (res) {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var total = parseInt(res.headers.get('content-length') || '0', 10) || expected;
+    if (!res.body || typeof res.body.getReader !== 'function') {
+      return res.text();
+    }
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder('utf-8');
+    var received = 0;
+    var chunks = [];
+    function readNext() {
+      return reader.read().then(function (step) {
+        if (step.done) {
+          chunks.push(decoder.decode());
+          return chunks.join('');
+        }
+        received += step.value.byteLength;
+        chunks.push(decoder.decode(step.value, { stream: true }));
+        var pct = Math.min(94, 8 + (received / Math.max(1, total)) * 86);
+        setProgress(pct, 'Loading engine… ' + Math.round(received / 1024) + ' KB (' + Math.round(pct) + '%)');
+        return readNext();
+      });
+    }
+    return readNext();
+  }).then(function (code) {
+    setProgress(96, 'Initializing arcade canvas…');
+    var s = document.createElement('script');
+    s.textContent = code;
+    document.body.appendChild(s);
+    if (!started) {
+      setTimeout(function () {
+        if (!started) fallbackScript();
+      }, 300);
+    }
+  }).catch(function () {
+    fallbackScript();
+  });
+
+  setTimeout(function () {
+    if (!started && retryEl) {
+      retryEl.style.display = 'inline-block';
+      if (statEl) statEl.textContent = 'Slow connection detected — still loading (or tap Reload)…';
+    }
+  }, 18000);
+})();
+  </script>
+</body>
+</html>
+`;
+
+  fs.writeFileSync(path.join(targetDir, 'index.html'), indexHtml, 'utf8');
+  if (copyStoreMedia) {
+    if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(targetDir, 'cover.jpg'));
+    if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(targetDir, 'icon.jpg'));
+  }
 }
 
-// 4A. itch.io & Cloudflare Pages（100% 离线纯净单文件，强制默认英文、跳过中国 12+ 隐私窗、激励改 Free Bonus）
-const itchHead = `<script>window.__OVERSEAS_BUILD__ = true; window.__ITCH_BUILD__ = true;</script>`;
-fs.writeFileSync(path.join(ITCH_DIR, 'index.html'), buildOverseasHtml(itchHead), 'utf8');
+// 4A. itch.io & Cloudflare Pages（4KB 瞬时进度条首屏 + 零 Base64 外置 game.js + 独立按需 assets/*.jpg）
+buildOverseasPackage(ITCH_DIR, {
+  headSnippet: `<script>window.__OVERSEAS_BUILD__ = true; window.__ITCH_BUILD__ = true;</script>`,
+  afterLoadHook: `api.bootGame();`,
+  copyStoreMedia: false,
+});
 
-// 4B. CrazyGames SDK v3 完整正式包（含 __CRAZYGAMES_BUILD__ 标识 + 异步 await initCrazyGamesSdk() 先就绪后启动）
-const cgHead = [
-  `<script>window.__CRAZYGAMES_BUILD__ = true; window.__OVERSEAS_BUILD__ = true;</script>`,
-  `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>`,
-].join('\n  ');
-const cgBoot = `(function () {
-  var booted = false;
-  function startOnce() {
-    if (booted) return;
-    booted = true;
-    bootGame();
-  }
-  try {
-    initCrazyGamesSdk({ timeoutMs: 3200 }).then(startOnce, startOnce);
-  } catch (_) {
-    startOnce();
-  }
-})();`;
-fs.writeFileSync(path.join(CG_DIR, 'index.html'), buildOverseasHtml(cgHead, cgBoot, true), 'utf8');
-if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(CG_DIR, 'cover.jpg'));
-if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(CG_DIR, 'icon.jpg'));
+// 4B. CrazyGames SDK v3 完整正式包（含 __CRAZYGAMES_BUILD__ 标识 + 异步 SDK 加载不阻塞首屏 + await initCrazyGamesSdk() 先就绪后启动）
+buildOverseasPackage(CG_DIR, {
+  headSnippet: [
+    `<script>window.__CRAZYGAMES_BUILD__ = true; window.__OVERSEAS_BUILD__ = true;</script>`,
+    `<script async src="https://sdk.crazygames.com/crazygames-sdk-v3.js" onload="window.__cgSdkReady=true" onerror="window.__cgSdkFailed=true"></script>`,
+  ].join('\n  '),
+  afterLoadHook: `(function () {
+      var initCrazyGamesSdk = api.initCrazyGamesSdk;
+      var bootGame = api.bootGame;
+      var booted = false;
+      function startOnce() {
+        if (booted) return;
+        booted = true;
+        bootGame();
+      }
+      function runInit() {
+        try {
+          initCrazyGamesSdk({ timeoutMs: 3200 }).then(startOnce, startOnce);
+        } catch (_) {
+          startOnce();
+        }
+      }
+      if ((window.CrazyGames && window.CrazyGames.SDK) || window.__cgSdkFailed) {
+        runInit();
+      } else {
+        var waited = 0;
+        var poll = setInterval(function () {
+          waited += 80;
+          if ((window.CrazyGames && window.CrazyGames.SDK) || window.__cgSdkReady || window.__cgSdkFailed || waited >= 1500) {
+            clearInterval(poll);
+            runInit();
+          }
+        }, 80);
+      }
+    })();`,
+  copyStoreMedia: true,
+});
 
-// 4C. Poki SDK v2 预接入包
-const pokiHead = [
-  `<script>window.__OVERSEAS_BUILD__ = true;</script>`,
-  `<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>`,
-].join('\n  ');
-const pokiBoot = `try { if (window.PokiSDK && window.PokiSDK.init) { window.PokiSDK.init().then(function(){ try { window.PokiSDK.gameLoadingFinished(); } catch(_){} }).catch(function(){}); } } catch (_) {}`;
-fs.writeFileSync(path.join(POKI_DIR, 'index.html'), buildOverseasHtml(pokiHead, pokiBoot), 'utf8');
-if (fs.existsSync(COVER_SRC)) fs.copyFileSync(COVER_SRC, path.join(POKI_DIR, 'cover.jpg'));
-if (fs.existsSync(ICON_SRC)) fs.copyFileSync(ICON_SRC, path.join(POKI_DIR, 'icon.jpg'));
+// 4C. Poki SDK v2 预接入包（异步 SDK 加载不阻塞首屏）
+buildOverseasPackage(POKI_DIR, {
+  headSnippet: [
+    `<script>window.__OVERSEAS_BUILD__ = true;</script>`,
+    `<script async src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>`,
+  ].join('\n  '),
+  afterLoadHook: `try { if (window.PokiSDK && window.PokiSDK.init) { window.PokiSDK.init().then(function(){ try { window.PokiSDK.gameLoadingFinished(); } catch(_){} }).catch(function(){}); } } catch (_) {}
+    api.bootGame();`,
+  copyStoreMedia: true,
+});
 
 // =========================================================================
 // 5. 新版海外英文商店文案 (releases-viral/STORE_COPY_EN.md)

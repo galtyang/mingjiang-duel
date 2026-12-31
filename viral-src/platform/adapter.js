@@ -318,18 +318,26 @@ export function vibrate(type = 'light') {
   } catch (_) {}
 }
 
+let _safeAreaCache = null;
+
+export function invalidateSafeAreaCache() {
+  _safeAreaCache = null;
+}
+
 export function getSafeAreaInsets() {
+  if (_safeAreaCache) return _safeAreaCache;
   if (isMiniGame && miniApi) {
     try {
       const info = typeof miniApi.getWindowInfo === 'function' ? miniApi.getWindowInfo() : miniApi.getSystemInfoSync();
       const sa = info && info.safeArea;
       if (sa) {
-        return {
+        _safeAreaCache = {
           left: Math.max(0, sa.left || 0),
           right: Math.max(0, (info.windowWidth || 0) - (sa.right || info.windowWidth || 0)),
           top: Math.max(0, sa.top || 0),
           bottom: Math.max(0, (info.windowHeight || 0) - (sa.bottom || info.windowHeight || 0)),
         };
+        return _safeAreaCache;
       }
     } catch (_) {}
   }
@@ -337,38 +345,44 @@ export function getSafeAreaInsets() {
     const el = _ensureSafeProbe();
     if (el && typeof window !== 'undefined' && window.getComputedStyle) {
       const cs = window.getComputedStyle(el);
-      return {
+      _safeAreaCache = {
         top: Math.max(0, parseFloat(cs.paddingTop) || 0),
         right: Math.max(0, parseFloat(cs.paddingRight) || 0),
         bottom: Math.max(0, parseFloat(cs.paddingBottom) || 0),
         left: Math.max(0, parseFloat(cs.paddingLeft) || 0),
       };
+      return _safeAreaCache;
     }
   } catch (_) {}
-  return { left: 0, right: 0, top: 0, bottom: 0 };
+  _safeAreaCache = { left: 0, right: 0, top: 0, bottom: 0 };
+  return _safeAreaCache;
 }
 
 export function bindResize(cb) {
+  const wrapped = () => {
+    invalidateSafeAreaCache();
+    cb();
+  };
   if (isMiniGame && miniApi) {
     if (typeof miniApi.onWindowResize === 'function') {
-      miniApi.onWindowResize(cb);
+      miniApi.onWindowResize(wrapped);
     }
     return () => {};
   }
-  const onOrient = () => setTimeout(cb, 80);
-  window.addEventListener('resize', cb);
+  const onOrient = () => setTimeout(wrapped, 80);
+  window.addEventListener('resize', wrapped);
   window.addEventListener('orientationchange', onOrient);
   const vv = window.visualViewport;
   if (vv && typeof vv.addEventListener === 'function') {
-    vv.addEventListener('resize', cb);
-    vv.addEventListener('scroll', cb);
+    vv.addEventListener('resize', wrapped);
+    vv.addEventListener('scroll', wrapped);
   }
   return () => {
-    window.removeEventListener('resize', cb);
+    window.removeEventListener('resize', wrapped);
     window.removeEventListener('orientationchange', onOrient);
     if (vv && typeof vv.removeEventListener === 'function') {
-      vv.removeEventListener('resize', cb);
-      vv.removeEventListener('scroll', cb);
+      vv.removeEventListener('resize', wrapped);
+      vv.removeEventListener('scroll', wrapped);
     }
   };
 }
@@ -396,25 +410,62 @@ export function bindPointer(canvas, handlers) {
     };
   }
 
-  const getLocal = (ev) => {
+  const mapClientPoint = (clientX, clientY) => {
     const rect = canvas.getBoundingClientRect();
-    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    const lw = canvas._logicalW || rect.width || 1;
+    const lh = canvas._logicalH || rect.height || 1;
+    return {
+      x: rect.width > 0 ? ((clientX - rect.left) * lw) / rect.width : 0,
+      y: rect.height > 0 ? ((clientY - rect.top) * lh) / rect.height : 0,
+    };
+  };
+
+  // 支持原生多指 TouchEvent 的移动端/平板直接走原生触摸通道，避免 iOS Safari / iframe 下 PointerEvent + setPointerCapture 多指丢触
+  const hasNativeTouch = typeof window !== 'undefined' && 'ontouchstart' in window;
+  const mapTouchList = (list) => {
+    const out = [];
+    if (!list) return out;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      const pt = mapClientPoint(t.clientX, t.clientY);
+      out.push({ id: `t_${t.identifier}`, x: pt.x, y: pt.y });
+    }
+    return out;
+  };
+
+  const onTouchStart = (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+    const pts = mapTouchList(ev.changedTouches);
+    if (pts.length > 0) handlers.onDown(pts);
+  };
+  const onTouchMove = (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+    const pts = mapTouchList(ev.changedTouches);
+    if (pts.length > 0) handlers.onMove(pts);
+  };
+  const onTouchEnd = (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+    const pts = mapTouchList(ev.changedTouches);
+    if (pts.length > 0) handlers.onUp(pts);
   };
 
   const down = (ev) => {
-    const pt = getLocal(ev);
+    if (hasNativeTouch && ev.pointerType === 'touch') return;
+    const pt = mapClientPoint(ev.clientX, ev.clientY);
     if (canvas.setPointerCapture && ev.pointerId != null) {
       try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
     }
-    handlers.onDown([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+    handlers.onDown([{ id: `p_${ev.pointerId ?? 0}`, x: pt.x, y: pt.y }]);
   };
   const move = (ev) => {
-    const pt = getLocal(ev);
-    handlers.onMove([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+    if (hasNativeTouch && ev.pointerType === 'touch') return;
+    const pt = mapClientPoint(ev.clientX, ev.clientY);
+    handlers.onMove([{ id: `p_${ev.pointerId ?? 0}`, x: pt.x, y: pt.y }]);
   };
   const up = (ev) => {
-    const pt = getLocal(ev);
-    handlers.onUp([{ id: ev.pointerId ?? 0, x: pt.x, y: pt.y }]);
+    if (hasNativeTouch && ev.pointerType === 'touch') return;
+    const pt = mapClientPoint(ev.clientX, ev.clientY);
+    handlers.onUp([{ id: `p_${ev.pointerId ?? 0}`, x: pt.x, y: pt.y }]);
   };
 
   const preventDefault = (ev) => {
@@ -424,8 +475,10 @@ export function bindPointer(canvas, handlers) {
   canvas.addEventListener('pointermove', move, { passive: true });
   canvas.addEventListener('pointerup', up, { passive: true });
   canvas.addEventListener('pointercancel', up, { passive: true });
-  canvas.addEventListener('touchstart', preventDefault, { passive: false });
-  canvas.addEventListener('touchmove', preventDefault, { passive: false });
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
   canvas.addEventListener('contextmenu', preventDefault);
 
   return () => {
@@ -433,8 +486,10 @@ export function bindPointer(canvas, handlers) {
     canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up);
     canvas.removeEventListener('pointercancel', up);
-    canvas.removeEventListener('touchstart', preventDefault);
-    canvas.removeEventListener('touchmove', preventDefault);
+    canvas.removeEventListener('touchstart', onTouchStart);
+    canvas.removeEventListener('touchmove', onTouchMove);
+    canvas.removeEventListener('touchend', onTouchEnd);
+    canvas.removeEventListener('touchcancel', onTouchEnd);
     canvas.removeEventListener('contextmenu', preventDefault);
   };
 }
